@@ -29,7 +29,7 @@ const show = (name: string, a: Applicant) => {
 const cleo = show('Cleo Sample', make({ full_name: 'Cleo Sample', council: 'Any', referring_borough: 'Any', consent: true,
   notes: 'I’m working with a small team that are trying to find homes on the LHA budget, mostly 2-4 beds.' }));
 check('Cleo: flagged as a professional', cleo.flags.some((f) => f.id === 'professional'));
-check('Cleo: LHA noticed', cleo.suggestions.some((s) => s.field === 'LHA band'));
+check('Cleo: the old LHA band is no longer suggested (it is worked out now)', !cleo.suggestions.some((s) => s.field === 'LHA band'));
 check('Cleo: "Any" is not a council', cleo.flags.some((f) => f.id === 'council-text'));
 check('Cleo: matching reads 2 to 4 bed', cleo.understood.includes('2 to 4 bed'), cleo.understood.join(', '));
 
