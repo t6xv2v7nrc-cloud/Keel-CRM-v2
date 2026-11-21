@@ -325,6 +325,18 @@ const ub8 = (await one(`select brma from postcode_brma where postcode_prefix = '
 check('0040: districts seeded as estimates, corrections kept, UB8 is Outer West London', seeded > 400 && nw11.manual_override === true && ub8?.brma === 'Outer West London',
   JSON.stringify({ seeded, nw11, ub8 }));
 
+// 0041: tier rules saved with the new conditions before 0041 ran are worked out once when it runs, on the timeline
+const fresh41 = await freshDb({ upTo: '0040' });
+await fresh41.exec(`insert into settings (key, value) values ('app', '{"tierLogic":{"tiers":[{"label":"Officer","all":[],"any":[{"field":"officerReferral","op":"yes"}]},{"label":"Rest","all":[],"any":[]}]}}')
+    on conflict (key) do update set value = excluded.value;
+  insert into applicants (id, full_name, stage, officer_email) values ('f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1', 'Ola Officer', 'referred', 'o@harrow.gov.uk');`);
+const before41 = (await fresh41.query(`select tier from applicants where id = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1'`)).rows[0].tier;
+for (let i = 0; i < 2; i++) await fresh41.exec(readFileSync(dir + '0041_tier_fields.sql', 'utf8'));
+const after41 = (await fresh41.query(`select tier from applicants where id = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1'`)).rows[0].tier;
+const act41 = (await fresh41.query(`select count(*)::int as n from activities where body like '%(0041)%'`)).rows[0].n;
+check('0041: an officer referral under rules saved early moves to its tier once 0041 runs, once on the timeline', before41 === 2 && after41 === 1 && act41 === 1,
+  JSON.stringify({ before41, after41, act41 }));
+
 // 0042: Invoiced between Due and Paid; invoices already raised while Due move to it, once, on the timeline
 const fresh42 = await freshDb({ upTo: '0041' });
 await fresh42.exec(`insert into applicants (id, full_name, stage) values ('e0e0e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0', 'Rio Sample', 'placed');
