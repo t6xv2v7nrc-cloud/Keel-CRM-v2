@@ -449,7 +449,7 @@ function readNotesNow(a: Applicant): NotesReading {
   }
   if (need.askNames.length) understood.push(`Wants ${need.askNames.slice(0, 3).join(', ')}`);
   if (need.flexible) understood.push('Open to any area');
-  if (need.rentCap !== null) understood.push(`Up to £${need.rentCap.toLocaleString('en-GB')} (on UC alone)`);
+  if (need.rentCap !== null) understood.push(need.capFollowsLha ? 'Up to their LHA (on UC alone)' : `Up to £${need.rentCap.toLocaleString('en-GB')} (on UC alone)`);
   if (need.selfContained) understood.push('Nothing shared (no rooms or en-suites)');
   if (need.needsStepFree) understood.push('Ground floor or step-free');
 

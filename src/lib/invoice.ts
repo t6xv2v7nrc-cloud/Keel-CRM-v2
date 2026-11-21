@@ -12,9 +12,23 @@ import type { InvoiceSettings } from './settings';
 import { activeSettings } from './settings';
 import { fullDate, moneyExact } from './format';
 import { basisWords, KIND_LABEL, LANDLORD } from './money';
+import { fillTemplate } from './template';
 
 /** "KEEL-0007" */
 export const invoiceNumber = (prefix: string, n: number) => `${prefix.trim()}${String(Math.max(1, Math.floor(n))).padStart(4, '0')}`;
+
+/** The lowest number the next invoice may take: the start number in Settings, and past every number already used with
+ *  this prefix (KL-INV-0102 to 0104 raised by hand mean the next is at least 105). */
+export function nextInvoiceAtLeast(prefix: string, startAt: number, used: Array<string | null | undefined>): number {
+  const p = prefix.trim();
+  let top = 0;
+  for (const u of used) {
+    if (!u || !u.startsWith(p)) continue;
+    const m = /^(\d+)$/.exec(u.slice(p.length).trim());
+    if (m) top = Math.max(top, Number(m[1]));
+  }
+  return Math.max(1, Math.floor(startAt || 1), top + 1);
+}
 
 const pence = (n: number) => Math.round(n * 100) / 100;
 
@@ -118,7 +132,7 @@ export function invoiceMessage(r: Receivable, ctx: {
     account_number: s.accountNumber.trim() || '(account number)',
     my_name: ctx.myName ?? '',
   };
-  return template.replace(/\{([a-z_]+)\}/gi, (m, k: string) => vars[k.toLowerCase()] ?? m).trim();
+  return fillTemplate(template, vars).trim();
 }
 
 /** The subject and body of an email sending the invoice (the PDF is attached by hand). */

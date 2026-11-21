@@ -23,15 +23,16 @@ import { isoDay, todayIso } from './calls';
 import { money, moneyFee, monthName, shortDay } from './format';
 import { lhaCheck } from './lha';
 import { providerFor } from './requests';
+import { fillTemplate } from './template';
 
 export const KIND_LABEL: Record<ReceivableKind, string> = { letting_fee: 'Letting fee', incentive: 'Incentive' };
 export const STATUS_LABEL: Record<ReceivableStatus, string> = {
-  due: 'Due', chased: 'Chased', paid: 'Paid', to_claim: 'To claim', submitted: 'Claim submitted', declined: 'Declined',
+  due: 'Due', invoiced: 'Invoiced', chased: 'Chased', paid: 'Paid', to_claim: 'To claim', submitted: 'Claim submitted', declined: 'Declined',
 };
 /** The statuses each kind moves through. */
 export const STATUSES: Record<ReceivableKind, ReceivableStatus[]> = {
-  letting_fee: ['due', 'chased', 'paid'],
-  incentive: ['due', 'to_claim', 'submitted', 'chased', 'paid', 'declined'],
+  letting_fee: ['due', 'invoiced', 'chased', 'paid'],
+  incentive: ['due', 'to_claim', 'submitted', 'invoiced', 'chased', 'paid', 'declined'],
 };
 export const LANDLORD = 'Landlord';
 
@@ -124,7 +125,15 @@ export const cameWithReferral = (r: Pick<Receivable, 'kind' | 'status'> & Pick<P
 
 /** The statuses an incentive can have: one that came with the referral is simply owed, a claimed one goes through its claim. */
 export const incentiveStatuses = (referral: boolean): ReceivableStatus[] =>
-  (referral ? ['due', 'chased', 'paid', 'declined'] : ['to_claim', 'submitted', 'chased', 'paid', 'declined']);
+  (referral ? ['due', 'invoiced', 'chased', 'paid', 'declined'] : ['to_claim', 'submitted', 'chased', 'paid', 'declined']);
+
+/** What raising an invoice moves a fee or incentive on to (refinement item 5): due becomes invoiced, an incentive still
+ *  to claim becomes claim submitted; anything further along stays as it is. */
+export function statusOnInvoice(r: Pick<Receivable, 'status'>): Pick<Receivable, 'status'> & Partial<Pick<Receivable, 'claim_submitted_on'>> | null {
+  if (r.status === 'due') return { status: 'invoiced' };
+  if (r.status === 'to_claim') return { status: 'submitted', claim_submitted_on: todayIso() };
+  return null;
+}
 
 /** The rule that applies: the provider's own for a letting fee, else the team's standard; for an incentive, the housing officer rule when it came with one. */
 export function dueRuleFor(kind: ReceivableKind, provider?: Pick<Provider, 'rules'> | null, officer = false): DueRule {
@@ -341,7 +350,7 @@ export function feeChaseText(r: Receivable, provider: Pick<Provider, 'name' | 'c
     due_date: r.due_on ? day(r.due_on) : 'the agreed date',
     my_name: myName ?? '',
   };
-  return template.replace(/\{([a-z_]+)\}/gi, (m, k: string) => vars[k.toLowerCase()] ?? m).trim();
+  return fillTemplate(template, vars).trim();
 }
 
 // ── Potential: fees that could come in ─────────────────────────────

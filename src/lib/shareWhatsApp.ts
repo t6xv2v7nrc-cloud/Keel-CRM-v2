@@ -26,6 +26,7 @@ import { money } from './format';
 import { todayIso } from './calls';
 import { shortAddress } from './progress';
 import { waNumber } from './whatsapp';
+import { placeholder } from './template';
 
 const first = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] || '';
 const photos = (p: Pick<Property, 'photo_urls'>) => (p.photo_urls ?? []).map((x) => x.trim()).filter(Boolean).slice(0, 3);
@@ -146,11 +147,11 @@ export function recommendText(a: Pick<Applicant, 'full_name'>, myName: string | 
   const contact = keelContact(s);
   const name = myName?.trim() ?? '';
   return s.whatsappRecommend
-    .replace(/\{first name\}/gi, firstNameOf(a))
-    .replace(/\{keel contact\}/gi, contact.words)
+    .replace(placeholder('first name'), firstNameOf(a))
+    .replace(placeholder('keel contact'), contact.words)
     // the website once only: not again when it is already how to reach Keel
-    .replace(/\{website\}/gi, contact.website ? '' : s.business.website.trim())
-    .replace(/\{my name\}(,[ \t]*)?/gi, (_, comma: string | undefined) => (name ? `${name}${comma ?? ''}` : ''))
+    .replace(placeholder('website'), contact.website ? '' : s.business.website.trim())
+    .replace(new RegExp(`${placeholder('my name').source}(,[ \\t]*)?`, 'gi'), (_, comma: string | undefined) => (name ? `${name}${comma ?? ''}` : ''))
     .replace(/[ \t]+$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

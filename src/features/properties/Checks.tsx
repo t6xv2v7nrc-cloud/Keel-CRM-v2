@@ -45,8 +45,8 @@ export function PropertyChecks({ property }: { property: Property }) {
     property.female_only ? 'Women only' : null,
     property.landlord_criteria && criteriaWords(property.landlord_criteria) !== 'anyone' ? `Landlord: ${criteriaWords(property.landlord_criteria)}` : null,
   ].filter(Boolean);
-  // over LHA is already the red badge on the LHA line above
-  const shown = c.flags.filter((f) => f.key !== 'over_lha');
+  // over LHA is already the red badge on the LHA line above; not ready is the banner across the top of the card
+  const shown = c.flags.filter((f) => f.key !== 'over_lha' && !(f.key === 'not_ready' && (property.status === 'void' || property.status === 'under_offer')));
   const held = !!property.not_ready_at;
   const overLha = c.flags.some((f) => f.key === 'over_lha');
   const available = property.status === 'void' || property.status === 'under_offer';

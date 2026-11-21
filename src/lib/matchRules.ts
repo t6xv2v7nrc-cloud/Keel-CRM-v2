@@ -58,7 +58,7 @@ export type RuleProperty = PropertyLike & {
   provider_id?: string | null;
   source_tag?: string | null;
 } & Partial<Pick<Property, 'created_at' | 'availability_confirmed_at' | 'has_media' | 'media_url' | 'photo_urls' | 'photo_count' | 'female_only'
-  | 'landlord_criteria' | 'bills_status' | 'bills' | 'bills_included'>>;
+  | 'landlord_criteria' | 'bills_status' | 'bills' | 'bills_included' | 'not_ready_at' | 'not_ready_note'>>;
 
 export type Hidden = 'turned_down' | 'stairs' | 'access_unknown' | 'wants_1bed' | 'size' | 'kind' | 'suits' | 'female_only' | 'landlord_criteria'
   | 'area' | 'outside_london' | 'too_far' | 'over_lha';
@@ -118,7 +118,7 @@ export function targetsOf(a: Applicant): Targets {
   const need = clientNeeds(a);
   const text = [a.notes, a.requirements, a.postcode_area].filter(Boolean).join('\n');
   let targets: Targets = { brmas: null, how: null };
-  if (!need.flexible && !need.openToOthers) {
+  if (!need.flexible && !need.openToOthers && !need.outOfArea) {
     const asked = new Set<string>();
     for (const d of need.wantedDistricts) { const b = brmaOfDistrict(d); if (b) asked.add(b); }
     for (const b of need.wantedBoroughs.keys()) for (const x of brmasOfBorough(b)) asked.add(x);
@@ -244,6 +244,8 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
     // over their LHA by more than they can top up
     if (overLha(lha.gap) && !lha.withinTopUp) {
       const words = `${money(lha.gap)} over ${lha.theirs ? 'their' : 'the'} ${sizeWords(size)} LHA (${money(rate)})${topUp > 0 ? `, more than their ${money(topUp)} top-up` : ''}`;
+      // on UC alone the limit is their LHA (Team settings): never shown over it, whatever the switch says
+      if (need.capFollowsLha) return hide('over_lha', `${words}, on UC alone`, lha);
       if (!showOverLha) return hide('over_lha', words, lha);
       warnings.unshift({ tone: 'red', words });
     }
@@ -253,6 +255,8 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
   }
   if (benefitCapOf(a).status === 'capped') warnings.push({ tone: 'amber', words: 'The benefit cap applies: check the rent is covered' });
 
+  // held back by hand (0025, refinement item 6): still listed, so nobody is surprised, but never sent until marked ready
+  if (p.not_ready_at) warnings.unshift({ tone: 'red', words: `Not ready to send${p.not_ready_note?.trim() ? `: ${p.not_ready_note.trim()}` : ''}` });
   // still free? a property not confirmed in the last 7 days is checked before it is offered (0031)
   const stale = staleAvailability(p, opts.today ?? todayIso());
   if (stale) warnings.unshift({ tone: 'red', words: stale });
@@ -419,16 +423,19 @@ const areaRank = (reasons: string[]) => {
   return 4;
 };
 
-/** Where a property sits on a client's list (B10), compared key by key: self-contained, then en-suite, then a room;
- *  for PIP and ESA clients, exempt housing association places first; nearest to who or what they must live near (in
- *  10-minute steps), else the most direct area; photos or video in hand; then the most room under their LHA. */
+/** Where a property sits on a client's list, compared key by key (refinement item 2, then B10): affordable first
+ *  (within the LHA they are paid there, or their top-up); nearest to who or what they must live near (in 10-minute
+ *  steps), else the most direct area (asked for, their borough, their council, next door, elsewhere); self-contained,
+ *  then en-suite, then a room; for PIP and ESA clients, exempt housing association places first; photos or video in
+ *  hand; then the most room under their LHA. */
 export function placeOrder(p: RuleProperty, a: Applicant, reasons: string[], lha: LhaFit | null, travel: number | null): number[] {
   const f = placeFacts(p);
+  const afford = lha && overLha(lha.gap) && !lha.withinTopUp ? 1 : 0;
   const kind = f.ensuite ? 1 : f.kind === 'room' || f.shared ? 2 : 0;
   const pipOrEsa = clientIncomes(a).some((x) => x === 'pip' || x === 'esa');
   const exempt = pipOrEsa && !isExemptHa(p) ? 1 : 0;
   const near = travel !== null ? Math.floor(travel / 10) : 20 + areaRank(reasons);
-  return [kind, exempt, near, hasMedia(p) ? 0 : 1, lha ? lha.gap : 0];
+  return [afford, near, kind, exempt, hasMedia(p) ? 0 : 1, lha ? lha.gap : 0];
 }
 
 const byOrder = (x: number[], y: number[]) => {
@@ -491,10 +498,13 @@ export interface RuledPropertyMatch<P extends RuleProperty> { property: P; match
 /** The properties a client can be offered, best first: Good and Strong before Possible, then in the order of
  *  `placeOrder` (B10), then the biggest income and the highest score. */
 export function matchesForApplicant<P extends RuleProperty>(a: Applicant, properties: P[], opts: RuleOptions = {}): RuledPropertyMatch<P>[] {
+  // in temporary accommodation or homeless tonight, an out-of-borough place is not sunk below the rest: affordability
+  // and travel come first, then the borough
+  const sink = clientNeeds(a).outOfArea ? () => 0 : (m: Match) => sinkOf(m);
   return properties
     .map((property) => ({ property, match: ruledMatch(property, a, opts).match }))
     .filter((x): x is RuledPropertyMatch<P> => x.match !== null && shown(x.match))
-    .sort((x, y) => sinkOf(x.match) - sinkOf(y.match) || byOrder(x.match.order, y.match.order) || RANK[x.match.strength] - RANK[y.match.strength]
+    .sort((x, y) => sink(x.match) - sink(y.match) || byOrder(x.match.order, y.match.order) || RANK[x.match.strength] - RANK[y.match.strength]
       || (y.match.income.total ?? 0) - (x.match.income.total ?? 0) || y.match.score - x.match.score);
 }
 

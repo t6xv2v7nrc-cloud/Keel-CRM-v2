@@ -7,6 +7,7 @@ import { clockTime, shortDay, timeAgo } from '../../lib/format';
 import type { Activity, Applicant, Call } from '../../lib/types';
 import { CHANNEL_ICON } from './channelIcon';
 import { useFold } from '../../lib/collapse';
+import { OutreachRow } from '../pipeline/Outreach';
 
 const LAST_KEY = 'keel.noteChannel';
 const firstChannel = (): Channel => {
@@ -47,6 +48,7 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
       <CardHeader icon="pencil" title="Notes and contact" help="notes" open={fold.open} onToggle={fold.toggle}
         sub={last ? `Last contact ${timeAgo(last.at)} (${CHANNEL_LABEL[last.channel]})` : 'Not contacted yet'} />
       {fold.open && <div className="flex flex-col gap-4 p-4 sm:p-5">
+        <OutreachRow applicant={applicant} />
         <div className="flex flex-col gap-2">
           <div role="radiogroup" aria-label="How you were in touch" className="flex flex-wrap gap-1.5">
             {CHANNELS.map((c) => {

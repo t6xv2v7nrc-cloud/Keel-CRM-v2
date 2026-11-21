@@ -3,9 +3,9 @@
 // again when the rules are saved (each change on the timeline), and the "updated" time kept when only the tier moves.
 // Needs pglite: npm i --no-save @electric-sql/pglite && npx tsx scripts/test-tier-sql.ts
 import { readdirSync, readFileSync } from 'node:fs';
-import { computeTier } from '../src/lib/tiering';
+import { computeTier, setIncentiveCouncils } from '../src/lib/tiering';
 import { canonicalBorough } from '../src/lib/london';
-import { DEFAULT_SETTINGS, DEFAULT_TIER_LOGIC, setActiveSettings } from '../src/lib/settings';
+import { DEFAULT_SETTINGS, DEFAULT_TIER_LOGIC, setActiveSettings, SUGGESTED_TIER_LOGIC } from '../src/lib/settings';
 import type { TierLogic } from '../src/lib/settings';
 
 let failed = 0;
@@ -52,6 +52,12 @@ async function main() {
   }
   check('council names read the same in the database and the app', bad.length === 0, bad.join('; '));
 
+  // a council whose scheme pays an incentive, and one that does not
+  await db.exec(`insert into council_schemes (council, max_incentive) values ('Harrow', 4000), ('Hounslow', null)`);
+  setIncentiveCouncils(['Harrow']);
+  const t = new Date();
+  const thirtyFiveToday = `${t.getFullYear() - 35}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+
   // random clients
   let seed = 7;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
@@ -69,6 +75,10 @@ async function main() {
     council: pick(['Harrow', 'harrow council', 'RBKC', 'Hounslow', null, '', 'Croydon']),
     referring_borough: pick([null, 'Ealing', 'LB of Brent']),
     budget_pcm: pick([null, 900, 1100, 1300, 1600]),
+    // refinement item 4: officer referral, shared-rate exemption, age
+    officer_name: pick([null, '', 'Jo Officer']), officer_email: pick([null, 'jo@harrow.gov.uk']), source: pick(['website', 'officer', null]),
+    sar_exempt: yn(), age_band: pick([null, 'under_35', '35_plus']),
+    date_of_birth: pick([null, null, '1980-05-01', '2001-02-03', thirtyFiveToday]),
   }));
   for (const c of clients) {
     const cols = Object.keys(c);
@@ -97,6 +107,18 @@ async function main() {
   ] };
   await db.query(`insert into settings (key, value) values ('app', $1)`, [JSON.stringify({ tierLogic: five, urgentLevels: [] })]);
   await compare(five, 'five tiers saved in Team settings');
+
+  // the suggested tiers: officer referral, incentive, exemption and age band
+  await db.query(`update settings set value = $1 where key = 'app'`, [JSON.stringify({ tierLogic: SUGGESTED_TIER_LOGIC })]);
+  await compare(SUGGESTED_TIER_LOGIC, 'the suggested tiers (officer referral, incentive, exemption, age band)');
+  // a council scheme starting to pay an incentive moves its clients
+  await db.exec(`insert into council_schemes (council, max_incentive) values ('Croydon', 2000)`);
+  setIncentiveCouncils(['Harrow', 'Croydon']);
+  await compare(SUGGESTED_TIER_LOGIC, 'after Croydon\'s scheme starts paying an incentive');
+  const schemeMoves = await one<{ n: number }>(`select count(*)::int as n from activities where body like 'Tier worked out again after a council scheme changed:%'`);
+  check('a council scheme changing notes each moved client on their timeline', schemeMoves[0].n > 0, String(schemeMoves[0].n));
+  await db.query(`update settings set value = $1 where key = 'app'`, [JSON.stringify({ tierLogic: five, urgentLevels: [] })]);
+  await compare(five, 'back to the five tiers');
   const moved = await one<{ n: number }>(`select count(*)::int as n from activities where body like 'Tier worked out again after the tier rules changed:%'`);
   check('saving the rules notes each client whose tier moved on their timeline', moved[0].n > 0, String(moved[0].n));
 
@@ -121,9 +143,11 @@ async function main() {
   check('saving the rules back to the standard ones works every tier out again', wrong.length === 0, String(wrong.length));
 
   // a real change still counts as an update
-  await backdate(clients[2].id);
-  await db.query(`update applicants set council_registered = true, on_uc = true where id = $1`, [clients[2].id]);
-  const after = await one<{ updated_at: string; tier: number }>('select updated_at::text, tier from applicants where id = $1', [clients[2].id]);
+  // a client whose answers really change
+  const changer = clients.slice(3).find((c) => c.council_registered !== true && c.on_uc !== true)!;
+  await backdate(changer.id);
+  await db.query(`update applicants set council_registered = true, on_uc = true where id = $1`, [changer.id]);
+  const after = await one<{ updated_at: string; tier: number }>('select updated_at::text, tier from applicants where id = $1', [changer.id]);
   check('a change to their answers is an update, and the tier follows it', !after[0].updated_at.startsWith('2026-01-01') && after[0].tier <= 2, JSON.stringify(after[0]));
 
   // nobody signed out can run the functions

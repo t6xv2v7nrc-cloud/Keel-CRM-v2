@@ -10,8 +10,11 @@ import type { Applicant, Provider, ProviderRequest, ProviderRules, RequestType }
 import { activeSettings } from './settings';
 import { benefitsOf, householdOf } from './search';
 import { canonicalBorough } from './london';
-import { clockTime, money, shortDay } from './format';
+import { clockTime, money, moneyFee, shortDay } from './format';
+import { lhaAreaFor, lhaSizeOf, rateFor, sizeWords } from './lha';
+import type { LhaSize, PropertyForLha } from './lha';
 import { waNumber } from './whatsapp';
+import { fillTemplate } from './template';
 
 export const REQUEST_TYPES: ReadonlyArray<{ key: RequestType; label: string; done: string }> = [
   { key: 'availability', label: 'Check availability', done: 'Availability asked' },
@@ -147,6 +150,34 @@ export function propertyProblems(provider: Pick<Provider, 'tag' | 'rules'>, p: {
   return max && p.rent_pcm && p.rent_pcm > max ? [`Rent ${money(p.rent_pcm)} is over ${provider.tag}'s max of ${money(max)}`] : [];
 }
 
+/** The rent a provider's rule sets for a property (refinement item 3): the lower of their cap (max_rent) and the
+ *  property's own LHA rate for its size in its LHA area. Null when the rule is off, or the property's area or size is not
+ *  known (its rent is then left as it is). */
+export function ruleRent(provider: Pick<Provider, 'tag' | 'rules'> | null | undefined, p: PropertyForLha): RuleRent | null {
+  if (!provider?.rules?.rent_follows_lha) return null;
+  const area = lhaAreaFor(p);
+  const size = lhaSizeOf(p);
+  if (!area || size === null) return null;
+  const lha = rateFor(area.brma, size);
+  if (lha === null) return null;
+  const cap = provider.rules.max_rent ?? null;
+  const rent = cap ? Math.min(cap, lha) : lha;
+  return { rent, lha, cap, brma: area.brma, size, words: `${provider.tag}'s rule: ${cap ? `the lower of ${moneyFee(cap)} and ` : ''}the ${sizeWords(size)} LHA in ${area.brma}, ${moneyFee(lha)}` };
+}
+export interface RuleRent { rent: number; lha: number; cap: number | null; brma: string; size: LhaSize; words: string }
+
+/** The provider's available properties whose rent is not what their rule sets: each with the rent it should be. */
+export function rentRuleChanges<P extends PropertyForLha & { id: string; status: string; provider_id?: string | null; source_tag?: string | null }>(
+  provider: Provider, properties: P[], providers: Provider[],
+): Array<{ property: P; rule: RuleRent }> {
+  return properties
+    .filter((p) => (p.status === 'void' || p.status === 'under_offer') && providerFor(p, providers)?.id === provider.id)
+    .flatMap((property) => {
+      const rule = ruleRent(provider, property);
+      return rule && Math.abs((property.rent_pcm ?? -1) - rule.rent) >= 0.005 ? [{ property, rule }] : [];
+    });
+}
+
 /** "PIP or LCWRA · singles · max £1,300 · Brent or Barnet · furnished" */
 export function rulesSummary(r: ProviderRules | null | undefined): string {
   if (!r) return 'No rules';
@@ -154,6 +185,7 @@ export function rulesSummary(r: ProviderRules | null | undefined): string {
     r.benefits_required?.length ? list(r.benefits_required, 'or') : null,
     r.household_allowed?.length ? list(r.household_allowed.map((h) => PLURAL[h.toLowerCase()] ?? h.toLowerCase()), 'or') : null,
     r.max_rent ? `max ${money(r.max_rent)}` : null,
+    r.rent_follows_lha ? `rent: the lower of ${r.max_rent ? money(r.max_rent) : 'no cap'} and the LHA` : null,
     r.boroughs?.length ? list(r.boroughs, 'or') : null,
     r.furnished ?? null,
   ].filter(Boolean);
@@ -170,7 +202,7 @@ const rentWords = (p: { rent_pcm: number | null; rent_text: string | null }) =>
   p.rent_pcm ? `${money(p.rent_pcm)} pcm` : p.rent_text?.trim() || 'rent to confirm';
 
 /** Fill {placeholders}; ones this message does not know are left as they are, so the preview shows them. */
-const fill = (s: string, vars: Record<string, string>) => s.replace(/\{([a-z_]+)\}/gi, (m, k: string) => vars[k.toLowerCase()] ?? m);
+const fill = (s: string, vars: Record<string, string>) => fillTemplate(s, vars);
 
 export interface MessageInput {
   type: RequestType | 'chase' | 'reschedule' | 'cancel';

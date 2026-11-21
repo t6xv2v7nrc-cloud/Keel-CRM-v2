@@ -290,7 +290,8 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   const prospectOf = new Map(scored.map((x) => [x.item.property.id, x.prospect]));
   const hidden = useMemo(() => hiddenForApplicant(applicant, available, opts), [applicant, available, opts]);
   // the suggestion is the best 1 to 3, never the whole list (B11)
-  const best = bestFew(all, (x) => x.match.strength, 3);
+  // never a property marked not ready (Rigeley Rd's damp): it stays in Show all, marked red
+  const best = bestFew(all.filter((x) => !x.property.not_ready_at), (x) => x.match.strength, 3);
   const atPin = pinned ? available.filter((p) => placeKey(p) === pinned) : [];
   const matches = pinned ? all.filter((x) => placeKey(x.property) === pinned) : showAll ? all : best;
   const first = applicant.full_name.split(' ')[0];

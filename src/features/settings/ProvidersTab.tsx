@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Card, CardHeader, Icon, UpdateNote, useToast } from '../../components/ui';
-import { usePeople, useProperties, useProviders, useRequests, useSaveProvider } from '../../lib/hooks';
+import { useApplyRentRule, usePeople, useProperties, useProviders, useRequests, useSaveProvider } from '../../lib/hooks';
 import type { ProviderDraft } from '../../lib/hooks';
-import { providerFor, rulesSummary } from '../../lib/requests';
+import { providerFor, rentRuleChanges, rulesSummary } from '../../lib/requests';
+import { moneyFee } from '../../lib/format';
 import { BOROUGHS, canonicalBorough } from '../../lib/london';
 import { usualFeeWords } from '../../lib/money';
 import type { DueFrom, DueRule, FeeBasis, Provider, ProviderRules } from '../../lib/types';
@@ -72,7 +73,10 @@ export function ProvidersTab() {
                     {p.fee_terms ? ` · Fee: ${p.fee_terms}` : ''}
                   </div>
                 </div>
-                {canEdit && <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setEditing(p.id)}><Icon name="pencil" size={14} />Edit</Button>}
+                <div className="flex flex-wrap gap-2">
+                  {canEdit && <RentRuleButton provider={p} />}
+                  {canEdit && <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setEditing(p.id)}><Icon name="pencil" size={14} />Edit</Button>}
+                </div>
               </Card>
             </li>
           );
@@ -80,6 +84,30 @@ export function ProvidersTab() {
       </ul>
       {sorted.length === 0 && <p className="m-0 text-[15px] text-[var(--ink-muted)]">No providers yet.</p>}
     </div>
+  );
+}
+
+/** Set the provider's available properties to the rent their rule says, after showing each change. */
+function RentRuleButton({ provider }: { provider: Provider }) {
+  const { data: properties = [] } = useProperties();
+  const { providers } = useProviders();
+  const apply = useApplyRentRule();
+  const { toast } = useToast();
+  const changes = provider.rules?.rent_follows_lha ? rentRuleChanges(provider, properties, providers) : [];
+  if (!changes.length) return null;
+  const run = () => {
+    const lines = changes.slice(0, 12).map(({ property: p, rule }) => `${p.address_line.split(',').slice(0, 2).join(',')}: ${p.rent_pcm != null ? moneyFee(p.rent_pcm) : p.rent_text ?? 'no rent'} → ${moneyFee(rule.rent)}`);
+    if (changes.length > 12) lines.push(`and ${changes.length - 12} more`);
+    if (!window.confirm(`Set ${changes.length} ${changes.length === 1 ? 'rent' : 'rents'} by ${provider.tag}'s rule (the lower of ${provider.rules.max_rent ? moneyFee(provider.rules.max_rent) : 'no cap'} and each property's LHA)?\n\n${lines.join('\n')}`)) return;
+    apply.mutate(changes, {
+      onSuccess: (n) => toast(`Set ${n} ${n === 1 ? 'rent' : 'rents'} by ${provider.tag}'s rule`, 'success'),
+      onError: (e) => toast((e as Error).message, 'danger'),
+    });
+  };
+  return (
+    <Button busy={apply.isPending} disabled={apply.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" onClick={run}>
+      <Icon name="pound" size={14} />Set rents ({changes.length})
+    </Button>
   );
 }
 
@@ -107,6 +135,7 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
       ...(d.rules.benefits_required?.length ? { benefits_required: d.rules.benefits_required } : {}),
       ...(d.rules.household_allowed?.length ? { household_allowed: d.rules.household_allowed } : {}),
       ...(d.rules.max_rent ? { max_rent: d.rules.max_rent } : {}),
+      ...(d.rules.rent_follows_lha ? { rent_follows_lha: true } : {}),
       ...(boroughs.length ? { boroughs } : {}),
       ...(d.rules.furnished ? { furnished: d.rules.furnished } : {}),
       ...(feeBasis === 'fixed' && d.rules.fee_amount ? { fee_amount: d.rules.fee_amount } : {}),
@@ -180,6 +209,13 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
               </select>
             </Field>
           </div>
+          <label className="flex items-start gap-2.5 text-[14px] text-[var(--ink)]">
+            <input type="checkbox" checked={!!d.rules.rent_follows_lha} onChange={(e) => rule('rent_follows_lha', e.target.checked || null)} className="mt-1 h-4 w-4 accent-[var(--accent)]" />
+            <span>
+              Rent follows the LHA: each property is let at the lower of the max rent above and its own LHA rate
+              <span className="block text-[13px] text-[var(--ink-muted)]">Set on every list you paste from them, and by Set rents on their card. Leave the max rent blank to use the LHA alone.</span>
+            </span>
+          </label>
         </div>
 
         <div className="flex flex-col gap-3 rounded-lg bg-[var(--surface-2)] p-4 sm:col-span-2">

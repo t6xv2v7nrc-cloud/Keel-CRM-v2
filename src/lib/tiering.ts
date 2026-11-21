@@ -29,6 +29,37 @@ export interface TierInputs {
   budget_pcm?: number | null;
   council?: string | null;
   referring_borough?: string | null;
+  // refinement item 4
+  officer_name?: string | null;
+  officer_email?: string | null;
+  officer_phone?: string | null;
+  source?: string | null;
+  sar_exempt?: boolean | null;
+  age_band?: string | null;
+  date_of_birth?: string | null;
+}
+
+// Councils whose scheme pays an incentive (council_schemes with a maximum incentive), for the "Council pays an
+// incentive" condition. Kept up to date by the app as the schemes load, like the active settings.
+let incentiveCouncils = new Set<string>();
+let incentiveKey = '';
+export function setIncentiveCouncils(councils: string[]) {
+  const key = [...new Set(councils)].sort().join('|');
+  if (key === incentiveKey) return;
+  incentiveKey = key;
+  incentiveCouncils = new Set(councils);
+}
+
+const todayParts = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()]; };
+/** Under 35 or 35 and over: from the date of birth, else the age band recorded. */
+function ageBandOf(i: TierInputs): string | null {
+  if (i.date_of_birth) {
+    const [y, m, d] = i.date_of_birth.slice(0, 10).split('-').map(Number);
+    const [ty, tm, td] = todayParts();
+    const age = ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
+    return age < 35 ? 'under_35' : '35_plus';
+  }
+  return i.age_band || null;
 }
 
 export const WORK_STATUS_LABEL: Record<string, string> = {
@@ -90,6 +121,16 @@ export const FIELDS: Record<CondField, {
   children: { label: 'Children', kind: 'number', get: (i) => i.children ?? null },
   adults: { label: 'Adults', kind: 'number', get: (i) => i.adults ?? null },
   budget: { label: 'Budget', kind: 'number', unit: '£', get: (i) => i.budget_pcm ?? null },
+  officerReferral: {
+    label: 'Sent by a housing officer', kind: 'yesno',
+    get: (i) => !!(i.officer_name?.trim() || i.officer_email?.trim() || i.officer_phone?.trim()) || i.source === 'officer',
+  },
+  incentive: {
+    label: 'Council pays an incentive', kind: 'yesno',
+    get: (i) => { const c = canonicalBorough(i.council || i.referring_borough); return c ? incentiveCouncils.has(c) : null; },
+  },
+  sarExempt: { label: 'Exempt from the shared rate', kind: 'yesno', get: (i) => (i.pip === true || benefitText(i, /\bpip\b/i) ? true : i.sar_exempt ?? null) },
+  ageBand: { label: 'Age band', kind: 'choice', options: { under_35: 'Under 35', '35_plus': '35 or over' }, get: (i) => ageBandOf(i) },
 };
 
 /** The operators that make sense for a field, with their wording. */
@@ -126,6 +167,8 @@ function describeCondition(c: Condition): string {
     const yesWords: Record<string, [string, string]> = {
       uc: ['on UC', 'not on UC'], pip: ['PIP', 'no PIP'], lcwra: ['LCWRA', 'no LCWRA'], hb: ['housing benefit', 'no housing benefit'],
       councilRegistered: ['council-registered', 'not council-registered'], consent: ['consent given', 'no consent'],
+      officerReferral: ['sent by a housing officer', 'not sent by a housing officer'],
+      incentive: ['council pays an incentive', 'council pays no incentive'], sarExempt: ['exempt from the shared rate', 'not exempt from the shared rate'],
     };
     const [yes, no] = yesWords[c.field] ?? [name, `not ${name}`];
     return c.op === 'yes' ? yes : no;

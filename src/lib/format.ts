@@ -72,8 +72,9 @@ export function monthName(ym: string, short = false): string {
 }
 
 /** Pounds and pence: 288.461 → £288.46 (for invoices and fees worked out from the rent). */
+const PENCE = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export function moneyExact(amount: number): string {
-  return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
+  return PENCE.format(amount);
 }
 
 /** £288.46 when there are pence, £300 when there are none. */

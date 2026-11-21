@@ -20,7 +20,7 @@
 import { LHA_RATES, LHA_YEAR } from '../data/lha-rates';
 import { POSTCODE_PLACES } from '../data/postcode-places';
 import { activeSettings } from './settings';
-import { money } from './format';
+import { moneyFee } from './format';
 import { boroughFromDistrict, canonicalBorough, districtOf, districtsOfBorough } from './london';
 
 export const LHA_DIRECT_URL = 'https://lha-direct.voa.gov.uk/search.aspx';
@@ -180,6 +180,9 @@ const DISTRICT_BRMA: Record<string, string> = Object.fromEntries([
   ...group('Aylesbury', 'HP19 HP20 HP21'),
   ...group('Milton Keynes', 'MK1 MK2 MK3 MK6 MK9'),
 ]);
+
+/** Every postcode district Keel estimates an LHA area for (the same list is seeded into postcode_brma, 0040). */
+export const districtBrmaEstimates = (): Array<[string, string]> => Object.entries(DISTRICT_BRMA);
 
 /** Fallback by borough when there is no postcode. */
 const BOROUGH_BRMA: Record<string, string> = {
@@ -383,16 +386,16 @@ function lhaCheckNow(p: PropertyForLha): LhaCheck | null {
  * ("1-Bed LHA") the rate it means here, "£1,440 pcm (LHA rate)". Rents in other words ("£220 pw") show as written.
  */
 export function rentShown(p: PropertyForLha): string | null {
-  if (p.rent_pcm != null) return `${money(p.rent_pcm)} pcm`;
+  if (p.rent_pcm != null) return `${moneyFee(p.rent_pcm)} pcm`;
   if (!p.rent_text) return null;
   if (!/lha/i.test(p.rent_text)) return p.rent_text;
   const c = lhaCheck(p);
-  return c?.rent != null ? `${money(c.rent)} pcm (LHA rate)` : 'LHA rate, area not known';
+  return c?.rent != null ? `${moneyFee(c.rent)} pcm (LHA rate)` : 'LHA rate, area not known';
 }
 
 /** "£36 over LHA", "£120 under LHA", "At LHA". */
 export function lhaWords(c: LhaCheck): string {
-  if (c.status === 'unknown' || c.diff === null) return `LHA ${pounds(c.rate)}`;
+  if (c.status === 'unknown' || c.diff === null) return `LHA ${moneyFee(c.rate)}`;
   if (c.status === 'at') return 'At LHA';
   return `${pounds(Math.abs(c.diff))} ${c.status === 'over' ? 'over' : 'under'} LHA`;
 }
@@ -505,6 +508,19 @@ export function parseGovLhaCsv(text: string, unit: 'auto' | 'weekly' | 'monthly'
     throw new Error('Could not find the rates. The file needs one area per row (name, shared, 1 bed, 2 bed, 3 bed, 4 bed) or one row per area and size.');
   }
   return { rates, unit: isWeekly ? 'weekly' : 'monthly', unitFrom: from, newNames: newNames.sort(), incomplete: incomplete.sort() };
+}
+
+/** Monthly back to the weekly rate it came from: × 12 ÷ 52, to the penny (£997.27 a month is £230.14 a week). */
+export const monthlyToWeekly = (m: number) => Math.round((m * 12 / 52) * 100) / 100;
+
+/** Whether a set of monthly rates looks rounded to whole pounds (refinement item 3: Outer West London 1 bed loaded as
+ *  £1,000 where gov.uk's £230.14 a week is £997.27 a month). Monthly rates worked out from weekly ones are almost
+ *  never whole pounds, so most 1 bed figures being whole means the file was rounded, or was not the weekly one. */
+export function lhaLooksRounded(rates: Record<string, number[]>): boolean {
+  const ones = Object.values(rates).map((r) => r[1]).filter((n) => Number.isFinite(n));
+  if (ones.length < 10) return false;
+  const whole = ones.filter((n) => Math.abs(n - Math.round(n)) < 0.005).length;
+  return whole / ones.length > 0.6;
 }
 
 /** The database rows for a loaded file: one per area and size, with its source and start date. */

@@ -4,7 +4,7 @@
 // Weeks run Monday to Sunday. "Pace" is where you would be by now at an even rate.
 
 import type { Deal, Receivable } from './types';
-import type { Target } from './settings';
+import type { MonthlyGoal, Target, Targets } from './settings';
 import { isoDay, todayIso } from './calls';
 import { awaitingSignUp } from './money';
 import { money, shortDay } from './format';
@@ -84,4 +84,32 @@ export function targetLines(target: Target, done: { placements: number; fees: nu
   add('placements', 'Placements', done.placements, target.placements, (n) => String(n));
   add('fees', 'Fees secured', done.fees, target.fees, (n) => money(n));
   return out;
+}
+
+const WEEKS_A_MONTH = 52 / 12;
+
+/** Where the targets disagree with each other (refinement item 6): a week's that does not add up to the month's, a
+ *  month's outside the month's goal on Weekly numbers, or no year target while the others are set. One line each. */
+export function targetClashes(t: Targets, goal: MonthlyGoal): string[] {
+  const out: string[] = [];
+  const wk = t.week.placements, mo = t.month.placements, yr = t.year.placements;
+  const off = (a: number, b: number) => a > 0 && b > 0 && Math.abs(a - b) / Math.max(a, b) > 0.25;
+  if (off(wk * WEEKS_A_MONTH, mo)) out.push(`${wk} placements a week is about ${Math.round(wk * WEEKS_A_MONTH)} a month, but the month's target is ${mo}`);
+  if (mo > 0 && goal.placementsMax > 0 && (mo < goal.placementsMin || mo > goal.placementsMax)) {
+    out.push(`The month's target is ${mo} placements, but the month's goal on Weekly numbers is ${goal.placementsMin} to ${goal.placementsMax}`);
+  }
+  if (off(mo * 12, yr)) out.push(`${mo} placements a month is ${mo * 12} a year, but the year's target is ${yr}`);
+  if (off(t.week.fees * WEEKS_A_MONTH, t.month.fees)) out.push(`${money(t.week.fees)} in fees a week is about ${money(Math.round(t.week.fees * WEEKS_A_MONTH))} a month, but the month's target is ${money(t.month.fees)}`);
+  if ((wk > 0 || mo > 0) && yr === 0) out.push('There is no year target');
+  return out;
+}
+
+/** The week and year worked out from the month: the month's placements and fees, 12 months to a year and 52 weeks. */
+export function targetsFromMonth(t: Targets): Targets {
+  const week = (n: number, whole: boolean) => (n > 0 ? Math.max(whole ? 1 : 0, whole ? Math.round(n / WEEKS_A_MONTH) : Math.round(n / WEEKS_A_MONTH / 50) * 50) : 0);
+  return {
+    month: t.month,
+    week: { placements: week(t.month.placements, true), fees: week(t.month.fees, false) },
+    year: { placements: t.month.placements * 12, fees: t.month.fees * 12 },
+  };
 }

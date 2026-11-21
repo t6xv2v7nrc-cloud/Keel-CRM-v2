@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Card, CardHeader } from '../../components/ui';
+import { Card, CardHeader, Icon } from '../../components/ui';
 import type { AppSettings, BusinessDetails } from '../../lib/settings';
 import { missingBusiness } from '../../lib/business';
 
@@ -24,6 +24,12 @@ export function BusinessDetailsCard({ draft, set }: { draft: AppSettings; set: <
         <p className="m-0 text-[15px] text-[var(--ink-muted)]">
           Printed at the foot of every property alert and digest, and under email signatures. Leave a box blank until Keel has joined: blank ones are left out.
         </p>
+        {missing.length > 0 && (
+          <p className="m-0 flex gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+            <span>Still blank: {missing.join(', ')}. Councils ask for these before they take you on as a supplier (Islington&apos;s supplier check does), so add each once Keel has it.</span>
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           {FIELDS.map((f) => (
             <Text key={f.key} label={f.label} placeholder={f.placeholder} hint={f.hint} value={draft.business[f.key]}

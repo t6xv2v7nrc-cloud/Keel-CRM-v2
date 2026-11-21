@@ -10,14 +10,14 @@ import { computeTier, HOUSEHOLD_LABEL, tierLabel, tierNumbers, tierReason, tierS
 import { benefitCapOf, effectiveTier } from '../../lib/search';
 import { STAGE_ORDER } from '../../lib/progress';
 import { clientNeeds, selfContainedFrom, withSelfContained } from '../../lib/propertyMatch';
-import { householdCheck, rateOf, tierNeeds } from '../../lib/clientProfile';
+import { householdCheck, rateOf, SAR_REASON_WORDS, sarSuggestion, tierNeeds } from '../../lib/clientProfile';
 import { bedsWords } from '../../lib/autoFill';
 import { sizeWords } from '../../lib/lha';
 import { useFold } from '../../lib/collapse';
 import { shortDate } from '../../lib/format';
 import { confidenceWord, readNotes } from '../../lib/readNotes';
 import type { Evidence, Flag, Suggestion } from '../../lib/readNotes';
-import type { Applicant } from '../../lib/types';
+import type { Applicant, SarReason } from '../../lib/types';
 import type { ApplicantStage } from '../../types/extraction';
 
 const STAGES: Array<[ApplicantStage, string]> = [
@@ -77,6 +77,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
   const rate = rateOf(a);
   const needs = tierNeeds(a);
   const check = householdCheck(a);
+  const sar = sarSuggestion(a);
   const beds = clientNeeds(a).beds ?? { min: 0, max: 0, asked: false };
 
   return (
@@ -193,6 +194,26 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
               <Choice value={a.age_band ?? ''} options={[['', a.date_of_birth ? 'From date of birth' : 'Not known'], ...Object.entries(AGE_BAND_WORDS)]}
                 onChange={(v) => save({ age_band: (v || null) as Applicant['age_band'] }, `Age band set to ${v ? AGE_BAND_WORDS[v].toLowerCase() : 'not known'}`)} />
             </Row>
+          )}
+          {'sar_exempt' in a && (
+            <>
+              <Row label="Shared rate exemption">
+                <Choice value={a.sar_exempt === true ? a.sar_exempt_reason ?? 'other' : a.sar_exempt === false ? 'no' : ''}
+                  options={[['', 'Not checked'], ['no', 'Not exempt'], ...(Object.entries(SAR_REASON_WORDS) as Array<[string, string]>).map(([k, w]): [string, string] => [k, `Exempt: ${w.toLowerCase()}`])]}
+                  onChange={(v) => save(
+                    v === '' ? { sar_exempt: null, sar_exempt_reason: null } : v === 'no' ? { sar_exempt: false, sar_exempt_reason: null } : { sar_exempt: true, sar_exempt_reason: v as SarReason },
+                    v === '' ? 'Shared rate exemption: not checked' : v === 'no' ? 'Not exempt from the shared rate' : `Exempt from the shared rate: ${SAR_REASON_WORDS[v as SarReason].toLowerCase()}`)} />
+              </Row>
+              {sar && (
+                <Amber>
+                  May be exempt: {sar.why.toLowerCase()}.{' '}
+                  <button type="button" disabled={triage.isPending} className="font-medium underline"
+                    onClick={() => save({ sar_exempt: true, sar_exempt_reason: sar.reason }, `Exempt from the shared rate: ${SAR_REASON_WORDS[sar.reason].toLowerCase()}`)}>
+                    Mark exempt ({SAR_REASON_WORDS[sar.reason].toLowerCase()})
+                  </button>
+                </Amber>
+              )}
+            </>
           )}
         </Section>
 

@@ -15,7 +15,7 @@ import { OUTCOMES, outcomeBack, outcomeStep } from '../../lib/viewings';
 import { LostReasonSelect, OfficerReply, OutcomeBackRow } from './Responses';
 import { RecommendKeelLink } from '../properties/ShareLinks';
 import { reminderMessage, waLink, waNumber } from '../../lib/whatsapp';
-import { useFold } from '../../lib/collapse';
+import { openCard, useFold } from '../../lib/collapse';
 import { openViewingChange } from './ViewingChange';
 import type { ApplicantStage } from '../../types/extraction';
 import type { Applicant, Deal, DealStatus, Property, ViewingOutcome } from '../../lib/types';
@@ -214,7 +214,10 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
         setMode(null);
         setPicked(null);
         toast([`${short(deal.address)}: ${extra.outcome === 'no_show' ? 'did not turn up' : DEAL_LABEL[to]}`, r.stage ? `${first(applicant.full_name)} is now at ${STAGE_NAME[r.stage]}` : null,
-          r.step ? `Next step: ${r.step}` : null, r.fee ? `${r.fee} added to Finances` : null].filter(Boolean).join(' · '), 'success');
+          r.step ? `Next step: ${r.step}` : null, r.fee ? `${r.fee} added to Finances` : null,
+          to === 'moved_in' ? 'Finish the sign-up on Finances' : null].filter(Boolean).join(' · '), 'success');
+        // moved in: the client's Finances card opens on the sign-up step (partner, incentive, split, who invoices)
+        if (to === 'moved_in') openCard('client.finances');
       },
       onError: (e) => toast((e as Error).message, 'danger'),
     });

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import { useCouncilSchemes, useProperties, useUpdateTriage } from '../../lib/hooks';
 import { openCard, useFold } from '../../lib/collapse';
-import { matchingGaps, profileOf, RATE_TYPE_WORDS } from '../../lib/clientProfile';
+import { matchingGaps, profileOf, RATE_TYPE_WORDS, SAR_REASON_WORDS, sarSuggestion } from '../../lib/clientProfile';
 import type { Known, Source } from '../../lib/clientProfile';
 import { sizeWords } from '../../lib/lha';
 import { money } from '../../lib/format';
@@ -22,6 +22,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
   const fold = useFold('client.profile');
   const p = useMemo(() => profileOf(a, { properties, schemes }), [a, properties, schemes]);
   const gaps = useMemo(() => matchingGaps(a), [a]);
+  const sar = useMemo(() => sarSuggestion(a), [a]);
   const toDetails = () => {
     openCard('client.details');
     setTimeout(() => document.getElementById('details')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
@@ -49,6 +50,18 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
       {fold.open && (
         <div className="flex flex-col gap-4 px-5 py-4">
           <p className="m-0 text-[15px] leading-relaxed text-[var(--ink)]">{p.summary}</p>
+
+          {sar && (
+            <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+              <Icon name="alert" size={15} />
+              <span className="min-w-0 flex-1 basis-[220px]">May be exempt from the shared rate: {sar.why.toLowerCase()}. Exempt, they are paid the 1 bed rate, so studios and 1 beds fit.</span>
+              <Button busy={triage.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={triage.isPending}
+                onClick={() => triage.mutate({ applicant: a, patch: { sar_exempt: true, sar_exempt_reason: sar.reason }, note: `Exempt from the shared rate: ${SAR_REASON_WORDS[sar.reason].toLowerCase()}` }, {
+                  onSuccess: () => toast('Marked exempt from the shared rate', 'success'),
+                  onError: (e) => toast(`Could not save: ${(e as Error).message}`, 'danger'),
+                })}>Mark exempt</Button>
+            </div>
+          )}
 
           {p.householdCheck && (
             <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
@@ -82,7 +95,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
               extra={p.rateType.value ? RATE_TYPE_WORDS[p.rateType.value] : p.size.why} />
             <Fact label="Benefits" known={{ value: 1, how: 'recorded' }} hideSource
               value={[p.benefits.uc ? 'UC' : p.benefits.uc === false ? 'Not on UC' : 'UC not known', p.benefits.pip ? 'PIP' : null, p.benefits.lcwra ? 'LCWRA' : null,
-                p.benefits.working ? 'working' : null, p.benefits.rentCap != null ? `on UC alone, so up to ${money(p.benefits.rentCap)}` : null,
+                p.benefits.working ? 'working' : null, p.benefits.rentCap != null ? (p.benefits.capFollowsLha ? 'on UC alone, so up to their LHA' : `on UC alone, so up to ${money(p.benefits.rentCap)}`) : null,
                 p.benefits.cap === 'capped' ? 'benefit cap applies' : p.benefits.cap === 'exempt' ? `exempt from the benefit cap${p.benefits.capWhy ? ` (${p.benefits.capWhy})` : ''}` : p.benefits.cap === 'not_capped' ? 'not capped' : null].filter(Boolean).join(', ')} />
             <Fact label="Wants" known={{ value: 1, how: 'read' }} hideSource
               value={[p.wants.beds, p.wants.areas.length ? p.wants.areas.slice(0, 4).join(', ') : p.wants.anywhere ? 'anywhere' : null,
@@ -92,7 +105,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
               extra={p.council.incentive ?? undefined} />
           </dl>
 
-          {p.exemptions.length > 0 && p.ageBand.value !== '35_plus' && !sharedRateExempt(a) && (
+          {p.exemptions.length > 0 && p.ageBand.value !== '35_plus' && !sharedRateExempt(a) && a.sar_exempt == null && !sar && (
             <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>
               May be exempt from the shared rate: {p.exemptions.join('; ')}. Check before relying on it.
             </p>

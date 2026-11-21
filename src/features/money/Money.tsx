@@ -363,6 +363,13 @@ export function ReceivableForm({ initial, was = null, council, onDone }: { initi
 
 // ── On a client's page ─────────────────────────────────────────────
 
+/** Moved in within the last fortnight: the sign-up step opens by itself while anything is missing. */
+const movedInLately = (on: string | null | undefined) => {
+  if (!on) return false;
+  const days = (Date.parse(`${todayIso()}T12:00:00`) - Date.parse(`${on.slice(0, 10)}T12:00:00`)) / 86_400_000;
+  return days >= 0 && days <= 14;
+};
+
 /** The client's letting fee and incentive, once a property is accepted or they have moved in; before that, the fee they could bring in. */
 export function MoneyCard({ applicant }: { applicant: Applicant }) {
   const { receivables, ready } = useReceivables();
@@ -402,7 +409,12 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
       </CardHeader>
       {fold.open && <div className="flex flex-col gap-2 px-5 py-3">
         {adding && <ReceivableForm initial={adding} council={councilOf(applicant)} onDone={() => setAdding(null)} />}
-        {views.map((v) => <PlacementPanel key={v.deal.id} view={v} full={placementsFull} providers={providers} council={councilOf(applicant)} />)}
+        {views.map((v) => (
+          <PlacementPanel key={v.deal.id} view={v} full={placementsFull} providers={providers} council={councilOf(applicant)}
+            defaultProviderId={v.deal.id === placed?.id ? provider?.id ?? null : null} defaultRoute={officer ? 'officer' : null}
+            onAddIncentive={adding ? undefined : addIncentive}
+            startOpen={movedInLately(v.deal.move_in_on)} />
+        ))}
         {potential && (
           <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-[var(--surface-2)] px-3 py-2 text-[14px] text-[var(--ink)]">
             <Icon name="trend" size={15} className="text-[var(--accent)]" />

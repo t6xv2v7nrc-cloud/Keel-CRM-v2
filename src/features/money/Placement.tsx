@@ -5,7 +5,7 @@ import { Button, Icon, UpdateNote, useToast } from '../../components/ui';
 import { useSavePlacement } from '../../lib/hooks';
 import { money, shortDate } from '../../lib/format';
 import { shortAddress } from '../../lib/progress';
-import { FEE_TYPE_WORDS, INVOICER_WORDS, moneyLine, ROUTE_WORDS } from '../../lib/placements';
+import { FEE_TYPE_WORDS, feeTypeFrom, INVOICER_WORDS, moneyLine, placementToDo, ROUTE_WORDS } from '../../lib/placements';
 import type { FeeType, Invoicer, Placement, PlacementFlag, PlacementRoute, PlacementView } from '../../lib/placements';
 import type { Provider } from '../../lib/types';
 
@@ -30,10 +30,27 @@ export function PlacementFlags({ flags }: { flags: PlacementFlag[] }) {
   );
 }
 
-/** One placement: who pays whom, the split, Keel's share, and the money as Finances holds it. Edit fills in the details. */
-export function PlacementPanel({ view, full, providers, clientName, council }: { view: PlacementView; full: boolean; providers: Provider[]; clientName?: string; council?: string | null }) {
-  const [editing, setEditing] = useState(false);
+/** One placement: who pays whom, the split, Keel's share, and the money as Finances holds it. Edit fills in the details.
+ *  Until the sign-up details are all there it says what is missing, and on the client's page a recent move-in opens the
+ *  sign-up step by itself (`startOpen`). */
+export function PlacementPanel({ view, full, providers, clientName, council, defaultProviderId = null, defaultRoute = null, onAddIncentive, startOpen = false }: {
+  view: PlacementView; full: boolean; providers: Provider[]; clientName?: string; council?: string | null;
+  /** "Housing officer" for a client an officer referred */
+  defaultRoute?: PlacementRoute | null;
+  /** the property's provider, offered as the partner on a first save */
+  defaultProviderId?: string | null;
+  /** adds the incentive on Finances (the client's card); without it the step only points there */
+  onAddIncentive?: () => void;
+  startOpen?: boolean;
+}) {
+  const toDo = full ? placementToDo(view) : [];
+  // null until someone opens or closes it: until then a recent move-in with something missing opens by itself, once the
+  // placements have loaded
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const editing = chosen ?? (startOpen && toDo.length > 0);
+  const setEditing = (v: boolean | ((was: boolean) => boolean)) => setChosen(typeof v === 'function' ? v(editing) : v);
   const p = view.placement;
+  const split = p?.fee_splits?.[0] ?? null;
   const lines = [
     moneyLine(view.incentive, `incentive from ${view.incentive?.payer ?? 'the council'}`),
     moneyLine(view.fee, `letting fee from ${view.fee?.payer ?? 'the provider'}`),
@@ -46,9 +63,15 @@ export function PlacementPanel({ view, full, providers, clientName, council }: {
           {shortAddress(view.deal.address)}
         </span>
         {view.deal.move_in_on && <span className="text-[13px] text-[var(--ink-muted)]">moved in {shortDate(view.deal.move_in_on)}</span>}
-        {full && <Button className={`${small} ml-auto`} aria-expanded={editing} onClick={() => setEditing((v) => !v)}><Icon name="pencil" size={14} />{p ? 'Edit' : 'Fill in'}</Button>}
+        {full && <Button className={`${small} ml-auto`} aria-expanded={editing} onClick={() => setEditing((v) => !v)}><Icon name="pencil" size={14} />{toDo.length ? 'Finish the sign-up' : 'Edit'}</Button>}
       </div>
       <PlacementFlags flags={view.flags} />
+      {toDo.length > 0 && !editing && (
+        <p className="m-0 flex items-start gap-1.5 text-[13px]" style={{ color: 'var(--note-fg)' }}>
+          <Icon name="alert" size={13} className="mt-[3px] shrink-0" />
+          <span>Sign-up still needs {listWords(toDo)}.</span>
+        </p>
+      )}
       <dl className="m-0 grid gap-x-4 gap-y-0.5 text-[13px] sm:grid-cols-2">
         <Row k="Partner">{view.partner?.name ?? 'None'}</Row>
         <Row k="Route">{p?.route ? ROUTE_WORDS[p.route] : 'Not set'}</Row>
@@ -58,6 +81,7 @@ export function PlacementPanel({ view, full, providers, clientName, council }: {
           {p?.split_agreed_in_writing ? (p.split_document_url ? <a href={p.split_document_url} target="_blank" rel="noreferrer" className="text-[var(--link)] hover:underline">Yes: open the agreement</a> : 'Yes, no link yet') : 'No'}
         </Row>
         <Row k="Keel's share">{p?.keel_share_pct != null ? `${p.keel_share_pct}%${view.keelShare != null ? `, ${money(view.keelShare)}` : ''}` : view.keelShare != null ? money(view.keelShare) : 'Not set'}</Row>
+        {split && <Row k="Split with">{`${split.partner}, ${split.pct}%`}</Row>}
         <Row k="Renters' Rights sheet">{p?.renters_rights_sheet_on ? `Given ${shortDate(p.renters_rights_sheet_on)}` : 'Not recorded'}</Row>
         <Row k="Council">{p?.council ?? council ?? 'Not set'}</Row>
       </dl>
@@ -66,21 +90,31 @@ export function PlacementPanel({ view, full, providers, clientName, council }: {
         {view.keelIncome != null && <span className="text-[var(--ink)]"> · Keel's income {money(view.keelIncome)}</span>}
       </div>
       {!full && <UpdateNote title="Who invoices and the split need a one-off database update." file="0021_placements.sql" />}
-      {editing && <PlacementEditor view={view} providers={providers} council={council ?? null} onDone={() => setEditing(false)} />}
+      {editing && <PlacementEditor view={view} providers={providers} council={council ?? null} defaultProviderId={defaultProviderId} defaultRoute={defaultRoute} onAddIncentive={onAddIncentive} onDone={() => setEditing(false)} />}
     </div>
   );
 }
+
+/** "a, b and c" */
+const listWords = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 function Row({ k, children }: { k: string; children: ReactNode }) {
   return <div className="flex min-w-0 gap-1.5"><dt className="shrink-0 text-[var(--ink-muted)]">{k}:</dt><dd className="m-0 min-w-0 break-words text-[var(--ink)]">{children}</dd></div>;
 }
 
-function PlacementEditor({ view, providers, council, onDone }: { view: PlacementView; providers: Provider[]; council: string | null; onDone: () => void }) {
+function PlacementEditor({ view, providers, council, defaultProviderId, defaultRoute, onAddIncentive, onDone }: {
+  view: PlacementView; providers: Provider[]; council: string | null; defaultProviderId: string | null; defaultRoute: PlacementRoute | null;
+  onAddIncentive?: () => void; onDone: () => void;
+}) {
   const save = useSavePlacement();
   const { toast } = useToast();
   const p = view.placement;
+  const firstSplit = p?.fee_splits?.[0] ?? null;
   const [f, setF] = useState({
-    route: (p?.route ?? '') as PlacementRoute | '', provider_id: p?.provider_id ?? '', fee_type: (p?.fee_type ?? '') as FeeType | '',
+    route: (p?.route ?? defaultRoute ?? '') as PlacementRoute | '',
+    provider_id: p?.provider_id ?? (defaultProviderId && providers.some((x) => x.id === defaultProviderId) ? defaultProviderId : ''),
+    fee_type: (p?.fee_type ?? feeTypeFrom(view) ?? '') as FeeType | '',
+    split_with: firstSplit?.partner ?? '',
     invoiced_by: (p?.invoiced_by ?? '') as Invoicer | '', keel_share_pct: p?.keel_share_pct == null ? '' : String(p.keel_share_pct),
     split_agreed_in_writing: p?.split_agreed_in_writing ?? false, split_document_url: p?.split_document_url ?? '',
     renters_rights_sheet_on: p?.renters_rights_sheet_on ?? '', council: p?.council ?? council ?? '',
@@ -89,13 +123,20 @@ function PlacementEditor({ view, providers, council, onDone }: { view: Placement
   const urlOk = !f.split_document_url.trim() || /^https?:\/\/\S+$/.test(f.split_document_url.trim());
   const pct = f.keel_share_pct.trim() === '' ? null : Number(f.keel_share_pct);
   const pctOk = pct === null || (Number.isFinite(pct) && pct >= 0 && pct <= 100);
+  const partnerName = f.split_with.trim();
+  const theirPct = pct !== null && pctOk ? Math.round((100 - pct) * 100) / 100 : null;
+  const amount = view.incentive?.amount ?? null;
   const go = () => {
     const patch: Partial<Placement> = {
       route: f.route || null, provider_id: f.provider_id || null, fee_type: f.fee_type || null, invoiced_by: f.invoiced_by || null,
       keel_share_pct: pct, split_agreed_in_writing: f.split_agreed_in_writing, split_document_url: f.split_document_url.trim() || null,
       renters_rights_sheet_on: f.renters_rights_sheet_on || null, council: f.council.trim() || null,
+      // who the rest goes to; their part is whatever is not Keel's
+      fee_splits: partnerName ? [{ partner: partnerName, pct: theirPct ?? 0 }] : [],
     };
-    if (p) for (const k of Object.keys(patch) as Array<keyof Placement>) if ((p[k] ?? null) === (patch[k] ?? null)) delete patch[k];
+    const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+      || (Array.isArray(a) && !a.length && b == null) || (Array.isArray(b) && !b.length && a == null);
+    if (p) for (const k of Object.keys(patch) as Array<keyof Placement>) if (same(p[k], patch[k])) delete patch[k];
     if (p && Object.keys(patch).length === 0) { onDone(); return; }
     save.mutate({ deal: view.deal, before: p, patch }, {
       onSuccess: () => { toast('Placement saved', 'success'); onDone(); },
@@ -104,6 +145,14 @@ function PlacementEditor({ view, providers, council, onDone }: { view: Placement
   };
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-3">
+      <div className="text-[14px] font-semibold text-[var(--ink)]">Sign-up</div>
+      {/* the money is listed above; with no incentive yet, the step offers to add one */}
+      {!view.incentive && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--ink)]">
+          <span className="min-w-0 flex-1 basis-[220px]">No incentive on Finances yet. If the council pays one, add it so the split can be worked out.</span>
+          {onAddIncentive && <Button className={small} onClick={onAddIncentive}><Icon name="plus" size={14} />Add the incentive</Button>}
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Partner">
           <select value={f.provider_id} onChange={(e) => set('provider_id', e.target.value)} className={box}>
@@ -129,7 +178,13 @@ function PlacementEditor({ view, providers, council, onDone }: { view: Placement
             {(Object.keys(INVOICER_WORDS) as Invoicer[]).map((r) => <option key={r} value={r}>{INVOICER_WORDS[r]}</option>)}
           </select>
         </Field>
-        <Field label="Keel's share of the incentive (%)" hint={pctOk ? (pct !== null && view.incentive?.amount != null ? `${money(Math.round(view.incentive.amount * pct) / 100)} of ${money(view.incentive.amount)}` : undefined) : 'A number from 0 to 100'}>
+        <Field label="Split with" hint="Who gets the rest of the incentive, if anyone">
+          <input value={f.split_with} onChange={(e) => set('split_with', e.target.value)} placeholder="e.g. Akash" className={box} />
+        </Field>
+        <Field label="Keel's share of the incentive (%)" hint={!pctOk ? 'A number from 0 to 100'
+          : pct === null ? undefined
+          : [amount != null ? `Keel ${money(Math.round(amount * pct) / 100)} of ${money(amount)}` : null,
+            partnerName && theirPct != null ? `${partnerName} ${theirPct}%${amount != null ? `, ${money(Math.round(amount * theirPct) / 100)}` : ''}` : null].filter(Boolean).join(' · ') || undefined}>
           <input inputMode="decimal" value={f.keel_share_pct} onChange={(e) => set('keel_share_pct', e.target.value)} placeholder="e.g. 50" className={`${box} font-mono`} />
         </Field>
         <Field label="Renters' Rights information sheet given">

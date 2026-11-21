@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Donut, Icon } from '../../components/ui';
 import type { CondField, Condition, TierDef, TierLogic } from '../../lib/settings';
-import { DEFAULT_TIER_LOGIC } from '../../lib/settings';
+import { DEFAULT_TIER_LOGIC, SUGGESTED_TIER_LOGIC } from '../../lib/settings';
 import { computeTier, describeTier, FIELDS, opsFor, tierColor, tierStyle } from '../../lib/tiering';
 import type { Applicant } from '../../lib/types';
 
@@ -71,6 +71,11 @@ export function TierLogicEditor({ logic, saved, onChange, active }: {
           <button type="button" onClick={() => onChange(DEFAULT_TIER_LOGIC)} disabled={same(logic, DEFAULT_TIER_LOGIC)}
             className="rounded-md px-3 py-2 text-[13px] text-[var(--link)] hover:underline disabled:opacity-40 disabled:no-underline">
             Use the standard tiers
+          </button>
+          <button type="button" onClick={() => onChange(SUGGESTED_TIER_LOGIC)} disabled={same(logic, SUGGESTED_TIER_LOGIC)}
+            title="Officer referrals and councils that pay an incentive first; then UC singles on the 1 bed rate; then UC singles on the shared rate; families; everyone else"
+            className="rounded-md px-3 py-2 text-[13px] text-[var(--link)] hover:underline disabled:opacity-40 disabled:no-underline">
+            Use the suggested tiers
           </button>
         </div>
       </div>

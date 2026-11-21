@@ -13,11 +13,13 @@ import type { BackfillRow } from './autoFill';
 import { writeDropping } from './columns';
 import { clockTime, moneyFee, shortDate } from './format';
 import type {
-  Activity, Applicant, Call, CallOutcome, Deal, DealStatus, Profile, Property, Provider, ProviderRequest, Receivable, RequestStatus, RequestType,
+  Activity, Applicant, Call, CallOutcome, Deal, DealStatus, OutreachStatus, Profile, Property, Provider, ProviderRequest, Receivable, RequestStatus, RequestType,
 } from './types';
-import { followUpFrom, PROVIDER_OFF, PROVIDER_ON, providerFor, providerNumber, REQUEST_LABEL, tagOf, withdrawnBySwitchOff } from './requests';
-import { basisWords, describe, KIND_LABEL, lettingFeeFor, rentOf, signingUpWith, signUpPatch, STATUS_LABEL } from './money';
-import { invoiceNumber } from './invoice';
+import { OUTREACH_WORDS } from './outreach';
+import { followUpFrom, PROVIDER_OFF, PROVIDER_ON, providerFor, providerNumber, REQUEST_LABEL, ruleRent, tagOf, withdrawnBySwitchOff } from './requests';
+import type { RuleRent } from './requests';
+import { basisWords, describe, KIND_LABEL, lettingFeeFor, rentOf, signingUpWith, signUpPatch, STATUS_LABEL, statusOnInvoice } from './money';
+import { invoiceNumber, nextInvoiceAtLeast } from './invoice';
 import { CONTACT_KINDS, keptLastContacts, noteActivity } from './contacts';
 import { changedFields, changeWords } from './propertyEdit';
 import type { EditableProperty } from './propertyEdit';
@@ -283,10 +285,51 @@ async function touchContact(applicantIds: string[], at = new Date().toISOString(
   }
 }
 
-/** A client got in touch just now (0037: last_inbound_at): a call Keel missed. Best effort, quiet before 0037. */
+/** A client got in touch just now (0037: last_inbound_at): a call Keel missed. Best effort, quiet before 0037.
+ *  It answers Keel's WhatsApp too (0043). */
 async function touchInbound(applicantId: string, at = new Date().toISOString()) {
   const { error } = await supabase.from('applicants').update({ last_inbound_at: at }).eq('id', applicantId);
   if (error && !isMissingColumn(error)) throw error;
+  const r = await supabase.from('applicants').update({ outreach_status: 'replied' }).eq('id', applicantId).in('outreach_status', ['sent', 'no_reply']);
+  if (r.error && !isMissingColumn(r.error)) throw r.error;
+}
+
+/** Keel messaged clients on WhatsApp just now (0043): their outreach reads Messaged until they answer. Best effort,
+ *  quiet before 0043. */
+async function touchOutreach(applicantIds: string[], at = new Date().toISOString()) {
+  for (const part of chunks([...new Set(applicantIds)])) {
+    const { error } = await supabase.from('applicants').update({ last_outreach_at: at, outreach_status: 'sent' }).in('id', part);
+    if (error && !isMissingColumn(error)) throw error;
+  }
+}
+
+const OUTREACH_UPDATE = 'Outreach needs a one-off database update: run supabase/migrations/0043_outreach.sql in the Supabase SQL Editor.';
+
+/** Mark what came of messaging clients on WhatsApp (0043): one client from their page, or many pasted on the Pipeline.
+ *  Messaged also dates it now and counts as contact. Each goes on the client's timeline. */
+export function useSetOutreach() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ ids, status }: { ids: string[]; status: OutreachStatus }) => {
+      const now = new Date().toISOString();
+      const patch = status === 'sent' ? { outreach_status: status, last_outreach_at: now } : { outreach_status: status };
+      for (const part of chunks([...new Set(ids)])) {
+        const { error } = await supabase.from('applicants').update(patch).in('id', part);
+        if (error) throw isMissingColumn(error) ? new Error(OUTREACH_UPDATE) : error;
+      }
+      if (status === 'sent') await touchContact(ids, now);
+      for (const part of chunks([...new Set(ids)], 200)) {
+        await supabase.from('activities').insert(part.map((id) => ({
+          entity_type: 'applicant', entity_id: id, kind: 'outreach', body: `WhatsApp outreach: ${OUTREACH_WORDS[status].toLowerCase()}`,
+        })));
+      }
+      return ids.length;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['applicants'] });
+      qc.invalidateQueries({ queryKey: ['activities'] });
+    },
+  });
 }
 
 /** Save a note on a client: how you spoke to them (or just a note) and what about. It goes on their timeline. */
@@ -368,6 +411,7 @@ export function useLogWhatsApp() {
       })));
       if (error) throw error;
       await touchContact([applicantId]);
+      await touchOutreach([applicantId]);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['activities'] });
@@ -448,22 +492,57 @@ export function useAddProperties() {
   return useMutation({
     mutationFn: async ({ rows, source }: { rows: SavedProperty[]; source: string }): Promise<Property[]> => {
       // a list from a provider that is switched off comes in withdrawn, like the rest of its properties (before 0010 nothing is off)
-      const offRes = await supabase.from('providers').select('tag').eq('active', false);
-      const off = new Set(((offRes.error ? [] : offRes.data ?? []) as Array<{ tag: string }>).map((x) => tagOf(x.tag)));
+      const provRes = await supabase.from('providers').select('*');
+      const provs = (provRes.error ? [] : provRes.data ?? []) as Provider[];
+      const off = new Set(provs.filter((x) => x.active === false).map((x) => tagOf(x.tag)));
       const isOff = (r: Pick<SavedProperty, 'source_tag'>) => off.has(tagOf(r.source_tag)) && tagOf(r.source_tag) !== '';
+      // a provider whose rent follows the LHA: each property's rent is the lower of their cap and its LHA (refinement 3)
+      const ruled = rows.map((r) => ruleRent(providerFor(r, provs), r));
+      const toSave = rows.map((r, i) => ({
+        status: 'void', ...r, ...(isOff(r) ? { status: 'withdrawn' } : {}),
+        ...(ruled[i] ? { rent_pcm: ruled[i]!.rent, rent_text: null, lha_rate_pcm: ruled[i]!.lha } : {}),
+      }));
       // one insert, so the whole list shares a save time (that is how Saved lists groups it)
-      const { data, error } = await supabase.from('properties').insert(rows.map((r) => ({ status: 'void', ...r, ...(isOff(r) ? { status: 'withdrawn' } : {}) }))).select();
+      const { data, error } = await supabase.from('properties').insert(toSave).select();
       if (error) throw isMissingColumn(error) ? new NeedsDatabaseUpdate() : error;
       const added = data as Property[];
-      await supabase.from('activities').insert(added.map((p) => ({
+      await supabase.from('activities').insert(added.map((p, i) => ({
         entity_type: 'property',
         entity_id: p.id,
         kind: isOff(p) ? PROVIDER_OFF : 'created',
-        body: `Added ${p.address_line} from a pasted list${source ? ` (${source})` : ''}${isOff(p) ? `, withdrawn: ${tagOf(p.source_tag)} is switched off` : ''}`,
+        body: `Added ${p.address_line} from a pasted list${source ? ` (${source})` : ''}${isOff(p) ? `, withdrawn: ${tagOf(p.source_tag)} is switched off` : ''}`
+          + (ruled[i] ? `. Rent ${moneyFee(ruled[i]!.rent)} by ${ruled[i]!.words}` : ''),
       })));
       return added;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['properties'] }),
+  });
+}
+
+/** Set a provider's available properties to the rent their rule says (refinement item 3), each change on the
+ *  property's history. Properties only on this device are changed there. */
+export function useApplyRentRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (changes: Array<{ property: Property; rule: RuleRent }>): Promise<number> => {
+      let done = 0;
+      for (const { property: p, rule } of changes) {
+        const patch = { rent_pcm: rule.rent, rent_text: null, lha_rate_pcm: rule.lha };
+        if (isLocalProperty(p.id)) { if (localProperties.update([p.id], patch)) done += 1; continue; }
+        const { error } = await supabase.from('properties').update(patch).eq('id', p.id);
+        if (error) throw error;
+        await supabase.from('activities').insert({
+          entity_type: 'property', entity_id: p.id, kind: 'updated',
+          body: `${p.address_line}: rent ${p.rent_pcm != null ? moneyFee(p.rent_pcm) : p.rent_text ?? 'not set'} → ${moneyFee(rule.rent)} (${rule.words})`,
+        });
+        done += 1;
+      }
+      return done;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['properties'] });
+      qc.invalidateQueries({ queryKey: ['activities'] });
+    },
   });
 }
 
@@ -675,7 +754,9 @@ export function useLhaDatabase() {
       const pc = await supabase.from('postcode_brma').select('postcode_prefix, brma, manual_override, note, updated_at').order('postcode_prefix');
       return {
         ready: true, table,
-        postcodes: pc.error ? [] : ((pc.data ?? []) as PostcodeBrmaRow[]),
+        // only the ones checked by hand are corrections; the seeded estimates (0040, manual_override false) are the
+        // same as Keel's own and stay estimates
+        postcodes: pc.error ? [] : ((pc.data ?? []) as PostcodeBrmaRow[]).filter((r) => r.manual_override !== false),
         later: next.error ? null : (next.data as Array<{ effective_from: string }> | null)?.[0]?.effective_from ?? null,
       };
     },
@@ -972,6 +1053,10 @@ const placementWords = (k: string, v: unknown): string => {
   if (k === 'renters_rights_sheet_on') return v ? `Renters' Rights information sheet given ${shortDate(String(v))}` : "Renters' Rights sheet date cleared";
   if (k === 'provider_id') return v ? 'partner set' : 'partner cleared';
   if (k === 'council') return `council ${v ?? 'not set'}`;
+  if (k === 'fee_splits') {
+    const first = Array.isArray(v) ? (v as Array<{ partner: string; pct: number }>)[0] : null;
+    return first ? `split with ${first.partner} (${first.pct}% to them)` : 'split partner cleared';
+  }
   return k.replace(/_/g, ' ');
 };
 
@@ -985,7 +1070,8 @@ export function useSavePlacement() {
         : await supabase.from('placements').insert({ applicant_id: deal.applicant_id, property_id: deal.property_id, deal_id: deal.id, move_in_date: deal.move_in_on, ...patch });
       if (res.error) throw isMissingColumn(res.error) ? new Error(PLACEMENTS_UPDATE) : res.error;
       // a first save names only what was filled in; later ones name what changed
-      const words = Object.entries(patch).filter(([k, v]) => (before ? (before as unknown as Record<string, unknown>)[k] !== v : v != null && v !== false && v !== ''))
+      const words = Object.entries(patch).filter(([k, v]) => (before ? JSON.stringify((before as unknown as Record<string, unknown>)[k] ?? null) !== JSON.stringify(v ?? null)
+        : v != null && v !== false && v !== '' && !(Array.isArray(v) && v.length === 0)))
         .map(([k, v]) => placementWords(k, v));
       if (words.length) await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: deal.applicant_id, kind: 'money', body: `Placement at ${shortAddress(deal.address)}: ${words.join('; ')}` });
     },
@@ -1929,12 +2015,22 @@ export function useRaiseInvoice() {
   return useMutation({
     mutationFn: async ({ r, billTo, prefix, startAt }: { r: Receivable; billTo: string; prefix: string; startAt: number }): Promise<string> => {
       if (r.invoice_number) return r.invoice_number;
-      const next = await supabase.rpc('next_invoice_no', { at_least: Math.max(1, Math.floor(startAt || 1)) });
+      // never a number already used with this prefix, even one typed in by hand (KL-INV-0102 means the next is 103 or more)
+      const usedRes = await supabase.from('receivables').select('invoice_number').like('invoice_number', `${prefix.trim()}%`);
+      const used = ((usedRes.error ? [] : usedRes.data ?? []) as Array<{ invoice_number: string | null }>).map((x) => x.invoice_number);
+      const next = await supabase.rpc('next_invoice_no', { at_least: nextInvoiceAtLeast(prefix, startAt, used) });
       if (next.error) throw new Error(/function|schema cache|does not exist/i.test(next.error.message) ? FINANCES_UPDATE : next.error.message);
       const number = invoiceNumber(prefix, Number(next.data));
+      // raising it moves it on: due to invoiced, to claim to claim submitted (refinement item 5)
+      const moved = statusOnInvoice(r);
+      const fields = { invoice_number: number, invoiced_on: todayIso(), bill_to: billTo.trim() || null };
       // only if nobody raised one for it in the meantime
-      const res = await supabase.from('receivables').update({ invoice_number: number, invoiced_on: todayIso(), bill_to: billTo.trim() || null })
+      let res = await supabase.from('receivables').update({ ...fields, ...(moved ?? {}) })
         .eq('id', r.id).is('invoice_number', null).select('invoice_number');
+      // before 0042 the status Invoiced is refused: the number and date still go on
+      if (res.error && moved?.status === 'invoiced' && /check constraint|violates|23514/i.test(`${res.error.code} ${res.error.message}`)) {
+        res = await supabase.from('receivables').update(fields).eq('id', r.id).is('invoice_number', null).select('invoice_number');
+      }
       if (res.error) throw isMissingColumn(res.error) ? new Error(FINANCES_UPDATE) : res.error;
       if (!(res.data ?? []).length) {
         const theirs = await supabase.from('receivables').select('invoice_number').eq('id', r.id).single();
@@ -1942,7 +2038,7 @@ export function useRaiseInvoice() {
       }
       await supabase.from('activities').insert({
         entity_type: 'applicant', entity_id: r.applicant_id, kind: 'money',
-        body: `Invoice ${number} raised to ${r.payer} for the ${KIND_LABEL[r.kind].toLowerCase()}${r.amount != null ? ` of ${moneyFee(r.amount)}` : ''}`,
+        body: `Invoice ${number} raised to ${r.payer} for the ${KIND_LABEL[r.kind].toLowerCase()}${r.amount != null ? ` of ${moneyFee(r.amount)}` : ''}${moved ? `, now ${STATUS_LABEL[moved.status].toLowerCase()}` : ''}`,
       });
       return number;
     },
