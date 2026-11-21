@@ -9,6 +9,9 @@ import { HousingOfficersBox } from './Officers';
 import { DuplicatesBox } from './Duplicates';
 import { StarButton } from './Star';
 import { AwaitingReply } from './AwaitingReply';
+import { OutreachChip, OutreachPaste } from './Outreach';
+import { outreachOf } from '../../lib/outreach';
+import { activeSettings } from '../../lib/settings';
 import { openGroups } from '../../lib/duplicates';
 import { callState, dayLabel, dayWord, lastCallMap, todayIso } from '../../lib/calls';
 import { readNotes } from '../../lib/readNotes';
@@ -259,6 +262,7 @@ export function PipelinePage() {
       <Tip id="pipeline" />
 
       <AwaitingReply applicants={applicants} contacts={contacts} />
+      <OutreachPaste applicants={applicants} />
 
       {dupesOpen && <DuplicatesBox groups={dupes} onClose={() => setDupesOpen(false)} onChange={() => setDupesSeen((n) => n + 1)} />}
 
@@ -415,7 +419,9 @@ export function PipelinePage() {
             // a label above the starred clients, and above everyone else once they end
             const label = starredShown > 0 && starredShown < rows.length && (i === 0 || i === starredShown)
               ? (i === 0 ? `Starred (${starredShown})` : 'Everyone else') : null;
-            const chips = pr.stuck !== null || (pr.lead && pr.lead.status !== 'sent') || req || (fromNotes.get(a.id) ?? 0) > 0 || a.assigned_to;
+            const outreach = outreachOf(a, activeSettings().outreach.noReplyDays);
+            const chips = pr.stuck !== null || (pr.lead && pr.lead.status !== 'sent') || req || (fromNotes.get(a.id) ?? 0) > 0 || a.assigned_to
+              || (outreach && outreach.status !== 'sent' && outreach.status !== 'replied');
             return (
               <Fragment key={a.id}>
                 {label && (
@@ -449,6 +455,7 @@ export function PipelinePage() {
                         {pr.stuck !== null && <StuckChip days={pr.stuck} />}
                         {pr.lead && pr.lead.status !== 'sent' && <span title={pr.lead.address}><DealChip deal={pr.lead} /></span>}
                         {req && <RequestChip request={req} providers={providers} />}
+                        <OutreachChip applicant={a} />
                         {(fromNotes.get(a.id) ?? 0) > 0 && (
                           <Link to={`/applicants/${a.id}#details`} title="Answers Keel found in their notes"
                             className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--accent-ink)] hover:underline">

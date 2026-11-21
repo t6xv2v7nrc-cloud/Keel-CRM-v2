@@ -104,17 +104,37 @@ src/
                            (`replyState`, nominated_at else created_at) and the outcome back the same day (`outcomeBack`);
                            `responsesDue` is Home's Waiting on us; `caseworkAddress` never writes to someone who left or bounced;
                            UI in features/progress/Responses.tsx and features/dashboard/WaitingOnUs.tsx),
-              requests.ts (providers' rules, request messages to providers, follow-ups; never phone, surname or health),
+              requests.ts (providers' rules, request messages to providers, follow-ups; never phone, surname or health;
+                         `ruleRent`: with `rules.rent_follows_lha` a provider's rent is the lower of max_rent and the
+                         property's own LHA for its size and BRMA, applied on paste and by Set rents (`rentRuleChanges`,
+                         confirm first) on the provider card),
+              outreach.ts (0043, refinement 7: WhatsApp outreach on each client, `last_outreach_at`, `outreach_status` sent /
+                         replied / no_reply / not_on_whatsapp / ai_locked; every WhatsApp property send sets sent, the Bin or
+                         a call from them sets replied; `outreachOf` reads sent as No reply after `outreach.noReplyDays`;
+                         `outreachLostDue` (Team settings `outreach.lostAfterDays`, 0 = off, the standard) moves active
+                         clients to Lost each morning via netlify/functions/outreach-lost.ts, never iced, with a viewing or
+                         further, or with a note, call or message since; `readOutreachPaste` for the Pipeline's paste box;
+                         UI in features/pipeline/Outreach.tsx: chip on rows, row on Notes and contact, paste box),
+              template.ts (message placeholders: {first name} and {first_name} both work everywhere, `placeholder`,
+                         `fillTemplate`; whatsapp.ts, shareWhatsApp.ts, requests.ts, invoice.ts, money.ts all go through it),
               money.ts (Finances: receivables per placement (letting fees and incentives), fees worked out from the rent
                         (£, % of a month's rent, weeks of rent; a week is pcm × 12 ÷ 52), due dates from sign up or from the
                         first month's rent, overdue, potential fees from deals, by month, calendar and .ics file;
-                        the app says "Finances", files and the activity kind keep the name "money"),
+                        the app says "Finances", files and the activity kind keep the name "money"; statuses Due, Invoiced
+                        (0042), Chased, Paid; raising an invoice moves Due to Invoiced and To claim to Claim submitted,
+                        `statusOnInvoice`),
               placements.ts (0021: a placement is a client's moved-in deal; its record (made at move-in) holds route,
                            partner (provider_id), fee type, Keel's share %, who invoices the council, split agreed in writing
                            and the link, Renters' Rights sheet date; amounts, invoice and paid dates are read from receivables;
                            flags: red incentive with no written split; panel on the client's Finances card and the
-                           Finances page's Placements tab, features/money/Placement.tsx),
-              invoice.ts (invoice wording, numbering, VAT split, WhatsApp and email text; client first name only to providers),
+                           Finances page's Placements tab, features/money/Placement.tsx; the sign-up step (refinement 5):
+                           `placementToDo` names what is missing (partner, how Keel is paid, with an incentive the split
+                           partner and share in `fee_splits` and `keel_share_pct`, who invoices, split in writing); it opens
+                           by itself on the client's card for 14 days after move-in, partner from the property's provider,
+                           route Housing officer for officer clients, fee type from Finances (`feeTypeFrom`)),
+              invoice.ts (invoice wording, numbering, VAT split, WhatsApp and email text; client first name only to providers;
+                         numbers pad to 4, so the prefix is "KL-INV-" with 105 for KL-INV-0105; `nextInvoiceAtLeast` never
+                         gives a number already used with the prefix; Team settings says which bank details are blank),
               officers.ts (housing officers gathered from clients' details, joined on email, phone, name; copy formats),
               officerPaste.ts (Paste officers on Councils, features/councils/PasteOfficers.tsx: `readOfficerPaste` reads a
                            spreadsheet with headings, an email's To line, signatures or one a line into name, email, phone,
@@ -183,7 +203,8 @@ src/
               collapse.ts (`useFold`: cards folded away on this device; CardHeader takes open/onToggle and keeps its
                            summary (sub) in view when folded; `openCard` opens one from elsewhere; some start folded),
               clientLayout.ts (order of the client page's cards: personal setting `clientPageOrder`, Arrange panel),
-              targets.ts (weekly, monthly, annual targets: placements moved in and fees signed up, pace; Team settings `targets`),
+              targets.ts (weekly, monthly, annual targets: placements moved in and fees signed up, pace; Team settings `targets`;
+                         `targetClashes` says when week, month, year and `monthlyGoal` disagree, `targetsFromMonth` fixes them),
               kpis.ts (Step 8, Weekly numbers at /numbers, features/dashboard/NumbersPage.tsx, linked from Home: placements by
                        borough (focus first) and route, viewings per placement, reasons lost (moving in with Keel is no
                        loss), incentive per placement and share split in writing, sign-up to cash (middle value), sent
@@ -207,7 +228,8 @@ src/
   types/      extraction.ts (shared contract, imported by netlify functions; also EXTRACTION_SCHEMA for Claude's
               structured output and cleanExtraction(), run on every answer by the function and again by the Bin)
 netlify/functions/ intake.mjs (website form to the Bin), read-screenshot.ts (Claude reads a Bin screenshot; checks the
-              caller's Supabase token, answers 501 until ANTHROPIC_API_KEY is set), lib/prompt.ts (what Claude is told).
+              caller's Supabase token, answers 501 until ANTHROPIC_API_KEY is set), lib/prompt.ts (what Claude is told),
+              outreach-lost.ts (08:40 UTC daily: outreach with no reply to Lost, off until Team settings sets the days).
               Type-checked strictly by `tsconfig.functions.json` as part of `npm run build`.
 supabase/migrations/
 supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database has had, and tables no migration made)
@@ -238,7 +260,10 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
 
 - Keel works in London and the home counties only; area lists show those first, the rest of England behind one option.
 - Matching: anything over £1,300 pcm is always offered to clients on PIP or in full-time work (`premiumRent`). Clients on
-  UC alone (no PIP or LCWRA, not working) are never matched above £1,100 (`ucOnlyRentCap`), whatever budget they gave.
+  UC alone (no PIP or LCWRA, not working) are never matched above their own LHA where the property is, plus any top-up
+  they said they can pay, even with Show over LHA (`ucOnlyCapFollowsLha`, the standard since the refinement spec, done in
+  matchRules); `ucOnlyRentCap` (£1,100) is used only where a property's LHA area is not known, or everywhere with the
+  switch off. Whatever budget they gave.
   Studios (HMO studios too: "HMO" alone never makes a studio shared) and en-suite rooms count as 1 bed for LHA; only HMO
   rooms and plain rooms use the shared rate. "Central" means the zone 1 districts (`CENTRAL_DISTRICTS`).
   "Self-contained only" (the client's Shared accommodation switch, stored as those words in their must-haves; the same
@@ -252,12 +277,20 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   London switches (personal settings set the default). Needed for matching (Profile): postcode area, age band, who is
   moving in, UC, benefit cap, PIP or LCWRA (`matchingGaps`).
 - Properties are ready to send by default: the suppliers see to their safety checks. Missing papers or photos never hold
-  one back (recorded ones that have lapsed show amber); only Ridwan's Mark not ready (0025, with a reason, logged) does.
+  one back (recorded ones that have lapsed show amber); only Ridwan's Mark not ready (0025, with a reason, logged) does:
+  a banner across the card, a red "Not ready to send" on every match, never in a client's best 3 or any WhatsApp send.
   Do not make papers or photos block again unless he says. Over LHA (£1 or more, `overLha`) is hidden from clients
   unless Show over LHA, but Ridwan can send it from the Mailer: it shows red and the message says how far over.
 - PIP exempts a client from every cap and the shared rate, whatever else is recorded (`benefitCapOf`, `sharedRateExempt`
   in search.ts, the one rule everywhere): no benefit cap, no UC-only limit, the 1 bed rate at any age (age not needed).
   LCWRA lifts the benefit cap and the UC-only limit, not the shared rate. PIP clients are still held to LHA (Step 6).
+- Shared rate exemption (0039, refinement 1): `applicants.sar_exempt` and `sar_exempt_reason` (hostel 3 months+, care
+  leaver under 25, domestic abuse, MAPPA, PIP, other), set on Client details; exempt is paid the 1 bed rate (`rateOf`).
+  Keel suggests it (hostel, or notes naming an exemption, `sarSuggestion`) and never sets it by itself; marked not exempt,
+  notes never override it.
+- Clients in temporary accommodation or homeless tonight (`outOfArea` in propertyMatch.ts) see places outside their
+  areas, marked "(shown as they are ...)", unless they said only there. Every client's list is affordable first
+  (`placeOrder`'s first key), then the matching brief's order.
 - Short lists, not endless ones: each property shows only its best few clients (`bestFew`), one line each. No kanban.
 - Nothing scrolls sideways, on a phone especially.
 - Keel should feel alive but quiet: things rise into place, buttons give and spin while busy, toasts slide in; nothing
@@ -342,7 +375,8 @@ incentives (Step 4, done: 0021), viewings (Step 5, done: 0022), matching (Step 6
 - keellettings.com and the Keel Mailer (a separate browser tool) are not in this repo: do not touch them. Officer emails
   are now sent from Keel's own Mailer page; the old tool only gets a clean list to paste into its Restore box.
 - Decided for matching (Step 6): the LHA rule wins for everyone (over-LHA hidden unless the warning switch is on), the
-  £1,100 UC-only cap stays. Out-of-London stock is never offered to London officers by default (amber when sent).
+  £1,100 UC-only cap stays (superseded 21 Nov 2026: it follows each client's LHA, see House rules). Out-of-London stock is
+  never offered to London officers by default (amber when sent).
 - Money is in council incentives (£1,500 to £8,000), not fees: show expected Keel income per match, incentive-bearing first.
   Placements read amounts from `receivables` (never typed twice) and use `provider_id` for the partner.
 - Focus boroughs: Harrow, Hounslow, Hillingdon, Croydon, Haringey, Islington (wish-list Sutton, Kingston).
@@ -351,6 +385,18 @@ incentives (Step 4, done: 0021), viewings (Step 5, done: 0022), matching (Step 6
   passed, Progress asks how it went instead of offering the next step. Updates about an officer's own client still go to
   one who opted out of property emails; never to one who left or bounced (their mailbox, else nothing). Nominations and
   viewings older than `watchDays` (14) are not chased, and an old nomination is never stamped "replied" with today's time.
+
+## Refinement spec (21 November 2026): what was decided
+
+Ridwan's audit after the Eric Mukwaya placement, seven items, done in order (0039 to 0043, all pending in live):
+1. Shared rate exemption (0039). 2. Out of borough for temporary accommodation, affordability first. 3. Rents follow the
+LHA (provider rule); 0040 seeds every London and home counties postcode district's estimated BRMA into postcode_brma
+(manual_override false, so corrections win; `useLhaDatabase` only takes manual rows as corrections); LHA rates that look
+rounded to whole pounds are flagged on Team settings (`lhaLooksRounded`): never type rates in, Ridwan reloads the gov.uk
+file. 4. Tiers: conditions officerReferral, incentive (their council's scheme pays one, `setIncentiveCouncils`),
+sarExempt, ageBand, mirrored in SQL by 0041 (which re-tiers when council_schemes change); `SUGGESTED_TIER_LOGIC` behind
+Use the suggested tiers. 5. Finances: Invoiced (0042), invoice numbers, the sign-up step. 6. Targets that agree, focus
+boroughs from stock, UC-only limit by LHA, not-ready banner, placeholders either spelling. 7. Outreach (0043).
 
 ## Env vars
 
@@ -401,6 +447,10 @@ Never commit `.env.local`. Never expose the service role key or Anthropic key to
   0031 availability_confirmed_at; 0032 has_media, media_url; 0033 anchor, anchor_postcode, max_travel_mins; 0034
   female_only on clients and properties; 0035 landlord_criteria; 0036 bills_status; 0037 last_contact_at,
   last_inbound_at (filled once from the timeline and the Bin); 0038 move_by, wants_outdoor. Each backs up first.
+  Then the refinement spec: 0039 sar_exempt, sar_exempt_reason; 0040 postcode_brma seeded with every district's estimated
+  BRMA (data only); 0041 tier fields for officer referral, incentive, shared rate exemption, age band, and re-tiering when
+  council schemes change; 0042 the Invoiced status on receivables (invoices raised while Due move to it once, on the
+  timeline); 0043 last_outreach_at, outreach_status.
 - Check every migration runs, twice, on a scratch Postgres before committing one:
   `npm i --no-save @electric-sql/pglite && node scripts/check-migrations.mjs` (it also tests the merge and invoice numbers).
 

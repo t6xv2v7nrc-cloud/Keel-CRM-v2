@@ -1,16 +1,37 @@
 import { useState } from 'react';
-import { Card, CardHeader, Icon } from '../../components/ui';
+import { Button, Card, CardHeader, Icon } from '../../components/ui';
 import type { AppSettings } from '../../lib/settings';
 import { LONDON_BOROUGHS } from '../../lib/london';
+import { useProperties } from '../../lib/hooks';
+import { stockBoroughs } from '../../lib/councils';
 
 const LONDON = [...LONDON_BOROUGHS].sort((a, b) => a.localeCompare(b));
 
 /** Team settings: the boroughs Keel works hardest (first and starred everywhere) and the ones it would like to work next. */
 export function FocusBoroughs({ draft, set }: { draft: AppSettings; set: <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => void }) {
+  const { data: properties = [] } = useProperties();
+  // where the available stock is, and not yet a focus borough: offered with one tap
+  const stock = stockBoroughs(properties, draft.focusBoroughs).slice(0, 6);
+  const addFocus = (b: string) => {
+    set('focusBoroughs', [...draft.focusBoroughs, b]);
+    if (draft.wishlistBoroughs.includes(b)) set('wishlistBoroughs', draft.wishlistBoroughs.filter((x) => x !== b));
+  };
   return (
     <Card fold="settings.focus" startsFolded>
       <CardHeader icon="flag" title="Focus boroughs" sub={`${draft.focusBoroughs.length} focus, ${draft.wishlistBoroughs.length} on the wish-list`} help="councils" />
       <div className="flex flex-col gap-4 p-5">
+        {stock.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-md bg-[var(--surface-2)] px-3 py-2.5">
+            <span className="text-[14px] text-[var(--ink)]">Where your available properties are, and not a focus borough yet:</span>
+            <span className="flex flex-wrap gap-1.5">
+              {stock.map((x) => (
+                <Button key={x.borough} className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => addFocus(x.borough)}>
+                  <Icon name="plus" size={13} />{x.borough} ({x.count})
+                </Button>
+              ))}
+            </span>
+          </div>
+        )}
         <BoroughList label="Focus" note="Listed first and starred on Councils, and first on dashboards." value={draft.focusBoroughs}
           others={draft.wishlistBoroughs} onChange={(v) => set('focusBoroughs', v)} />
         <BoroughList label="Wish-list" note="Sorted after the focus boroughs." value={draft.wishlistBoroughs}

@@ -4,8 +4,9 @@ import { useSearchParams } from 'react-router-dom';
 import { Avatar, Button, Card, CardHeader, Help, Icon, PageHeader, UpdateNote, useToast } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import {
-  useApplicants, useBulkShare, useCalls, useHandOver, usePeople, useProviders, useSaveProfile, useSaveSettings, useSettings,
+  useApplicants, useBulkShare, useCalls, useHandOver, usePeople, useProviders, useReceivables, useSaveProfile, useSaveSettings, useSettings,
 } from '../../lib/hooks';
+import { invoiceNumber, missingDetails, nextInvoiceAtLeast } from '../../lib/invoice';
 import type { Applicant, DueFrom, DueRule } from '../../lib/types';
 import { DEFAULT_FEE_CHASE, DEFAULT_INVOICE_MESSAGE, DEFAULT_MOVE_IN_CHECKLIST, DEFAULT_SETTINGS, myPart, teamPart } from '../../lib/settings';
 import type { AppSettings, InvoiceSettings, Target, Targets } from '../../lib/settings';
@@ -24,6 +25,7 @@ import { isActive } from '../../lib/search';
 import { addDays, isoDay } from '../../lib/calls';
 import { money } from '../../lib/format';
 import { openCard } from '../../lib/collapse';
+import { targetClashes, targetsFromMonth } from '../../lib/targets';
 
 const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
 
@@ -263,9 +265,14 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
             <Toggle on={draft.premiumFor.partTime} label="Part-time work" onChange={(v) => set('premiumFor', { ...draft.premiumFor, partTime: v })} />
           </div>
           <Row icon="pound" title="Limit for clients on UC alone"
-            text="A client on UC with no PIP or LCWRA, and not working, is never matched to a property above this rent, whatever budget they gave. 0 turns the limit off.">
+            text={draft.ucOnlyCapFollowsLha
+              ? `A client on UC with no PIP or LCWRA, and not working, is never matched above their own LHA where the property is (plus any top-up they said they can pay), even with Show over LHA on. Where a property's LHA area is not known, this figure is used instead. 0 turns the limit off.`
+              : 'A client on UC with no PIP or LCWRA, and not working, is never matched to a property above this rent, whatever budget they gave. 0 turns the limit off.'}>
             <NumberField label="Rent up to" prefix="£" value={draft.ucOnlyRentCap} min={0} step={50} onChange={(v) => set('ucOnlyRentCap', v)} />
           </Row>
+          <div className="flex flex-wrap gap-2 pl-12">
+            <Toggle on={draft.ucOnlyCapFollowsLha} label="Follow their LHA where the property is" onChange={(v) => set('ucOnlyCapFollowsLha', v)} />
+          </div>
           <Row icon="clock" title="Old referrals" text="On each property's list, a client referred longer ago than this sits below newer ones, unless they are a Good or Strong match. 0 turns it off.">
             <NumberField label="Days" value={draft.staleReferralDays} min={0} onChange={(v) => set('staleReferralDays', v)} />
           </Row>
@@ -308,6 +315,14 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           </div>
           <Row icon="clock" title="Leads go cold after" text="A lead or referral with no property in play, no next step booked and nothing moving for this long. Home offers to move them all to Lost in one tap (0 means never).">
             <NumberField label="Days" value={draft.coldAfterDays} min={0} onChange={(v) => set('coldAfterDays', v)} />
+          </Row>
+          <Row icon="chat" title="WhatsApp outreach: no reply after" text="A client messaged on WhatsApp with nothing back for this long shows No reply on the Pipeline and their page.">
+            <NumberField label="Days" value={draft.outreach.noReplyDays} min={0} onChange={(v) => set('outreach', { ...draft.outreach, noReplyDays: v })} />
+          </Row>
+          <Row icon="trash" title="Move to Lost after no reply" text={draft.outreach.lostAfterDays > 0
+            ? `Each morning, an active client with no reply to Keel's WhatsApp for ${draft.outreach.lostAfterDays} days moves to Lost, with a line on their timeline. Never one on ice, with a viewing booked or further, or with a note, call or message since. 0 turns it off.`
+            : 'Off. Set the days and, each morning, an active client with no reply to Keel\'s WhatsApp for that long moves to Lost, with a line on their timeline. Never one on ice, with a viewing booked or further, or with a note, call or message since.'}>
+            <NumberField label="Days" value={draft.outreach.lostAfterDays} min={0} onChange={(v) => set('outreach', { ...draft.outreach, lostAfterDays: Math.round(v) })} />
           </Row>
           <Row icon="mail" title="First reply to a housing officer" text="When an officer sends a client, the first reply is due within this many working hours. The viewing's outcome is due back to them the same day. Both show on Home under Waiting on us.">
             <NumberField label="Hours" value={draft.responses.replyHours} min={0} step={0.5} onChange={(v) => set('responses', { ...draft.responses, replyHours: v })} />
@@ -400,6 +415,7 @@ function MoneySettings({ draft, set }: { draft: AppSettings; set: <K extends key
 function TargetsSettings({ draft, set }: { draft: AppSettings; set: <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => void }) {
   const rows: Array<[keyof Targets, string]> = [['week', 'Each week'], ['month', 'Each month'], ['year', 'Each year']];
   const put = (k: keyof Targets, field: keyof Target, v: number) => set('targets', { ...draft.targets, [k]: { ...draft.targets[k], [field]: v } });
+  const clashes = targetClashes(draft.targets, draft.monthlyGoal);
   return (
     <Card fold="settings.targets" startsFolded id="targets" className="scroll-mt-28">
       <CardHeader icon="flag" title="Targets" help="targets" />
@@ -421,6 +437,16 @@ function TargetsSettings({ draft, set }: { draft: AppSettings; set: <K extends k
             </span>
           </div>
         ))}
+        {clashes.length > 0 && (
+          <div className="flex flex-col gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <span className="flex items-start gap-2"><Icon name="alert" size={15} className="mt-[3px] shrink-0" />
+              <span>These do not agree: {clashes.map((c, i) => <span key={c}>{i ? '; ' : ''}{c.charAt(0).toLowerCase() + c.slice(1)}</span>)}. Home shows On track or Behind pace from each, so they should tell the same story.</span>
+            </span>
+            {draft.targets.month.placements > 0 && (
+              <span><Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => set('targets', targetsFromMonth(draft.targets))}>Work the week and year out from the month</Button></span>
+            )}
+          </div>
+        )}
         <div className="flex flex-col gap-2 rounded-lg bg-[var(--surface-2)] px-3 py-2.5">
           <span className="text-[15px] font-medium text-[var(--ink)]">The month's goal, on Weekly numbers</span>
           <span className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--ink-muted)]">
@@ -476,6 +502,10 @@ function ChecklistSettings({ draft, set }: { draft: AppSettings; set: <K extends
 
 function InvoiceSettingsCard({ draft, set }: { draft: AppSettings; set: <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => void }) {
   const inv = draft.invoice;
+  const { receivables } = useReceivables();
+  // the next number, past any already used with this prefix (KL-INV-0102 to 0104 raised by hand)
+  const next = invoiceNumber(inv.prefix, nextInvoiceAtLeast(inv.prefix, inv.startAt, receivables.map((r) => r.invoice_number)));
+  const missing = missingDetails(inv);
   const put = <K extends keyof InvoiceSettings>(k: K, v: InvoiceSettings[K]) => set('invoice', { ...inv, [k]: v });
   const box = 'h-10 w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
   const text = (k: 'businessName' | 'email' | 'phone' | 'companyNumber' | 'vatNumber' | 'bankName' | 'accountName' | 'sortCode' | 'accountNumber' | 'prefix', label: string, extra: { placeholder?: string; mono?: boolean } = {}) => (
@@ -489,6 +519,12 @@ function InvoiceSettingsCard({ draft, set }: { draft: AppSettings; set: <K exten
       <CardHeader icon="file" title="Invoices" help="invoices" />
       <div className="flex flex-col gap-5 p-5">
         <p className="m-0 text-[14px] text-[var(--ink-muted)]">Printed on every invoice. Raise one from the Invoice button next to a fee on Finances.</p>
+        {missing.length > 0 && (
+          <p className="m-0 flex gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+            <span>Your {missing.join(' and ')} {missing.length === 1 ? 'is' : 'are'} blank, so invoices go out without {missing.includes('bank details') ? 'anywhere to pay' : 'them'}. Fill {missing.length === 1 ? 'it' : 'them'} in below and save team settings.</span>
+          </p>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           {text('businessName', 'Business name')}
           {text('companyNumber', 'Company number', { placeholder: 'Optional', mono: true })}
@@ -514,7 +550,7 @@ function InvoiceSettingsCard({ draft, set }: { draft: AppSettings; set: <K exten
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium text-[var(--ink-muted)]">Lowest number to use</span>
             <input type="number" min={1} value={inv.startAt} onChange={(e) => put('startAt', Math.max(1, Math.floor(Number(e.target.value) || 1)))} className={`${box} font-mono`} />
-            <span className="text-[12px] text-[var(--ink-muted)]">Next invoice: {inv.prefix}{String(inv.startAt).padStart(4, '0')} or the number after the last one, whichever is higher.</span>
+            <span className="text-[12px] text-[var(--ink-muted)]">Next invoice: <strong className="font-mono text-[var(--ink)]">{next}</strong> (never a number already used; numbers are 4 digits, so start with KL-INV- for KL-INV-0105)</span>
           </label>
           <label className="flex items-center gap-2 text-[15px] text-[var(--ink)]">
             <input type="checkbox" checked={inv.vatRegistered} onChange={(e) => put('vatRegistered', e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />

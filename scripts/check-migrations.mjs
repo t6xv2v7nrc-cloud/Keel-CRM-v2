@@ -103,6 +103,8 @@ await db.exec(`
   insert into settings (key, value) values ('app', '{"lhaAreaOverrides": {"NW11": "Inner North London", "NW10 4": "Inner West London", "Haringey": "Outer North London"}}')
     on conflict (key) do update set value = excluded.value;
 `);
+// as live had it before 0040 seeded the estimates: only corrections
+await db.exec(`delete from postcode_brma where not manual_override`);
 await db.exec(readFileSync(dir + '0018_lha_rates.sql', 'utf8'));
 await db.exec(readFileSync(dir + '0018_lha_rates.sql', 'utf8'));
 const pb = await one(`select postcode_prefix, brma, manual_override from postcode_brma order by postcode_prefix`);
@@ -315,13 +317,43 @@ check('0037: last contact and last message filled from the timeline and the Bin'
 const fn28 = (await fresh28.query(`select has_function_privilege('anon', 'keel_tier_for(applicants, jsonb)', 'execute') as anon`)).rows[0];
 check('0029: signed-out visitors cannot run the tier functions', fn28.anon === false);
 
+// 0040: every postcode district's estimated LHA area on file; a correction checked by hand is never overwritten
+for (let i = 0; i < 2; i++) await db.exec(readFileSync(dir + '0040_postcode_brma_seed.sql', 'utf8'));
+const seeded = (await one(`select count(*)::int as n from postcode_brma where not manual_override`))[0].n;
+const nw11 = (await one(`select brma, manual_override from postcode_brma where postcode_prefix = 'NW11'`))[0];
+const ub8 = (await one(`select brma from postcode_brma where postcode_prefix = 'UB8'`))[0];
+check('0040: districts seeded as estimates, corrections kept, UB8 is Outer West London', seeded > 400 && nw11.manual_override === true && ub8?.brma === 'Outer West London',
+  JSON.stringify({ seeded, nw11, ub8 }));
+
+// 0042: Invoiced between Due and Paid; invoices already raised while Due move to it, once, on the timeline
+const fresh42 = await freshDb({ upTo: '0041' });
+await fresh42.exec(`insert into applicants (id, full_name, stage) values ('e0e0e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0', 'Rio Sample', 'placed');
+  insert into receivables (kind, applicant_id, payer, amount, invoice_number, invoiced_on) values
+    ('letting_fee', 'e0e0e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0', 'Watermint', 300, 'KL-INV-0102', '2026-11-09'),
+    ('letting_fee', 'e0e0e0e0-e0e0-e0e0-e0e0-e0e0e0e0e0e0', 'Watermint', 250, null, null);`);
+for (let i = 0; i < 2; i++) await fresh42.exec(readFileSync(dir + '0042_invoiced_status.sql', 'utf8'));
+const st42 = (await fresh42.query(`select coalesce(invoice_number, '-') as n, status from receivables order by n`)).rows.map((r) => `${r.n}:${r.status}`).join(',');
+const act42 = (await fresh42.query(`select count(*)::int as n from activities where body like 'Invoice KL-INV-0102%(0042)'`)).rows[0].n;
+let bad42 = 0;
+try { await fresh42.exec(`update receivables set status = 'sent'`); } catch { bad42++; }
+check('0042: an invoice raised while Due becomes Invoiced, once, on the timeline; unknown statuses still refused', st42 === '-:due,KL-INV-0102:invoiced' && act42 === 1 && bad42 === 1,
+  JSON.stringify({ st42, act42, bad42 }));
+
+// 0043: outreach on each client; only the five results are allowed
+let bad43 = 0;
+await db.exec(`update applicants set outreach_status = 'no_reply', last_outreach_at = now() where id = (select id from applicants limit 1)`);
+try { await db.exec(`update applicants set outreach_status = 'ignored'`); } catch { bad43++; }
+const st43 = (await one(`select count(*)::int as n from applicants where outreach_status = 'no_reply'`))[0].n;
+check('0043: outreach result saved, anything but the five refused', bad43 === 1 && st43 === 1, JSON.stringify({ bad43, st43 }));
+
 // The read-only check of a live database against these files
 const liveCheck = readFileSync(new URL('../supabase/checks/live-vs-repo.sql', import.meta.url).pathname, 'utf8');
+const NUMBERED = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f)).length;
 const status = async (d) => Object.fromEntries((await d.query(liveCheck)).rows.map((r) => [r.item, [r.status, r.detail]]));
 const full = await status(db);
 const numbered = Object.keys(full).filter((k) => /^\d{4}$/.test(k));
 check('live check: every migration reads as done on a database that has had them all (data-only ones cannot be told)',
-  numbered.length === 38 && numbered.every((k) => full[k][0] === 'done' || (['0003', '0016'].includes(k) && full[k][0].startsWith('cannot tell'))), JSON.stringify(full));
+  numbered.length === NUMBERED && numbered.every((k) => full[k][0] === 'done' || (['0003', '0016', '0040', '0042'].includes(k) && full[k][0].startsWith('cannot tell'))), JSON.stringify(full));
 const behind = await freshDb();
 await behind.exec(`alter table properties drop column lha_area; drop table postcode_brma;
   create table eod_reports (id uuid primary key, report_date date, data jsonb);`);

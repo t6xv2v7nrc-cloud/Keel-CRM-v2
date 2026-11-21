@@ -58,6 +58,8 @@ export const HELP = {
       'Tier 1 is the highest priority. Tiers are worked out from each client\'s answers using the tier logic in Team settings, which only the owner can change.',
       'Tiers are checked from the top: a client gets the first tier whose conditions they meet, and the last tier is everyone else. Tiers can be added, renamed, reordered or removed, and each can test any answer (household, benefits, work, council, urgency, children, budget and more).',
       'A tier set by hand on a client is locked, so a change to the logic never moves that client.',
+      'Conditions can also test: referred by a housing officer (officer details on the client, or they came from an officer), an incentive possible (their council\'s scheme pays one, from Councils), exempt from the shared rate (marked on Client details, or on PIP) and their age band (from the date of birth when there is one).',
+      'Use the suggested tiers sets: Tier 1, an officer referral or an incentive possible; Tier 2, on UC (not a family) with PIP or LCWRA, 35 or over, or exempt from the shared rate; Tier 3, on UC and not a family (under 35, the shared rate); Tier 4, families; Tier 5, everyone else. Nothing is saved until you press Save.',
     ],
   },
   urgent: {
@@ -200,6 +202,7 @@ export const HELP = {
     body: [
       'How the team is doing against its targets: placements are clients who moved in during the week, month or year (Monday to Sunday for the week); fees are letting fees and incentives with a sign-up date in that time, paid or not.',
       'The marker on each bar shows where you would be if you kept an even pace. The owner sets the targets under Settings, Team rules. A target of 0 is left out.',
+      'If the week, month, year and the month\'s goal on Weekly numbers do not agree (5 a week is about 22 a month), Team settings says so, and can work the week and year out from the month.',
     ],
   },
   shareClient: {
@@ -214,6 +217,15 @@ export const HELP = {
     body: [
       'Self-contained only means the client is never matched to anything shared: rooms, en-suite rooms and en-suite studios (an en-suite still shares a kitchen), HMO rooms, house shares, or a studio whose notes say the kitchen or bathroom is shared. Plain studios, HMO studios and flats still match.',
       'It adds "Self-contained only" to their must-haves; Fine takes it out again. If the client wrote "self-contained", "no shared house" or "own kitchen" in their own words, it is already on.',
+    ],
+  },
+  outreach: {
+    title: 'WhatsApp outreach',
+    body: [
+      'What came of messaging a client on WhatsApp: Messaged, Replied, No reply, Not on WhatsApp or AI locked. Sending them properties from Keel marks them Messaged by itself; a message from them in the Bin, or a call from them, marks them Replied.',
+      'Messaged with nothing back for the days in Team settings shows as No reply on the Pipeline and their page. Set it by hand on their Notes and contact card.',
+      'Outreach done outside Keel: paste the results on the Pipeline, one client a line (a mobile number, a name, or both), pick what happened and mark them all in one go. A line that fits nobody, or more than one client, is listed so you can check it.',
+      'Move to Lost after (Team settings, off as standard): each morning, an active client with no reply for that many days moves to Lost, with a line on their timeline. Never one on ice, with a viewing booked or further, or with a note, call or message since.',
     ],
   },
   notes: {
@@ -279,7 +291,7 @@ export const HELP = {
       'Everything Keel knows or can work out about a client, put together to say where they can be placed. Each answer says where it came from: recorded on the form, read from their message, or worked out.',
       'Needed for matching lists what is still missing: the postcode area they want, their age band, who is moving in, UC, the benefit cap, and PIP or LCWRA. Until those are in, matches are a best guess.',
       'Who is moving in comes from the form, or from what they wrote: someone writing as one person who only asks for a studio or a 1 bed reads as a single adult. Their age comes from their date of birth, or an age they gave.',
-      'The rate they are paid: families by the bedrooms they need (as recorded, or as they asked, up to 4), else by their children; couples, people 35 or over, and under-35s exempt from the shared rate, the 1 bed rate; other under-35s, the shared accommodation rate. PIP exempts them outright, whatever their age: never the shared rate, no benefit cap and no limit for UC alone. LCWRA lifts the benefit cap and that limit too. Other possible exemptions (leaving care, a hostel stay, MAPPA, domestic abuse) are pointed out to check, never assumed.',
+      'The rate they are paid: families by the bedrooms they need (as recorded, or as they asked, up to 4), else by their children; couples, people 35 or over, and under-35s exempt from the shared rate, the 1 bed rate; other under-35s, the shared accommodation rate. PIP exempts them outright, whatever their age: never the shared rate, no benefit cap and no limit for UC alone. LCWRA lifts the benefit cap and that limit too. Other exemptions (3 months or more in a homeless hostel, a care leaver under 25, domestic abuse, MAPPA) are recorded under Client details, Shared rate exemption: once marked exempt, they are paid the 1 bed rate, so studios and 1 beds match. Keel suggests it when they are in a hostel or their notes mention an exemption, and never marks it by itself.',
       'Where to place them: the LHA areas of the available properties that match them, counting those whose rent is within the LHA they would be paid there. Focus boroughs are starred. Ask next lists the answers that would change where they can go.',
       'Fill them in applies only the answers Keel is sure of from their notes, and never changes an answer already given. Every change goes on their timeline.',
       'Check household shows when the household recorded and their own words disagree ("notes say a family with 3 children"). Matching keeps to what is recorded until someone changes it.',
@@ -336,6 +348,8 @@ export const HELP = {
       'When matching, clients on UC or housing benefit with no budget are judged on their own LHA: 1 bed for singles and couples, and by bedrooms needed for families.',
       'To look up a postcode, type it (NW11, or HA8 7AB) or a place (Golders Green) in the search box, or in LHA rates in Team settings. It shows where it is, its LHA area and the rates.',
       'Area lists show London and the home counties. Pick Show the rest of England for anywhere else.',
+      'Every London and home counties postcode district has its estimated LHA area on file (0040). The ones checked by hand, and changed with Change area, are kept as they are.',
+      'gov.uk publishes the rates weekly, to the penny (Outer West London 1 bed, £230.14 a week, is £997.27 a month). If the rates in use are all whole pounds, Team settings says so: load the gov.uk file again so the figures are exact.',
     ],
   },
   map: {
@@ -357,7 +371,8 @@ export const HELP = {
       'Anything added before the client has signed up (an incentive at the offer, say) has no sign-up date yet and waits as Waiting for sign up: it is not counted as owed and never shows as overdue, though it is in the ghost total with the offers. When they are marked as moved in on Progress, or you tap Signed up, it is dated and falls due.',
       'An amount can be typed in, or worked out from the property\'s rent: a percentage of a month\'s rent, or a number of weeks\' rent (a week is the monthly rent times 12, divided by 52). Change the rent if the listing was wrong.',
       'The due date is worked out from the sign-up date: the provider\'s own rule if it has one (say 1 month after sign up), otherwise the standard in Team settings. Some providers only pay once the client\'s first month\'s rent is in: those fees wait for it, with the date it is expected on the calendar. Press First rent paid when it arrives and the fee falls due. You can change any date by hand.',
-      'Letting fees go Due, Chased, Paid. Incentives go To claim, Claim submitted, Chased, Paid (or Declined). Chase opens WhatsApp to the provider with the message written; Paid takes it off the list. Each step is on the client\'s timeline.',
+      'Sign-up: when a client moves in, their Finances card opens the sign-up step: the partner, how Keel is paid, the incentive, who it is split with and Keel\'s share, who invoices the council, and the split in writing. Until those are in, the placement says what is missing.',
+      'Letting fees go Due, Invoiced, Chased, Paid. Incentives go To claim, Claim submitted (or Due for an officer referral), Invoiced, Chased, Paid (or Declined). Chase opens WhatsApp to the provider with the message written; Paid takes it off the list. Each step is on the client\'s timeline.',
     ],
   },
   accountant: {
@@ -396,7 +411,9 @@ export const HELP = {
       'Raise invoice gives a fee or incentive the next invoice number and today\'s date, and keeps it with the fee. The number comes from the database, so two of you can never get the same one.',
       'Print or save as PDF opens your browser\'s print window: choose Save as PDF to keep a copy or attach it to an email. Send on WhatsApp writes the message with the amount, due date and bank details; the PDF is attached by hand.',
       'An invoice to a provider or landlord names the client by first name only. An incentive claim to a council carries their full name, so the council can match it.',
-      'Keel\'s address, bank details and VAT number come from Team settings, Invoices; only the owner can change them.',
+      'Keel\'s address, bank details and VAT number come from Team settings, Invoices; only the owner can change them. Until the bank details are in, an invoice goes out with none, so Team settings says what is still blank.',
+      'Numbers: the prefix and the number to start from are in Team settings, Invoices. Keel never gives out a number already used with that prefix, so after KL-INV-0102 to 0104 the next is KL-INV-0105.',
+      'Raising an invoice moves the fee or incentive to Invoiced (an incentive still to claim to Claim submitted), with the invoice number and date.',
     ],
   },
   requests: {
@@ -450,6 +467,7 @@ export const HELP = {
       'Switching a provider off keeps their history but stops new requests, and withdraws their available properties so they stop matching and cannot be sent (ones under offer or let are left alone). A list of theirs pasted while they are off comes in withdrawn. Switching them back on brings back the properties that switching off withdrew, but not ones you withdrew by hand. Only the owner can change providers.',
       'A property belongs to the provider whose tag is on its list. To change it, pick the provider on the property card, or tick several properties and use Set provider. The Provider filter on Properties shows who supplies what.',
       'Letting fee they pay Keel: a set amount, a percentage of a month\'s rent, or weeks of rent (say 1 week\'s rent). When their fee is due counts from sign up, or from when the client\'s first month\'s rent is paid if they only pay after it.',
+      'Rent follows the LHA: their rent is the lower of their maximum rent and the property\'s own LHA for its size and area (AmPm: £1,070 or the 1 bed LHA). Lists pasted from them get that rent by themselves; Set rents shows every available property of theirs whose rent differs, and changes them only when you confirm.',
     ],
   },
   notifications: {

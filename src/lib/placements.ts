@@ -38,6 +38,8 @@ export interface Placement {
   split_agreed_in_writing?: boolean;
   split_document_url?: string | null;
   renters_rights_sheet_on?: string | null;
+  /** who the incentive or fee is split with, and their part (0001): [{ partner: "Akash", pct: 50 }] */
+  fee_splits?: Array<{ partner: string; pct: number }> | null;
   notes: string | null;
   created_at: string;
   updated_at: string;
@@ -83,6 +85,27 @@ export function placementView(d: Deal, placement: Placement | null, receivables:
   if (placement?.fee_type === 'mixed' && (!partner || pct === null)) flags.push({ tone: 'amber', key: 'share_not_set', words: 'Both fee and incentive: set the partner and Keel\'s share' });
   if (!placement?.renters_rights_sheet_on) flags.push({ tone: 'grey', key: 'rra_sheet', words: "Renters' Rights information sheet not recorded" });
   return { deal: d, placement, partner, incentive, fee, keelShare, keelIncome, flags };
+}
+
+/** What the sign-up still needs (refinement item 5): the partner, how Keel is paid, and, with an incentive, who it is
+ *  split with and Keel's share, who invoices the council and the split in writing. Empty when it is all there. */
+export function placementToDo(v: PlacementView): string[] {
+  const p = v.placement;
+  const out: string[] = [];
+  if (!p?.provider_id) out.push('the partner');
+  if (!p?.fee_type) out.push('how Keel is paid');
+  const hasIncentive = !!v.incentive || p?.fee_type === 'incentive' || p?.fee_type === 'mixed';
+  if (hasIncentive) {
+    if (p?.keel_share_pct == null) out.push("who it is split with and Keel's share");
+    if (!p?.invoiced_by) out.push('who invoices the council');
+    if (!p?.split_agreed_in_writing) out.push('the split in writing');
+  }
+  return out;
+}
+
+/** How Keel is paid, from what Finances holds: a fee and an incentive is both, else whichever there is. */
+export function feeTypeFrom(v: Pick<PlacementView, 'fee' | 'incentive'>): FeeType | null {
+  return v.fee && v.incentive ? 'mixed' : v.incentive ? 'incentive' : v.fee ? 'week_rent' : null;
 }
 
 /** Every moved-in deal as a placement, newest move-in first. */

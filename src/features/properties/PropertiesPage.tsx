@@ -752,6 +752,20 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
 
 // ── Property card with its matches ────────────────────────────────
 
+/** Across the top of a property held back by hand: why, since when, and that nothing goes out until it is marked ready. */
+function NotReadyBanner({ p }: { p: Property }) {
+  const note = p.not_ready_note?.trim();
+  return (
+    <div className="flex items-start gap-2 border-b px-5 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)', borderColor: 'var(--line)' }} role="note">
+      <Icon name="alert" size={15} className="mt-[3px] shrink-0" />
+      <span className="min-w-0">
+        <strong className="font-semibold">Not ready{note ? `: ${note}` : ''}</strong>
+        <span> · since {shortDate(p.not_ready_at!)}. Not sent to clients, officers or the Mailer until it is marked ready.</span>
+      </span>
+    </div>
+  );
+}
+
 function PropertyCard({ p, scored, ctx, deals, names, sent, openRequests, isNew, folded, onFold, selected, onToggle, onStatus, onDelete }: {
   p: Property; scored: Array<{ item: RuledMatch; prospect: Prospect }>; ctx: ProspectContext; deals: Deal[]; names: Map<string, string>; sent: Map<string, SentOnWhatsApp>; openRequests: number; isNew: boolean;
   folded: boolean; onFold: () => void; selected: boolean;
@@ -785,6 +799,7 @@ function PropertyCard({ p, scored, ctx, deals, names, sent, openRequests, isNew,
 
   return (
     <Card className={`overflow-hidden ${isNew ? 'ring-2 ring-[var(--accent)]' : ''}`}>
+      {p.not_ready_at && isAvailable(p) && <NotReadyBanner p={p} />}
       <div className="flex flex-wrap items-start gap-3 px-5 py-4">
         <input type="checkbox" checked={selected} onChange={onToggle} aria-label={`Select ${p.address_line}`}
           className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]" />

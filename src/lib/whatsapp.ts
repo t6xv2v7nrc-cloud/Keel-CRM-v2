@@ -11,6 +11,7 @@ import { activeSettings } from './settings';
 import { money, shortDate, toE164 } from './format';
 import { BILLS_LABEL, floorWords } from './propertyChecks';
 import type { Property } from './types';
+import { placeholder } from './template';
 
 export interface PropertyForMessage extends PropertyForLha, Partial<Pick<Property, 'floor' | 'lift' | 'accommodation_type' | 'bills_status'
   | 'bills_included' | 'media_url' | 'photo_urls'>> {
@@ -92,10 +93,10 @@ export const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? '';
 export function clientMessage(clientName: string, ps: PropertyForMessage[], myName: string | null, template = activeSettings().whatsappMessage,
   lhaOf?: (p: PropertyForMessage) => LhaForMessage | null): string {
   return template
-    .replace(/\{first name\}/gi, firstName(clientName))
-    .replace(/\{a property\}/gi, ps.length === 1 ? 'a property' : `${ps.length} properties`)
-    .replace(/\{properties\}/gi, propertiesText(ps, lhaOf))
-    .replace(/\{my name\}/gi, myName ?? '')
+    .replace(placeholder('first name'), firstName(clientName))
+    .replace(placeholder('a property'), ps.length === 1 ? 'a property' : `${ps.length} properties`)
+    .replace(placeholder('properties'), propertiesText(ps, lhaOf))
+    .replace(placeholder('my name'), myName ?? '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -103,11 +104,11 @@ export function clientMessage(clientName: string, ps: PropertyForMessage[], myNa
 /** A message to a client about their viewing, from the team's wording in Settings. */
 export function viewingMessage(template: string, v: { clientName: string; address: string; when?: string; oldWhen?: string; myName: string | null }): string {
   return template
-    .replace(/\{first name\}/gi, firstName(v.clientName))
-    .replace(/\{address\}/gi, v.address)
-    .replace(/\{old when\}/gi, v.oldWhen ?? 'the time we agreed')
-    .replace(/\{when\}/gi, v.when ?? 'a new time')
-    .replace(/\{my name\}/gi, v.myName ?? '')
+    .replace(placeholder('first name'), firstName(v.clientName))
+    .replace(placeholder('address'), v.address)
+    .replace(placeholder('old when'), v.oldWhen ?? 'the time we agreed')
+    .replace(placeholder('when'), v.when ?? 'a new time')
+    .replace(placeholder('my name'), v.myName ?? '')
     .trim();
 }
 

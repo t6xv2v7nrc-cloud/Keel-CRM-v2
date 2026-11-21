@@ -12,7 +12,7 @@
 //
 // Read-only: nothing here changes the record. `sureAnswers` lists what can be filled in with one tap.
 
-import type { Applicant } from './types';
+import type { Applicant, SarReason } from './types';
 import { benefitCapOf, benefitsOf, councilOf, effectiveTier, householdOf, sharedRateExempt } from './search';
 import type { HouseholdKey } from './search';
 import { readAgeText, readHouseholdText, readNotes } from './readNotes';
@@ -59,7 +59,7 @@ export interface ClientProfile {
   rateType: Known<RateType>;
   size: Known<LhaSize>;
   /** rentCap: the most they can be matched to on UC alone (Team settings), or null when the limit does not apply */
-  benefits: { uc: boolean | null; pip: boolean | null; lcwra: boolean | null; working: boolean | null; rentCap: number | null; cap: Applicant['benefit_cap'] | null; capWhy: string | null };
+  benefits: { uc: boolean | null; pip: boolean | null; lcwra: boolean | null; working: boolean | null; rentCap: number | null; capFollowsLha: boolean; cap: Applicant['benefit_cap'] | null; capWhy: string | null };
   wants: { beds: string | null; areas: string[]; anywhere: boolean; selfContained: boolean; stepFree: boolean };
   council: { name: string | null; route: 'housing officer' | 'council' | 'self'; incentive: string | null; incentiveMax: number | null };
   places: Place[];
@@ -77,16 +77,45 @@ const yearsSince = (iso: string, today: string) => {
   return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
 };
 
-/** Reasons a client under 35 may not be held to the shared rate. Each is a lead to check, never assumed. (PIP is not a
- *  lead: it exempts them outright, `sharedRateExempt`.) */
+/** Why someone is exempt from the shared accommodation rate (0039: applicants.sar_exempt_reason), in words. */
+export const SAR_REASON_WORDS: Record<SarReason, string> = {
+  hostel: 'Hostel stay of 3 months or more', care_leaver: 'Care leaver under 25', domestic_abuse: 'Domestic abuse',
+  mappa: 'Managed under MAPPA', pip: 'PIP daily living', other: 'Other exemption',
+};
+
+// what their words say, and the recorded reason it points to
+const EXEMPTION_LEADS: Array<{ re: RegExp; words: string; reason: SarReason; sure: boolean }> = [
+  { re: /\b(care leaver|leaving care|left care|in care until|foster care)\b/i, words: 'Care leaver (exempt until 25)', reason: 'care_leaver', sure: true },
+  { re: /\b(hostel|ymca|salvation army|homeless project|supported (?:housing|accommodation))\b/i, words: 'Hostel stay (exempt if 3 months or more in a homeless hostel)', reason: 'hostel', sure: true },
+  { re: /\b(mappa|probation|released from prison|on licence)\b/i, words: 'MAPPA or probation (exempt if managed under MAPPA)', reason: 'mappa', sure: true },
+  { re: /\b(domestic (?:abuse|violence)|fled|fleeing|refuge)\b/i, words: 'Domestic abuse (may be exempt: check)', reason: 'domestic_abuse', sure: false },
+];
+// an exemption named outright: "exemption letter", "SAR exempt", "exempt from the shared rate"
+const SAYS_EXEMPT = /\b(exemption(?: letter)?|sar[- ]exempt|exempt from (?:the )?(?:shared|sar)\b|shared (?:accommodation )?rate exemption)/i;
+
+/** Reasons a client under 35 may not be held to the shared rate, from their situation and notes. Each is a lead to
+ *  check, never assumed, unless it is recorded (0039). (PIP is not a lead: it exempts them outright.) */
 export function exemptionsFrom(a: Applicant): string[] {
+  return exemptionLeads(a).map((l) => l.words);
+}
+
+/** The leads behind `exemptionsFrom`, with the reason each points to and whether their words name an exemption. */
+export function exemptionLeads(a: Pick<Applicant, 'notes' | 'requirements' | 'housing_situation'>): Array<{ words: string; reason: SarReason; sure: boolean; said: boolean }> {
   const text = [a.notes, a.requirements, a.housing_situation].filter(Boolean).join(' \n ');
-  const out: string[] = [];
-  if (/\b(care leaver|leaving care|left care|in care until|foster care)\b/i.test(text)) out.push('Care leaver (exempt until 25)');
-  if (/\bhostel\b/i.test(text)) out.push('Hostel stay (exempt from 25 if 3 months or more in a homeless hostel)');
-  if (/\b(mappa|probation|released from prison|on licence)\b/i.test(text)) out.push('MAPPA or probation (exempt if managed under MAPPA)');
-  if (/\b(domestic (?:abuse|violence)|fled|fleeing|refuge)\b/i.test(text)) out.push('Domestic abuse (may be exempt: check)');
+  const said = SAYS_EXEMPT.test(text);
+  const out = EXEMPTION_LEADS.filter((l) => l.re.test(text)).map((l) => ({ words: l.words, reason: l.reason, sure: l.sure, said }));
+  if (!out.length && said) out.push({ words: 'Says they have an exemption from the shared rate (check which)', reason: 'other', sure: false, said });
   return out;
+}
+
+/** Suggest marking a client exempt from the shared rate (refinement item 1): their situation is a hostel, or their
+ *  notes mention an exemption, and nobody has recorded either way yet. Null when there is nothing to suggest. */
+export function sarSuggestion(a: Applicant): { reason: SarReason; why: string } | null {
+  if (!('sar_exempt' in a) || a.sar_exempt != null || sharedRateExempt(a)) return null;
+  const leads = exemptionLeads(a);
+  const hostelNow = /\b(hostel|ymca)\b/i.test(a.housing_situation ?? '');
+  const lead = leads.find((l) => l.said || (l.reason === 'hostel' && hostelNow)) ?? (hostelNow ? { words: 'Lives in a hostel', reason: 'hostel' as SarReason } : null);
+  return lead ? { reason: lead.reason, why: lead.words } : null;
 }
 
 /** Who is moving in, their age and age band, and the LHA rate they are paid at. Used by the profile and by matching. */
@@ -150,10 +179,17 @@ export function rateOf(a: Applicant, today = todayIso()): RateFacts {
       // PIP: never the shared rate, so their age does not change what they are paid
       rateType = { value: 'sar_exempt', how: a.pip === true ? 'recorded' : 'read', why: 'gets PIP' };
       size = { value: 1, how: 'worked out', why: 'PIP: never held to the shared rate' };
+    } else if (a.sar_exempt === true) {
+      // recorded as exempt (0039): the 1 bed rate whatever their age
+      const why = a.sar_exempt_reason ? SAR_REASON_WORDS[a.sar_exempt_reason] : 'exempt from the shared rate';
+      rateType = { value: 'sar_exempt', how: 'recorded', why };
+      size = { value: 1, how: 'worked out', why: `exempt from the shared rate: ${why.toLowerCase()}` };
     } else if (ageBand.value === 'under_35') {
-      const exempt = exemptions.some((e) => /exempt until|exempt from 25|exempt if managed/.test(e));
-      rateType = exempt ? { value: 'sar_exempt', how: 'worked out', why: exemptions[0] } : { value: 'under_35_standard', how: ageBand.how };
-      size = exempt ? { value: 1, how: 'worked out', why: `under 35 but ${exemptions[0].toLowerCase()}` } : { value: 'shared', how: 'worked out', why: 'under 35: the shared accommodation rate' };
+      // read from their notes only while nobody has recorded either way (false means checked, not exempt)
+      const exempt = a.sar_exempt !== false && exemptionLeads(a).some((l) => l.sure);
+      const lead = exemptionLeads(a).find((l) => l.sure)?.words ?? exemptions[0];
+      rateType = exempt ? { value: 'sar_exempt', how: 'worked out', why: lead } : { value: 'under_35_standard', how: ageBand.how };
+      size = exempt ? { value: 1, how: 'worked out', why: `under 35 but ${lead.toLowerCase()}` } : { value: 'shared', how: 'worked out', why: 'under 35: the shared accommodation rate' };
     } else {
       rateType = { value: null, how: 'not known', why: 'needs their age' };
       size = { value: null, how: 'not known', why: '1 bed rate if 35 or over, the shared rate if under' };
@@ -212,7 +248,7 @@ export function matchingGaps(a: Applicant, today = todayIso()): string[] {
   if (!a.postcode_area?.trim() && !needs.askNames.length && !needs.flexible && !/\blondon\b/i.test(text)) out.push('Postcode area');
   if (!r.household.value) out.push('Who is moving in');
   // with PIP their age does not change the rate, so it is not needed for matching
-  if ((r.household.value === 'single' || r.household.value === 'other' || !r.household.value) && !r.ageBand.value && !sharedRateExempt(a)) out.push('Age band');
+  if ((r.household.value === 'single' || r.household.value === 'other' || !r.household.value) && !r.ageBand.value && !sharedRateExempt(a) && a.sar_exempt !== true) out.push('Age band');
   if (a.on_uc == null && !benefitsOf(a).some((b) => b.key === 'uc')) out.push('UC');
   if ('benefit_cap' in a && !benefitCapOf(a).status && a.on_uc !== false) out.push('Benefit cap');
   if (a.pip == null && a.lcwra == null) out.push('PIP or LCWRA');
@@ -229,7 +265,7 @@ export function profileOf(a: Applicant, opts: { properties?: Array<PropertyLike 
   const h = household.value;
   const needs = clientNeeds(a);
   if (!household.value) toAsk.push({ what: 'Who is moving in', why: 'decides the size of home and the rate they are paid' });
-  if ((h === 'single' || h === 'other') && !ageBand.value && !sharedRateExempt(a)) {
+  if ((h === 'single' || h === 'other') && !ageBand.value && !sharedRateExempt(a) && a.sar_exempt !== true) {
     toAsk.push({ what: 'Their date of birth', why: 'under 35 they are paid the shared rate unless exempt; 35 or over, the 1 bed rate' });
   }
 
@@ -238,10 +274,10 @@ export function profileOf(a: Applicant, opts: { properties?: Array<PropertyLike 
   const working = a.work_status ? a.work_status === 'full_time' || a.work_status === 'part_time' : null;
   const benefits = {
     uc: a.on_uc ?? (has('uc') ? true : null), pip: a.pip ?? (has('pip') ? true : null), lcwra: a.lcwra ?? (has('lcwra') ? true : null),
-    working, rentCap: needs.rentCap, cap: benefitCapOf(a).status, capWhy: benefitCapOf(a).why,
+    working, rentCap: needs.rentCap, capFollowsLha: needs.capFollowsLha, cap: benefitCapOf(a).status, capWhy: benefitCapOf(a).why,
   };
   if (benefits.uc === null) toAsk.push({ what: 'Whether they are on Universal Credit', why: 'LHA only pays the rent for people on UC or housing benefit' });
-  if (benefits.uc && benefits.pip === null && benefits.lcwra === null) toAsk.push({ what: 'PIP or LCWRA', why: `either lifts the ${money(activeSettings().ucOnlyRentCap)} limit on UC alone and the benefit cap; PIP also means never the shared rate` });
+  if (benefits.uc && benefits.pip === null && benefits.lcwra === null) toAsk.push({ what: 'PIP or LCWRA', why: `either lifts the ${activeSettings().ucOnlyCapFollowsLha ? 'limit of their LHA on UC alone' : `${money(activeSettings().ucOnlyRentCap)} limit on UC alone`} and the benefit cap; PIP also means never the shared rate` });
   if (benefits.uc && !working && !benefits.cap) toAsk.push({ what: 'Whether the benefit cap applies to them', why: 'a capped household may not cover the full LHA' });
 
   // What they asked for

@@ -7,7 +7,7 @@
 // mailbox (send_to_mailbox) instead of their own email whenever one is set.
 
 import { activeSettings } from './settings';
-import { boroughsIn, canonicalBorough } from './london';
+import { boroughFromDistrict, boroughsIn, canonicalBorough, districtOf, LONDON_BOROUGHS } from './london';
 import { shortDate } from './format';
 import { todayIso } from './calls';
 
@@ -186,6 +186,19 @@ export function listHealth(officers: OfficerRecord[], sends: OfficerSend[], opts
 /** The borough an officer or scheme is in, from its borough or council name ("London Borough of Harrow" is Harrow). */
 export function boroughOf(x: { borough?: string | null; council?: string | null }): string | null {
   return canonicalBorough(x.borough ?? null) ?? canonicalBorough(x.council ?? null) ?? boroughsIn(x.council ?? '')[0] ?? boroughsIn(x.borough ?? '')[0] ?? null;
+}
+
+/** Where Keel's available stock sits (refinement item 6): London boroughs with available properties, most first, that are
+ *  not already focus boroughs. Team settings offers them as focus boroughs with one tap. */
+export function stockBoroughs(properties: Array<{ status: string; borough?: string | null; postcode?: string | null; address_line: string }>, focus: string[]): Array<{ borough: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const p of properties) {
+    if (p.status !== 'void') continue;
+    const b = canonicalBorough(p.borough) ?? boroughFromDistrict(districtOf(p.postcode ?? '') ?? districtOf(p.address_line));
+    if (!b || !LONDON_BOROUGHS.has(b) || focus.includes(b)) continue;
+    counts.set(b, (counts.get(b) ?? 0) + 1);
+  }
+  return [...counts].map(([borough, count]) => ({ borough, count })).sort((a, b) => b.count - a.count || a.borough.localeCompare(b.borough));
 }
 
 /** 0 for a focus borough, 1 for the wish-list, 2 for anywhere else (Team settings). */

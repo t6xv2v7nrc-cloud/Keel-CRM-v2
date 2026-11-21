@@ -51,7 +51,12 @@ with expect(migration, kind, name) as (values
   ('0035', 'column', 'properties.landlord_criteria'),
   ('0036', 'column', 'properties.bills_status'),
   ('0037', 'column', 'applicants.last_contact_at'), ('0037', 'column', 'applicants.last_inbound_at'),
-  ('0038', 'column', 'applicants.move_by'), ('0038', 'column', 'applicants.wants_outdoor')
+  ('0038', 'column', 'applicants.move_by'), ('0038', 'column', 'applicants.wants_outdoor'),
+  ('0039', 'column', 'applicants.sar_exempt'), ('0039', 'column', 'applicants.sar_exempt_reason'),
+  ('0040', 'data', 'postcode districts seeded into postcode_brma'),
+  ('0041', 'function', 'keel_retier_after_schemes'),
+  ('0042', 'data', 'Invoiced status allowed on receivables'),
+  ('0043', 'column', 'applicants.last_outreach_at'), ('0043', 'column', 'applicants.outreach_status')
 ), found as (
   select e.migration, e.kind, e.name, case e.kind
     when 'table' then exists (select 1 from information_schema.tables t

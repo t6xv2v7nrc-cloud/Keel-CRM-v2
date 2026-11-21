@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Card, CardHeader, Empty, Help, Icon, PageHeader } from '../../components/ui';
 import { useApplicants, useDeals, usePlacements, useProperties, useProviders, useReceivables } from '../../lib/hooks';
-import { placementsFrom } from '../../lib/placements';
+import { placementsFrom, placementToDo } from '../../lib/placements';
 import { PlacementPanel } from './Placement';
 import { money, moneyFee, moneyShort } from '../../lib/format';
 import { awaitingSignUp, byMonth, financesCsv, fromHousingOfficer, ghostTotal, incentiveFor, isOpen, lettingFeeFor, owed, periodDay, periods, placementOf, POTENTIAL_STEPS, potentials, potentialTotals, totals } from '../../lib/money';
@@ -145,7 +145,9 @@ export function MoneyPage() {
 
           {view === 'potential' && <PotentialList pots={pots} byId={byId} totals={pt} />}
           {view === 'placements' && <PlacementsList views={placed} full={placementsFull} providers={providers} nameOf={(id) => byId.get(id)?.full_name ?? 'Client'}
-            councilOf={(id) => { const c = byId.get(id); return c ? councilOf(c) : null; }} />}
+            councilOf={(id) => { const c = byId.get(id); return c ? councilOf(c) : null; }}
+            providerOf={(v) => { const x = placementOf(v.deal.applicant_id, deals, properties, providers); return x.placed?.id === v.deal.id ? x.provider?.id ?? null : null; }}
+            officerClient={(id) => { const c = byId.get(id); return c ? fromHousingOfficer(c) : false; }} />}
           {view === 'calendar' && <MoneyCalendar receivables={receivables} byId={byId} providers={providers} />}
 
           {(view === 'owed' || view === 'paid') && (
@@ -310,22 +312,28 @@ function MonthBars({ months, height = 110 }: { months: MonthTotal[]; height?: nu
 }
 
 /** Every placement, newest move-in first: who invoices, the split in writing, Keel's share; the flagged ones are counted. */
-function PlacementsList({ views, full, providers, nameOf, councilOf }: { views: ReturnType<typeof placementsFrom>; full: boolean; providers: Provider[]; nameOf: (id: string) => string; councilOf: (id: string) => string | null }) {
+function PlacementsList({ views, full, providers, nameOf, councilOf, providerOf, officerClient }: {
+  views: ReturnType<typeof placementsFrom>; full: boolean; providers: Provider[]; nameOf: (id: string) => string; councilOf: (id: string) => string | null;
+  providerOf: (v: ReturnType<typeof placementsFrom>[number]) => string | null; officerClient: (id: string) => boolean;
+}) {
   const [onlyFlagged, setOnlyFlagged] = useState(false);
   const red = views.filter((v) => v.flags.some((f) => f.tone === 'red'));
-  const shown = onlyFlagged ? views.filter((v) => v.flags.some((f) => f.tone !== 'grey')) : views;
+  const unfinished = full ? views.filter((v) => placementToDo(v).length > 0) : [];
+  const shown = onlyFlagged ? views.filter((v) => v.flags.some((f) => f.tone !== 'grey') || unfinished.includes(v)) : views;
   if (!views.length) return <Card><Empty icon="check" title="No placements yet">When a client is marked as moved in on their Progress, their placement shows here.</Empty></Card>;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3 text-[14px]">
         <span className="text-[var(--ink-muted)]">{views.length} {views.length === 1 ? 'placement' : 'placements'}</span>
         {red.length > 0 && <span className="font-semibold" style={{ color: 'var(--danger)' }}>{red.length} with an incentive and no split in writing</span>}
+        {unfinished.length > 0 && <span style={{ color: 'var(--note-fg)' }}>{unfinished.length} {unfinished.length === 1 ? 'sign-up' : 'sign-ups'} to finish</span>}
         <label className="ml-auto flex items-center gap-2 text-[var(--ink)]">
           <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
           Only those needing something
         </label>
       </div>
-      {shown.map((v) => <PlacementPanel key={v.deal.id} view={v} full={full} providers={providers} clientName={nameOf(v.deal.applicant_id)} council={councilOf(v.deal.applicant_id)} />)}
+      {shown.map((v) => <PlacementPanel key={v.deal.id} view={v} full={full} providers={providers} clientName={nameOf(v.deal.applicant_id)} council={councilOf(v.deal.applicant_id)}
+        defaultProviderId={providerOf(v)} defaultRoute={officerClient(v.deal.applicant_id) ? 'officer' : null} />)}
     </div>
   );
 }

@@ -73,9 +73,15 @@ interface Needs {
   flexible: boolean;
   strictArea: boolean; // "Harrow only", "nowhere else": no next-door suggestions
   openToOthers: boolean; // "I don't mind if it is further north": other areas are a caution, not a no
+  /** in temporary accommodation or homeless tonight (refinement item 2): places outside their areas are shown too, as
+   *  possible, unless they said nowhere else ("Harrow only") */
+  outOfArea: 'temporary accommodation' | 'homeless tonight' | null;
   selfContained: boolean; // asked for nothing shared: no rooms, en-suites, HMOs or house shares
   premiumOk: string | null; // why they can take a property over the premium rent: "PIP", "full-time"...
   rentCap: number | null; // on UC alone: the most they can afford, or null if the limit does not apply
+  /** on UC alone with the limit following their LHA (Team settings): rentCap is then only for properties whose LHA area
+   *  is not known; matchRules holds the rest to their LHA */
+  capFollowsLha: boolean;
   beds: BedsAsk | null;
   household: HouseholdKey | null;
   children: number;
@@ -245,9 +251,11 @@ function readNeeds(a: Applicant): Needs {
     councilBorough: canonicalBorough(a.council || a.referring_borough),
     strictArea,
     openToOthers: /\b(?:don'?t|do\s+not|wouldn'?t|would\s+not)\s+mind\b|\bopen\s+to\b|\bnot\s+fussy\b/i.test(text),
+    outOfArea: strictArea ? null : outOfAreaOf(a),
     selfContained,
     premiumOk: premiumReason(a),
     rentCap: ucOnlyCap(a),
+    capFollowsLha: ucOnlyCap(a) !== null && activeSettings().ucOnlyCapFollowsLha,
     flexible: /\b(anywhere|any\s+area|anywhere\s+in\s+london|flexible\s+on\s+area|open\s+to\s+(?:any|all|other)\s+areas?)\b/i.test(text),
     beds,
     household,
@@ -257,6 +265,14 @@ function readNeeds(a: Applicant): Needs {
     budget: a.budget_pcm ?? null,
     onBenefits: benefitsOf(a).some((b) => b.key === 'uc' || b.key === 'hb'),
   };
+}
+
+/** In temporary accommodation or homeless tonight: urgency says so, or their situation is temporary or emergency
+ *  accommodation. Councils often place them out of borough, so they are not held to their areas. */
+function outOfAreaOf(a: Applicant): Needs['outOfArea'] {
+  if (a.urgency === 'homeless_tonight') return 'homeless tonight';
+  if (a.urgency === 'temp_accommodation' || /\b(?:temporary|emergency)\s+accommodation\b|\btemp\s+accommodation\b/i.test(a.housing_situation ?? '')) return 'temporary accommodation';
+  return null;
 }
 
 // ── What a property offers ─────────────────────────────────────────
@@ -373,7 +389,9 @@ export function scoreMatch(p: PropertyLike, a: Applicant): Match | null {
   const lha = lhaCheck(p);
   const rent = p.rent_pcm ?? lha?.rent ?? null;
   // On UC alone: over the limit is not affordable, so not a match
-  if (need.rentCap !== null && rent != null && rent > need.rentCap) return null;
+  // (following their LHA, a property whose LHA is known is judged against it in matchRules instead)
+  const flatCap = need.rentCap !== null && !(need.capFollowsLha && lha) ? need.rentCap : null;
+  if (flatCap !== null && rent != null && rent > flatCap) return null;
   let judgedOnLha = false;
   if (premiumFit) {
     score += 15;
@@ -397,11 +415,11 @@ export function scoreMatch(p: PropertyLike, a: Applicant): Match | null {
     if (need.onBenefits) { score += 15; reasons.push(`${p.rent_text} rent, on benefits`); }
     else score += 5;
   }
-  if (need.rentCap !== null) {
-    if (rent == null) cautions.push(`On UC alone: check the rent is ${money(need.rentCap)} or less`);
+  if (flatCap !== null) {
+    if (rent == null) cautions.push(`On UC alone: check the rent is ${money(flatCap)} or less`);
     else if (!reasons.some((r) => /within|under their LHA|At their LHA|rent, on benefits/.test(r))) {
       score += 10;
-      reasons.push(`${money(rent)} is within the ${money(need.rentCap)} limit for UC alone`);
+      reasons.push(`${money(rent)} is within the ${money(flatCap)} limit for UC alone`);
     }
   }
   if (premium && !premiumFit && !judgedOnLha && !(need.budget && p.rent_pcm! <= need.budget)) {
@@ -431,6 +449,12 @@ export function scoreMatch(p: PropertyLike, a: Applicant): Match | null {
   else if (nextToCouncil && !hasWants) { score += 12; reasons.push(`${f.borough} is next door to their council (${need.councilBorough})`); }
   else if (need.flexible && !hasWants) { score += 8; reasons.push('Open to any area'); }
   else if (areaUnknown) { score += 5; cautions.push('Area not stated: ask them'); }
+  else if (need.outOfArea && f.borough) {
+    // out of borough, shown as they are in temporary accommodation or homeless tonight
+    score += 3;
+    const theirs = hasWants ? `Wants ${need.askNames.slice(0, 2).join(' or ') || 'another area'}` : `Their council is ${need.councilBorough ?? 'elsewhere'}`;
+    cautions.push(`${theirs}, this is ${f.borough} (shown as they are ${need.outOfArea === 'homeless tonight' ? 'homeless tonight' : 'in temporary accommodation'})`);
+  }
   else if (hasWants && f.borough) {
     const names = need.askNames.slice(0, 3);
     const wants = `Wants ${names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0] ?? 'another area'}`;
@@ -473,7 +497,7 @@ export function scoreMatch(p: PropertyLike, a: Applicant): Match | null {
     if (score < 30) return null;
   }
   // Good and strong mean the area fits: an unknown or different area is never better than possible
-  const areaOff = areaUnknown || !areaFit || cautions.some((c) => /open to other areas/.test(c));
+  const areaOff = areaUnknown || !areaFit || cautions.some((c) => /open to other areas|\(shown as they are/.test(c));
   const strength: Strength = areaOff ? 'possible' : score >= 70 ? 'strong' : score >= 45 ? 'good' : 'possible';
   return { applicant: a, score, strength, reasons, cautions };
 }

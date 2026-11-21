@@ -140,7 +140,7 @@ check('B10: exempt housing association places first for PIP clients', matchesFor
 check('B10: not for others', matchesForApplicant(client({}), [exempt, ordinary], { today })[0]?.property === ordinary);
 const more = property({ rent_pcm: Math.floor(nwl1 - 200) }), less = property({ rent_pcm: Math.floor(nwl1 - 20) });
 check('B10: most room under the LHA last breaks the tie', matchesForApplicant(client({}), [less, more], { today })[0]?.property === more);
-check('B10: the order is kept on the match', JSON.stringify(placeOrder(sc, plain, ['Asked for Harrow'], null, null)) === JSON.stringify([0, 0, 20, 1, 0]), JSON.stringify(placeOrder(sc, plain, ['Asked for Harrow'], null, null)));
+check('B10: the order is kept on the match (affordable, near, kind, exempt, photos, LHA room)', JSON.stringify(placeOrder(sc, plain, ['Asked for Harrow'], null, null)) === JSON.stringify([0, 20, 0, 0, 1, 0]), JSON.stringify(placeOrder(sc, plain, ['Asked for Harrow'], null, null)));
 
 // ── B11: the best 1 to 3 ──
 const five = Array.from({ length: 6 }, () => ({ s: 'strong' as const }));

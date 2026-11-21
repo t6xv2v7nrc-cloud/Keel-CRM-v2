@@ -21,7 +21,9 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { CommandSearch, openSearch } from './features/search/CommandSearch';
 import { RequestSheetHost } from './features/requests/RequestSheet';
 import { ViewingChangeHost } from './features/progress/ViewingChange';
-import { useEnsureProfile, useLhaDatabase, usePeople, useSettings } from './lib/hooks';
+import { useCouncilSchemes, useEnsureProfile, useLhaDatabase, usePeople, useSettings } from './lib/hooks';
+import { setIncentiveCouncils } from './lib/tiering';
+import { canonicalBorough } from './lib/london';
 import { setActiveSettings } from './lib/settings';
 import { setLhaFromDatabase, setPostcodeBrma } from './lib/lha';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -79,6 +81,9 @@ function Shell() {
   const lha = useLhaDatabase();
   setLhaFromDatabase(lha.table);
   setPostcodeBrma(lha.postcodes);
+  // councils whose scheme pays an incentive, for the tier condition of that name (refinement item 4)
+  const { schemes } = useCouncilSchemes();
+  setIncentiveCouncils(schemes.filter((x) => (x.max_incentive ?? 0) > 0).map((x) => canonicalBorough(x.council)).filter((x): x is string => !!x));
   // pages work LHA out as they draw, so they start afresh when a different set of rates comes in
   const ratesKey = lha.table ? `${lha.table.source?.effectiveFrom}:${Object.keys(lha.table.rates).length}` : 'fallback';
   useEnsureProfile();

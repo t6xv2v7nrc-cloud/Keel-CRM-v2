@@ -12,7 +12,7 @@ import { lhaFitOf } from '../../lib/matchRules';
  * with them, in the team's wording, and a note on their timeline. Without:
  * WhatsApp asks who to send it to.
  */
-export function WhatsAppLink({ to, properties, label, icon = false }: {
+export function WhatsAppLink({ to, properties: all, label, icon = false }: {
   /** with a whole client record, each property says how its rent compares with their own LHA */
   to?: Pick<Applicant, 'id' | 'full_name' | 'phone'> | Applicant;
   properties: PropertyForMessage[];
@@ -22,6 +22,8 @@ export function WhatsAppLink({ to, properties, label, icon = false }: {
   const { myName } = usePeople();
   const log = useLogWhatsApp();
   const track = useAddDeals();
+  // a property marked not ready (0025) is never sent: it drops out, and on its own there is nothing to send
+  const properties = all.filter((p) => !(p as { not_ready_at?: string | null }).not_ready_at);
   if (properties.length === 0) return null;
   const number = to ? waNumber(to.phone) : null;
   const client = to && 'stage' in to ? to : null;

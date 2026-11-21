@@ -19,7 +19,9 @@ import type { DueRule } from './types';
 /** Client answers a condition can test. */
 export type CondField =
   | 'household' | 'uc' | 'pip' | 'lcwra' | 'hb' | 'councilRegistered' | 'consent'
-  | 'work' | 'urgency' | 'children' | 'adults' | 'budget' | 'council';
+  | 'work' | 'urgency' | 'children' | 'adults' | 'budget' | 'council'
+  // refinement item 4: sent by a housing officer, their council pays an incentive, exempt from the shared rate, age band
+  | 'officerReferral' | 'incentive' | 'sarExempt' | 'ageBand';
 
 export interface Condition {
   field: CondField;
@@ -49,6 +51,21 @@ export const DEFAULT_TIER_LOGIC: TierLogic = {
     { label: 'Tier 2', all: [{ field: 'councilRegistered', op: 'yes' }],
       any: [{ field: 'uc', op: 'yes' }, { field: 'work', op: 'oneOf', values: ['full_time'] }] },
     { label: 'Tier 3', all: [], any: [] },
+  ],
+};
+
+/** The tiers suggested in the refinement spec (21 Nov 2026), offered by Use the suggested tiers on Team settings:
+ *  officer referrals and councils that pay an incentive first; then UC singles paid the 1 bed rate (PIP, LCWRA, 35 or
+ *  over, or exempt from the shared rate); then UC singles under 35 on the shared rate; families on their own; the
+ *  rest, usually missing answers, last. */
+export const SUGGESTED_TIER_LOGIC: TierLogic = {
+  tiers: [
+    { label: 'Tier 1', all: [], any: [{ field: 'officerReferral', op: 'yes' }, { field: 'incentive', op: 'yes' }] },
+    { label: 'Tier 2', all: [{ field: 'uc', op: 'yes' }, { field: 'household', op: 'noneOf', values: ['family'] }],
+      any: [{ field: 'pip', op: 'yes' }, { field: 'lcwra', op: 'yes' }, { field: 'ageBand', op: 'oneOf', values: ['35_plus'] }, { field: 'sarExempt', op: 'yes' }] },
+    { label: 'Tier 3', all: [{ field: 'uc', op: 'yes' }, { field: 'household', op: 'noneOf', values: ['family'] }], any: [] },
+    { label: 'Tier 4: families', all: [{ field: 'household', op: 'oneOf', values: ['family'] }], any: [] },
+    { label: 'Tier 5: everyone else', all: [], any: [] },
   ],
 };
 
@@ -95,6 +112,10 @@ export interface AppSettings {
   premiumRent: number;
   /** The most a client on UC alone (no PIP or LCWRA, not working) can afford, pcm. They are never matched above it. 0 = no limit. */
   ucOnlyRentCap: number;
+  /** Refinement item 6: on UC alone, the limit is the client's own LHA in the property's LHA area (plus any top-up they
+   *  said they can pay), never shown over it even with Show over LHA. ucOnlyRentCap is then only used where a property's
+   *  LHA area is not known. False keeps the one figure everywhere. */
+  ucOnlyCapFollowsLha: boolean;
   premiumFor: { pip: boolean; lcwra: boolean; fullTime: boolean; partTime: boolean };
   /** Show "Possible" matches as well as Good and Strong. */
   showPossibleMatches: boolean;
@@ -171,6 +192,9 @@ export interface AppSettings {
    *  outcome back the same day. Working hours are Monday to Friday, dayStart to dayEnd ("09:00"). Nominations and
    *  viewings older than watchDays are no longer chased. */
   responses: ResponseRules;
+  /** WhatsApp outreach (refinement item 7, 0043): Sent turns into No reply after noReplyDays with nothing back; after
+   *  lostAfterDays with nothing back an active client moves to Lost by themselves each morning. 0 turns the move off. */
+  outreach: { noReplyDays: number; lostAfterDays: number };
   /** Keel's credentials for the Mailer's footer and email signatures. Blank ones are left out (placeholders until joined). */
   business: BusinessDetails;
   /** Keel's app in Microsoft Entra, for connecting Outlook (not secrets: the app ID and the organisation's directory ID) */
@@ -337,6 +361,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   urgentLevels: ['homeless_tonight', 'at_risk_56'],
   premiumRent: 1300,
   ucOnlyRentCap: 1100,
+  ucOnlyCapFollowsLha: true,
   premiumFor: { pip: true, lcwra: false, fullTime: true, partTime: false },
   showPossibleMatches: true,
   showOverLha: false,
@@ -376,6 +401,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   focusBoroughs: ['Harrow', 'Hounslow', 'Hillingdon', 'Croydon', 'Haringey', 'Islington'],
   wishlistBoroughs: ['Sutton', 'Kingston upon Thames'],
   responses: { replyHours: 4, dayStart: '09:00', dayEnd: '17:30', watchDays: 14 },
+  outreach: { noReplyDays: 3, lostAfterDays: 0 },
   business: DEFAULT_BUSINESS,
   outlook: { clientId: '', tenantId: '' },
   monthlyGoal: { placementsMin: 6, placementsMax: 8, withIncentive: 4 },

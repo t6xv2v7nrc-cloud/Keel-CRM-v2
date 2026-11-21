@@ -182,6 +182,9 @@ export async function confirmInboxItem({
     const arrived = await firstContactAt(inboxItemId);
     const lastIn = (current as { last_inbound_at?: string | null } | null)?.last_inbound_at;
     if (current && 'last_inbound_at' in current && (!lastIn || lastIn < arrived)) patch.last_inbound_at = arrived;
+    // and it answers Keel's WhatsApp (0043)
+    const outreach = (current as { outreach_status?: string | null } | null)?.outreach_status;
+    if (outreach === 'sent' || outreach === 'no_reply') patch.outreach_status = 'replied';
     if (a.phone) patch.phone = a.phone;
     if (a.benefit_type) patch.benefit_type = a.benefit_type;
     if (a.referring_borough) patch.referring_borough = a.referring_borough;

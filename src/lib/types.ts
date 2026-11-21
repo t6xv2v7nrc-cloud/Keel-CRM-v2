@@ -61,6 +61,10 @@ export interface Applicant {
   last_inbound_at?: string | null;    // 0037: when they (or the AI on their behalf) last messaged Keel
   move_by?: string | null;            // 0038: the date they need to move by
   wants_outdoor?: boolean | null;     // 0038: wants a garden or a balcony
+  sar_exempt?: boolean | null;        // 0039: exempt from the shared accommodation rate (true), checked and not (false)
+  sar_exempt_reason?: SarReason | null; // 0039: why
+  last_outreach_at?: string | null;     // 0043: when Keel last messaged them on WhatsApp
+  outreach_status?: OutreachStatus | null; // 0043: what came of it
   created_at: string;
   updated_at: string;
 }
@@ -119,6 +123,9 @@ export interface Property {
 
 export type AccommodationType = 'self_contained' | 'shared_kitchen' | 'hmo_room';
 export type BillsStatus = 'included' | 'excluded' | 'partial';
+/** Why a client under 35 is exempt from the shared accommodation rate (0039). */
+export type OutreachStatus = 'sent' | 'replied' | 'no_reply' | 'not_on_whatsapp' | 'ai_locked';
+export type SarReason = 'hostel' | 'care_leaver' | 'domestic_abuse' | 'mappa' | 'pip' | 'other';
 /** Who a landlord will take (0035): an age range and the benefits they accept (uc, pip, lcwra, hb, esa, working). Empty: anyone. */
 export interface LandlordCriteria { min_age?: number | null; max_age?: number | null; benefits?: string[] | null }
 
@@ -184,6 +191,9 @@ export interface ProviderRules {
   fee_basis?: FeeBasis | null;
   fee_rate?: number | null;
   fee_due?: DueRule | null;
+  /** Rent follows the LHA (refinement item 3): each property is let at the lower of max_rent and its own LHA rate for
+   *  its size in its LHA area (AmPm: the lower of £1,070 and the 1 bed LHA). Set on pasted lists, and by Set rents. */
+  rent_follows_lha?: boolean | null;
 }
 
 /** How a fee is worked out: a set amount, a percentage of the monthly rent, or a number of weeks' rent. */
@@ -195,7 +205,7 @@ export interface DueRule { n: number; unit: 'days' | 'weeks' | 'months'; from?: 
 export type DueFrom = 'sign_up' | 'first_rent';
 
 export type ReceivableKind = 'letting_fee' | 'incentive';
-export type ReceivableStatus = 'due' | 'chased' | 'paid' | 'to_claim' | 'submitted' | 'declined';
+export type ReceivableStatus = 'due' | 'invoiced' | 'chased' | 'paid' | 'to_claim' | 'submitted' | 'declined';
 
 /** Money Keel is owed for a placement: a letting fee, or a council incentive (0012; the optional fields need 0013). */
 export interface Receivable {

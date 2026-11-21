@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Button, Card, CardHeader, Icon, UpdateNote, useToast } from '../../components/ui';
 import type { AppSettings } from '../../lib/settings';
-import { areaSource, lhaSourceWords, lhaVerified, lookupPostcode, parseDistrict, parseGovLhaCsv, parseLhaCsv, rowsForDatabase } from '../../lib/lha';
+import { areaSource, lhaLooksRounded, lhaSourceWords, lhaVerified, lookupPostcode, monthlyToWeekly, parseDistrict, parseGovLhaCsv, parseLhaCsv, rowsForDatabase } from '../../lib/lha';
 import type { GovLhaFile, LhaTable } from '../../lib/lha';
 import { canonicalBorough } from '../../lib/london';
 import { shortDate } from '../../lib/format';
@@ -87,6 +87,17 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
             {lha.later && <div className="text-[13px] text-[var(--ink-muted)]">Rates applying from {shortDate(lha.later)} are loaded and take over that day.</div>}
           </div>
         </div>
+        {lhaLooksRounded(table.rates) && (
+          <p className="m-0 flex gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+            <span>
+              Most of these rates are whole pounds, so they look rounded
+              {table.rates['Outer West London'] ? <> (Outer West London 1 bed is {pounds(table.rates['Outer West London'][1])} here)</> : null}.
+              Monthly rates worked out from gov.uk&apos;s weekly ones are to the penny: £230.14 a week is £997.27 a month.
+              {lha.ready && isOwner ? ' Load the gov.uk file with weekly figures below, and check a few against the gov.uk page.' : ''}
+            </span>
+          </p>
+        )}
         {!checked && (
           <p className="m-0 flex gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
             <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
@@ -262,11 +273,18 @@ function GovImport() {
           {samples.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
               {samples.map((n) => (
-                <li key={n}><strong>{n}:</strong> {f.rates[n].map((v, i) => `${pounds(v)} ${SIZES[i]}`).join(' · ')}</li>
+                <li key={n}><strong>{n}:</strong> {f.rates[n].map((v, i) => `${pounds(v)} ${SIZES[i]}`).join(' · ')}
+                  <span className="text-[var(--ink-muted)]"> (1 bed {pounds(monthlyToWeekly(f.rates[n][1]))} a week)</span></li>
               ))}
             </ul>
           )}
           <p className="m-0 text-[13px] text-[var(--ink-muted)]">Check these against the gov.uk page before loading.</p>
+          {lhaLooksRounded(f.rates) && (
+            <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>
+              Most of these monthly figures are whole pounds, so this file looks rounded. gov.uk&apos;s weekly figures give monthly rates to the
+              penny (£230.14 a week is £997.27 a month): use the file with weekly figures, or pick Weekly above if these are weekly.
+            </p>
+          )}
           {f.newNames.length > 0 && (
             <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>
               {f.newNames.length} {f.newNames.length === 1 ? 'name' : 'names'} Keel does not know yet: {f.newNames.slice(0, 6).join(', ')}{f.newNames.length > 6 ? '…' : ''}.

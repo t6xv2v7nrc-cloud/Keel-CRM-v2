@@ -93,7 +93,9 @@ check('email: Reading heading and RG postcodes give Reading', email.properties.s
 check('email: signature not in notes', !email.properties.some((p) => /Ridwan|Keel Lettings|Kind regards/.test(p.notes)));
 
 for (const m of rob) console.log(`   ${m.match.strength.padEnd(8)} ${m.property.address_line}: ${m.match.reasons.join('; ')}${m.match.cautions.length ? `  [! ${m.match.cautions.join('; ')}]` : ''}`);
-// On UC alone: nothing over the limit (£1,100 as standard)
+// On UC alone: nothing over the limit. These check the one fixed figure (£1,100); following each client's LHA, the
+// standard since the refinement spec, is checked in test-refinement.ts through the matching rules.
+setActiveSettings({ ...DEFAULT_SETTINGS, ucOnlyCapFollowsLha: false });
 const place = (rent: number, type = 'Studio', beds = 0) => ({
   address_line: '8 Mill Road, Tottenham N17 9AA', postcode: 'N17 9AA', area: 'Tottenham', borough: 'Haringey', property_type: type, bedrooms: beds,
   rent_pcm: rent, rent_text: `£${rent} pcm`, furnished: null, notes: null,
@@ -110,12 +112,13 @@ check('UC and working is not limited', matchesForProperty(place(1150), [{ ...ucO
 check('a UC-only family is limited too', matchesForProperty(place(1450, '2-Bed Flat', 2),
   [make({ full_name: 'Fay Family', on_uc: true, household_type: 'family', children: 2, council: 'Haringey', notes: '2 bed Tottenham' })]).length === 0);
 check('the limit is a setting: 0 turns it off', (() => {
-  setActiveSettings({ ...DEFAULT_SETTINGS, ucOnlyRentCap: 0 });
+  setActiveSettings({ ...DEFAULT_SETTINGS, ucOnlyCapFollowsLha: false, ucOnlyRentCap: 0 });
   const n = matchesForProperty(place(1150), [ucOnly]).length;
-  setActiveSettings(DEFAULT_SETTINGS);
+  setActiveSettings({ ...DEFAULT_SETTINGS, ucOnlyCapFollowsLha: false });
   return n === 1;
 })());
 check('clientNeeds reports the limit', clientNeeds(ucOnly).rentCap === 1100 && clientNeeds({ ...ucOnly, pip: true }).rentCap === null);
+setActiveSettings(DEFAULT_SETTINGS);
 
 // "Central": said however they say it, and only the central districts count
 check('"somewhere central" is central London', eq(regionsIn('Somewhere central please'), ['central london']));
