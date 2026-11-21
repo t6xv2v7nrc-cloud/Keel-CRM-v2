@@ -9,7 +9,8 @@
 -- The database works tiers out exactly as src/lib/tiering.ts does (0029); this replaces keel_tier_field with the
 -- longer list. Team settings, Tier logic, has Use the suggested tiers, which uses them. Saving a council scheme now
 -- works out again the tiers of clients not set by hand (each change on their timeline), as their incentive may change.
--- Nothing is worked out here: no saved tier rule uses these yet.
+-- If the saved tier rules already use them (Use the suggested tiers saved before this was run), the tiers of clients not
+-- set by hand are worked out again once at the end, each change on their timeline; otherwise nothing changes.
 --
 -- Backup: none needed. Only functions and a trigger change; no table's rows do.
 --
@@ -87,3 +88,22 @@ revoke all on function public.keel_tier_field(public.applicants, text) from publ
 revoke all on function public.keel_retier_after_schemes() from public, anon;
 grant execute on function public.keel_tier_field(public.applicants, text) to authenticated;
 grant execute on function public.keel_retier_after_schemes() to authenticated;
+
+-- ── Once: rules saved before this ran that test the new fields (the database could not see them until now) ──
+with logic as (select public.keel_tier_logic() as l),
+calc as (
+  select a.id, a.tier as was, public.keel_tier_for(a, logic.l) as now_tier, logic.l
+  from public.applicants a, logic
+  where not coalesce(a.tier_locked, false)
+    and logic.l::text ~ '"(officerReferral|incentive|sarExempt|ageBand)"'
+), moved as (
+  select * from calc where was is distinct from now_tier
+), done as (
+  update public.applicants a set tier = m.now_tier from moved m where a.id = m.id returning a.id
+)
+insert into public.activities (entity_type, entity_id, kind, body)
+select 'applicant', m.id, 'updated',
+  'Tier worked out again with the new tier conditions (0041): '
+    || coalesce(nullif(trim(m.l->'tiers'->(m.was - 1)->>'label'), ''), case when m.was is null then 'none' else 'Tier ' || m.was end)
+    || ' to ' || coalesce(nullif(trim(m.l->'tiers'->(m.now_tier - 1)->>'label'), ''), 'Tier ' || m.now_tier)
+from moved m where m.id in (select id from done);
