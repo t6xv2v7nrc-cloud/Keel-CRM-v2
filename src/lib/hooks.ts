@@ -985,6 +985,43 @@ export function useCouncilSchemes() {
   return { schemes: q.data?.schemes ?? [], ready: q.data?.ready ?? false };
 }
 
+// ── Triage and the machine (0045) ─────────────────────────────────
+
+export interface ClientTriageRow {
+  applicant_id: string; priority: 'hot' | 'warm' | 'cool' | 'parked'; score: number; station: string | null;
+  next_kind: string | null; next_words: string | null; next_due: string | null; late: boolean; verdict: string | null;
+  triaged_at: string; changed_at: string;
+}
+export interface MachineTick { id: string; ran_at: string; checked: number; changed: number; hot: number; late: number; summary: string | null }
+
+/** Each client's triage as the server last kept it (every 15 minutes): for the bell, and to say when Keel last ticked. */
+export function useClientTriage() {
+  const q = useQuery({
+    queryKey: ['client_triage'],
+    refetchInterval: 5 * 60_000,
+    queryFn: async (): Promise<{ rows: ClientTriageRow[]; ready: boolean }> => {
+      const { data, error } = await supabase.from('client_triage').select('*');
+      if (error) { if (missingTable(error)) return { rows: [], ready: false }; throw error; }
+      return { rows: (data ?? []) as ClientTriageRow[], ready: true };
+    },
+  });
+  return { rows: q.data?.rows ?? [], ready: q.data?.ready ?? false };
+}
+
+/** The machine's latest tick. */
+export function useMachineTicks() {
+  const q = useQuery({
+    queryKey: ['machine_ticks'],
+    refetchInterval: 5 * 60_000,
+    queryFn: async (): Promise<{ last: MachineTick | null; ready: boolean }> => {
+      const { data, error } = await supabase.from('machine_ticks').select('id, ran_at, checked, changed, hot, late, summary').order('ran_at', { ascending: false }).limit(1);
+      if (error) { if (missingTable(error)) return { last: null, ready: false }; throw error; }
+      return { last: ((data ?? []) as MachineTick[])[0] ?? null, ready: true };
+    },
+  });
+  return { last: q.data?.last ?? null, ready: q.data?.ready ?? false };
+}
+
 /** What matching needs to say what Keel could expect per match: providers' fees, council schemes, incentives on Finances. */
 export function useMatchOptions(): RuleOptions {
   const { providers } = useProviders();

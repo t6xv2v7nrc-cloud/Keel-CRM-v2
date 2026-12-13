@@ -65,7 +65,7 @@ export default function PropertyMap({ properties, focus = null, bestStrength, se
   const select = useRef(onSelect);
   const framed = useRef<[number, number][]>([]); // what the view was last fitted to
   select.current = onSelect;
-  const touch = useMemo(touchScreen, []);
+  const touch = useMemo(() => touchScreen(), []);
 
   const areas = useMemo(() => (focus ? clientAreas(focus) : null), [focus]);
   const groups = useMemo(() => {

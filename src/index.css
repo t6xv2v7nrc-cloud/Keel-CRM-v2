@@ -62,6 +62,7 @@ h1, h2, h3 { font-family: var(--font-display); }
 @keyframes keel-bump { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @keyframes keel-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(7deg); } 80% { transform: rotate(-4deg); } }
 @keyframes keel-spin { to { transform: rotate(360deg); } }
+@keyframes keel-fill { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes keel-check { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 
 @layer base {
@@ -80,6 +81,9 @@ h1, h2, h3 { font-family: var(--font-display); }
 .keel-map-full .keel-bar { display: none; }
 .keel-rise { animation: keel-rise var(--dur-slow) var(--ease-out) both; }
 .keel-pop { animation: keel-pop var(--dur) var(--ease-out) both; transform-origin: top right; }
+/* triage's line: the dots pop in one after another, then the line fills up to where the client is */
+.keel-dot { animation: keel-pop var(--dur) var(--ease-out) both; transform-origin: center; }
+.keel-fill { animation: keel-fill 700ms var(--ease-out) 120ms both; transform-origin: left center; }
 .keel-stagger > * { animation: keel-rise var(--dur-slow) var(--ease-out) both; }
 .keel-stagger > *:nth-child(2) { animation-delay: 40ms; }
 .keel-stagger > *:nth-child(3) { animation-delay: 80ms; }

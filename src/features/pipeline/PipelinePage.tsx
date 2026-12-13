@@ -31,6 +31,10 @@ import {
 } from '../../lib/search';
 import type { BenefitKey, PipelineFilters, SortKey } from '../../lib/search';
 import { Tip } from '../guide/Guide';
+import { PriorityChip } from '../triage/Triage';
+import { useTriageInputs } from '../triage/useTriage';
+import { heatOf, triageOf } from '../../lib/triage';
+import type { Triage } from '../../lib/triage';
 
 const STAGE_LABEL: Record<ApplicantStage, string> = {
   lead: 'Lead', referred: 'Referred', viewing: 'Viewing', offer: 'Offer',
@@ -41,7 +45,7 @@ const STAGE_LABEL: Record<ApplicantStage, string> = {
 const PICKABLE_STAGES: ApplicantStage[] = APPLICANT_STAGES.filter((s) => s !== 'fee_invoiced' && s !== 'fee_paid');
 
 const SORT_OPTIONS: Array<[SortKey, string]> = [
-  ['tier', 'Tier'], ['name', 'Name'], ['officer', 'Housing officer first'], ['household', 'Client type'], ['benefits', 'Benefits'],
+  ['tier', 'Tier'], ['triage', 'Hottest first'], ['name', 'Name'], ['officer', 'Housing officer first'], ['household', 'Client type'], ['benefits', 'Benefits'],
   ['area', 'Area'], ['budget', 'Budget'], ['stage', 'Stage'], ['received', 'Recently received'], ['contacted', 'Recently contacted'], ['updated', 'Recently updated'],
 ];
 
@@ -97,6 +101,19 @@ export function PipelinePage() {
     };
   }, [deals, progressReady]);
   const people = usePeople();
+  // Triage for everyone still being housed: hottest first, and a Hot or Warm chip on their row
+  const tx = useTriageInputs();
+  const triaged = useMemo(() => {
+    const byClient = new Map<string, typeof tx.deals>();
+    for (const d of tx.deals) byClient.set(d.applicant_id, [...(byClient.get(d.applicant_id) ?? []), d]);
+    const out = new Map<string, Triage>();
+    for (const a of applicants) {
+      if (!isActive(a) || isIced(a)) continue;
+      out.set(a.id, triageOf(a, { ...tx, deals: byClient.get(a.id) ?? [] }));
+    }
+    return out;
+  }, [applicants, tx.properties, tx.deals, tx.opts, tx.ctx, tx.myName]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // How many form answers each client's own notes could fill in
   const fromNotes = useMemo(() => new Map(applicants.map((a) => {
     const r = readNotes(a);
@@ -171,8 +188,8 @@ export function PipelinePage() {
     };
     const byStar = (a: Applicant) => !filters.starred || starred.has(a.id);
     return starredFirst(sortApplicants(applyFilters(applicants, filters, (a) => textIndex.get(a.id) ?? '').filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar),
-      sortKey, dir, (a) => contacts.get(a.id)?.at ?? null), starred);
-  }, [applicants, filters, textIndex, sortKey, dir, last, contacts, people.meId, progressOf, starred]);
+      sortKey, dir, (a) => contacts.get(a.id)?.at ?? null, (a) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; }), starred);
+  }, [applicants, filters, textIndex, sortKey, dir, last, contacts, people.meId, progressOf, starred, triaged]);
   const starredShown = rows.filter((a) => starred.has(a.id)).length;
   // the first rows straight away, the rest as you scroll: a long list still opens quickly
   const more = useShowMore(rows.length, 40, 60);
@@ -440,6 +457,10 @@ export function PipelinePage() {
                         <Highlight text={a.full_name} terms={terms} />
                       </Link>
                       <TierBadge tier={effectiveTier(a)} needs={tierNeeds(a)} />
+                      {triaged.get(a.id) && triaged.get(a.id)!.priority !== 'cool' && (
+                        <PriorityChip priority={triaged.get(a.id)!.priority} score={triaged.get(a.id)!.score}
+                          title={triaged.get(a.id)!.next ? `Do next: ${triaged.get(a.id)!.next!.words}` : undefined} />
+                      )}
                       {isFresh(a) && <NewBadge />}
                       {isIced(a) && <IceBadge until={a.iced_until ? shortDate(a.iced_until) : null} />}
                       {isUrgent(a) && <UrgentChip reason={URGENCY_LABEL[a.urgency ?? '']} />}

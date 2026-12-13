@@ -12,7 +12,7 @@ import { shortAddress } from './progress';
 import { isOpen, overdueDays, awaitingSignUp } from './money';
 import { isIced } from './search';
 
-export type NoticeKind = 'bin' | 'reply' | 'record' | 'outcome' | 'viewing' | 'steps' | 'overdue' | 'officer_email' | 'email' | 'ice';
+export type NoticeKind = 'bin' | 'reply' | 'record' | 'outcome' | 'viewing' | 'steps' | 'overdue' | 'officer_email' | 'email' | 'ice' | 'hot';
 
 export interface Notice {
   id: string;
@@ -36,6 +36,8 @@ export interface NoticeInput {
   emails: Activity[];
   /** next steps due today or before, by client */
   stepsDue: number;
+  /** each client's triage as the server kept it (0045, machine-tick): a client who turned hot is said once */
+  triage?: Array<{ applicant_id: string; priority: string; next_kind: string | null; next_words: string | null; changed_at: string }>;
   now?: Date;
 }
 
@@ -131,6 +133,17 @@ export function noticesFor(x: NoticeInput): Notice[] {
     }
   }
 
+  // turned hot in the last day (a new referral that came in hot, or one that heated up): once each time. Replies,
+  // outcomes and viewings to record have their own notices above, so those are not said twice
+  const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
+  for (const t of x.triage ?? []) {
+    if (t.priority !== 'hot' || t.changed_at < dayAgo || ['reply', 'outcome', 'record'].includes(t.next_kind ?? '')) continue;
+    const a = byId.get(t.applicant_id);
+    if (!a || !['lead', 'referred', 'viewing', 'offer'].includes(a.stage) || isIced(a, now)) continue;
+    out.push({ id: `hot:${t.applicant_id}:${t.changed_at}`, kind: 'hot', href: `/applicants/${t.applicant_id}`, at: t.changed_at, urgent: false,
+      title: `Hot: ${first(a.full_name)}`, detail: t.next_words ? `Do next: ${t.next_words}` : null });
+  }
+
   return out.sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.at.localeCompare(a.at));
 }
 
@@ -143,7 +156,7 @@ export interface PushMessage { title: string; body: string; url: string; tag: st
 
 /** Worth a phone notification as soon as it appears: something new, or a viewing within the hour. Money overdue and
  *  next steps wait for the morning summary. */
-export const pushWorthy = (n: Notice) => (n.kind === 'viewing' ? n.urgent : ['bin', 'reply', 'record', 'officer_email', 'email', 'ice'].includes(n.kind));
+export const pushWorthy = (n: Notice) => (n.kind === 'viewing' ? n.urgent : ['bin', 'reply', 'record', 'officer_email', 'email', 'ice', 'hot'].includes(n.kind));
 
 export interface MorningCounts { viewingsToday: number; stepsDue: number; repliesOwed: number; overdue: number }
 

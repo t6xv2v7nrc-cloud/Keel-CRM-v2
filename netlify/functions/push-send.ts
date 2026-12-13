@@ -41,8 +41,11 @@ export default async (): Promise<Response> => {
       db.from('outlook_messages').select('message_id, from_name, from_address, subject, received_at').eq('handled', 'pending')),
     rows<Activity>(db.from('activities').select('*').eq('kind', 'email').gte('created_at', since)),
   ]);
+  // each client's triage as machine-tick kept it (0045): a client who turned hot is pushed once
+  const triage = await rows<{ applicant_id: string; priority: string; next_kind: string | null; next_words: string | null; changed_at: string }>(
+    db.from('client_triage').select('applicant_id, priority, next_kind, next_words, changed_at').eq('priority', 'hot'));
   const stepsDue = callQueue(applicants, new Map()).filter((q) => q.state.kind === 'due').length;
-  const notices = noticesFor({ applicants, deals, inbox, receivables, officerEmails, emails, stepsDue, now });
+  const notices = noticesFor({ applicants, deals, inbox, receivables, officerEmails, emails, stepsDue, triage, now });
 
   // what went before; the very first run only notes what is already there, so nobody gets a flood of old news
   const log = await db.from('push_log').select('key').order('sent_at', { ascending: false }).limit(2000);

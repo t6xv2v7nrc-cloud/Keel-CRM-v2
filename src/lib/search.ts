@@ -276,7 +276,7 @@ export function filtersToParams(f: PipelineFilters, base = new URLSearchParams()
 
 // ── Sorting ─────────────────────────────────────────────────────────
 
-export type SortKey = 'tier' | 'name' | 'household' | 'benefits' | 'area' | 'officer' | 'budget' | 'stage' | 'updated' | 'contacted' | 'received';
+export type SortKey = 'tier' | 'triage' | 'name' | 'household' | 'benefits' | 'area' | 'officer' | 'budget' | 'stage' | 'updated' | 'contacted' | 'received';
 
 const HOUSEHOLD_ORDER: Record<string, number> = { single: 0, couple: 1, family: 2, other: 3 };
 const benefitScore = (a: Applicant) => benefitsOf(a).reduce((s, b) => s + ({ lcwra: 8, pip: 4, uc: 2, hb: 1 })[b.key], 0);
@@ -285,9 +285,16 @@ const time = (s: string) => new Date(s).getTime();
 
 /** Natural order per key (dir 1): tier 1 first, A to Z, most benefits first,
  *  newest first. dir -1 reverses. Ties fall back to name. */
-export function sortApplicants(list: Applicant[], key: SortKey, dir: 1 | -1, lastContactAt: (a: Applicant) => string | null = () => null): Applicant[] {
+export function sortApplicants(list: Applicant[], key: SortKey, dir: 1 | -1, lastContactAt: (a: Applicant) => string | null = () => null,
+  heat: (a: Applicant) => number | null = () => null): Applicant[] {
   const cmp = (a: Applicant, b: Applicant): number => {
     switch (key) {
+      case 'triage': {
+        // hottest first (triage's own order: late, then priority, then score); clients not being housed last
+        const x = heat(a), y = heat(b);
+        if ((x === null) !== (y === null)) return x === null ? 1 : -1;
+        return (((y ?? 0) - (x ?? 0)) || time(b.updated_at) - time(a.updated_at)) * dir;
+      }
       case 'tier': {
         const t = effectiveTier(a) - effectiveTier(b);
         if (t !== 0) return t * dir;

@@ -210,7 +210,16 @@ src/
                        loss), incentive per placement and share split in writing, sign-up to cash (middle value), sent
                        within LHA (target 100%), first replies and outcomes on time, list health; the month's goal from
                        Team settings `monthlyGoal` (6 to 8 placements, 4 with an incentive); read-only, no migration),
-              help.ts (words behind the "?" help buttons)
+              help.ts (words behind the "?" help buttons),
+              triage.ts (December 2026, "a ticking machine": every client still being housed read by `triageOf`: priority Hot /
+                        Warm / Cool / Parked from a score of 0 to 100 (`factors`: homeless tonight, urgent, officer referral,
+                        reply or outcome owed, viewing, offer, fits in stock, money likely; missing answers, nothing fits,
+                        gone cold take off; anything late is Hot); `stations` received, details, replied (officer referrals),
+                        matched, sent, viewing, offer, housed, each done / now / late / to do / skip; `actions` in order with
+                        `next` first (reply, outcome, record, viewing, move-in, offer, the next step someone set, send the
+                        best few, ask what is missing, chase, find stock, check in); `draftReply` the first reply to the
+                        officer (client first name only, `signature`); `machineOf` adds everyone up for Home; `heatOf` sorts
+                        the Pipeline's Hottest first. Pure and server-safe: netlify/functions/machine-tick.ts runs it too)
               Speed: matching is kept, not redone: `clientNeeds` per client, `propertyFacts` and `lhaCheck` per property,
               `ruledMatch` per pair (kept until the property, client, deals, providers, schemes, receivables, switches,
               day, settings or LHA rates change: `lhaVersion`), `prospectFor` per match, `readNotes` per client, and
@@ -218,18 +227,32 @@ src/
               as you scroll (`useShowMore` in components/ui/showMore.ts: Pipeline 40, Properties 12). Keep it so: never
               rebuild an Intl formatter per call or reread notes inside a loop over properties
   components/ ui primitives on tokens (Button (lifts on hover, `busy` spinner; every button gives a little on press,
-              index.css), StageBadge, Card, Field, Toast (icon, slide in, close, countdown bar), Icon,
+              index.css; a size given in className, "min-h-0 px-3 py-1.5 text-[13px]", replaces the standard 44px one,
+              and such small buttons stay 40px tall on touch screens), StageBadge, Card, Field, Toast (icon, slide in, close, countdown bar), Icon,
               Visuals: avatars, page headers, stat tiles (numbers count up), PageSkeleton, Empty (with `action`),
               SVG charts, UpdateNote for "run this migration"). Motion tokens (--ease-*, --dur-*) and keel-* animations
               in index.css (keel-page, keel-stagger, keel-rise, keel-pop, keel-skeleton, keel-ping); all off with reduced motion
   features/   councils/ (the Councils page at /councils: officers with one-click opted out / left, list health, schemes)
-              dashboard/ bin/ pipeline/ (with the Housing officers and Possible duplicates boxes) calls/ applicants/ properties/ settings/ map/ (Leaflet, lazy-loaded) progress/ requests/ (request sheet, Awaiting providers) money/ (the Finances page at /finances: Owed, Potential, Calendar, Paid; invoice page at /finances/invoice/:id;
+              triage/ (Triage.tsx: TriageCard at the top of every client page (verdict, the line, Do next with Go to the card
+              it is done on, the drafted reply to email, send from Outlook or copy), MachineCard on Home (stations with
+              counts and late, the Do next queue, "Ticked" from machine_ticks), BinTriage on a Bin review card (Keel's
+              first read before confirming), PriorityChip, Conveyor; useTriage.ts has the hooks and `goToCard`;
+              client page cards sit in `#card-<key>` wrappers so Go can scroll to them)
+              dashboard/ bin/ pipeline/ (with the Housing officers and Possible duplicates boxes) calls/ applicants/ properties/ settings/ map/ (Leaflet, lazy-loaded;
+              December 2026 rework for touch: pins are rent pills coloured by best client, a district's homes gather into a
+              bubble below zoom 13, tapping a pin or council opens a panel over the map (PlaceSheet, CouncilSheet: LHA chip,
+              best 3 clients, Directions, Open the property), Full screen (hides the top bar) and Near me (geolocation, kept
+              on the device), 44px controls, no tooltips on touch) progress/ requests/ (request sheet, Awaiting providers) money/ (the Finances page at /finances: Owed, Potential, Calendar, Paid; invoice page at /finances/invoice/:id;
               client card, Home summary)
   types/      extraction.ts (shared contract, imported by netlify functions; also EXTRACTION_SCHEMA for Claude's
               structured output and cleanExtraction(), run on every answer by the function and again by the Bin)
 netlify/functions/ intake.mjs (website form to the Bin), read-screenshot.ts (Claude reads a Bin screenshot; checks the
               caller's Supabase token, answers 501 until ANTHROPIC_API_KEY is set), lib/prompt.ts (what Claude is told),
-              outreach-lost.ts (08:40 UTC daily: outreach with no reply to Lost, off until Team settings sets the days).
+              outreach-lost.ts (08:40 UTC daily: outreach with no reply to Lost, off until Team settings sets the days),
+              machine-tick.ts (every 15 minutes: loads settings, the LHA rates and postcode corrections like the app, triages
+              every client still being housed, keeps it in client_triage (0045), puts "Triaged on arrival" or "Turned hot"
+              on the timeline (activity kind "triage", not on the first tick), logs the tick in machine_ticks (60 days);
+              push-send.ts and the bell say a client who turned hot once, as notice kind 'hot').
               Type-checked strictly by `tsconfig.functions.json` as part of `npm run build`.
 supabase/migrations/
 supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database has had, and tables no migration made)
@@ -243,7 +266,12 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
 - Every DB write that changes state creates an `activities` row.
 - Commit per phase with `phase-N:` prefix; work since the phases finished reads `Area: what changed`.
 - Styling: Tailwind utilities + CSS custom-property tokens from `src/styles/tokens.css`. No component libraries.
-  Palette: creamy greys with one green accent (`--accent`); brick red only for delete and errors.
+  Palette (December 2026, the Keel Lettings logo): navy (`--navy`, `--bar` for the top bar, `--ink`), royal blue accent
+  (`--accent`), sky and pale blue, and gold (`--gold`, `--gold-soft`, `--gold-ink`: Hot, late and tier 1); brick red only
+  for delete and errors. The top bar is `.keel-bar` (white and gold tokens on navy); pop-ups inside it carry `.keel-panel`
+  to get the page tokens back. The logo is src/assets/brand (keel-lettings.webp navy, -white.webp on navy); icons in
+  public/ were made from it (favicon.svg is a simplified mark). Bump `?v=` on the icon links and `CACHE` in sw.js when
+  they change.
   Use the semantic tokens (`--note-*` for cautions, `--chip-*` for tags, `--strong/good/possible-*`, `--tier-N-*`), not stage colours.
 - Rules that change behaviour (tiers, urgency, premium rent, call follow-ups) live in Settings (`lib/settings.ts`), not constants.
   Tiers are data (`tierLogic`: any number of tiers, conditions on client answers); never assume 3 tiers, use `tierNumbers()`/`tierLabel()`.
@@ -363,7 +391,13 @@ vs repo (done: live has had 0001 to 0017), LHA table (Step 1, done: 0018), prope
 incentives (Step 4, done: 0021), viewings (Step 5, done: 0022), matching (Step 6, done: 0023), the Mailer with its "sendable" view (Step 7, done: 0024), KPI dashboard (Step 8, done: Weekly numbers). All steps done. After each step: run it, test it, say what changed in 3 lines.
 - Do not ask Ridwan to run pending migrations until he says; `supabase/checks/live-vs-repo.sql` lists what is pending.
   Live has had every migration up to 0038 (Ridwan ran 0028 to 0038 on 29 October 2026 and checked them with
-  live-vs-repo.sql), and the one-off Fill in from their notes has been run.
+  live-vs-repo.sql), and the one-off Fill in from their notes has been run. Since 13 December 2026 Claude has the Supabase
+  connection (project "Keel CRM") and Ridwan asked for changes to be made there directly: 0039 to 0045 were applied by
+  Claude that day, each file also kept in the repo; Team settings got invoice prefix KL-INV- from 105, the suggested
+  tiers (re-tiered, each change on the timeline) and AmPm's Rent follows the LHA (max £1,070), with backups in
+  keel_backup (settings_before_2026_12_13, providers_before_2026_12_13). Still one migration file per change, applied
+  after it passes check-migrations. Live also has `website_available_homes()`, a function made outside this repo for
+  keellettings.com (safe property columns only, callable signed-out): leave it alone.
   Live also has tables from HELM (the old name and version of Keel CRM): `leads`, `officers` (108 rows: temp, score,
   last_contact_at, prefers_sms...), `activity_log`, `notifications`, `eod_reports`, all RLS on, unused by this app.
   Officer send status (Step 3) is on `officers`; a client arriving from the Bin with their officer's email stamps
@@ -388,7 +422,7 @@ incentives (Step 4, done: 0021), viewings (Step 5, done: 0022), matching (Step 6
 
 ## Refinement spec (21 November 2026): what was decided
 
-Ridwan's audit after the Eric Mukwaya placement, seven items, done in order (0039 to 0043, all pending in live):
+Ridwan's audit after the Eric Mukwaya placement, seven items, done in order (0039 to 0043, applied to live on 13 Dec 2026):
 1. Shared rate exemption (0039). 2. Out of borough for temporary accommodation, affordability first. 3. Rents follow the
 LHA (provider rule); 0040 seeds every London and home counties postcode district's estimated BRMA into postcode_brma
 (manual_override false, so corrections win; `useLhaDatabase` only takes manual rows as corrections); LHA rates that look
@@ -450,7 +484,9 @@ Never commit `.env.local`. Never expose the service role key or Anthropic key to
   Then the refinement spec: 0039 sar_exempt, sar_exempt_reason; 0040 postcode_brma seeded with every district's estimated
   BRMA (data only); 0041 tier fields for officer referral, incentive, shared rate exemption, age band, and re-tiering when
   council schemes change; 0042 the Invoiced status on receivables (invoices raised while Due move to it once, on the
-  timeline); 0043 last_outreach_at, outreach_status.
+  timeline); 0043 last_outreach_at, outreach_status. Then 0044 (search paths fixed on four functions; merge_applicants,
+  match_applicants and match_contacts signed-in only; data only) and 0045 (client_triage and machine_ticks for the
+  machine; new tables only, RLS on, read by signed-in people, written by the server only).
 - Check every migration runs, twice, on a scratch Postgres before committing one:
   `npm i --no-save @electric-sql/pglite && node scripts/check-migrations.mjs` (it also tests the merge and invoice numbers).
 

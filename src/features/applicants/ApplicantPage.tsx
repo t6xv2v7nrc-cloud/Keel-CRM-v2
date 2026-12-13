@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Avatar, Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSkeleton, StageBadge, TierBadge, UrgentChip, useToast } from '../../components/ui';
@@ -44,6 +44,7 @@ import { CLIENT_CARDS, cardOrder, isStandardOrder, moveCard } from '../../lib/cl
 import type { ClientCard } from '../../lib/clientLayout';
 import { anchorKey, clientAreas, placeKey } from '../../lib/geo';
 import { Tip } from '../guide/Guide';
+import { TriageCard } from '../triage/Triage';
 
 export function ApplicantPage() {
   const { id } = useParams<{ id: string }>();
@@ -120,7 +121,10 @@ export function ApplicantPage() {
 
       <DuplicateNote applicant={applicant} />
 
-      {cards.map((k) => <Fragment key={k}>{card[k]}</Fragment>)}
+      {/* Keel's read of them: how hot, where on the line, the one thing to do next */}
+      <TriageCard applicant={applicant} />
+
+      {cards.map((k) => <div key={k} id={`card-${k}`} className="scroll-mt-28 lg:scroll-mt-20">{card[k]}</div>)}
     </div>
   );
 }

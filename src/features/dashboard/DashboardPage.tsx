@@ -22,6 +22,7 @@ import { LongerTargets, WeeklyTargets } from './Targets';
 import { AwaitingProviders } from '../requests/AwaitingProviders';
 import { MoneyOwedSummary } from '../money/Money';
 import { GettingStarted, WhatsNewCard } from '../guide/Guide';
+import { MachineCard } from '../triage/Triage';
 
 const FUNNEL: Array<{ stage: ApplicantStage; label: string }> = [
   { stage: 'lead', label: 'Lead' }, { stage: 'referred', label: 'Referred' }, { stage: 'viewing', label: 'Viewing' },
@@ -119,6 +120,8 @@ export function DashboardPage() {
 
       <WaitingOnUs applicants={applicants} />
 
+      <MachineCard />
+
       <WeeklyTargets />
       <LongerTargets />
 
@@ -171,9 +174,9 @@ export function DashboardPage() {
       <MoneyOwedSummary applicants={applicants} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        {/* Triage */}
+        {/* Tiers */}
         <Card fold="home.triage">
-          <CardHeader icon="layers" title="Referral triage" sub={`${active.length} active`} help="tiers">
+          <CardHeader icon="layers" title="Tiers" sub={`${active.length} active`} help="tiers">
             {urgent > 0 && <Link to="/pipeline?urgency=urgent" className="hover:opacity-80"><UrgentChip /></Link>}
             <Link to="/settings" className="text-[13px] text-[var(--link)] hover:underline">Rules</Link>
           </CardHeader>
