@@ -513,9 +513,12 @@ their own row under the top bar, and the Pipeline is a row list, not a wide tabl
 
 Phones (index.css): the page clips sideways overflow, never rubber-bands sideways, and every typing box is 16px on touch
 screens (an iPhone zooms in on smaller ones and stays zoomed, which is what let the page be dragged out of shape).
-iOS 26 tints and blurs the strip under the clock with the page's own background (html), not theme-color: `html` is
-navy (`--bar`) and the app's frame in App.tsx paints the light page (`--paper`); keep it so, or a grey haze covers the
-bar and the logo in the home-screen app. The bar's top padding (safe area) is in index.css, a little lower from the home screen.
+The strip under an iPhone's clock (iOS 26, home-screen app): never put `viewport-fit=cover` back in index.html. With
+it WebKit has no top inset, so it lays its frosted "scroll pocket" blur over the top of the page (a ghosty haze over the
+bar and logo); without it the page sits below the clock and WebKit fills the strip with the sticky top bar's colour and
+hides the blur (WKWebView `_computedObscuredInset`, `_shouldHideTopScrollPocket`). `html` is navy (`--bar`) for anything
+that shows the page background there; the app's frame in App.tsx paints the light page (`--paper`). theme-color is
+ignored by iOS 26. The bar's top padding is in index.css.
 Page containers are `p-4 sm:p-6`; a fixed width (`w-[220px]`) needs `max-w-full` and a wrapping parent. Keel opens
 full screen from the home screen (manifest `display: standalone`); icons are in `public/` (apple-touch-icon 180, 192,
 512 and a maskable 512). In the home-screen app, sign in with a password: an email link opens in Safari instead.

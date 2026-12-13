@@ -29,19 +29,16 @@ a, button, input, select, textarea, label, summary { touch-action: manipulation;
   html, body { overscroll-behavior: none; }
 }
 
-/* iOS 26 tints and softens the strip under the clock with the page's own background colour, not
-   theme-color. The page behind everything is navy, so that strip matches the top bar; the pages
-   themselves are painted light by the app's frame (App.tsx). */
+/* The strip under an iPhone's clock. index.html leaves out viewport-fit=cover, so the page sits below
+   the clock and iOS 26 fills the strip with the colour of the sticky top bar (a solid fill, no frosted
+   blur). Where iOS paints the page's own background there instead (older iPhones, the full-screen map),
+   that is navy too; the pages themselves are painted light by the app's frame (App.tsx). */
 html { background: var(--bar); }
 @media print { html { background: #FFFFFF; } }
 
-/* The top bar starts below the clock (the safe area), at every width. From the home screen the
-   clock's soft edge reaches a little further down, so the logo sits a little lower there. */
+/* The top bar starts below the clock at every width (the safe area is 0 unless a page asks for cover). */
 .keel-bar { padding-top: calc(env(safe-area-inset-top) + 6px); }
 @media (min-width: 64rem) { .keel-bar { padding-top: calc(env(safe-area-inset-top) + 8px); } }
-@media (display-mode: standalone) and (pointer: coarse) {
-  .keel-bar { padding-top: calc(env(safe-area-inset-top) + 12px); }
-}
 
 body {
   margin: 0;
