@@ -112,9 +112,10 @@ function Shell() {
   }, [navigate]);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {/* Below lg the pages sit on a row of their own, so every one is in reach without swiping sideways */}
-      <header className="keel-bar sticky top-0 z-30 flex flex-wrap print:hidden items-center gap-x-1 gap-y-1 px-4 pb-1.5 pt-[calc(env(safe-area-inset-top)+6px)] shadow-[0_1px_0_rgba(0,0,0,0.25)] lg:py-2">
+    <div className="flex min-h-screen flex-col bg-[var(--paper)]">
+      {/* Below lg the pages sit on a row of their own, so every one is in reach without swiping sideways.
+          The bar's top padding (below the clock) is in index.css. */}
+      <header className="keel-bar sticky top-0 z-30 flex flex-wrap print:hidden items-center gap-x-1 gap-y-1 px-4 pb-1.5 shadow-[0_1px_0_rgba(0,0,0,0.25)] lg:pb-2">
         {/* Clickable home / brand: the Keel Lettings logo, in white for the navy bar */}
         <Link to="/" aria-label="Keel Lettings: Home" title="Home" className="mr-2 flex shrink-0 items-center rounded-md p-1 transition-opacity hover:opacity-90">
           <img src={logoWhite} alt="Keel Lettings" width={64} height={36} className="block h-9 w-auto lg:h-10" />

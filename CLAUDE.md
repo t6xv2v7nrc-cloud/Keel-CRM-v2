@@ -513,6 +513,9 @@ their own row under the top bar, and the Pipeline is a row list, not a wide tabl
 
 Phones (index.css): the page clips sideways overflow, never rubber-bands sideways, and every typing box is 16px on touch
 screens (an iPhone zooms in on smaller ones and stays zoomed, which is what let the page be dragged out of shape).
+iOS 26 tints and blurs the strip under the clock with the page's own background (html), not theme-color: `html` is
+navy (`--bar`) and the app's frame in App.tsx paints the light page (`--paper`); keep it so, or a grey haze covers the
+bar and the logo in the home-screen app. The bar's top padding (safe area) is in index.css, a little lower from the home screen.
 Page containers are `p-4 sm:p-6`; a fixed width (`w-[220px]`) needs `max-w-full` and a wrapping parent. Keel opens
 full screen from the home screen (manifest `display: standalone`); icons are in `public/` (apple-touch-icon 180, 192,
 512 and a maskable 512). In the home-screen app, sign in with a password: an email link opens in Safari instead.
