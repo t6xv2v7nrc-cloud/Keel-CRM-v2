@@ -11,6 +11,7 @@ import { KIND_LABEL } from '../../lib/money';
 import { waLink } from '../../lib/whatsapp';
 import { FinancesNeedsUpdate, MoneyNeedsUpdate } from './Money';
 import { OutlookSendButton } from '../outlook/Outlook';
+import logo from '../../assets/brand/keel-lettings.webp';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 const linkButton = 'inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]';
@@ -126,10 +127,8 @@ export function InvoicePage() {
       <article className="invoice-sheet w-full rounded-lg border border-[var(--line)] p-5 shadow-[var(--shadow-card)] sm:p-10">
         <header className="flex flex-wrap items-start justify-between gap-6">
           <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
-              <span aria-hidden className="grid h-6 w-6 shrink-0 rotate-45 place-items-center rounded-[5px] bg-[var(--accent)]"><span className="h-2 w-2 rounded-[2px] bg-[var(--surface)]" /></span>
-              <span className="font-[var(--font-display)] text-[20px] font-bold text-[var(--ink)]">{inv.from[0] ?? 'Keel Lettings'}</span>
-            </div>
+            <img src={logo} alt="Keel Lettings" width={120} height={68} className="mb-3 block h-auto w-[110px]" />
+            <div className="font-[var(--font-display)] text-[20px] font-bold text-[var(--ink)]">{inv.from[0] ?? 'Keel Lettings'}</div>
             <div className="mt-2 text-[13px] leading-relaxed text-[var(--ink-muted)]">{inv.from.slice(1).map((l, i) => <div key={i}>{l}</div>)}</div>
           </div>
           <div className="sm:text-right">

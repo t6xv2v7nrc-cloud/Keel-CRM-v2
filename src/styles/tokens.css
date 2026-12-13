@@ -1,27 +1,41 @@
 /* Keel CRM v2 — design tokens
-   Creamy greys with one green accent. Green means "act here" or "this is
-   good": primary buttons, focus, the current nav item, strong matches,
-   Tier 1 and placed clients. Everything else is a shade of warm grey.
-   Brick red is kept only for delete and error. */
+   Keel Lettings' own colours, from the logo: navy (#0B2342) for words and the top bar, royal blue (#1D60D9) as the one
+   accent, sky blue (#8EBEF4) for its light side, and gold (#E3B23C) for what is best or most valuable.
+   Blue means "act here" or "this is good": primary buttons, focus, the current page, strong matches, placed clients.
+   Gold marks the top: Tier 1 and starred things. Cautions use a soft gold. Everything else is a cool grey-blue.
+   Brick red is kept only for delete and error.
+   .keel-panel repeats the page's tokens so a pop-up opened from the navy top bar reads like the page, not the bar. */
 
-:root {
+:root, .keel-panel {
+  /* Brand */
+  --navy:      #0B2342;
+  --royal:     #1D60D9;
+  --sky:       #8EBEF4;
+  --gold:      #E3B23C;
+  --bar:       #0B2342;   /* the top bar */
+
   /* Surfaces, darkest to lightest */
-  --paper:     #E9E6E0;   /* page */
-  --paper-2:   #DFDBD3;   /* sunken: tracks, table heads, inputs on paper */
-  --surface-2: #F1EEE8;   /* panels inside cards */
-  --surface:   #F8F6F2;   /* cards */
+  --paper:     #EDF1F6;   /* page */
+  --paper-2:   #E1E7EF;   /* sunken: tracks, table heads, inputs on paper */
+  --surface-2: #F4F7FA;   /* panels inside cards */
+  --surface:   #FFFFFF;   /* cards */
 
   /* Text */
-  --ink:       #2A2824;   /* 12.9:1 on surface */
-  --ink-muted: #666158;   /* 5.6:1 on surface */
-  --ink-faint: #928C82;   /* decoration only, never body text */
+  --ink:       #0B2342;   /* navy, 15.6:1 on surface */
+  --ink-muted: #4B5D78;   /* 6.7:1 on surface */
+  --ink-faint: #8A98AE;   /* decoration only, never body text */
 
-  /* The one accent */
-  --accent:        #2E6A4D;   /* fill, white text 6.2:1 */
-  --accent-strong: #235239;
-  --accent-soft:   #DCE6DD;   /* tinted fill */
-  --accent-ink:    #24553D;   /* green as text on cream, 7.4:1 */
+  /* The one accent: royal blue */
+  --accent:        #1D60D9;   /* fill, white text 5.6:1 */
+  --accent-strong: #174DB0;
+  --accent-soft:   #DFE9FB;   /* tinted fill */
+  --accent-ink:    #1A55C0;   /* blue as text, 6.8:1 on white */
   --on-accent:     #FFFFFF;
+
+  /* Gold: the top tier and the best of things */
+  --gold-soft: #FBF0D4;
+  --gold-ink:  #7A5A0E;      /* 5.6:1 on gold-soft */
+  --on-gold:   #0B2342;      /* 8:1 on gold */
 
   /* Older names, mapped onto the palette */
   --hull:       var(--accent);
@@ -30,40 +44,40 @@
   --brass-ink:  var(--accent-ink);
   --link:       var(--accent-ink);
   --success:    var(--accent-ink);
-  --danger:      #9A3A2B;  /* delete and errors only, 6.6:1 */
-  --danger-soft: #EFDDD7;
+  --danger:      #A3352A;  /* delete and errors only, 6.4:1 */
+  --danger-soft: #F6E0DC;
 
   /* Lines & focus */
-  --line:        rgba(42, 40, 36, 0.10);
-  --line-strong: rgba(42, 40, 36, 0.22);
+  --line:        rgba(11, 35, 66, 0.10);
+  --line-strong: rgba(11, 35, 66, 0.22);
   --focus-ring:  var(--accent);
 
-  /* Stages: grey steps that deepen as a client moves on, green once placed */
-  --stage-lead-fg: #5B564D;        --stage-lead-bg: #E4E0D8;
-  --stage-referred-fg: #45413A;    --stage-referred-bg: #DAD5CB;
-  --stage-viewing-fg: #36332D;     --stage-viewing-bg: #CEC8BC;
+  /* Stages: blue-grey steps that deepen as a client moves on, royal blue once placed */
+  --stage-lead-fg: #4B5D78;        --stage-lead-bg: #E6ECF4;
+  --stage-referred-fg: #33476A;    --stage-referred-bg: #DBE4F0;
+  --stage-viewing-fg: #1F3558;     --stage-viewing-bg: #CDD9EA;
   --stage-offer-fg: var(--accent-ink); --stage-offer-bg: var(--accent-soft);
   --stage-placed-fg: var(--on-accent); --stage-placed-bg: var(--accent);
   --stage-fee_invoiced-fg: var(--on-accent); --stage-fee_invoiced-bg: var(--accent);
   --stage-fee_paid-fg: var(--on-accent);     --stage-fee_paid-bg: var(--accent);
-  --stage-lost-fg: #867F74;        --stage-lost-bg: #E7E3DC;
+  --stage-lost-fg: #7D8AA0;        --stage-lost-bg: #EDF0F4;
 
-  /* Tiers: Tier 1 carries the accent */
-  --tier-1-fg: var(--on-accent);   --tier-1-bg: var(--accent);
+  /* Tiers: Tier 1 is gold, Tier 2 blue */
+  --tier-1-fg: var(--on-gold);     --tier-1-bg: var(--gold);
   --tier-2-fg: var(--accent-ink);  --tier-2-bg: var(--accent-soft);
-  --tier-3-fg: #5B564D;            --tier-3-bg: #E1DDD5;
+  --tier-3-fg: #4B5D78;            --tier-3-bg: #E3E9F1;
 
   /* Match strength */
   --strong-fg: var(--on-accent);   --strong-bg: var(--accent);
   --good-fg: var(--accent-ink);    --good-bg: var(--accent-soft);
-  --possible-fg: #5B564D;          --possible-bg: #E1DDD5;
+  --possible-fg: #4B5D78;          --possible-bg: #E3E9F1;
 
   /* Neutral chips (benefits, tags) and notes (cautions, warnings) */
-  --chip-fg: #4A463F;   --chip-bg: #E2DED6;
-  --note-fg: #5E5443;   --note-bg: #ECE5D6;
+  --chip-fg: #33476A;   --chip-bg: #E6ECF4;
+  --note-fg: var(--gold-ink);   --note-bg: var(--gold-soft);
 
-  /* Urgent: inverted ink, no extra hue */
-  --urgent-fg: #F8F6F2; --urgent-bg: #2A2824;
+  /* Urgent: navy, no extra hue */
+  --urgent-fg: #FFFFFF; --urgent-bg: #0B2342;
 
   /* Type */
   --font-display: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
@@ -84,44 +98,67 @@
   --dur:      200ms;
   --dur-slow: 320ms;
 
-  /* Elevation: soft and warm */
-  --shadow-card: 0 1px 2px rgba(42, 40, 36, 0.05), 0 2px 8px rgba(42, 40, 36, 0.04);
-  --shadow-pop:  0 8px 24px rgba(42, 40, 36, 0.12), 0 2px 6px rgba(42, 40, 36, 0.06);
+  /* Elevation: soft, navy-tinted */
+  --shadow-card: 0 1px 2px rgba(11, 35, 66, 0.06), 0 2px 8px rgba(11, 35, 66, 0.05);
+  --shadow-pop:  0 10px 28px rgba(11, 35, 66, 0.16), 0 2px 6px rgba(11, 35, 66, 0.08);
 }
 
-[data-theme='dark'] {
-  --paper:     #1C1B19;
-  --paper-2:   #242320;
-  --surface-2: #2C2B28;
-  --surface:   #282724;
+[data-theme='dark'], [data-theme='dark'] .keel-panel {
+  --bar:       #050F1D;
 
-  --ink:       #EEEAE3;
-  --ink-muted: #ABA59A;
-  --ink-faint: #7C766C;
+  --paper:     #071629;
+  --paper-2:   #0B1E37;
+  --surface-2: #142C4B;
+  --surface:   #0F2440;
 
-  --accent:        #5DAA80;
-  --accent-strong: #78C29A;
-  --accent-soft:   rgba(93, 170, 128, 0.18);
-  --accent-ink:    #86CBA4;
-  --on-accent:     #0F221A;
+  --ink:       #EAF1FB;
+  --ink-muted: #A9BAD3;
+  --ink-faint: #6F84A3;
 
-  --danger:      #E08B7D;
-  --danger-soft: rgba(224, 139, 125, 0.16);
+  --accent:        #8EBEF4;
+  --accent-strong: #B5D4F8;
+  --accent-soft:   rgba(142, 190, 244, 0.16);
+  --accent-ink:    #A9CDF7;
+  --on-accent:     #0B2342;
 
-  --line:        rgba(238, 234, 227, 0.10);
-  --line-strong: rgba(238, 234, 227, 0.22);
+  --gold-soft: rgba(227, 178, 60, 0.16);
+  --gold-ink:  #F0CB6E;
 
-  --stage-lead-fg: #C9C3B8;        --stage-lead-bg: rgba(238, 234, 227, 0.07);
-  --stage-referred-fg: #D8D2C7;    --stage-referred-bg: rgba(238, 234, 227, 0.11);
-  --stage-viewing-fg: #E6E0D6;     --stage-viewing-bg: rgba(238, 234, 227, 0.17);
-  --stage-lost-fg: #8F897E;        --stage-lost-bg: rgba(238, 234, 227, 0.05);
+  --danger:      #F0A090;
+  --danger-soft: rgba(240, 160, 144, 0.16);
 
-  --tier-3-fg: #C9C3B8;            --tier-3-bg: rgba(238, 234, 227, 0.10);
-  --possible-fg: #C9C3B8;          --possible-bg: rgba(238, 234, 227, 0.10);
-  --chip-fg: #D3CDC2;              --chip-bg: rgba(238, 234, 227, 0.10);
-  --note-fg: #D9CBA9;              --note-bg: rgba(217, 203, 169, 0.12);
-  --urgent-fg: #1C1B19;            --urgent-bg: #EEEAE3;
+  --line:        rgba(234, 241, 251, 0.10);
+  --line-strong: rgba(234, 241, 251, 0.22);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30), 0 2px 8px rgba(0, 0, 0, 0.18);
-  --shadow-pop:  0 8px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --stage-lead-fg: #C3D0E2;        --stage-lead-bg: rgba(234, 241, 251, 0.07);
+  --stage-referred-fg: #D3DEED;    --stage-referred-bg: rgba(234, 241, 251, 0.11);
+  --stage-viewing-fg: #E2EAF5;     --stage-viewing-bg: rgba(234, 241, 251, 0.17);
+  --stage-lost-fg: #8193AD;        --stage-lost-bg: rgba(234, 241, 251, 0.05);
+
+  --tier-3-fg: #C3D0E2;            --tier-3-bg: rgba(234, 241, 251, 0.10);
+  --possible-fg: #C3D0E2;          --possible-bg: rgba(234, 241, 251, 0.10);
+  --chip-fg: #CCD8E8;              --chip-bg: rgba(234, 241, 251, 0.10);
+  --urgent-fg: #0B2342;            --urgent-bg: #EAF1FB;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-pop:  0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* The navy top bar: words go white, the accent goes gold. Its pop-ups carry .keel-panel and read like the page. */
+.keel-bar {
+  --ink: #FFFFFF;
+  --ink-muted: #B9C9E0;
+  --ink-faint: #7F93B3;
+  --line: rgba(255, 255, 255, 0.16);
+  --line-strong: rgba(255, 255, 255, 0.28);
+  --surface: var(--bar);
+  --surface-2: rgba(255, 255, 255, 0.08);
+  --paper: rgba(255, 255, 255, 0.08);
+  --accent: var(--gold);
+  --on-accent: var(--navy);
+  --accent-soft: rgba(255, 255, 255, 0.13);
+  --accent-ink: #FFFFFF;
+  --focus-ring: var(--gold);
+  background: var(--bar);
+  color: var(--ink);
 }

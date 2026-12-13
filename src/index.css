@@ -74,7 +74,10 @@ h1, h2, h3 { font-family: var(--font-display); }
 }
 
 /* a page eases in; cards and rows in a .keel-stagger list rise one after another */
-.keel-page { animation: keel-fade var(--dur-slow) var(--ease-out) both; }
+/* backwards, not both: once in, a page holds no opacity of its own, so a full-screen map inside it can sit over the top bar */
+.keel-page { animation: keel-fade var(--dur-slow) var(--ease-out) backwards; }
+/* a map gone full screen has the whole screen */
+.keel-map-full .keel-bar { display: none; }
 .keel-rise { animation: keel-rise var(--dur-slow) var(--ease-out) both; }
 .keel-pop { animation: keel-pop var(--dur) var(--ease-out) both; transform-origin: top right; }
 .keel-stagger > * { animation: keel-rise var(--dur-slow) var(--ease-out) both; }
@@ -116,13 +119,13 @@ h1, h2, h3 { font-family: var(--font-display); }
 /* An invoice reads like paper in either theme, on screen and when printed. */
 .invoice-sheet {
   --surface: #FFFFFF;
-  --surface-2: #F4F2EE;
-  --ink: #2A2824;
-  --ink-muted: #666158;
-  --line: rgba(42, 40, 36, 0.12);
-  --line-strong: rgba(42, 40, 36, 0.24);
-  --accent: #2E6A4D;
-  --accent-ink: #24553D;
+  --surface-2: #F4F7FA;
+  --ink: #0B2342;
+  --ink-muted: #4B5D78;
+  --line: rgba(11, 35, 66, 0.12);
+  --line-strong: rgba(11, 35, 66, 0.24);
+  --accent: #1D60D9;
+  --accent-ink: #1A55C0;
   background: var(--surface);
   color: var(--ink);
 }

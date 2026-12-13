@@ -119,7 +119,7 @@ export function Notifications() {
 
       {open && (
         <div role="dialog" aria-label="Notifications"
-          className="keel-pop fixed left-2 right-2 top-14 z-[900] flex max-h-[min(70vh,560px)] flex-col overflow-hidden rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-pop)] sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[380px]">
+          className="keel-panel keel-pop fixed left-2 right-2 top-14 z-[900] flex max-h-[min(70vh,560px)] flex-col overflow-hidden rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-pop)] sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[380px]">
           <div className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3">
             <span className="text-[15px] font-semibold text-[var(--ink)]">Notifications</span>
             {unread.length > 0 && <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[12px] font-semibold text-[var(--accent-ink)]">{unread.length} new</span>}

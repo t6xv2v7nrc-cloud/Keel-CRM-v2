@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { Button, Card, Field } from '../../components/ui';
 import { Spinner } from '../../components/ui';
+import logoWhite from '../../assets/brand/keel-lettings-white.webp';
 
 /** Sign-in gate (password or email link). Invite only: the email link never
  *  creates an account, so only people invited from Supabase can get in.
@@ -23,8 +24,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="grid min-h-screen place-items-center text-[var(--ink-muted)]" aria-busy="true">
-        <span className="flex items-center gap-2 text-[15px]"><Spinner size={16} />Opening Keel…</span>
+      <div className="grid min-h-screen place-items-center bg-[var(--bar)] text-[#B9C9E0]" aria-busy="true">
+        <span className="flex flex-col items-center gap-4 text-[15px]">
+          <img src={logoWhite} alt="Keel Lettings" width={160} height={90} className="block h-auto w-[160px]" />
+          <span className="flex items-center gap-2"><Spinner size={16} />Opening Keel…</span>
+        </span>
       </div>
     );
   }
@@ -67,16 +71,13 @@ function Login() {
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[var(--paper)] p-4">
-      <Card className="w-[min(420px,94vw)] p-8">
-        <div className="mb-6 flex items-center gap-3">
-          <KeelMark />
-          <div>
-            <div className="font-[var(--font-display)] text-[22px] font-bold leading-none text-[var(--ink)]">
-              Keel
-            </div>
-            <div className="mt-1 font-mono text-[13px] text-[var(--ink-muted)]">Lettings CRM</div>
-          </div>
+    <div className="grid min-h-screen place-items-center bg-[var(--bar)] p-4">
+      <div className="flex w-[min(420px,94vw)] flex-col items-center gap-6">
+      <img src={logoWhite} alt="Keel Lettings" width={220} height={124} className="keel-rise block h-auto w-[190px] sm:w-[220px]" />
+      <Card className="keel-panel w-full p-8">
+        <div className="mb-5">
+          <div className="font-[var(--font-display)] text-[22px] font-bold leading-none text-[var(--ink)]">Sign in to Keel</div>
+          <div className="mt-1.5 text-[13px] text-[var(--ink-muted)]">The Keel Lettings CRM. Invite only.</div>
         </div>
 
         {!isSupabaseConfigured && (
@@ -114,19 +115,7 @@ function Login() {
           </form>
         )}
       </Card>
+      </div>
     </div>
-  );
-}
-
-/** The Keel diamond, as in the header and the favicon. */
-function KeelMark() {
-  return (
-    <span
-      aria-hidden
-      className="grid h-9 w-9 shrink-0 rotate-45 place-items-center rounded-[7px]"
-      style={{ background: 'var(--hull)' }}
-    >
-      <span className="h-3.5 w-3.5 rounded-[2px]" style={{ background: 'var(--surface)' }} />
-    </span>
   );
 }
