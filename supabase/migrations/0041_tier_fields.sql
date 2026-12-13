@@ -12,7 +12,8 @@
 -- If the saved tier rules already use them (Use the suggested tiers saved before this was run), the tiers of clients not
 -- set by hand are worked out again once at the end, each change on their timeline; otherwise nothing changes.
 --
--- Backup: none needed. Only functions and a trigger change; no table's rows do.
+-- Backup: applicants as it was is copied to keel_backup.applicants_before_0041 first (the once-off re-tier at the end
+-- can change tiers).
 --
 -- Rollback (Supabase SQL Editor): run 0029_tier_trigger.sql's keel_tier_field again, and
 --   drop trigger if exists council_schemes_retier on council_schemes;
@@ -23,6 +24,13 @@
 -- ════════════════════════════════════════════════════════════════════
 
 -- ── What a condition tests (FIELDS in src/lib/tiering.ts) ──
+create schema if not exists keel_backup;
+revoke all on schema keel_backup from public;
+do $$ begin
+  revoke all on schema keel_backup from anon, authenticated;
+exception when undefined_object then null; end $$;
+create table if not exists keel_backup.applicants_before_0041 as table public.applicants;
+
 create or replace function public.keel_tier_field(a public.applicants, field text) returns text
 language sql stable set search_path = public as $fn$
   select case field
