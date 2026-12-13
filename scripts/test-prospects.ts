@@ -149,7 +149,9 @@ check('both are loose (Possible) fits here', mOld?.strength === 'possible' && mN
 check('a Possible with an old referral sinks below a newer Possible', sinkOf(mOld, now) > sinkOf(mNew, now));
 const order = ranked([mOld, mNew], (m) => m, (m) => prospectFor(m, loose, prospectContext({ deals: [], now })), now).map((x) => x.item.applicant.full_name);
 check('on the property\'s list: the newer referral first', order[0] === 'Nina Newreferral', order.join(', '));
-const listed = matchesForProperty(loose, [oldOne, newOne], { today }).map((m) => m.applicant.full_name);
+// the Mailer's order reads the real clock, so these two are dated from today
+const realAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+const listed = matchesForProperty(loose, [{ ...oldOne, created_at: realAgo(75) }, { ...newOne, created_at: realAgo(10) }], { today }).map((m) => m.applicant.full_name);
 check('the same in the Mailer\'s order', listed.indexOf('Nina Newreferral') < listed.indexOf('Olive Oldreferral'), listed.join(', '));
 const oldGood = client({ full_name: 'Gita Goodmatch', created_at: ago(80) });
 const mg = ruledMatch(flat2, oldGood, { today }).match!;
