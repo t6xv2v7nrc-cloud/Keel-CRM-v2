@@ -30,6 +30,7 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { OutlookAutoSync } from './features/outlook/Outlook';
 import { Notifications } from './features/notifications/Notifications';
 import { showGettingStarted, WhatsNewPage } from './features/guide/Guide';
+import logoWhite from './assets/brand/keel-lettings-white.webp';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -113,13 +114,10 @@ function Shell() {
   return (
     <div className="flex min-h-screen flex-col">
       {/* Below lg the pages sit on a row of their own, so every one is in reach without swiping sideways */}
-      <header className="sticky top-0 z-30 flex flex-wrap print:hidden items-center gap-x-1 gap-y-1 border-b border-[var(--line)] bg-[var(--surface)]/95 px-4 py-1.5 backdrop-blur lg:py-2">
-        {/* Clickable home / brand */}
-        <Link to="/" aria-label="Home" title="Home" className="mr-2 flex items-center gap-2 rounded-md p-1 transition-colors hover:bg-[var(--surface-2)]">
-          <span aria-hidden className="grid h-7 w-7 rotate-45 place-items-center rounded-[6px] bg-[var(--accent)]">
-            <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--surface)]" />
-          </span>
-          <span className="hidden font-[var(--font-display)] text-[18px] font-bold text-[var(--ink)] sm:block">Keel</span>
+      <header className="keel-bar sticky top-0 z-30 flex flex-wrap print:hidden items-center gap-x-1 gap-y-1 px-4 pb-1.5 pt-[calc(env(safe-area-inset-top)+6px)] shadow-[0_1px_0_rgba(0,0,0,0.25)] lg:py-2">
+        {/* Clickable home / brand: the Keel Lettings logo, in white for the navy bar */}
+        <Link to="/" aria-label="Keel Lettings: Home" title="Home" className="mr-2 flex shrink-0 items-center rounded-md p-1 transition-opacity hover:opacity-90">
+          <img src={logoWhite} alt="Keel Lettings" width={64} height={36} className="block h-9 w-auto lg:h-10" />
         </Link>
         <nav className="order-last flex w-full items-center justify-between overflow-x-auto lg:order-none lg:w-auto lg:justify-start lg:gap-0.5">
           {NAV.map((item) => (
@@ -131,7 +129,7 @@ function Shell() {
               className={({ isActive }) =>
                 `flex min-w-10 flex-col items-center gap-0.5 rounded-md px-1 py-1 text-[11px] leading-tight transition-colors lg:min-w-0 lg:flex-row lg:gap-2 lg:px-2.5 lg:py-2 lg:text-[15px] lg:leading-normal ${
                   isActive
-                    ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)]'
+                    ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)] shadow-[inset_0_-2px_0_var(--gold)]'
                     : 'text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'
                 }`
               }
@@ -227,7 +225,7 @@ function UserMenu({ email, name, onSignOut }: { email: string | null; name: stri
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-11 z-50 w-64 overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-pop)]"
+          className="keel-panel absolute right-0 top-11 z-50 w-64 overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-pop)]"
         >
           <div className="border-b border-[var(--line)] px-4 py-3">
             <div className="text-[13px] text-[var(--ink-muted)]">Signed in as</div>

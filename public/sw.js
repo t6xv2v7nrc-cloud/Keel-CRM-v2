@@ -9,7 +9,7 @@
 // - Notifications sent by Keel (push, turned on in Settings, My settings) are shown here, and a tap on one opens
 //   Keel at the right page.
 
-const CACHE = 'keel-shell-v3';
+const CACHE = 'keel-shell-v4';
 const PAGE = '/index.html';
 const SLOW_MS = 3000;
 

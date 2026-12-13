@@ -2,20 +2,21 @@
 <html lang="en-GB">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4" />
     <!-- Home screen icon: the build puts the picture inside the page (vite.config.ts), so a phone never has to fetch it -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
-    <link rel="manifest" href="/manifest.webmanifest?v=3" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4" />
+    <link rel="manifest" href="/manifest.webmanifest?v=4" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- Opened from the home screen, Keel runs full screen like an app -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#F8F6F2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#282724" media="(prefers-color-scheme: dark)" />
+    <!-- the navy top bar runs up under the phone's clock (it pads itself by the safe area) -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#0B2342" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#050F1D" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-title" content="Keel" />
-    <title>Keel CRM</title>
+    <title>Keel CRM · Keel Lettings</title>
     <script>
       // Apply saved theme before first paint to avoid a flash of the wrong theme.
       (function () {
