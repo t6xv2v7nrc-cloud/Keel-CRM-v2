@@ -358,6 +358,15 @@ try { await db.exec(`update applicants set outreach_status = 'ignored'`); } catc
 const st43 = (await one(`select count(*)::int as n from applicants where outreach_status = 'no_reply'`))[0].n;
 check('0043: outreach result saved, anything but the five refused', bad43 === 1 && st43 === 1, JSON.stringify({ bad43, st43 }));
 
+// 0045: triage kept per client and the machine's ticks; signed-in people read, nobody writes through the API
+await db.exec(`insert into client_triage (applicant_id, priority, score) select id, 'hot', 80 from applicants limit 1 on conflict (applicant_id) do update set score = excluded.score`);
+let bad45 = 0;
+try { await db.exec(`insert into client_triage (applicant_id, priority) select id, 'boiling' from applicants offset 1 limit 1`); } catch { bad45++; }
+await db.exec(`insert into machine_ticks (checked, changed, hot, late, summary) values (3, 1, 1, 0, 'Checked 3')`);
+const t45 = (await one(`select (select count(*)::int from client_triage) as tri, (select count(*)::int from machine_ticks) as ticks,
+  (select relrowsecurity from pg_class where relname = 'client_triage') as rls1, (select relrowsecurity from pg_class where relname = 'machine_ticks') as rls2`))[0];
+check('0045: triage kept per client (only hot, warm, cool or parked), ticks logged, RLS on both', bad45 === 1 && t45.tri === 1 && t45.ticks === 1 && t45.rls1 && t45.rls2, JSON.stringify({ bad45, ...t45 }));
+
 // The read-only check of a live database against these files
 const liveCheck = readFileSync(new URL('../supabase/checks/live-vs-repo.sql', import.meta.url).pathname, 'utf8');
 const NUMBERED = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f)).length;
