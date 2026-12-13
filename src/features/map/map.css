@@ -1,32 +1,56 @@
-/* The property map: greyed OpenStreetMap tiles so the one green accent stands out. */
-.keel-map { background: var(--paper-2); border-radius: 10px; font-family: var(--font-body); z-index: 0; }
-.keel-map .leaflet-tile-pane { filter: grayscale(1) sepia(0.12) brightness(1.04) contrast(0.92); }
-[data-theme='dark'] .keel-map .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(0.78) contrast(0.9); }
+/* The property map: grey-blue OpenStreetMap tiles so the pins, in Keel's blue and gold, stand out. */
+.keel-map { background: var(--paper-2); border-radius: 12px; font-family: var(--font-body); z-index: 0; }
+.keel-map.is-full { border-radius: 0; }
+.keel-map .leaflet-tile-pane { filter: grayscale(1) sepia(0.18) hue-rotate(180deg) saturate(0.7) brightness(1.04) contrast(0.9); }
+[data-theme='dark'] .keel-map .leaflet-tile-pane { filter: grayscale(1) invert(1) sepia(0.2) hue-rotate(180deg) brightness(0.75) contrast(0.9); }
 .keel-map .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink-muted); font-size: 11px; }
 .keel-map .leaflet-control-attribution a { color: var(--link); }
+.keel-map .leaflet-bar { border: 1px solid var(--line-strong); box-shadow: var(--shadow-card); border-radius: 10px; overflow: hidden; }
 .keel-map .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
-
-/* Pins: a dot per address, with a count when several properties share it */
-.keel-pin {
-  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px;
-  font: 600 11px/1 var(--font-body); cursor: pointer;
-  background: var(--accent); color: var(--on-accent); border: 2px solid var(--surface);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+/* fingers need bigger buttons than a mouse */
+@media (pointer: coarse) {
+  .keel-map .leaflet-bar a, .keel-map.leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }
 }
+
+/* Every marker is drawn centred on its point, whatever its width */
+.keel-marker > span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
+
+/* Pins: the rent, in a pill coloured by how well the property fits */
+.keel-pin {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 30px; min-width: 30px; padding: 0 10px; border-radius: 999px; white-space: nowrap;
+  font: 700 13px/1 var(--font-body); cursor: pointer;
+  background: var(--accent); color: var(--on-accent); border: 2px solid var(--surface);
+  box-shadow: 0 2px 6px rgba(11, 35, 66, 0.35);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+/* a bigger target than it looks, for a thumb */
+.keel-pin::after, .keel-officer::after { content: ''; position: absolute; inset: -8px; }
 .keel-pin-good { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
-.keel-pin-possible { background: var(--surface); color: var(--ink-muted); border-color: var(--ink-muted); }
-.keel-pin-none { background: var(--paper-2); color: var(--ink-muted); border-color: var(--line-strong); opacity: 0.75; transform: scale(0.8); }
-.keel-pin.is-selected { outline: 3px solid var(--ink); outline-offset: 1px; transform: scale(1.15); }
+[data-theme='dark'] .keel-pin-good { background: #17345A; }
+.keel-pin-possible { background: var(--surface); color: var(--ink); border-color: var(--ink-muted); }
+.keel-pin-none { background: var(--paper-2); color: var(--ink-muted); border-color: var(--line-strong); }
+.keel-pin.is-selected { outline: 3px solid var(--gold); outline-offset: 1px; transform: translate(-50%, -50%) scale(1.12); }
+/* zoomed out: a district's homes gathered into one bubble, the count over the district */
+.keel-gather { flex-direction: column; gap: 1px; width: 46px; height: 46px; padding: 0; }
+.keel-gather b { font-size: 15px; line-height: 1; }
+.keel-gather small { font-size: 10px; font-weight: 600; line-height: 1; opacity: 0.85; }
 
 /* Housing officers: a square per council with how many officers; dark when someone there can be emailed */
 .keel-officer {
-  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px;
-  font: 700 12px/1 var(--font-body); cursor: pointer;
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
+  font: 700 13px/1 var(--font-body); cursor: pointer;
   background: var(--ink); color: var(--surface); border: 2px solid var(--surface);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 6px rgba(11, 35, 66, 0.35);
 }
 .keel-officer.is-quiet { background: var(--surface); color: var(--ink-muted); border-color: var(--ink-muted); }
-.keel-officer.is-selected { outline: 3px solid var(--accent); outline-offset: 1px; transform: scale(1.15); }
+.keel-officer.is-selected { outline: 3px solid var(--gold); outline-offset: 1px; transform: translate(-50%, -50%) scale(1.12); }
+
+/* You are here */
+.keel-me {
+  display: block; width: 18px; height: 18px; border-radius: 999px;
+  background: var(--royal); border: 3px solid #FFFFFF; box-shadow: 0 0 0 6px rgba(29, 96, 217, 0.22), 0 1px 4px rgba(0, 0, 0, 0.3);
+}
 
 /* A client's areas: the places they named, and the wider boroughs or regions */
 .keel-area { stroke: none; fill: var(--accent); }
@@ -35,6 +59,6 @@
 
 .keel-map .leaflet-tooltip {
   background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
-  box-shadow: var(--shadow-pop); border-radius: 6px; font-size: 13px; padding: 6px 8px;
+  box-shadow: var(--shadow-pop); border-radius: 8px; font-size: 13px; padding: 6px 8px;
 }
 .keel-map .leaflet-tooltip-top::before { border-top-color: var(--line-strong); }
