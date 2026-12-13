@@ -56,7 +56,8 @@ with expect(migration, kind, name) as (values
   ('0040', 'data', 'postcode districts seeded into postcode_brma'),
   ('0041', 'function', 'keel_retier_after_schemes'),
   ('0042', 'data', 'Invoiced status allowed on receivables'),
-  ('0043', 'column', 'applicants.last_outreach_at'), ('0043', 'column', 'applicants.outreach_status')
+  ('0043', 'column', 'applicants.last_outreach_at'), ('0043', 'column', 'applicants.outreach_status'),
+  ('0044', 'data', 'search paths fixed; merge and match functions signed-in only')
 ), found as (
   select e.migration, e.kind, e.name, case e.kind
     when 'table' then exists (select 1 from information_schema.tables t

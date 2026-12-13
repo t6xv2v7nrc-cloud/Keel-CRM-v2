@@ -365,7 +365,7 @@ const status = async (d) => Object.fromEntries((await d.query(liveCheck)).rows.m
 const full = await status(db);
 const numbered = Object.keys(full).filter((k) => /^\d{4}$/.test(k));
 check('live check: every migration reads as done on a database that has had them all (data-only ones cannot be told)',
-  numbered.length === NUMBERED && numbered.every((k) => full[k][0] === 'done' || (['0003', '0016', '0040', '0042'].includes(k) && full[k][0].startsWith('cannot tell'))), JSON.stringify(full));
+  numbered.length === NUMBERED && numbered.every((k) => full[k][0] === 'done' || (['0003', '0016', '0040', '0042', '0044'].includes(k) && full[k][0].startsWith('cannot tell'))), JSON.stringify(full));
 const behind = await freshDb();
 await behind.exec(`alter table properties drop column lha_area; drop table postcode_brma;
   create table eod_reports (id uuid primary key, report_date date, data jsonb);`);
