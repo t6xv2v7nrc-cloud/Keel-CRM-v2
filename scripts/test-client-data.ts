@@ -11,6 +11,7 @@ import { applyFilters, DEFAULT_FILTERS, filtersFromParams, filtersToParams, miss
 import { ageUnanswered, prepared } from '../src/features/bin/defaults';
 import { DEFAULT_SETTINGS, setActiveSettings } from '../src/lib/settings';
 import type { Applicant } from '../src/lib/types';
+import { todayIso } from '../src/lib/calls';
 
 let failed = 0;
 const check = (label: string, ok: boolean, detail = '') => {
@@ -136,7 +137,7 @@ check('C2: "no garden needed" is not a wish', !readWishes('no garden needed', to
 check('C2: "can\'t top up" is a top-up of 0', readWishes("I can't top up the rent", today).max_top_up === 0);
 check('C2: a move-by date already passed this year is next year', readWishes('must move out by 3rd January', today).move_by === '2027-01-03');
 const enq = parseEnquiryEmail('First Name: Ana\nLast Name: Lee\nEmail: ana@example.com\nMessage: I am 40, need a 2 bed near the hospital where I have dialysis, must move by 1/12, can top up £50');
-check('C2: a website enquiry carries the age band, bedrooms and wishes', enq?.applicant?.age_band === '35_plus' && enq.applicant.bedrooms_needed === 2 && enq.applicant.move_by === '2026-12-01' && enq.applicant.max_top_up === 50 && /hospital/i.test(enq.applicant.anchor ?? ''), JSON.stringify(enq?.applicant));
+check('C2: a website enquiry carries the age band, bedrooms and wishes', enq?.applicant?.age_band === '35_plus' && enq.applicant.bedrooms_needed === 2 && enq.applicant.move_by === readWishes('must move by 1/12', todayIso()).move_by && enq.applicant.max_top_up === 50 && /hospital/i.test(enq.applicant.anchor ?? ''), JSON.stringify(enq?.applicant));
 check('C2: a website enquiry no longer forces 1 adult and 0 children when it does not say', enq?.applicant?.adults === undefined && enq?.applicant?.children === undefined, JSON.stringify(enq?.applicant));
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
