@@ -538,6 +538,23 @@ export const HELP = {
       'Only people you invite can sign in. To add someone, open your Supabase project, go to Authentication, then Users, and choose Invite user.',
     ],
   },
+  triage: {
+    title: 'Triage',
+    body: [
+      'Keel reads every referral and says how much it needs someone now: Hot (act now), Warm (today), Cool (keep warm) or Parked (on ice, housed or lost), with a score out of 100.',
+      'The score goes up for being homeless tonight or urgent, an officer\'s referral, a reply or viewing outcome owed to the officer, a viewing or offer under way, good fits in stock and the money likely. It goes down for missing answers, nothing in stock that fits, and going quiet. Anything late makes a client Hot. Tap "Why" to see the reasons.',
+      'The line shows where they are: received, details, replied (officer referrals), matched, sent, viewing, offer, housed. Do next is the one thing to do now; Go opens the card it is done on.',
+      'For an officer\'s referral, Keel drafts the first reply from what fits them and what is missing, with the client\'s first name only. Email it, send it from Outlook or copy it; it is marked as replied when you do.',
+    ],
+  },
+  machine: {
+    title: 'The machine',
+    body: [
+      'Everyone still being housed, on one line: how many are at each station, and how many are late. Tap a station to see who is there.',
+      'Do next lists the next thing to do for each client, late first, then the hottest.',
+      'Every 15 minutes Keel triages everyone again on its own, even with nobody signed in. A new referral that comes in hot, or a client who turns hot, gets a line on their timeline and a notification. "Ticked" says when it last ran.',
+    ],
+  },
 } satisfies Record<string, HelpEntry>;
 
 export type HelpTopic = keyof typeof HELP;

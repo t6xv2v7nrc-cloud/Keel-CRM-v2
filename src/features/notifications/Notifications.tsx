@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Icon } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import { supabase } from '../../lib/supabase';
-import { useApplicants, useCalls, useDeals, useOutlookMessages, usePeople, useReceivables } from '../../lib/hooks';
+import { useApplicants, useCalls, useClientTriage, useDeals, useOutlookMessages, usePeople, useReceivables } from '../../lib/hooks';
 import { callQueue, lastCallMap } from '../../lib/calls';
 import { noticesFor, unreadOf } from '../../lib/notifications';
 import type { Notice, NoticeKind } from '../../lib/notifications';
@@ -14,7 +14,7 @@ import type { InboxItem } from '../bin/useInbox';
 
 const ICON: Record<NoticeKind, IconName> = {
   bin: 'inbox', reply: 'mail', outcome: 'mail', record: 'clock', viewing: 'calendar', steps: 'flag', overdue: 'pound',
-  officer_email: 'mail', email: 'chat', ice: 'sparkle',
+  officer_email: 'mail', email: 'chat', ice: 'sparkle', hot: 'bolt',
 };
 
 // read on this device, per person
@@ -55,9 +55,10 @@ function useNotices(): Notice[] {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
   const stepsDue = useMemo(() => callQueue(applicants, lastCallMap(calls)).filter((q) => q.state.kind === 'due').length, [applicants, calls]);
+  const { rows: triage } = useClientTriage();
   return useMemo(() => noticesFor({
-    applicants, deals, receivables, inbox: inbox.data ?? [], officerEmails: pending, emails: emails.data ?? [], stepsDue, now,
-  }), [applicants, deals, receivables, inbox.data, pending, emails.data, stepsDue, now]);
+    applicants, deals, receivables, inbox: inbox.data ?? [], officerEmails: pending, emails: emails.data ?? [], stepsDue, triage, now,
+  }), [applicants, deals, receivables, inbox.data, pending, emails.data, stepsDue, triage, now]);
 }
 
 /** The bell in the top bar: how many things need you, and the list. New ones pop up briefly while you work. */

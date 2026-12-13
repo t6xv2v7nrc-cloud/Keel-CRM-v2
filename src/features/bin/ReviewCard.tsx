@@ -11,6 +11,7 @@ import type { CardState } from './defaults';
 import { HOUSEHOLD_LABEL, WORK_STATUS_LABEL, URGENCY_LABEL } from '../../lib/tiering';
 import { isoDay, todayIso } from '../../lib/calls';
 import { shortDate, timeAgo } from '../../lib/format';
+import { BinTriage } from '../triage/Triage';
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
@@ -139,6 +140,9 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
             </div>
             <p className="mt-2 mb-0 text-[15px] text-[var(--ink)]">{draft.summary}</p>
           </div>
+
+          {/* Keel's first read of a new referral: how hot, what fits, what to do once it is confirmed */}
+          {applicantTarget === 'create' && draft.applicant && <BinTriage applicant={draft.applicant} receivedAt={receivedAt} />}
 
           {/* Applicant fields (always editable) */}
           <div className="grid grid-cols-2 gap-3">
