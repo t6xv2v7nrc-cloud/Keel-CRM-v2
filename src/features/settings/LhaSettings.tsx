@@ -4,14 +4,14 @@ import type { AppSettings } from '../../lib/settings';
 import { areaSource, lhaLooksRounded, lhaSourceWords, lhaVerified, lookupPostcode, monthlyToWeekly, parseDistrict, parseGovLhaCsv, parseLhaCsv, rowsForDatabase } from '../../lib/lha';
 import type { GovLhaFile, LhaTable } from '../../lib/lha';
 import { canonicalBorough } from '../../lib/london';
-import { shortDate } from '../../lib/format';
+import { poundsAsGiven, shortDate } from '../../lib/format';
 import { useLhaDatabase, useLoadLhaRates, usePeople, useSetPostcodeBrma } from '../../lib/hooks';
 import { LHA_RATES, LHA_YEAR } from '../../data/lha-rates';
 import { BrmaSelect, LhaLookup, whereWords } from '../properties/Lha';
 
 const SIZES = ['shared', '1 bed', '2 bed', '3 bed', '4 bed'];
 const SAMPLES = ['Inner North London', 'Outer West London', 'Outer South London', 'North West London'];
-const pounds = (n: number) => `£${n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const pounds = poundsAsGiven;
 const input = 'h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
 const chip = (on: boolean) => `inline-flex min-h-[34px] items-center rounded-full border px-3 text-[13px] font-medium ${on
   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;

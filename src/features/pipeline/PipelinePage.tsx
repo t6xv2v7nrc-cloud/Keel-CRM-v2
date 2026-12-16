@@ -114,11 +114,20 @@ export function PipelinePage() {
     return out;
   }, [applicants, tx.properties, tx.deals, tx.opts, tx.ctx, tx.myName]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // How many form answers each client's own notes could fill in
-  const fromNotes = useMemo(() => new Map(applicants.map((a) => {
-    const r = readNotes(a);
-    return [a.id, r.suggestions.filter((s) => s.confidence >= 0.55).length + r.flags.filter((f) => f.fix).length] as const;
-  })), [applicants]);
+  // How many form answers a client's own notes could fill in. Read only for the rows on screen, as they are drawn:
+  // reading all 500 clients' notes before showing anything is what froze the page on a phone.
+  const fromNotes = useMemo(() => {
+    const kept = new Map<string, number>();
+    return (a: Applicant) => {
+      let n = kept.get(a.id);
+      if (n === undefined) {
+        const r = readNotes(a);
+        n = r.suggestions.filter((s) => s.confidence >= 0.55).length + r.flags.filter((f) => f.fix).length;
+        kept.set(a.id, n);
+      }
+      return n;
+    };
+  }, [applicants]);
   const moveStage = useMoveStage();
   const { settings } = useSettings();
   // this person's stars: pinned to the top
@@ -163,7 +172,15 @@ export function PipelinePage() {
     setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
 
   // ── Results ──
-  const textIndex = useMemo(() => new Map(applicants.map((a) => [a.id, searchText(a)])), [applicants]);
+  // each client's searchable text, made the first time a search needs it and kept until the list changes
+  const textOf = useMemo(() => {
+    const kept = new Map<string, string>();
+    return (a: Applicant) => {
+      let t = kept.get(a.id);
+      if (t === undefined) { t = searchText(a); kept.set(a.id, t); }
+      return t;
+    };
+  }, [applicants]);
   const terms = useMemo(() => parseQuery(filters.q), [filters.q]);
   const rows = useMemo(() => {
     const today = todayIso();
@@ -187,9 +204,9 @@ export function PipelinePage() {
       return pr.lead?.status === 'offered' || pr.lead?.status === 'accepted';
     };
     const byStar = (a: Applicant) => !filters.starred || starred.has(a.id);
-    return starredFirst(sortApplicants(applyFilters(applicants, filters, (a) => textIndex.get(a.id) ?? '').filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar),
+    return starredFirst(sortApplicants(applyFilters(applicants, filters, textOf).filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar),
       sortKey, dir, (a) => contacts.get(a.id)?.at ?? null, (a) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; }), starred);
-  }, [applicants, filters, textIndex, sortKey, dir, last, contacts, people.meId, progressOf, starred, triaged]);
+  }, [applicants, filters, textOf, sortKey, dir, last, contacts, people.meId, progressOf, starred, triaged]);
   const starredShown = rows.filter((a) => starred.has(a.id)).length;
   // the first rows straight away, the rest as you scroll: a long list still opens quickly
   const more = useShowMore(rows.length, 40, 60);
@@ -437,7 +454,8 @@ export function PipelinePage() {
             const label = starredShown > 0 && starredShown < rows.length && (i === 0 || i === starredShown)
               ? (i === 0 ? `Starred (${starredShown})` : 'Everyone else') : null;
             const outreach = outreachOf(a, activeSettings().outreach.noReplyDays);
-            const chips = pr.stuck !== null || (pr.lead && pr.lead.status !== 'sent') || req || (fromNotes.get(a.id) ?? 0) > 0 || a.assigned_to
+            const found = fromNotes(a);
+            const chips = pr.stuck !== null || (pr.lead && pr.lead.status !== 'sent') || req || found > 0 || a.assigned_to
               || (outreach && outreach.status !== 'sent' && outreach.status !== 'replied');
             return (
               <Fragment key={a.id}>
@@ -477,10 +495,10 @@ export function PipelinePage() {
                         {pr.lead && pr.lead.status !== 'sent' && <span title={pr.lead.address}><DealChip deal={pr.lead} /></span>}
                         {req && <RequestChip request={req} providers={providers} />}
                         <OutreachChip applicant={a} />
-                        {(fromNotes.get(a.id) ?? 0) > 0 && (
+                        {found > 0 && (
                           <Link to={`/applicants/${a.id}#details`} title="Answers Keel found in their notes"
                             className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--accent-ink)] hover:underline">
-                            <Icon name="sparkle" size={12} /> {fromNotes.get(a.id)} found in notes
+                            <Icon name="sparkle" size={12} /> {found} found in notes
                           </Link>
                         )}
                         {a.assigned_to && (

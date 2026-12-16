@@ -1,4 +1,6 @@
 // Checks for Pipeline filters: housing officer and council. Run with: npx tsx scripts/test-pipeline.ts
+import { AREA_NAMES, areasIn } from '../src/lib/london';
+import { grouped, groupedUpToTwo, poundsAsGiven, poundsRounded } from '../src/lib/format';
 import { applyFilters, councilOf, DEFAULT_FILTERS, filtersFromParams, filtersToParams, hasOfficer, officerName, officerOrg, receivedAt, receivedWords, sortApplicants, starredFirst } from '../src/lib/search';
 import type { Applicant } from '../src/lib/types';
 
@@ -61,6 +63,36 @@ check('received last year: with the year', words(at(2025, 9, 1)) === 'Received 1
 const byReceived = sortApplicants([client({ full_name: 'Old', created_at: '2026-09-01T10:00:00Z' }), client({ full_name: 'New', created_at: '2026-10-20T10:00:00Z' }),
   client({ full_name: 'Nominated', created_at: '2026-10-21T10:00:00Z', nominated_at: '2026-10-10T10:00:00Z' })], 'received', 1).map((a) => a.full_name);
 check('sort by Recently received: newest first, by the nomination date when there is one', byReceived.join(',') === 'New,Nominated,Old', byReceived.join(','));
+
+// Opening the Pipeline: with nothing typed, nobody's search text is built
+let built = 0;
+const shown = applyFilters(all, { ...DEFAULT_FILTERS }, () => { built += 1; return ''; });
+check('no search: no client\'s text is read', built === 0 && shown.length === all.length, `${built} read`);
+built = 0;
+applyFilters(all, { ...DEFAULT_FILTERS, q: 'bexley' }, (a) => { built += 1; return ` ${a.full_name.toLowerCase()} ${(a.council ?? '').toLowerCase()}`; });
+check('a search reads each client\'s text', built === all.length, `${built} read`);
+
+// Figures written once per format, the same as toLocaleString wrote them (Safari is very slow at toLocaleString)
+for (const n of [0, 7, 950, 1050, 1234.5, 12_345, 1_000_000, 393.24, 1050.756, -50]) {
+  check(`grouped(${n}) as toLocaleString`, grouped(n) === n.toLocaleString('en-GB'), grouped(n));
+  check(`poundsRounded(${n}) as before`, poundsRounded(n) === `£${Math.round(n).toLocaleString('en-GB')}`, poundsRounded(n));
+  check(`poundsAsGiven(${n}) as before`, poundsAsGiven(n) === `£${n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`, poundsAsGiven(n));
+  check(`groupedUpToTwo(${n}) as before`, groupedUpToTwo(n) === n.toLocaleString('en-GB', { maximumFractionDigits: 2 }), groupedUpToTwo(n));
+}
+
+// Place names in notes: the quick word test finds exactly what the full search over every name found
+const slowAreasIn = (text: string) => {
+  let t = ` ${text.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const found: string[] = [];
+  for (const name of AREA_NAMES) if (t.includes(` ${name} `)) { found.push(name); t = t.split(` ${name} `).join('  '); }
+  return found;
+};
+const everyName = AREA_NAMES.join(', ');
+for (const text of [everyName, everyName.split(', ').reverse().join(' and '), 'Wants North Finchley or Finchley Central, not Tottenham Hale',
+  'Wood Green, wood green & Tottenham; Kings Cross? St John\'s Wood', 'nothing here', '']) {
+  const fast = areasIn(text);
+  check(`areasIn "${text.slice(0, 40)}"`, JSON.stringify(fast) === JSON.stringify(slowAreasIn(text)), `${fast.length} found, ${slowAreasIn(text).length} before`);
+}
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

@@ -224,7 +224,8 @@ export function applyFilters(
     for (const key of f.benefits) {
       if (!BENEFITS.some((b) => b.key === key && b.has(a))) return false;
     }
-    return matchesTerms(textOf(a), terms);
+    // with nothing typed, nobody's text is needed (building it for every client is what made opening slow)
+    return terms.length === 0 || matchesTerms(textOf(a), terms);
   });
 }
 

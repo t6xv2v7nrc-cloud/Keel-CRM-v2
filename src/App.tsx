@@ -26,6 +26,7 @@ import { canonicalBorough } from './lib/london';
 import { setActiveSettings } from './lib/settings';
 import { setLhaFromDatabase, setPostcodeBrma } from './lib/lha';
 import { ThemeToggle } from './components/ThemeToggle';
+import { PageError } from './components/PageError';
 import { OutlookAutoSync } from './features/outlook/Outlook';
 import { Notifications } from './features/notifications/Notifications';
 import { showGettingStarted, WhatsNewPage } from './features/guide/Guide';
@@ -167,6 +168,8 @@ function Shell() {
       <main className="flex-1" key={ratesKey}>
         {/* each page eases in as you arrive on it */}
         <div key={location.pathname} className="keel-page">
+        {/* a page that goes wrong says so here, and the top bar still works */}
+        <PageError resetKey={location.pathname}>
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/bin" element={<BinPage />} />
@@ -186,6 +189,7 @@ function Shell() {
           <Route path="/money" element={<Navigate to="/finances" replace />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
+        </PageError>
         </div>
       </main>
 

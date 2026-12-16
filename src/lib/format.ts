@@ -11,6 +11,22 @@ export function toE164(raw: string): string | null {
 // made once: building a number format is slow, and money is written thousands of times when matching
 const POUNDS = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });
 
+// Numbers grouped in thousands, each format made once. Never call n.toLocaleString('en-GB') in a loop: Safari (every
+// iPhone) builds a new format on each call, about 30 times slower than Chrome, and matching writes figures thousands
+// of times. That is what froze Home and the Pipeline on phones.
+const GROUPED = new Intl.NumberFormat('en-GB');
+const UP_TO_TWO = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+const EXACTLY_TWO = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** 1250 → "1,250" (the same as n.toLocaleString('en-GB'), without the cost) */
+export const grouped = (n: number) => GROUPED.format(n);
+/** 1250.5 → "1,250.5": up to two decimals */
+export const groupedUpToTwo = (n: number) => UP_TO_TWO.format(n);
+/** Whole pounds rounded: 1250.4 → "£1,250" */
+export const poundsRounded = (n: number) => `£${GROUPED.format(Math.round(n))}`;
+/** As given: 1050 → "£1,050", 393.24 → "£393.24", 1050.5 → "£1,050.50" */
+export const poundsAsGiven = (n: number) => `£${(n % 1 ? EXACTLY_TWO : GROUPED).format(n)}`;
+
 /** Format money as GBP without pence: 1250 → £1,250 */
 export function money(amount: number | null | undefined): string {
   if (amount == null) return '·';

@@ -29,6 +29,7 @@ import {
   areNeighbours, areasIn, boroughFromDistrict, boroughOfArea, boroughsIn, canonicalBorough, CENTRAL_DISTRICTS, districtOf, districtsIn, districtsOfArea,
   boroughsOfRegion, regionsIn, titleCase,
 } from './london';
+import { poundsRounded } from './format';
 
 export interface PropertyLike {
   address_line: string;
@@ -60,7 +61,7 @@ export interface Match {
 const MATCHABLE_STAGES = new Set(['lead', 'referred', 'viewing', 'offer']);
 const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5 };
 const n = (s: string) => NUM[s.toLowerCase()] ?? Number(s);
-const money = (v: number) => `£${Math.round(v).toLocaleString('en-GB')}`;
+const money = poundsRounded;
 
 // ── What a client needs ────────────────────────────────────────────
 

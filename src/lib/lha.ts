@@ -20,7 +20,7 @@
 import { LHA_RATES, LHA_YEAR } from '../data/lha-rates';
 import { POSTCODE_PLACES } from '../data/postcode-places';
 import { activeSettings } from './settings';
-import { moneyFee } from './format';
+import { moneyFee, poundsRounded } from './format';
 import { boroughFromDistrict, canonicalBorough, districtOf, districtsOfBorough } from './london';
 
 export const LHA_DIRECT_URL = 'https://lha-direct.voa.gov.uk/search.aspx';
@@ -355,7 +355,7 @@ export interface LhaCheck {
   status: 'under' | 'at' | 'over' | 'unknown';
 }
 
-const pounds = (n: number) => `£${Math.round(n).toLocaleString('en-GB')}`;
+const pounds = poundsRounded;
 
 /** How the rent compares with LHA for this property, or null if the area or size is not known. */
 // each property's check, kept until the rates, postcode corrections or settings change
