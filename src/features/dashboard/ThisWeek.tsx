@@ -67,8 +67,9 @@ export function ThisWeek({ applicants }: { applicants: Applicant[] }) {
   if (!ready) return null;
 
   return (
-    <Card fold="home.thisweek">
-      <CardHeader icon="calendar" title="This week" sub={`${viewingCount} ${viewingCount === 1 ? 'viewing' : 'viewings'} · ${stuck.length} stuck${cold.length ? ` · ${cold.length} cold` : ''}`} help="progress" />
+    <Card fold="home.v2.thisweek" startsFolded>
+      <CardHeader icon="calendar" title="This week" sub={`${viewingCount} ${viewingCount === 1 ? 'viewing' : 'viewings'} · ${stuck.length} stuck${cold.length ? ` · ${cold.length} cold` : ''}`} help="progress"
+        badge={{ count: stuck.length + cold.length, what: 'stuck or gone cold' }} />
       <div className="grid gap-6 p-5 lg:grid-cols-2">
         <section className="flex min-w-0 flex-col gap-3">
           <h3 className="m-0 text-[13px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">Viewings</h3>

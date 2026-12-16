@@ -456,8 +456,8 @@ export function MoneyOwedSummary({ applicants }: { applicants: Applicant[] }) {
   const t = totals(receivables);
   const byId = new Map(applicants.map((a) => [a.id, a]));
   return (
-    <Card fold="home.finances">
-      <CardHeader icon="pound" title="Finances" help="money"
+    <Card fold="home.v2.finances" startsFolded>
+      <CardHeader icon="pound" title="Finances" help="money" badge={{ count: t.overdueCount, late: true, what: 'overdue' }}
         sub={`${money(t.owed)} owed${t.overdueCount ? ` · ${money(t.overdue)} overdue` : ''}${pt.total + t.signing ? ` · ${money(pt.total + t.signing)} potential` : ''}`}>
         <Link to="/finances" className="text-[13px] text-[var(--link)] hover:underline">See all {list.length}</Link>
       </CardHeader>

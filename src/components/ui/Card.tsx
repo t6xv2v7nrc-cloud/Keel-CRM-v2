@@ -42,11 +42,15 @@ function FoldingCard({ fold, startsFolded = false, className = '', children, ...
   );
 }
 
+/** A count by a card's title, like the bell's: how many things inside want someone. Gold when one is late. */
+export type CardBadge = { count: number; late?: boolean; what: string };
+
 export function CardHeader({
   title,
   sub,
   icon,
   help,
+  badge,
   children,
   open,
   onToggle,
@@ -55,6 +59,8 @@ export function CardHeader({
   sub?: ReactNode;
   icon?: IconName;
   help?: HelpTopic;
+  /** shown only when the count is above 0, folded or open, so a folded card still says it wants you */
+  badge?: CardBadge;
   children?: ReactNode;
   /** With onToggle, the title folds the card away and opens it again; the summary (sub) stays in view. A card
    *  with a `fold` name does this by itself. */
@@ -68,6 +74,13 @@ export function CardHeader({
     <>
       {icon && <Icon name={icon} size={17} className="shrink-0 text-[var(--accent)]" />}
       <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{title}</h3>
+      {badge && badge.count > 0 && (
+        <span key={badge.count} title={`${badge.count} ${badge.what}`}
+          className={`keel-bump grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-none ${badge.late ? 'bg-[var(--gold)] text-[var(--on-gold)]' : 'bg-[var(--accent)] text-[var(--on-accent)]'}`}>
+          <span aria-hidden>{badge.count > 99 ? '99+' : badge.count}</span>
+          <span className="sr-only">{`, ${badge.count} ${badge.what}`}</span>
+        </span>
+      )}
     </>
   );
   return (

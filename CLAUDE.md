@@ -331,7 +331,9 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   data by notifications.ts, never typed in, and carry first names only. New features get a What's new entry, and a page's
   first-time tip if it needs one; empty pages say what to do next.
 - Cards fold away: `<Card fold="page.name">` (startsFolded for Settings, which reads as a list of sections) folds from its
-  CardHeader, remembered per device (collapse.ts); a link to a Settings card (#targets) opens it. Property cards fold too
+  CardHeader, remembered per device (collapse.ts); a link to a Settings card (#targets) opens it. Every Home card starts
+  folded (Ridwan's call, December 2026; fold names `home.v2.*`) with a CardHeader `badge`: how many things inside want
+  someone, blue waiting, gold late, overdue or urgent, hidden at 0; give a new Home card both. Property cards fold too
   (Cards: Open or Folded on the Properties page, remembered; folded on a phone, their buttons wait), the Mailer folds a
   long officer list to a line, and on a phone the Properties filters sit behind one Filters button.
 - Properties go to clients, and requests go to providers, as WhatsApp links (wa.me) the person sends by hand; every

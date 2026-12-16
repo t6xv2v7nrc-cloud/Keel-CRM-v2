@@ -66,6 +66,7 @@ export function DashboardPage() {
   const last = useMemo(() => lastCallMap(calls), [calls]);
   const queue = useMemo(() => callQueue(applicants, last), [applicants, last]);
   const stepsDue = queue.filter((q) => q.state.kind === 'due');
+  const stepsOverdue = stepsDue.filter((q) => q.state.kind === 'due' && q.state.overdue).length;
 
   // Finances at a glance
   const { receivables, ready: moneyReady } = useReceivables();
@@ -142,8 +143,10 @@ export function DashboardPage() {
 
       {/* Next steps due: from a client's page or their progress (a viewing to book, an answer to chase) */}
       {stepsDue.length > 0 && (
-        <Card fold="home.nextsteps">
-          <CardHeader icon="calendar" title="Next steps due" sub={String(stepsDue.length)} help="nextCall" />
+        <Card fold="home.v2.nextsteps" startsFolded>
+          <CardHeader icon="calendar" title="Next steps due" help="nextCall"
+            sub={stepsOverdue ? `${stepsOverdue} overdue` : 'today'}
+            badge={{ count: stepsDue.length, late: stepsOverdue > 0, what: stepsOverdue ? `due, ${stepsOverdue} overdue` : 'due today' }} />
           <ul className="m-0 grid list-none gap-x-6 p-2 md:grid-cols-2">
             {stepsDue.slice(0, 8).map(({ a, state }) => (
               <li key={a.id} className="min-w-0">
@@ -175,8 +178,8 @@ export function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         {/* Tiers */}
-        <Card fold="home.triage">
-          <CardHeader icon="layers" title="Tiers" sub={`${active.length} active`} help="tiers">
+        <Card fold="home.v2.tiers" startsFolded>
+          <CardHeader icon="layers" title="Tiers" sub={`${active.length} active`} help="tiers" badge={{ count: urgent, late: true, what: 'urgent' }}>
             {urgent > 0 && <Link to="/pipeline?urgency=urgent" className="hover:opacity-80"><UrgentChip /></Link>}
             <Link to="/settings" className="text-[13px] text-[var(--link)] hover:underline">Rules</Link>
           </CardHeader>
@@ -189,7 +192,7 @@ export function DashboardPage() {
         </Card>
 
         {/* Pipeline funnel */}
-        <Card fold="home.pipeline">
+        <Card fold="home.v2.pipeline" startsFolded>
           <CardHeader icon="list" title="Pipeline" sub={`${applicants.length} clients`}>
             <Link to="/pipeline" className="text-[13px] text-[var(--link)] hover:underline">Open</Link>
           </CardHeader>
@@ -206,7 +209,7 @@ export function DashboardPage() {
       </div>
 
       {/* Recent activity */}
-      <Card fold="home.activity">
+      <Card fold="home.v2.activity" startsFolded>
         <CardHeader icon="clock" title="Recent activity" />
         {recent.length === 0 ? (
           <Empty icon="inbox" title="Nothing yet" action={<Button variant="primary" onClick={() => navigate('/bin')}><Icon name="inbox" size={16} />Open the Bin</Button>}>

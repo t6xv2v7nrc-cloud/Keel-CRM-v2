@@ -34,8 +34,9 @@ export function MorningSummary({ applicants }: { applicants: Applicant[] }) {
   };
 
   return (
-    <Card fold="home.today">
-      <CardHeader icon="sun" title="Today" sub={digest.lines.length ? String(digest.lines.length) : undefined} help="summary">
+    <Card fold="home.v2.today" startsFolded>
+      <CardHeader icon="sun" title="Today" sub={digest.lines.length ? undefined : 'Nothing due'} help="summary"
+        badge={{ count: digest.lines.length, what: 'for today' }}>
         <Button className={small} onClick={copy}><Icon name="file" size={14} />Copy</Button>
         <a href={waLink(null, digest.text)} target="_blank" rel="noreferrer"
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--line-strong)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">

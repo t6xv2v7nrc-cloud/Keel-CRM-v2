@@ -217,8 +217,9 @@ export function MachineCard() {
   const total = m.stations.reduce((s, st) => s + st.count, 0);
   const last = ticks.last;
   return (
-    <Card fold="home.machine">
+    <Card fold="home.v2.machine" startsFolded>
       <CardHeader icon="cog" title="The machine" help="machine"
+        badge={m.late ? { count: m.late, late: true, what: 'late' } : { count: m.byPriority.hot, what: 'hot' }}
         sub={[m.late ? `${m.late} late` : null, `${m.byPriority.hot} hot`, `${total} on the line`].filter(Boolean).join(' · ')}>
         {last && <span className="text-[12px] text-[var(--ink-muted)]" title={last.summary ?? undefined}><Icon name="clock" size={12} className="mr-1 inline" />Ticked {timeAgo(last.ran_at)}</span>}
       </CardHeader>
