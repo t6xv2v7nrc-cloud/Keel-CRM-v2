@@ -19,7 +19,7 @@ import { activeSettings } from '../../lib/settings';
 import { money, shortDate, timeAgo } from '../../lib/format';
 import { effectiveTier, isActive, isFresh, isIced, isUrgent, receivedWords } from '../../lib/search';
 import { URGENCY_LABEL } from '../../lib/tiering';
-import { dayWord, todayIso } from '../../lib/calls';
+import { callState, dayWord, todayIso } from '../../lib/calls';
 import type { Activity, Applicant, Property } from '../../lib/types';
 import { CallsNeedUpdate } from '../calls/CallsPage';
 import { ClientDetails } from './ClientDetails';
@@ -40,7 +40,7 @@ import { MoneyCard } from '../money/Money';
 import { stuckDays } from '../../lib/progress';
 import { openGroups } from '../../lib/duplicates';
 import { openCard, useFold } from '../../lib/collapse';
-import { CLIENT_CARDS, cardOrder, isStandardOrder, moveCard } from '../../lib/clientLayout';
+import { CLIENT_CARDS, cardOrder, clientFold, isStandardOrder, moveCard } from '../../lib/clientLayout';
 import type { ClientCard } from '../../lib/clientLayout';
 import { anchorKey, clientAreas, placeKey } from '../../lib/geo';
 import { Tip } from '../guide/Guide';
@@ -63,7 +63,7 @@ export function ApplicantPage() {
   // Arriving from "found in notes" in the Pipeline: open the details and go straight to them
   useEffect(() => {
     if (!loaded || hash !== '#details') return;
-    openCard('client.details');
+    openCard(clientFold('details'));
     setTimeout(() => document.getElementById('details')?.scrollIntoView({ block: 'start' }), 50);
   }, [loaded, hash]);
 
@@ -163,7 +163,7 @@ function ArrangePanel({ order, onChange, onDone }: { order: ClientCard[]; onChan
 
 /** Everything that has happened with the client, newest first. */
 function TimelineCard({ activities }: { activities: Activity[] }) {
-  const fold = useFold('client.timeline');
+  const fold = useFold(clientFold('timeline'), false);
   return (
     <Card>
       <CardHeader icon="clock" title="Timeline" sub={`${activities.length} events`} help="timeline" open={fold.open} onToggle={fold.toggle} />
@@ -251,12 +251,15 @@ function DuplicateNote({ applicant }: { applicant: Applicant }) {
 // ── Next step, and calls kept quietly underneath ───────────────────
 
 function NextStepCard({ applicant, ready }: { applicant: Applicant; ready: boolean }) {
-  const fold = useFold('client.nextstep');
+  const fold = useFold(clientFold('nextstep'), false);
   const next = applicant.next_call_at;
+  const state = callState(applicant, undefined); // due today or before (never while on ice)
+  const due = state.kind === 'due' ? state : null;
   const summary = !fold.open ? (next ? `${applicant.next_step ? `${applicant.next_step}, ` : ''}${dayWord(next)}` : 'Not set') : undefined;
   return (
     <Card>
-      <CardHeader icon="calendar" title="Next step" sub={summary} help="nextCall" open={fold.open} onToggle={fold.toggle} />
+      <CardHeader icon="calendar" title="Next step" sub={summary} help="nextCall" open={fold.open} onToggle={fold.toggle}
+        badge={{ count: due ? 1 : 0, late: due?.overdue, what: due?.overdue ? 'next step overdue' : 'next step due today' }} />
       {fold.open && (
         <div className="flex flex-col gap-4 p-5">
           {!ready && <CallsNeedUpdate />}
@@ -299,11 +302,13 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   const atPin = pinned ? available.filter((p) => placeKey(p) === pinned) : [];
   const matches = pinned ? all.filter((x) => placeKey(x.property) === pinned) : showAll ? all : best;
   const first = applicant.full_name.split(' ')[0];
-  const fold = useFold('client.suitable');
+  const fold = useFold(clientFold('suitable'), false);
+  // the best few not yet sent to them: what wants doing here, while they are still being housed
+  const unsent = isActive(applicant) && !isIced(applicant) ? best.filter((x) => !sent.get(sentKey(applicant.id, x.property.address_line))).length : 0;
   return (
     <Card>
       <CardHeader icon="building" title="Suitable properties" sub={available.length ? `${all.length} of ${available.length} available` : undefined} help="suitable"
-        open={fold.open} onToggle={fold.toggle}>
+        open={fold.open} onToggle={fold.toggle} badge={{ count: unsent, what: unsent === 1 ? 'best match not sent yet' : 'best matches not sent yet' }}>
         {available.length > 0 && (
           <button type="button" onClick={() => { setMapOpen((v) => !v); setPinned(null); }} aria-pressed={mapOpen}
             className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md border px-3 text-[13px] font-medium transition-colors ${
@@ -452,7 +457,7 @@ function HeroCard({ applicant }: { applicant: Applicant }) {
             {!iced && isActive(applicant) && (
               <Button onClick={() => setIcing((v) => !v)} aria-expanded={icing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="clock" size={14} />Put on ice</Button>
             )}
-            <Button onClick={() => { openCard('client.details'); setTimeout(() => document.getElementById('details')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); }}
+            <Button onClick={() => { openCard(clientFold('details')); setTimeout(() => document.getElementById('details')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); }}
               className="min-h-0 px-3 py-2 text-[13px]"><Icon name="pencil" size={14} />Edit details</Button>
           </div>
         </div>

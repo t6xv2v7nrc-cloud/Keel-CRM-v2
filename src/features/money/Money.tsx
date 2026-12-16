@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, CardHeader, Icon, UpdateNote, useToast } from '../../components/ui';
 import { useFold } from '../../lib/collapse';
+import { clientFold } from '../../lib/clientLayout';
 import {
   useDeals, useDeleteReceivable, usePeople, usePlacements, useProperties, useProviders, useReceivables, useSaveReceivable,
 } from '../../lib/hooks';
@@ -381,7 +382,7 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
   const potential = useMemo(() => potentials(deals, receivables, properties, providers).find((p) => p.deal.applicant_id === applicant.id) ?? null,
     [deals, receivables, properties, providers, applicant.id]);
   const { placed, base, provider, rentPcm } = placementOf(applicant.id, deals, properties, providers);
-  const fold = useFold('client.finances');
+  const fold = useFold(clientFold('finances'), false);
   const { placements, full: placementsFull } = usePlacements();
   const views = placementsFrom(deals.filter((d) => d.applicant_id === applicant.id), placements, receivables, providers);
   if (!ready || (mine.length === 0 && !placed && !potential)) return null;
@@ -392,18 +393,20 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
 
   const open = owed(mine);
   const t = totals(mine);
+  const splitMissing = views.some((v) => v.flags.some((f) => f.tone === 'red'));
   const summary = [
     t.owedCount ? `${money(t.owed)} owed${t.overdueCount ? ` · ${t.overdueCount} overdue` : ''}` : null,
     t.signingCount ? `${t.signing ? money(t.signing) : `${t.signingCount} ${t.signingCount === 1 ? 'item' : 'items'}`} once they sign up` : null,
     !open.length && mine.length ? 'All paid' : null,
-    views.some((v) => v.flags.some((f) => f.tone === 'red')) ? 'Incentive split not in writing' : null,
+    splitMissing ? 'Incentive split not in writing' : null,
     // folded away, the potential fee still shows
     !fold.open && potential ? `Potential ${potential.amount != null ? moneyFee(potential.amount) : 'fee not known'}` : null,
   ].filter(Boolean).join(' · ') || undefined;
 
   return (
     <Card>
-      <CardHeader icon="pound" title="Finances" sub={summary} help="money" open={fold.open} onToggle={fold.toggle}>
+      <CardHeader icon="pound" title="Finances" sub={summary} help="money" open={fold.open} onToggle={fold.toggle}
+        badge={{ count: t.overdueCount + (askIncentive ? 1 : 0) + (splitMissing ? 1 : 0), late: t.overdueCount > 0, what: t.overdueCount ? 'to do, overdue money' : 'to do' }}>
         <Button className={small} onClick={() => setAdding(lettingFeeFor({ ...base, provider, rentPcm }))}><Icon name="plus" size={14} />Letting fee</Button>
         <Button className={small} onClick={addIncentive}><Icon name="plus" size={14} />Incentive</Button>
       </CardHeader>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import { useCouncilSchemes, useProperties, useUpdateTriage } from '../../lib/hooks';
 import { openCard, useFold } from '../../lib/collapse';
+import { clientFold } from '../../lib/clientLayout';
 import { matchingGaps, profileOf, RATE_TYPE_WORDS, SAR_REASON_WORDS, sarSuggestion } from '../../lib/clientProfile';
 import type { Known, Source } from '../../lib/clientProfile';
 import { sizeWords } from '../../lib/lha';
@@ -19,12 +20,12 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
   const { schemes } = useCouncilSchemes();
   const triage = useUpdateTriage();
   const { toast } = useToast();
-  const fold = useFold('client.profile');
+  const fold = useFold(clientFold('profile'), false);
   const p = useMemo(() => profileOf(a, { properties, schemes }), [a, properties, schemes]);
   const gaps = useMemo(() => matchingGaps(a), [a]);
   const sar = useMemo(() => sarSuggestion(a), [a]);
   const toDetails = () => {
-    openCard('client.details');
+    openCard(clientFold('details'));
     setTimeout(() => document.getElementById('details')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
 
@@ -46,7 +47,8 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
 
   return (
     <Card>
-      <CardHeader icon="sparkle" title="Profile" sub={sub || undefined} help="profile" open={fold.open} onToggle={fold.toggle} />
+      <CardHeader icon="sparkle" title="Profile" sub={sub || undefined} help="profile" open={fold.open} onToggle={fold.toggle}
+        badge={{ count: (gaps.length || p.toAsk.length) + (p.householdCheck ? 1 : 0) + (sar ? 1 : 0), what: 'to ask or check' }} />
       {fold.open && (
         <div className="flex flex-col gap-4 px-5 py-4">
           <p className="m-0 text-[15px] leading-relaxed text-[var(--ink)]">{p.summary}</p>

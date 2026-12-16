@@ -188,7 +188,7 @@ export const HELP = {
     title: 'Arrange this page',
     body: [
       'Move the cards on a client\'s page up or down, say Timeline nearer the top. The order is yours: it is the same for every client, follows you from phone to computer, and does not change your co-worker\'s page.',
-      'Any card can also be folded away by tapping its title; folding is remembered on each device.',
+      'Every card starts folded, with a number by its title saying how many things in it want you: blue when they are waiting, gold when one is late or overdue. Tap a title to open it; the cards you open stay open on that device, for every client.',
     ],
   },
   ice: {

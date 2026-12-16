@@ -34,6 +34,7 @@ export interface NewThing { id: string; date: string; title: string; body: strin
 
 /** Newest first. An id is never reused: what someone has seen is remembered by it. */
 export const WHATS_NEW: NewThing[] = [
+  { id: '2026-12-16-client-folded', date: '2026-12-16', title: 'Folded client pages', body: 'A client\'s page now opens with every card folded, Triage included, each with a number by its title: questions to ask on Profile, a message waiting for a reply on Notes, viewings to record or outcomes owed on Progress, overdue money on Finances, best matches not sent yet on Suitable properties, a next step due. Gold means late. Folded, Triage still says what to do next.', where: 'Each client\'s page' },
   { id: '2026-12-16-home-folded', date: '2026-12-16', title: 'A tidier Home', body: 'Every card on Home now starts folded, with a number by its title saying how many things inside want you: blue when they are waiting, gold when one is late, overdue or urgent. Tap a title to open it; the ones you keep open stay open on that device.', href: '/', where: 'Home' },
   { id: '2026-12-16-councils', date: '2026-12-16', title: 'Mailer and Councils are one page', body: 'Councils now holds everything to do with housing officers: Alerts, Monthly digest and All properties to send properties, Officers for the list itself (who may be emailed, opt-outs, leavers, pasting new ones) and Schemes. Old Mailer links still land on the right tab.', href: '/councils', where: 'Councils, in the top bar' },
   { id: '2026-12-16-two-adults', date: '2026-12-16', title: 'No studios for two adults', body: 'Two or more adults moving in (a couple, or someone with a grown-up son or daughter) are never offered a studio or a room, whatever they asked for. Keel counts the adults from the record, or from their own words when the record does not say.', where: 'Suitable properties on each client' },
@@ -78,7 +79,7 @@ export const TIPS = {
   mailer: 'Alerts send one property to the officers whose clients it suits; Monthly digest picks the best few for a borough; All properties sends the lot. With Outlook connected, Send from Outlook does it in one click.',
   bin: 'Paste a screenshot anywhere (Ctrl or Cmd and V), drop an image here, or paste an enquiry email. With Outlook connected, officers\' nominations land here by themselves.',
   pipeline: 'Star a client to pin them to the top. Sort by Recently received for the newest referrals, or Recently contacted to see who has gone quiet.',
-  client: 'Arrange, at the top, puts these cards in your own order, and each one folds away. Share sends their details to a landlord once they have agreed.',
+  client: 'Every card starts folded: the number by a title is what wants you there, gold when it is late. Arrange, at the top, puts the cards in your own order. Share sends their details to a landlord once they have agreed.',
   councils: 'Paste officers adds a whole list at once, from a spreadsheet, an email or signatures. One click marks an officer opted out or left, and every email list keeps to it.',
   finances: 'The ghost total is everything owed plus a fee for every client with a viewing booked or further on: the whole pipeline, if it all came in.',
 } as const;

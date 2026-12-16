@@ -366,8 +366,10 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
 - Home shows targets (Team settings): the week as its own card of progress bars, the month and year in a card that starts
   folded. Bars show an even-pace marker and say On track or Behind pace in words, not colour alone.
 - A client is dated (`created_at`) from when they got in touch (their Bin item arriving), never from when it was confirmed.
-- Every card on a client's page (Notes and contact, Progress, Finances, Suitable properties, Client details, Next step,
-  Timeline) folds away; the summary stays in the header and the choice is remembered per device. Each person arranges the
+- Every card on a client's page (Triage, Profile, Notes and contact, Progress, Finances, Suitable properties, Client details,
+  Next step, Timeline) starts folded (Ridwan's call, December 2026; `clientFold` in clientLayout.ts, names `client.v2.*`)
+  with a `badge` like Home's (to ask or check, a message waiting for a reply, owed on Progress, overdue money, best few
+  not sent, next step due); the summary stays in the header and opening one is remembered per device, for every client. Each person arranges the
   cards' order (Arrange, saved as their own setting). The call log is gone from the client page: notes cover calls. Share (client header) sends their details to a landlord or agent
   on WhatsApp, by email or copied, only once they agreed; it is logged (activity kind "shared"), not counted as contact.
 - Notes: each client page has Notes and contact (how you were in touch, what was said, who, when); the Pipeline shows

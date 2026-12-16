@@ -7,6 +7,8 @@ import { clockTime, shortDay, timeAgo } from '../../lib/format';
 import type { Activity, Applicant, Call } from '../../lib/types';
 import { CHANNEL_ICON } from './channelIcon';
 import { useFold } from '../../lib/collapse';
+import { clientFold } from '../../lib/clientLayout';
+import { awaitingReply, waitWords } from '../../lib/followUp';
 import { OutreachRow } from '../pipeline/Outreach';
 
 const LAST_KEY = 'keel.noteChannel';
@@ -24,11 +26,13 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
   const [text, setText] = useState('');
   const [all, setAll] = useState(false);
   const first = applicant.full_name.split(' ')[0];
-  const fold = useFold('client.notes');
+  const fold = useFold(clientFold('notes'), false);
 
   // notes and logged calls (properties sent on WhatsApp stay on the timeline, but count as contact)
   const notes = useMemo(() => activities.filter((a) => a.kind === 'contact' || a.kind === 'note' || a.kind === 'call'), [activities]);
   const last = useMemo(() => lastContacts(activities, calls).get(applicant.id) ?? null, [activities, calls, applicant.id]);
+  // their last message with no reply since (red on the Pipeline after a day)
+  const waiting = useMemo(() => awaitingReply([applicant], () => last?.at ?? null)[0] ?? null, [applicant, last]);
 
   const save = () => {
     if (!text.trim()) return;
@@ -46,7 +50,8 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
   return (
     <Card>
       <CardHeader icon="pencil" title="Notes and contact" help="notes" open={fold.open} onToggle={fold.toggle}
-        sub={last ? `Last contact ${timeAgo(last.at)} (${CHANNEL_LABEL[last.channel]})` : 'Not contacted yet'} />
+        sub={[waiting ? waitWords(waiting) : null, last ? `Last contact ${timeAgo(last.at)} (${CHANNEL_LABEL[last.channel]})` : 'Not contacted yet'].filter(Boolean).join(' · ')}
+        badge={{ count: waiting ? 1 : 0, late: waiting?.late, what: waiting?.late ? 'message waiting over a day for a reply' : 'message waiting for a reply' }} />
       {fold.open && <div className="flex flex-col gap-4 p-4 sm:p-5">
         <OutreachRow applicant={applicant} />
         <div className="flex flex-col gap-2">
