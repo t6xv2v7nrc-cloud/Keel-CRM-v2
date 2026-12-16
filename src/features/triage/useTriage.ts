@@ -7,6 +7,7 @@ import { activeSettings } from '../../lib/settings';
 import { triageOf } from '../../lib/triage';
 import type { ActionCard, Triage } from '../../lib/triage';
 import { openCard } from '../../lib/collapse';
+import { clientFold } from '../../lib/clientLayout';
 import type { Applicant } from '../../lib/types';
 
 /** What triage rests on: available properties, every deal, the match options with this person's switches, the chances. */
@@ -29,7 +30,7 @@ export function useTriage(applicant: Applicant): Triage {
 
 /** Open the card an action is done on, and go to it. */
 export function goToCard(card: ActionCard) {
-  openCard(`client.${card}`);
+  openCard(clientFold(card));
   setTimeout(() => document.getElementById(`card-${card}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 }
 

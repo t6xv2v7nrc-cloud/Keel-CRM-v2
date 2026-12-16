@@ -11,11 +11,12 @@ import {
   checklistProgress, DEAL_LABEL, DEAL_STEPS, isLive, isPlaced, needsChecklist, nextMove, shortAddress, stuckDays,
   viewingShort, viewingWords,
 } from '../../lib/progress';
-import { OUTCOMES, outcomeBack, outcomeStep } from '../../lib/viewings';
+import { OUTCOMES, outcomeBack, outcomeStep, responsesDue } from '../../lib/viewings';
 import { LostReasonSelect, OfficerReply, OutcomeBackRow } from './Responses';
 import { RecommendKeelLink } from '../properties/ShareLinks';
 import { reminderMessage, waLink, waNumber } from '../../lib/whatsapp';
 import { openCard, useFold } from '../../lib/collapse';
+import { clientFold } from '../../lib/clientLayout';
 import { openViewingChange } from './ViewingChange';
 import type { ApplicantStage } from '../../types/extraction';
 import type { Applicant, Deal, DealStatus, Property, ViewingOutcome } from '../../lib/types';
@@ -104,8 +105,8 @@ const tomorrowAt11 = () => `${addDays(1)}T11:00`;
 
 /** Where the client is: their stage, each property they are going for and how far it has got. */
 export function ProgressCard({ applicant }: { applicant: Applicant }) {
-  const { deals: all, ready } = useDeals();
-  const fold = useFold('client.progress');
+  const { deals: all, ready, outcomes } = useDeals();
+  const fold = useFold(clientFold('progress'), false);
   const [adding, setAdding] = useState(false);
   const [showGone, setShowGone] = useState(false);
   const mine = all.filter((d) => d.applicant_id === applicant.id);
@@ -118,6 +119,9 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
   const propertyOf = (d: Deal) => (d.property_id ? byId.get(d.property_id) : properties.find((p) => p.address_line === d.address)) ?? null;
 
   const inPlay = live.filter(isLive);
+  // what is owed here: the first reply to their officer, viewings to record, outcomes to send back (before 0022, recording only)
+  const owedHere = useMemo(() => responsesDue([applicant], all).filter((i) => outcomes || i.kind === 'record'), [applicant, all, outcomes]);
+  const owedLate = owedHere.some((i) => i.overdue);
   // folded away, the header still says where things stand: "1 in play · West Green Road: Viewing today, 4pm"
   const summary = [
     inPlay.length ? `${inPlay.length} in play` : null,
@@ -127,7 +131,8 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
 
   return (
     <Card>
-      <CardHeader icon="flag" title="Progress" sub={summary} help="progress" open={fold.open} onToggle={fold.toggle}>
+      <CardHeader icon="flag" title="Progress" sub={summary} help="progress" open={fold.open} onToggle={fold.toggle}
+        badge={{ count: owedHere.length + (stuck !== null ? 1 : 0), late: owedLate, what: owedLate ? 'to do, one overdue' : 'to do' }}>
         {stuck !== null && <StuckChip days={stuck} />}
         {ready && (
           <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setAdding((v) => !v)}>
@@ -217,7 +222,7 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
           r.step ? `Next step: ${r.step}` : null, r.fee ? `${r.fee} added to Finances` : null,
           to === 'moved_in' ? 'Finish the sign-up on Finances' : null].filter(Boolean).join(' · '), 'success');
         // moved in: the client's Finances card opens on the sign-up step (partner, incentive, split, who invoices)
-        if (to === 'moved_in') openCard('client.finances');
+        if (to === 'moved_in') openCard(clientFold('finances'));
       },
       onError: (e) => toast((e as Error).message, 'danger'),
     });

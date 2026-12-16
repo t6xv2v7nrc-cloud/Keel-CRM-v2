@@ -14,6 +14,7 @@ import { householdCheck, rateOf, SAR_REASON_WORDS, sarSuggestion, tierNeeds } fr
 import { bedsWords } from '../../lib/autoFill';
 import { sizeWords } from '../../lib/lha';
 import { useFold } from '../../lib/collapse';
+import { clientFold } from '../../lib/clientLayout';
 import { shortDate } from '../../lib/format';
 import { confidenceWord, readNotes } from '../../lib/readNotes';
 import type { Evidence, Flag, Suggestion } from '../../lib/readNotes';
@@ -32,7 +33,7 @@ const BEDROOM_CHOICES: Array<[string, string]> = [['0', 'Studio'], ['1', '1 bedr
  *  leave it; the tier follows the answers unless it was set by hand. */
 export function ClientDetails({ applicant }: { applicant: Applicant }) {
   const triage = useUpdateTriage();
-  const fold = useFold('client.details');
+  const fold = useFold(clientFold('details'), false);
   const moveStage = useMoveStage();
   const people = usePeople();
   const { toast } = useToast();
