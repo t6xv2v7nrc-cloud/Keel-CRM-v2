@@ -103,5 +103,17 @@ for (const [notes, type, children, adults] of cases) {
 const filled = show('Already filled', make({ budget_pcm: 1650, household_type: 'family', children: 3, notes: 'Me and my 3 kids, budget up to £1,650 pcm.' }));
 check('Already filled: nothing to suggest', filled.suggestions.length === 0, filled.suggestions.map((s) => s.field).join(', '));
 
+// A record from before the form had choices: a sentence where a choice should be (this crashed the Pipeline on 16 Dec)
+let odd: ReturnType<typeof readNotes> | null = null;
+let threw = '';
+try {
+  odd = readNotes(make({ work_status: 'Self-employed domestic cleaner, own private clients, approx 20 hrs/week', urgency: 'something old',
+    notes: 'I work part time as a cleaner. Homeless tonight, sleeping at a friend\'s.' }));
+} catch (e) { threw = (e as Error).message; }
+check('a sentence saved as Work never stops the notes being read', !threw && !!odd, threw);
+const workSuggestion = odd?.suggestions.find((s) => s.field === 'Work');
+check('it is shown as their current answer, and Part time is offered', workSuggestion?.value === 'Part time' && workSuggestion.current?.startsWith('Self-employed') === true,
+  `${workSuggestion?.value} / ${workSuggestion?.current}`);
+
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

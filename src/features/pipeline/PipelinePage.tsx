@@ -109,7 +109,11 @@ export function PipelinePage() {
     const out = new Map<string, Triage>();
     for (const a of applicants) {
       if (!isActive(a) || isIced(a)) continue;
-      out.set(a.id, triageOf(a, { ...tx, deals: byClient.get(a.id) ?? [] }));
+      try {
+        out.set(a.id, triageOf(a, { ...tx, deals: byClient.get(a.id) ?? [] }));
+      } catch (e) {
+        console.error(`Keel: could not triage client ${a.id}`, e); // one odd record never stops the list
+      }
     }
     return out;
   }, [applicants, tx.properties, tx.deals, tx.opts, tx.ctx, tx.myName]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -121,8 +125,13 @@ export function PipelinePage() {
     return (a: Applicant) => {
       let n = kept.get(a.id);
       if (n === undefined) {
-        const r = readNotes(a);
-        n = r.suggestions.filter((s) => s.confidence >= 0.55).length + r.flags.filter((f) => f.fix).length;
+        try {
+          const r = readNotes(a);
+          n = r.suggestions.filter((s) => s.confidence >= 0.55).length + r.flags.filter((f) => f.fix).length;
+        } catch (e) {
+          console.error(`Keel: could not read the notes of client ${a.id}`, e);
+          n = 0; // one odd record only loses its chip, never the list
+        }
         kept.set(a.id, n);
       }
       return n;
