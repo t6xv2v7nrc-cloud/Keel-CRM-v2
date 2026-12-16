@@ -394,10 +394,11 @@ const currentWords = (a: Applicant, key: string): string | null => {
     case 'pip': return a.pip == null ? null : a.pip ? 'Yes' : 'No';
     case 'lcwra': return a.lcwra == null ? null : a.lcwra ? 'Yes' : 'No';
     case 'benefit_type': return a.benefit_type || null;
-    case 'work': return a.work_status ? WORK_STATUS_LABEL[a.work_status] : null;
+    // a value from before the form had choices (a whole sentence, say) is shown as it is, never lost
+    case 'work': return a.work_status ? WORK_STATUS_LABEL[a.work_status] ?? a.work_status : null;
     case 'registered': return a.council_registered == null ? null : a.council_registered ? 'Yes' : 'No';
     case 'council': return canonicalBorough(a.council || a.referring_borough);
-    case 'urgency': return a.urgency ? URGENCY_LABEL[a.urgency] : null;
+    case 'urgency': return a.urgency ? URGENCY_LABEL[a.urgency] ?? a.urgency : null;
     case 'situation': return a.housing_situation || null;
     default: return null;
   }
@@ -430,7 +431,7 @@ function readNotesNow(a: Applicant): NotesReading {
     const ranked = list.sort((x, y) => y.confidence - x.confidence).slice(0, key === 'budget' ? 2 : 1);
     for (const c of ranked) {
       const now = currentWords(a, key);
-      if (now !== null && now.toLowerCase() === c.value.toLowerCase().replace(/ \(sharing\)$/, '')) continue; // already filled in
+      if (now != null && now.toLowerCase() === String(c.value ?? '').toLowerCase().replace(/ \(sharing\)$/, '')) continue; // already filled in
       suggestions.push({
         id: `${key}:${c.value}`, field: c.field, patch: c.patch, value: c.value, evidence: c.evidence, note: c.note,
         // a field that already has a different answer is less likely to need changing
