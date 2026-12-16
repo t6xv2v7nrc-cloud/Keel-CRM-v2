@@ -50,6 +50,18 @@ check('B1: "studio or 1 bed" still gets the studio', !!ruledMatch(studio, client
 check('B1: a couple who asked for a 1 bed is not offered a studio', ruledMatch(studio, client({ household_type: 'couple', adults: 2, notes: '1 bed in Harrow for me and my partner' }), { today }).hidden === 'wants_1bed');
 check('B1: recorded bedrooms needed counts as the ask', ruledMatch(studio, client({ bedrooms_needed: 1 }), { today }).hidden === 'wants_1bed');
 
+// ── Two or more adults: never a studio or room, whatever they asked for (Ridwan, December 2026) ──
+const coupleAny = client({ household_type: 'couple', adults: 2, notes: 'Studio or 1 bed in Harrow for me and my partner' });
+const rc = ruledMatch(studio, coupleAny, { today });
+check('2 adults: a couple who said "studio or 1 bed" is not offered a studio', rc.hidden === 'one_room' && /A studio: 2 adults moving in/.test(rc.why ?? ''), JSON.stringify(rc));
+check('2 adults: a couple is still offered a 1 bed', !!ruledMatch(property({}), coupleAny, { today }).match);
+check('2 adults: recorded adults count, household not set', ruledMatch(studio, client({ household_type: null, adults: 3, notes: 'studio or 1 bed in Harrow' }), { today }).hidden === 'one_room');
+check('2 adults: read from their words when the record says nothing more', ruledMatch(studio, client({ household_type: 'other', adults: 1, notes: '2 adults, studio or 1 bed in Harrow' }), { today }).hidden === 'one_room');
+check('2 adults: nor a room or en-suite room', ruledMatch(property({ property_type: 'En-suite room', bedrooms: 0, accommodation_type: 'hmo_room', rent_pcm: Math.floor(nwl1 - 200) }), coupleAny, { today }).hidden !== undefined
+  && !ruledMatch(property({ property_type: 'En-suite room', bedrooms: 0, accommodation_type: 'hmo_room', rent_pcm: Math.floor(nwl1 - 200) }), coupleAny, { today }).match);
+check('2 adults: a single who said "studio or 1 bed" still gets the studio', !!ruledMatch(studio, client({ notes: 'studio or 1 bed in Harrow' }), { today }).match);
+check('2 adults: hidden studios are counted under the list', hiddenWords({ total: 1, one_room: 1 }) === '1 a studio or room, two or more adults');
+
 // ── B2: step-free and floor or lift not known ──
 const stepFree = client({ notes: 'Harrow, needs ground floor, uses a wheelchair' });
 const r2 = ruledMatch(property({ floor: null, lift: null }), stepFree, { today });
