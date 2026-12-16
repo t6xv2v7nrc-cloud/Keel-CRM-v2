@@ -183,7 +183,7 @@ export function BinPage() {
   const toCouncils = () => {
     try { sessionStorage.setItem(PASTE_HANDOFF, enquiryText); } catch { /* fine */ }
     setEnquiryText('');
-    navigate('/councils');
+    navigate('/councils?tab=officers');
   };
   const processEnquiry = async () => {
     const extraction = parseEnquiryEmail(enquiryText);

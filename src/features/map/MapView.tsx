@@ -237,7 +237,7 @@ function CouncilOfficers({ place }: { place: OfficerPlace }) {
     <Card>
       <CardHeader icon="users" title={`${place.focus === 0 ? '★ ' : ''}${place.council}`} help="officers"
         sub={`${n} housing ${n === 1 ? 'officer' : 'officers'}, ${place.sendable} can be emailed`}>
-        <Link to="/councils" className="text-[13px] text-[var(--link)] hover:underline">Open Councils</Link>
+        <Link to="/councils?tab=officers" className="text-[13px] text-[var(--link)] hover:underline">Open Councils</Link>
       </CardHeader>
       <OfficerList place={place} />
     </Card>
