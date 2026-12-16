@@ -17,6 +17,8 @@
 //   stairs    a client who needs ground floor or step-free is never offered an upper floor with no lift, nor a place
 //             whose floor or lift is not known (`access_unknown`).
 //   1 bed     a single person or couple who asked for a 1 bed (not "studio or 1 bed") is never offered a studio or room.
+//   2 adults  two or more adults moving in (a couple, or an adult with a grown-up son) are never offered a studio or a
+//             room, whatever they asked for (Ridwan's rule, December 2026).
 //   top-up    over their LHA is hidden only when it is more than they said they can top up (applicants.max_top_up, 0030).
 //   too far   a client who must live near someone or something (anchor, 0033) is never offered a place further than the
 //             journey they said they can make; the rest are ranked by how near they are.
@@ -60,11 +62,11 @@ export type RuleProperty = PropertyLike & {
 } & Partial<Pick<Property, 'created_at' | 'availability_confirmed_at' | 'has_media' | 'media_url' | 'photo_urls' | 'photo_count' | 'female_only'
   | 'landlord_criteria' | 'bills_status' | 'bills' | 'bills_included' | 'not_ready_at' | 'not_ready_note'>>;
 
-export type Hidden = 'turned_down' | 'stairs' | 'access_unknown' | 'wants_1bed' | 'size' | 'kind' | 'suits' | 'female_only' | 'landlord_criteria'
+export type Hidden = 'turned_down' | 'stairs' | 'access_unknown' | 'wants_1bed' | 'one_room' | 'size' | 'kind' | 'suits' | 'female_only' | 'landlord_criteria'
   | 'area' | 'outside_london' | 'too_far' | 'over_lha';
 export const HIDDEN_WORDS: Record<Hidden, string> = {
   turned_down: 'in a building they turned down', stairs: 'upstairs with no lift', access_unknown: 'floor or lift not known',
-  wants_1bed: 'a studio or room, they asked for a bedroom', size: 'too small', kind: 'shared, not for their household',
+  wants_1bed: 'a studio or room, they asked for a bedroom', one_room: 'a studio or room, two or more adults', size: 'too small', kind: 'shared, not for their household',
   suits: 'marked for other clients', female_only: 'not women only', landlord_criteria: "outside the landlord's rules",
   area: 'outside the areas they want', outside_london: 'outside London', too_far: 'too far from who they must live near',
   over_lha: 'over their LHA',
@@ -184,6 +186,11 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
   const household = facts.household.value;
   if (household !== 'family' && need.beds?.asked && need.beds.min >= 1 && (place.kind === 'room' || place.kind === 'studio' || place.beds === 0)) {
     return hide('wants_1bed', `${place.kind === 'room' ? 'A room' : 'A studio'}: they asked for a ${need.beds.min} bed`);
+  }
+  // two or more adults moving in: never a studio or a room, whatever they asked for
+  const adults = facts.adults.value;
+  if (adults !== null && adults > 1 && (place.kind === 'room' || place.kind === 'studio' || place.beds === 0)) {
+    return hide('one_room', `${place.kind === 'room' ? 'A room' : 'A studio'}: ${adults} adults moving in`);
   }
 
   // size: a family is never offered fewer bedrooms than they are paid for

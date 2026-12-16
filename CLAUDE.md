@@ -68,7 +68,8 @@ src/
                            the scheme's max, else "likely" for an officer referral); on a property, incentive-bearing first;
                            `hiddenForApplicant` counts what the rules hid; UI bits in features/properties/MatchBits.tsx;
                            the matching brief (0028 to 0036): a single or couple who asked for a bedroom never gets a studio or
-                           room (`wants_1bed`); step-free clients never see a floor or lift not known (`access_unknown`); over
+                           room (`wants_1bed`); two or more adults moving in (`rateOf(...).adults`: recorded above the standard 1, a couple, else
+                           read from their words) never get a studio or room, whatever they asked (`one_room`); step-free clients never see a floor or lift not known (`access_unknown`); over
                            LHA is fine within `max_top_up` ("£50 over LHA, within their £200 top-up"); `too_far` from their
                            anchor (geo.ts `minutesToAnchor`: district only, 10 min + 3.5 a km); `female_only`;
                            `landlord_criteria` (`landlordFit`); red `staleAvailability` after 7 days (Confirmed available on
@@ -292,6 +293,7 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   they said they can pay, even with Show over LHA (`ucOnlyCapFollowsLha`, the standard since the refinement spec, done in
   matchRules); `ucOnlyRentCap` (£1,100) is used only where a property's LHA area is not known, or everywhere with the
   switch off. Whatever budget they gave.
+  Two or more adults moving in are never offered a studio or a room, whatever they asked for (`one_room` in matchRules).
   Studios (HMO studios too: "HMO" alone never makes a studio shared) and en-suite rooms count as 1 bed for LHA; only HMO
   rooms and plain rooms use the shared rate. "Central" means the zone 1 districts (`CENTRAL_DISTRICTS`).
   "Self-contained only" (the client's Shared accommodation switch, stored as those words in their must-haves; the same

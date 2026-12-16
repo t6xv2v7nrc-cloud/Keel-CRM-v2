@@ -121,6 +121,8 @@ export function sarSuggestion(a: Applicant): { reason: SarReason; why: string } 
 /** Who is moving in, their age and age band, and the LHA rate they are paid at. Used by the profile and by matching. */
 export interface RateFacts {
   household: Known<HouseholdKey>;
+  /** adults moving in, the client included: recorded (more than the standard 1), 2 for a couple, else their own words */
+  adults: Known<number>;
   age: Known<number>;
   ageBand: Known<'under_35' | '35_plus'>;
   exemptions: string[];
@@ -198,7 +200,15 @@ export function rateOf(a: Applicant, today = todayIso()): RateFacts {
     rateType = { value: null, how: 'not known' };
     size = { value: null, how: 'not known' };
   }
-  const facts = { household, age, ageBand, exemptions, rateType, size };
+  // Adults moving in. The record's 1 is only the standard, so it counts when more than 1; a couple is 2; otherwise their
+  // own words ("2 adults", "me and my son, 24"), read only while the record says nothing more
+  const adultsRead = read ?? (h === 'other' && (a.adults ?? 1) <= 1 ? readHouseholdText(text) : null);
+  const adults: Known<number> = (a.adults ?? 0) > 1 ? { value: a.adults!, how: 'recorded' }
+    : h === 'couple' ? { value: 2, how: household.how, why: 'a couple' }
+    : adultsRead?.adults ? { value: adultsRead.adults, how: 'read', why: adultsRead.note ?? `“${text.slice(adultsRead.at, adultsRead.at + adultsRead.length)}”` }
+    : h === 'single' ? { value: 1, how: household.how }
+    : { value: null, how: 'not known' };
+  const facts = { household, adults, age, ageBand, exemptions, rateType, size };
   rateCache.set(a, { today, facts });
   return facts;
 }

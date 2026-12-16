@@ -57,7 +57,8 @@ check('recorded age band works without a date of birth', ruledMatch(under, clien
 
 // kind of place and who it suits
 const couple = client({ household_type: 'couple', adults: 2, notes: 'Harrow' });
-check('a shared kitchen never goes to a couple', rulesFor({ ...room, suitable_for: [] }, couple, { today }).hidden === 'kind');
+check('a shared-kitchen room never goes to a couple (one room, two adults)', rulesFor({ ...room, suitable_for: [] }, couple, { today }).hidden === 'one_room');
+check('a shared kitchen never goes to a couple, a bedroom or not', rulesFor(property({ property_type: '1 bed, shared kitchen', bedrooms: 1, accommodation_type: 'shared_kitchen', rent_pcm: 900 }), couple, { today }).hidden === 'kind');
 check('marked as suiting families only: not for a single 35 plus', rulesFor(property({ suitable_for: ['families'] }), over40, { today }).hidden === 'suits');
 check('marked as suiting them: fine', rulesFor(property({ suitable_for: ['uc_35_plus'], rent_pcm: 900 }), over40, { today }).hidden === null);
 
