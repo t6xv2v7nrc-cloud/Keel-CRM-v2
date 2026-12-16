@@ -20,10 +20,11 @@ function usePeriods() {
   }), [deals, receivables, t]);
 }
 
-/** Home: this week against its target, with a bar for placements and one for fees. */
+/** Home: this week against its target, with a bar for placements and one for fees. Folded until opened, like every Home card. */
 export function WeeklyTargets() {
   const periods = usePeriods();
   const { isOwner } = usePeople();
+  const fold = useFold('home.v2.targets.week', false);
   const [week, month, year] = periods;
   if (!isSet(week.target)) {
     // nothing for the week: a quiet prompt, unless monthly or annual targets are already being shown
@@ -37,9 +38,11 @@ export function WeeklyTargets() {
     );
   }
   return (
-    <Card fold="home.targets.week">
-      <CardHeader icon="flag" title="Weekly target" sub={week.period.label} help="targets" />
-      <PeriodBars period={week.period} lines={week.lines} />
+    <Card>
+      {/* folded, the header says where the week stands: "This week: 1 of 2 · £500 of £2,000" */}
+      <CardHeader icon="flag" title="Weekly target" help="targets" open={fold.open} onToggle={fold.toggle}
+        sub={fold.open ? week.period.label : `This week: ${week.lines.map((l) => l.amount).join(' · ')}`} />
+      {fold.open && <PeriodBars period={week.period} lines={week.lines} />}
     </Card>
   );
 }

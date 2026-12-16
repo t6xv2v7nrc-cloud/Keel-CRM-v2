@@ -31,8 +31,9 @@ export function AwaitingProviders({ applicants }: { applicants: Applicant[] }) {
   const shown = all ? list : list.slice(0, 6);
 
   return (
-    <Card fold="requests.awaiting">
-      <CardHeader icon="send" title="Awaiting providers" sub={`${list.length} open${due ? ` · ${due} to chase` : ''}`} help="requests" />
+    <Card fold="home.v2.providers" startsFolded>
+      <CardHeader icon="send" title="Awaiting providers" sub={`${list.length} open${due ? ` · ${due} to chase` : ''}`} help="requests"
+        badge={{ count: list.length, late: due > 0, what: due ? `open, ${due} to chase` : 'open' }} />
       <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
         {shown.map(({ request, overdue }) => (
           <AwaitingRow key={request.id} request={request} overdue={overdue}

@@ -9,6 +9,7 @@ export const HELP = {
     body: [
       'The team\'s day at a glance: active clients, available properties, what is owed and the ghost total, this week\'s viewings, next steps due, how clients split across tiers, the pipeline and the latest activity.',
       'Click any tile, chart or row to open the list behind it.',
+      'Every card starts folded, so Home reads as a short list. The number by a card\'s title is how many things inside want someone: blue when they are waiting, gold when one is late, overdue or urgent. Tap the title to open it; Keel remembers which ones you keep open on this device.',
     ],
   },
   bin: {

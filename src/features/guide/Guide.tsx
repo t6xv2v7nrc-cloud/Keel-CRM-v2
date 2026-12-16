@@ -40,8 +40,8 @@ export function GettingStarted() {
   if (done === steps.length) return null;
   const next = steps.find((s) => !s.done);
   return (
-    <Card fold="home.gettingstarted">
-      <CardHeader icon="flag" title="Getting started" sub={`${done} of ${steps.length} done`}>
+    <Card fold="home.v2.gettingstarted" startsFolded>
+      <CardHeader icon="flag" title="Getting started" sub={`${done} of ${steps.length} done`} badge={{ count: steps.length - done, what: 'steps to do' }}>
         <button type="button" onClick={() => { try { localStorage.setItem(GUIDE_KEY, '1'); } catch { /* fine */ } setHidden(true); }}
           className="text-[13px] text-[var(--ink-muted)] hover:text-[var(--ink)]">Put this away</button>
       </CardHeader>
@@ -83,8 +83,9 @@ export function WhatsNewCard() {
   if (!unseen.length) return null;
   const gotIt = () => { const all = new Set(WHATS_NEW.map((n) => n.id)); write(NEW_KEY, all); setSeen(all); };
   return (
-    <Card>
-      <CardHeader icon="gift" title="What's new in Keel" sub={`${unseen.length} ${unseen.length === 1 ? 'change' : 'changes'}`}>
+    <Card fold="home.v2.whatsnew" startsFolded>
+      <CardHeader icon="gift" title="What's new in Keel"
+        badge={{ count: unseen.length, what: unseen.length === 1 ? 'new change' : 'new changes' }}>
         <Link to="/whats-new" className="text-[13px] text-[var(--link)] hover:underline">See them all</Link>
         <button type="button" onClick={gotIt} className="rounded-md border border-[var(--line-strong)] px-3 py-1 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">Got it</button>
       </CardHeader>
