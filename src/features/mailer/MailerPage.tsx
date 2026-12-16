@@ -1,29 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Card, CardHeader, Empty, Icon, PageHeader, UpdateNote, useToast } from '../../components/ui';
+import { Link } from 'react-router-dom';
+import { Button, Card, CardHeader, Empty, Icon, useToast } from '../../components/ui';
 import { copyText } from '../../lib/clipboard';
 import { clockTime, money, shortDate } from '../../lib/format';
 import { todayIso } from '../../lib/calls';
 import { saveFile } from '../../lib/files';
 import { activeSettings } from '../../lib/settings';
-import { missingBusiness } from '../../lib/business';
-import { openCard } from '../../lib/collapse';
-import { addressBox, boroughOf, byFocus, focusRank, mailingList } from '../../lib/councils';
+import { addressBox, boroughOf, focusRank, mailingList } from '../../lib/councils';
 import type { OfficerRecord, OfficerSend, SendKind } from '../../lib/councils';
 import { matchesForProperty } from '../../lib/matchRules';
 import {
   alertBody, alertRecipients, alertSubject, availableWords, DIGEST_MAX, DIGEST_MIN, digestBody, digestBoroughs, digestPicks, digestRecipients, digestSubject,
-  fullList, fullListBody, fullListCsv, mailerReady, mailtoFor, nominationsFrom, oldMailerBackup, sendables, typeWords,
+  fullList, fullListBody, fullListCsv, mailtoFor, nominationsFrom, oldMailerBackup, typeWords,
 } from '../../lib/mailer';
 import type { Sendable } from '../../lib/mailer';
 import { alertWhatsApp, digestWhatsApp, fullListWhatsApp, whatsappRecipients } from '../../lib/shareWhatsApp';
 import { waLink } from '../../lib/whatsapp';
 import { OutlookSendButton } from '../outlook/Outlook';
-import { useApplicants, useMatchOptions, useOfficerSends, useOfficers, useOutlook, usePeople, useProperties, useRecordMailerSend } from '../../lib/hooks';
+import { useApplicants, useMatchOptions, useOfficerSends, useOfficers, useOutlook, usePeople, useRecordMailerSend } from '../../lib/hooks';
 import { LONDON_BOROUGHS } from '../../lib/london';
 import type { Property } from '../../lib/types';
-import { Tip } from '../guide/Guide';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 // "On leave until 20 Nov 2026" reads "on leave until 20 Nov 2026" mid-sentence: only the first letter drops
@@ -33,62 +30,9 @@ const select = 'h-10 max-w-full rounded-md border border-[var(--line-strong)] bg
 const tick = 'mt-[3px] h-4 w-4 shrink-0 accent-[var(--accent)]';
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-type Tab = 'alerts' | 'digest' | 'all' | 'who';
-const TABS: Array<{ k: Tab; label: string; short: string; blurb: string }> = [
-  { k: 'alerts', label: 'Alerts', short: 'Alerts', blurb: 'One property at a time, to the officers whose clients it suits.' },
-  { k: 'digest', label: 'Monthly digest', short: 'Digest', blurb: `The best ${DIGEST_MIN} to ${DIGEST_MAX} in one borough, to its officers, once a month.` },
-  { k: 'all', label: 'All properties', short: 'All', blurb: 'Every property ready to send, by area: as one email, one WhatsApp or a spreadsheet.' },
-  { k: 'who', label: 'Officers', short: 'Officers', blurb: 'Who the Mailer may email, from the officer list on Councils.' },
-];
-
-/** The Mailer (Step 7): property alerts and borough digests to housing officers, that only ever carry what passes the checks. */
-export function MailerPage() {
-  const [params, setParams] = useSearchParams();
-  // the old Keel Mailer now lives under Officers
-  const asked = params.get('tab');
-  const tab = (asked === 'old' ? 'who' : TABS.find((t) => t.k === asked)?.k ?? 'alerts') as Tab;
-  useEffect(() => { if (asked === 'old') openCard('mailer.old'); }, [asked]);
-  const { data: properties = [] } = useProperties();
-  const { officers } = useOfficers();
-  const { data: applicants = [] } = useApplicants();
-  const list = useMemo(() => sendables(properties), [properties]);
-  const fromClients = useMemo(() => nominationsFrom(applicants), [applicants]);
-  const mailing = useMemo(() => mailingList(officers, { nominatedFromClients: fromClients }), [officers, fromClients]);
-  const ok = list.filter((s) => s.blockers.length === 0);
-  const ready = mailerReady();
-  const missing = missingBusiness(activeSettings().business);
-  const blurb = TABS.find((t) => t.k === tab)!.blurb;
-
-  return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 pb-24 sm:p-6">
-      <PageHeader icon="mail" title="Mailer" help="mailer"
-        sub={`${plural(ok.length, 'property', 'properties')} ready to send · ${plural(mailing.to.length, 'officer')} can be emailed`} />
-      <Tip id="mailer" />
-      <BeforeYouSend why={ready.ok ? null : ready.why} missing={missing} />
-
-      <div className="flex flex-col gap-2">
-        <div role="tablist" aria-label="Mailer" className="grid w-full grid-cols-4 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper-2)] p-1 sm:flex sm:w-fit">
-          {TABS.map((t) => (
-            <button key={t.k} role="tab" type="button" aria-selected={tab === t.k} onClick={() => setParams(t.k === 'alerts' ? {} : { tab: t.k }, { replace: true })}
-              className={`rounded-md px-2 py-2 text-[14px] font-medium sm:px-4 ${tab === t.k ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-              <span className="sm:hidden">{t.short}</span><span className="hidden sm:inline">{t.label}</span>
-            </button>
-          ))}
-        </div>
-        <p className="m-0 text-[14px] text-[var(--ink-muted)]">{blurb}</p>
-      </div>
-
-      {tab === 'alerts' && <AlertsView list={list} canSend={ready.ok} />}
-      {tab === 'digest' && <DigestView list={list} canSend={ready.ok} />}
-      {tab === 'all' && <FullListView list={list} canSend={ready.ok} />}
-      {tab === 'who' && <WhoView list={list} canSend={ready.ok} />}
-    </div>
-  );
-}
-
 /** What stands between Keel and sending: the gov.uk LHA rates (nothing goes without them) and the footer's business
  *  details (left out of the email until added). Gone once both are done. */
-function BeforeYouSend({ why, missing }: { why: string | null; missing: string[] }) {
+export function BeforeYouSend({ why, missing }: { why: string | null; missing: string[] }) {
   if (!why && !missing.length) return null;
   const items = (
     <ul className="m-0 flex list-none flex-col gap-2 px-5 py-3">
@@ -181,7 +125,7 @@ function PickRow({ s, on, onChange }: { s: Sendable; on: boolean; onChange: (on:
 
 // ── Alerts: one property each, to the officers of clients it fits ──
 
-function AlertsView({ list, canSend }: { list: Sendable[]; canSend: boolean }) {
+export function AlertsView({ list, canSend }: { list: Sendable[]; canSend: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const ok = list.filter((s) => s.blockers.length === 0);
   const held = list.filter((s) => s.blockers.length > 0);
@@ -248,7 +192,7 @@ function AlertComposer({ s }: { s: Sendable }) {
     <>
       <p className="m-0 text-[13px] text-[var(--ink-muted)]">
         It suits {plural(r.clients, 'client')} referred by a housing officer.
-        {r.notListed.length > 0 && <> Not on the officer list, so left out: {r.notListed.join(', ')} (<Link to="/councils" className="text-[var(--link)] hover:underline">add them on Councils</Link>).</>}
+        {r.notListed.length > 0 && <> Not on the officer list, so left out: {r.notListed.join(', ')} (<Link to="/councils?tab=officers" className="text-[var(--link)] hover:underline">add them under Officers</Link>).</>}
       </p>
       {outside && (
         <label className="flex items-start gap-2 rounded-md px-3 py-2 text-[13px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
@@ -267,7 +211,7 @@ function AlertComposer({ s }: { s: Sendable }) {
 
 // ── The monthly digest: one borough, 5 to 8 properties ─────────────
 
-function DigestView({ list, canSend }: { list: Sendable[]; canSend: boolean }) {
+export function DigestView({ list, canSend }: { list: Sendable[]; canSend: boolean }) {
   const { officers } = useOfficers();
   const sends = useOfficerSends();
   const { data: applicants = [] } = useApplicants();
@@ -346,7 +290,7 @@ function Option({ checked, onChange, children }: { checked: boolean; onChange: (
 
 // ── The full list: every property ready to send, at once ───────────
 
-function FullListView({ list, canSend }: { list: Sendable[]; canSend: boolean }) {
+export function FullListView({ list, canSend }: { list: Sendable[]; canSend: boolean }) {
   const { officers } = useOfficers();
   const sends = useOfficerSends();
   const { data: applicants = [] } = useApplicants();
@@ -680,57 +624,9 @@ function WhatsAppVersion({ kind, to, off, subject, text, properties, disabled }:
 
 // ── Officers: who can be emailed, from Councils; and the old Keel Mailer ──
 
-function WhoView({ list, canSend }: { list: Sendable[]; canSend: boolean }) {
-  const { officers, ready } = useOfficers();
-  const { data: applicants = [] } = useApplicants();
-  const [all, setAll] = useState(false);
-  const fromClients = useMemo(() => nominationsFrom(applicants), [applicants]);
-  const mailing = useMemo(() => mailingList(byFocus(officers), { nominatedFromClients: fromClients }), [officers, fromClients]);
-  const reasons = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const { why } of mailing.left) { const k = why.startsWith('On leave') ? 'On leave' : why; m.set(k, (m.get(k) ?? 0) + 1); }
-    return [...m.entries()].sort((a, b) => b[1] - a[1]);
-  }, [mailing]);
-  if (!ready) return <UpdateNote title="The officer list needs a one-off database update." file="0020_council_contacts.sql" />;
-  const shown = all ? mailing.to : mailing.to.slice(0, 12);
-  return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader icon="users" title="Who can be emailed" sub={`${plural(mailing.to.length, 'officer')}, at ${plural(mailing.addresses.length, 'address', 'addresses')}`}>
-          <Link to="/councils" className="text-[13px] font-medium text-[var(--link)] hover:underline">Add or change officers</Link>
-        </CardHeader>
-        <div className="flex flex-col gap-2 px-5 py-3">
-          {mailing.left.length > 0 && (
-            <p className="m-0 text-[14px] text-[var(--ink-muted)]">
-              {plural(mailing.left.length, 'officer')} left out: {reasons.map(([k, n]) => `${n} ${k.toLowerCase()}`).join(', ')}. Mark leavers, opt-outs and bounces on Councils, or paste new officers there; the Mailer follows straight away.
-            </p>
-          )}
-          {mailing.to.length === 0 ? (
-            <p className="m-0 text-[14px] text-[var(--ink)]">Nobody yet. <Link to="/councils" className="text-[var(--link)] hover:underline">Paste your officers on Councils</Link>: they can be emailed once they opt in or refer a client.</p>
-          ) : (
-            <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
-              {shown.map(({ officer, address }) => (
-                <li key={String(officer.id)} className="flex flex-wrap items-baseline gap-x-2 py-2 text-[14px]">
-                  <span className="font-medium text-[var(--ink)]">{focusRank(boroughOf(officer)) === 0 ? '★ ' : ''}{officer.name ?? 'Officer'}</span>
-                  <span className="text-[13px] text-[var(--ink-muted)]">{boroughOf(officer) ?? officer.council ?? 'Council not known'}</span>
-                  <span className="min-w-0 break-all text-[13px] text-[var(--ink-muted)] sm:ml-auto">{address}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {mailing.to.length > 12 && (
-            <button type="button" onClick={() => setAll((v) => !v)} className="self-start text-[13px] font-medium text-[var(--link)] hover:underline">
-              {all ? 'Show fewer' : `Show all ${mailing.to.length}`}
-            </button>
-          )}
-        </div>
-      </Card>
-      <OldMailer list={list} canSend={canSend} mailing={mailing} />
-    </div>
-  );
-}
-
-function OldMailer({ list, canSend, mailing }: { list: Sendable[]; canSend: boolean; mailing: ReturnType<typeof mailingList> }) {
+/** For the separate Keel Mailer's Restore box: only the properties ready to send and the officers who can be emailed.
+ *  Folded under Councils, Officers (?tab=old opens it). */
+export function OldMailer({ list, canSend, mailing }: { list: Sendable[]; canSend: boolean; mailing: ReturnType<typeof mailingList> }) {
   const { toast } = useToast();
   const ok = list.filter((s) => s.blockers.length === 0);
   const copy = async () => {

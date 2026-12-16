@@ -57,7 +57,7 @@ export function HousingOfficersBox({ applicants, onClose }: { applicants: Applic
         </button>
       </CardHeader>
       {officers.length === 0 ? (
-        <Empty icon="users" title="No housing officers yet">When a client's details name their housing officer, they are collected here. The full officer list, with who may be emailed, is on <Link to="/councils" className="text-[var(--link)] hover:underline">Councils</Link>.</Empty>
+        <Empty icon="users" title="No housing officers yet">When a client's details name their housing officer, they are collected here. The full officer list, with who may be emailed, is on <Link to="/councils?tab=officers" className="text-[var(--link)] hover:underline">Councils</Link>.</Empty>
       ) : (
         <div className="flex flex-col gap-3 p-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -89,7 +89,7 @@ export function HousingOfficersBox({ applicants, onClose }: { applicants: Applic
               {shown.length === officers.length ? `${shown.length} ${shown.length === 1 ? 'officer' : 'officers'}` : `${shown.length} of ${officers.length} shown`}
               {list.left.length > 0 ? `, ${list.left.length} left out (${[...new Set(list.left.map((l) => l.why.replace(/ until .*/, '').toLowerCase()))].join(', ')})` : ''}
             </span>
-            <Link to="/councils" className="text-[13px] text-[var(--link)] hover:underline">Opt-outs and leavers are kept in Councils</Link>
+            <Link to="/councils?tab=officers" className="text-[13px] text-[var(--link)] hover:underline">Opt-outs and leavers are kept in Councils</Link>
           </div>
 
           <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] rounded-lg border border-[var(--line)] p-0">

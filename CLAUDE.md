@@ -147,7 +147,8 @@ src/
                            THE HARD RULE `mailingList`: every export, mailer list and bulk action of officer addresses goes
                            through it: no left, on leave, opted out, bounced, or housing officer not opted in or nominated;
                            a shared mailbox (send_to_mailbox) replaces personal emails; list health; focus boroughs),
-              mailer.ts (Step 7, 0024: the Mailer at /mailer, features/mailer/MailerPage.tsx: `sendables` (available, no
+              mailer.ts (Step 7, 0024: the Mailer, now the sending tabs of Councils at /councils (December 2026: one page; /mailer
+                         and its ?tab= land there); the views live in features/mailer/MailerPage.tsx: `sendables` (available, no
                          `sendBlockers`, LHA area and rent known; over LHA sendable, `over`, marked red with how far over,
                          listed last, in digests only with Include over LHA), nothing sent until `mailerReady` (gov.uk rates loaded);
                          All properties tab (`fullList`: every sendable one, or one borough's, by area, focus first, over LHA
@@ -161,9 +162,9 @@ src/
                          `complianceLine`, up to 3 `photo_urls`, credentials and a STOP line; never client names or
                          incentives; every send recorded (`useRecordMailerSend`: officer_sends with subject and
                          property_ids, last_sent_at, property and officer history); `oldMailerBackup` for the separate
-                         Keel Mailer's Restore box, folded under the Officers tab (?tab=old lands there);
-                         page: one status line, a Before you send card (gov.uk rates, footer details), tabs Alerts, Monthly
-                         digest, All properties, Officers; each property one line with an LHA chip (`LhaChip`); the
+                         Keel Mailer's Restore box, folded at the foot of the Officers tab (?tab=old lands there);
+                         page: one status line, a Before you send card on the sending tabs (gov.uk rates, footer details), tabs Alerts,
+                         Monthly digest, All properties, Officers, Schemes (`?tab=`; who lands on Officers); each property one line with an LHA chip (`LhaChip`); the
                          email in three steps: who it goes to, the email (subject and a preview), send it), business.ts (Team settings `business`: redress, CMP, LLAS, ICO, fees,
                          unsubscribe email; blank ones left out; `signature` also signs the officer outcome email),
               outlook.ts (each person's work Outlook through Microsoft Graph, from the browser: MSAL sign-in in Microsoft's
@@ -233,7 +234,9 @@ src/
               Visuals: avatars, page headers, stat tiles (numbers count up), PageSkeleton, Empty (with `action`),
               SVG charts, UpdateNote for "run this migration"). Motion tokens (--ease-*, --dur-*) and keel-* animations
               in index.css (keel-page, keel-stagger, keel-rise, keel-pop, keel-skeleton, keel-ping); all off with reduced motion
-  features/   councils/ (the Councils page at /councils: officers with one-click opted out / left, list health, schemes)
+  features/   councils/ (the Councils page at /councils, everything for housing officers on one page: the Mailer's
+              sending tabs (Alerts, Monthly digest, All properties), Officers (one-click opted out / left, list health, paste,
+              the old Mailer copy) and Schemes; the top bar has no separate Mailer)
               triage/ (Triage.tsx: TriageCard at the top of every client page (verdict, the line, Do next with Go to the card
               it is done on, the drafted reply to email, send from Outlook or copy), MachineCard on Home (stations with
               counts and late, the Do next queue, "Ticked" from machine_ticks), BinTriage on a Bin review card (Keel's

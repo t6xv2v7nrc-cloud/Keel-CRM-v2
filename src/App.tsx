@@ -14,7 +14,6 @@ import { PropertiesPage } from './features/properties/PropertiesPage';
 import { CallsPage } from './features/calls/CallsPage';
 import { MoneyPage } from './features/money/MoneyPage';
 import { CouncilsPage } from './features/councils/CouncilsPage';
-import { MailerPage } from './features/mailer/MailerPage';
 import { NumbersPage } from './features/dashboard/NumbersPage';
 import { InvoicePage } from './features/money/InvoicePage';
 import { SettingsPage } from './features/settings/SettingsPage';
@@ -47,7 +46,6 @@ const NAV: Array<{ to: string; label: string; icon: IconName }> = [
   { to: '/properties', label: 'Properties', icon: 'building' },
   { to: '/finances', label: 'Finances', icon: 'pound' },
   { to: '/councils', label: 'Councils', icon: 'users' },
-  { to: '/mailer', label: 'Mailer', icon: 'mail' },
 ];
 
 export default function App() {
@@ -69,6 +67,12 @@ export default function App() {
       </ToastProvider>
     </QueryClientProvider>
   );
+}
+
+/** The Mailer is part of Councils now: old links and bookmarks land on the same tab there. */
+function MailerLands() {
+  const { search } = useLocation();
+  return <Navigate to={`/councils${search}`} replace />;
 }
 
 function Shell() {
@@ -173,7 +177,7 @@ function Shell() {
           <Route path="/calls" element={<CallsPage />} />
           <Route path="/finances" element={<MoneyPage />} />
           <Route path="/councils" element={<CouncilsPage />} />
-          <Route path="/mailer" element={<MailerPage />} />
+          <Route path="/mailer" element={<MailerLands />} />
           <Route path="/numbers" element={<NumbersPage />} />
           <Route path="/whats-new" element={<WhatsNewPage />} />
           <Route path="/finances/invoice/:id" element={<InvoicePage />} />
