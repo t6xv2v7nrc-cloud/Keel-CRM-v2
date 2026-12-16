@@ -7,8 +7,9 @@ import {
 } from '../../lib/lha';
 import type { LhaCheck, PostcodeLookup, PropertyForLha } from '../../lib/lha';
 import type { Property } from '../../lib/types';
+import { poundsAsGiven } from '../../lib/format';
 
-const pounds = (n: number) => `£${n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const pounds = poundsAsGiven;
 
 function tone(c: LhaCheck): { bg: string; fg: string } {
   if (c.status === 'under' || c.status === 'at') return { bg: 'var(--accent-soft)', fg: 'var(--accent-ink)' };

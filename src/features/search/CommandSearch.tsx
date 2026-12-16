@@ -6,6 +6,7 @@ import { areaOf, matchesTerms, parseQuery, searchText } from '../../lib/search';
 import { areaSource, lhaTable, lookupPostcode, searchPlaces } from '../../lib/lha';
 import type { PostcodeLookup } from '../../lib/lha';
 import { whereWords } from '../properties/Lha';
+import { poundsAsGiven } from '../../lib/format';
 
 interface Hit {
   id: string;
@@ -150,7 +151,7 @@ export function CommandSearch() {
   );
 }
 
-const pounds = (n: number) => `£${n.toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const pounds = poundsAsGiven;
 
 /** "NW11 · Golders Green, Hampstead Garden Suburb · Barnet" and its LHA area with the rates. */
 function PostcodeCard({ l }: { l: PostcodeLookup }) {

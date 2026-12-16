@@ -1,7 +1,7 @@
 import { Icon } from '../../components/ui';
 import { useAddDeals, useLogWhatsApp, usePeople } from '../../lib/hooks';
 import type { SentOnWhatsApp } from '../../lib/hooks';
-import { timeAgo } from '../../lib/format';
+import { clockTime, shortDate, timeAgo } from '../../lib/format';
 import { clientMessage, firstName, propertiesText, waLink, waNumber } from '../../lib/whatsapp';
 import type { PropertyForMessage } from '../../lib/whatsapp';
 import type { Applicant } from '../../lib/types';
@@ -57,7 +57,7 @@ export function SentTag({ sent }: { sent: SentOnWhatsApp | undefined }) {
   if (!sent) return null;
   const who = whoOf(sent.actor);
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[12px] text-[var(--accent-ink)]" title={`Sent on WhatsApp ${new Date(sent.at).toLocaleString('en-GB')}`}>
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[12px] text-[var(--accent-ink)]" title={`Sent on WhatsApp ${shortDate(sent.at)}, ${clockTime(sent.at)}`}>
       <Icon name="check" size={12} strokeWidth={2.4} /> Sent {timeAgo(sent.at)}{who ? ` by ${who}` : ''}
     </span>
   );

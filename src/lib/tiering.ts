@@ -10,6 +10,7 @@
 import { activeSettings } from './settings';
 import type { CondField, Condition, TierDef, TierLogic } from './settings';
 import { BOROUGHS, canonicalBorough } from './london';
+import { grouped } from './format';
 
 /** 1 is the highest priority; the last tier is "everyone else". */
 export type Tier = number;
@@ -155,7 +156,7 @@ function conditionHolds(c: Condition, i: TierInputs): boolean {
   }
 }
 
-const money = (n: number) => `£${n.toLocaleString('en-GB')}`;
+const money = (n: number) => `£${grouped(n)}`;
 const orList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} or ${xs[xs.length - 1]}` : xs[0] ?? 'nothing chosen');
 
 /** A condition in plain English: "on UC", "household is single or couple", "budget at least £1,300". */

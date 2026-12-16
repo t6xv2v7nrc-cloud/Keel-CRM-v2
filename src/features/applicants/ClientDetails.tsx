@@ -15,7 +15,7 @@ import { bedsWords } from '../../lib/autoFill';
 import { sizeWords } from '../../lib/lha';
 import { useFold } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
-import { shortDate } from '../../lib/format';
+import { grouped, shortDate } from '../../lib/format';
 import { confidenceWord, readNotes } from '../../lib/readNotes';
 import type { Evidence, Flag, Suggestion } from '../../lib/readNotes';
 import type { Applicant, SarReason } from '../../lib/types';
@@ -175,7 +175,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           <Box label="Adults" value={a.adults != null ? String(a.adults) : ''} type="number" onSave={number('Adults', 'adults')} />
           <Box label="Children" value={a.children != null ? String(a.children) : ''} type="number" onSave={number('Children', 'children')} />
           <Box label="Budget pcm" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} type="number" mono prefix="£"
-            onSave={number('Budget', 'budget_pcm', (n) => `£${n.toLocaleString('en-GB')}`)} />
+            onSave={number('Budget', 'budget_pcm', (n) => `£${grouped(n)}`)} />
           {'bedrooms_needed' in a ? (
             <Row label="Bedrooms needed">
               <Choice value={a.bedrooms_needed != null ? String(a.bedrooms_needed) : ''}
@@ -277,7 +277,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
               save({ move_by: value }, value ? `Must move by ${shortDate(value)}` : 'Move-by date cleared');
             }} />
             <Box label="Top-up they can pay" value={a.max_top_up != null ? String(a.max_top_up) : ''} type="number" mono prefix="£" placeholder="0"
-              onSave={number('Top-up a month', 'max_top_up', (n) => `£${n.toLocaleString('en-GB')}`)} />
+              onSave={number('Top-up a month', 'max_top_up', (n) => `£${grouped(n)}`)} />
             <Box label="Must live near" value={a.anchor ?? ''} placeholder="e.g. mum, they care for her" onSave={text('Must live near', 'anchor')} />
             <Box label="Its postcode" value={a.anchor_postcode ?? ''} mono placeholder="e.g. HA1 3UJ" onSave={(v) => {
               const value = v.trim().toUpperCase() || null;

@@ -8,6 +8,7 @@ import type { Applicant } from './types';
 import { areasIn, boroughOfArea, canonicalBorough } from './london';
 import { HOUSEHOLD_LABEL, URGENCY_LABEL, URGENCY_RANK, WORK_STATUS_LABEL } from './tiering';
 import { clientNeeds } from './propertyMatch';
+import { grouped, poundsRounded } from './format';
 
 export interface Evidence { before: string; match: string; after: string }
 
@@ -49,7 +50,7 @@ export const confidenceWord = (c: number) => (c >= 0.8 ? 'High' : c >= 0.55 ? 'M
 const WORD_NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
 const num = (s: string) => WORD_NUM[s.toLowerCase()] ?? Number(s);
 const clamp = (x: number) => Math.max(0.2, Math.min(0.95, x));
-const money = (n: number) => `£${Math.round(n).toLocaleString('en-GB')}`;
+const money = poundsRounded;
 
 function evidence(text: string, index: number, length: number): Evidence {
   const start = Math.max(0, index - 45);
@@ -449,7 +450,7 @@ function readNotesNow(a: Applicant): NotesReading {
   }
   if (need.askNames.length) understood.push(`Wants ${need.askNames.slice(0, 3).join(', ')}`);
   if (need.flexible) understood.push('Open to any area');
-  if (need.rentCap !== null) understood.push(need.capFollowsLha ? 'Up to their LHA (on UC alone)' : `Up to £${need.rentCap.toLocaleString('en-GB')} (on UC alone)`);
+  if (need.rentCap !== null) understood.push(need.capFollowsLha ? 'Up to their LHA (on UC alone)' : `Up to £${grouped(need.rentCap)} (on UC alone)`);
   if (need.selfContained) understood.push('Nothing shared (no rooms or en-suites)');
   if (need.needsStepFree) understood.push('Ground floor or step-free');
 

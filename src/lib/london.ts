@@ -132,7 +132,7 @@ const COMPASS_ABBR: Record<string, string> = { se: 'south east', sw: 'south west
 const low = (s: string) => ` ${s.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
 /** Area names, longest first so "north finchley" wins over "finchley". */
-const AREA_NAMES = Object.keys(AREAS).sort((a, b) => b.length - a.length);
+export const AREA_NAMES = Object.keys(AREAS).sort((a, b) => b.length - a.length);
 /** Every way a borough is written, longest first (the database mirrors this list for tiers, 0029). */
 export const BOROUGH_KEYS = [
   ...BOROUGHS.filter((b) => !EVERYDAY_WORD_BOROUGHS.has(b)).map((b) => [b.toLowerCase().replace(/&/g, 'and'), b] as const),
@@ -188,12 +188,17 @@ export function boroughsIn(text: string | null | undefined): string[] {
   return [...new Set(BOROUGH_KEYS.filter(([key]) => t.includes(` ${key} `)).map(([, b]) => b))];
 }
 
+/** Each area name's words: a name can only be in a text that has every one of them, a quick test before the search. */
+const AREA_WORDS = AREA_NAMES.map((name) => [name, name.split(' ')] as const);
+
 /** Neighbourhood names found in text, e.g. ["north finchley", "tottenham"]. */
 export function areasIn(text: string | null | undefined): string[] {
   if (!text) return [];
   let t = low(text);
+  const words = new Set(t.split(' '));
   const found: string[] = [];
-  for (const name of AREA_NAMES) {
+  for (const [name, parts] of AREA_WORDS) {
+    if (!parts.every((w) => words.has(w))) continue;
     if (t.includes(` ${name} `)) {
       found.push(name);
       t = t.split(` ${name} `).join('  '); // so "finchley" is not found again inside "north finchley"

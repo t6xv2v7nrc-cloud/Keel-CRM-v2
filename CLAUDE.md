@@ -227,8 +227,16 @@ src/
               day, settings or LHA rates change: `lhaVersion`), `prospectFor` per match, `readNotes` per client, and
               `keptProspectContext` / `keptLastContacts` shared across pages; long lists draw the first rows and the rest
               as you scroll (`useShowMore` in components/ui/showMore.ts: Pipeline 40, Properties 12). Keep it so: never
-              rebuild an Intl formatter per call or reread notes inside a loop over properties
-  components/ ui primitives on tokens (Button (lifts on hover, `busy` spinner; every button gives a little on press,
+              rebuild an Intl formatter per call or reread notes inside a loop over properties. Never call
+              `n.toLocaleString('en-GB')` (or any locale-taking toLocale*): Safari, so every iPhone, builds a new format on
+              each call, about 30 times slower than Chrome, and that froze Home and the Pipeline on phones; use format.ts
+              `grouped`, `groupedUpToTwo`, `poundsRounded`, `poundsAsGiven`, `money`. The Pipeline reads notes and search
+              text only for the rows it draws or a search needs. Chrome tests miss Safari-only slowness: time hot code
+              under JavaScriptCore too (bun runs it)
+  components/ PageError.tsx (a page that throws shows "This page hit a problem" with Reload, Go to Home and Copy what
+              went wrong, around the routes in App.tsx (cleared on moving page) and the whole app in main.tsx, never a
+              blank screen; main.tsx also reloads once when an old copy asks for code a deploy removed, `vite:preloadError`),
+              ui primitives on tokens (Button (lifts on hover, `busy` spinner; every button gives a little on press,
               index.css; a size given in className, "min-h-0 px-3 py-1.5 text-[13px]", replaces the standard 44px one,
               and such small buttons stay 40px tall on touch screens), StageBadge, Card, Field, Toast (icon, slide in, close, countdown bar), Icon,
               Visuals: avatars, page headers, stat tiles (numbers count up), PageSkeleton, Empty (with `action`),

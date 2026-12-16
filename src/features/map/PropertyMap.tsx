@@ -11,10 +11,11 @@ import { scoreMatch } from '../../lib/propertyMatch';
 import type { Strength } from '../../lib/propertyMatch';
 import type { Applicant, Property } from '../../lib/types';
 import { lhaCheck, rentShown } from '../../lib/lha';
+import { poundsRounded } from '../../lib/format';
 
 const RANK: Record<Strength, number> = { strong: 0, good: 1, possible: 2 };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const pounds = (n: number) => `£${Math.round(n).toLocaleString('en-GB')}`;
+const pounds = poundsRounded;
 /** Zoomed out further than this, the addresses in one postcode district gather into one bubble. */
 const GATHER_BELOW = 13;
 /** Phones and tablets: no hover, so no tooltips; a tap opens the panel instead. */

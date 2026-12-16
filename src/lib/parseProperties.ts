@@ -13,6 +13,7 @@
 import {
   areasIn, boroughFromDistrict, boroughOfArea, canonicalBorough, districtOf, placeHeading, POSTCODE_RE, titleCase,
 } from './london';
+import { groupedUpToTwo } from './format';
 
 export interface ParsedProperty {
   address_line: string;
@@ -87,7 +88,7 @@ function detectRent(t: string): Detected['rent'] {
   const value = Number(m[1].replace(/,/g, '')) + (m[2] ? Number(`0.${m[2]}`) : 0);
   const period = (m[3] ?? '').toLowerCase();
   const weekly = /w/.test(period) || (!period && value < 450); // a bare "£220" for a room is a weekly figure
-  const shown = `£${value.toLocaleString('en-GB', { maximumFractionDigits: 2 })}`;
+  const shown = `£${groupedUpToTwo(value)}`;
   return {
     pcm: Math.round(weekly ? (value * 52) / 12 : value),
     text: weekly ? `${shown} pw` : `${shown} pcm`,

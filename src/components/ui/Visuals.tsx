@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { Help } from './Help';
 import type { HelpTopic } from '../../lib/help';
+import { grouped } from '../../lib/format';
 
 // ── Avatar ─────────────────────────────────────────────────────────
 
@@ -58,7 +59,7 @@ export function PageHeader({ icon, title, sub, help, children }: {
 // ── Stat tile ──────────────────────────────────────────────────────
 
 /** A number that counts up to its value the first time it shows (straight to it with reduced motion). */
-export function CountUp({ value, format = (n) => n.toLocaleString('en-GB') }: { value: number; format?: (n: number) => string }) {
+export function CountUp({ value, format = grouped }: { value: number; format?: (n: number) => string }) {
   const [shown, setShown] = useState(value);
   const started = useRef(false);
   useEffect(() => {
