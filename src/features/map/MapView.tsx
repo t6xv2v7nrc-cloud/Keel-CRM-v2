@@ -128,7 +128,7 @@ export function MapView({ properties, matches, applicants, renderCard }: {
         <div className="flex flex-col gap-4">{here.map((p) => <div key={p.id} id={`map-card-${p.id}`} className="scroll-mt-28">{renderCard(p)}</div>)}</div>
       ) : (
         <p className="m-0 text-[13px] text-[var(--ink-muted)]">
-          Each pin shows the rent. Tap one for the property and its best clients; zoomed out, a bubble gathers a postcode district's homes, tap it to zoom in.
+          Each pin shows the rent. Tap one for the property and its best clients; double tap the map to zoom in; zoomed out, a bubble gathers a postcode district's homes, tap it to zoom in.
           {showOfficers && officerCount > 0 && ' Tap a square for the housing officers at that council.'}
         </p>
       )}

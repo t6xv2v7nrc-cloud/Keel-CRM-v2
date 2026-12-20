@@ -213,6 +213,12 @@ src/
                            `BIN_STEPS` ticked off while reading; each review card says the kind (`docTypeWords`), how sure
                            (`confidenceWords`, never a bare %), received and from where, why it is the same person
                            (`matchReasonWords`); the source folds away on a phone; scripts/test-bin.ts),
+              closeReferral.ts (December 2026: Reject referral on a client's page (features/applicants/CloseReferral.tsx,
+                           active clients): rejected (Keel cannot help) or lost (went elsewhere), a reason from `CLOSE_REASONS`;
+                           stage to lost, `closeLine` on the timeline ("Referral rejected (was referred): why", kind
+                           stage_change; no migration), `LostBand` reads it back with Reopen (`reopenStage`); an officer's
+                           referral gets `rejectEmail` (first name only), which answers a first reply still owed;
+                           scripts/test-close-referral.ts),
               shareClient.ts (a client described for a landlord or agent: first name, household, benefits, size, areas,
                               budget, council; never surname, phone, email or medical; needs share_with_landlords),
               collapse.ts (`useFold`: cards folded away on this device; CardHeader takes open/onToggle and keeps its
@@ -273,7 +279,8 @@ src/
               December 2026 rework for touch: pins are rent pills coloured by best client, a district's homes gather into a
               bubble below zoom 13, tapping a pin or council opens a panel over the map (PlaceSheet, CouncilSheet: LHA chip,
               best 3 clients, Directions, Open the property), Full screen (hides the top bar) and Near me (geolocation, kept
-              on the device), 44px controls, no tooltips on touch) progress/ requests/ (request sheet, Awaiting providers) money/ (the Finances page at /finances: Owed, Potential, Calendar, Paid; invoice page at /finances/invoice/:id;
+              on the device), 44px controls, no tooltips on touch; on touch screens a double tap zooms in (`doubleTapZoom` in
+              PropertyMap.tsx: Leaflet's own wants both taps within 0.2 seconds and iPhones send no double click)) progress/ requests/ (request sheet, Awaiting providers) money/ (the Finances page at /finances: Owed, Potential, Calendar, Paid; invoice page at /finances/invoice/:id;
               client card, Home summary)
   types/      extraction.ts (shared contract, imported by netlify functions; also EXTRACTION_SCHEMA for Claude's
               structured output and cleanExtraction(), run on every answer by the function and again by the Bin)
@@ -312,7 +319,9 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   Team settings are shared (key `app`); personal ones (`PERSONAL_KEYS`) are per person (key `user:<id>`).
 - Two or more people use Keel: show who did things (`calls.created_by`, `activities.actor`, `usePeople().whoOf`),
   and give new features a `<Help topic=... />` with its words in `lib/help.ts`.
-- Buttons say what they do ("Confirm and update Lubna", not "Submit"). Sentence case everywhere.
+- Buttons say what they do ("Confirm and update [client]", not "Submit"). Sentence case everywhere.
+- No real people's names in code, examples or placeholders (December 2026, Ridwan's ask): sample text uses
+  placeholders such as [Client], [Provider], [Your name], First Last, and previews fall back to them.
 - Stage moves are monotonic by default; regressions need an explicit user toggle.
 
 ## House rules Ridwan has set (keep to these)
@@ -476,7 +485,7 @@ incentives (Step 4, done: 0021), viewings (Step 5, done: 0022), matching (Step 6
 
 ## Refinement spec (21 November 2026): what was decided
 
-Ridwan's audit after the Eric Mukwaya placement, seven items, done in order (0039 to 0043, applied to live on 13 Dec 2026):
+Ridwan's audit after a placement in November 2026, seven items, done in order (0039 to 0043, applied to live on 13 Dec 2026):
 1. Shared rate exemption (0039). 2. Out of borough for temporary accommodation, affordability first. 3. Rents follow the
 LHA (provider rule); 0040 seeds every London and home counties postcode district's estimated BRMA into postcode_brma
 (manual_override false, so corrections win; `useLhaDatabase` only takes manual rows as corrections); LHA rates that look

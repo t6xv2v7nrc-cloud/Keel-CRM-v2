@@ -1,5 +1,5 @@
 // Viewings (Step 5 of the update brief): how each viewing went, why a deal was lost, and how fast Keel answers
-// housing officers. Ridwan's targets: the first reply to an officer's nomination within 4 working hours, and the
+// housing officers. The owner's targets: the first reply to an officer's nomination within 4 working hours, and the
 // viewing's outcome back to the officer the same day (Team settings, `responses`).
 //
 // An outcome moves the deal: viewed → Viewed, offer made → Offer made, signed up → Moved in (the sign up, as everywhere

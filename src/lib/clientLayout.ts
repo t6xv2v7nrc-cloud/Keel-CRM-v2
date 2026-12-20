@@ -13,7 +13,7 @@ export const CLIENT_CARDS = [
 ] as const;
 export type ClientCard = (typeof CLIENT_CARDS)[number]['key'];
 
-/** The name a client page card folds by on this device. Every card starts folded (December 2026, Ridwan's call; `v2`
+/** The name a client page card folds by on this device. Every card starts folded (December 2026, the owner's call; `v2`
  *  folded them all once), with a count by its title; opening one is remembered, for every client. */
 export const clientFold = (card: ClientCard | 'triage') => `client.v2.${card}`;
 

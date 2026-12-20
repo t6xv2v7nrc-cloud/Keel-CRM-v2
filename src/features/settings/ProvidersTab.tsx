@@ -174,9 +174,9 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
     <Card>
       <CardHeader icon="building" title={isNew ? 'New provider' : `Edit ${initial.tag}`} help="providers" />
       <div className="grid gap-4 p-5 sm:grid-cols-2">
-        <Field label="Name"><input value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Zubair Properties" className={input} /></Field>
-        <Field label="Tag on their lists"><input value={d.tag} onChange={(e) => set('tag', e.target.value.toUpperCase())} placeholder="e.g. ZUB" maxLength={12} className={`${input} font-mono uppercase`} /></Field>
-        <Field label="Contact first name"><input value={d.contact_first_name ?? ''} onChange={(e) => set('contact_first_name', e.target.value)} placeholder="Used to start messages: Salam Zubair" className={input} /></Field>
+        <Field label="Name"><input value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="Provider or company name" className={input} /></Field>
+        <Field label="Tag on their lists"><input value={d.tag} onChange={(e) => set('tag', e.target.value.toUpperCase())} placeholder="e.g. ABC" maxLength={12} className={`${input} font-mono uppercase`} /></Field>
+        <Field label="Contact first name"><input value={d.contact_first_name ?? ''} onChange={(e) => set('contact_first_name', e.target.value)} placeholder="Used to start messages: Salam [first name]" className={input} /></Field>
         <Field label="Company"><input value={d.company ?? ''} onChange={(e) => set('company', e.target.value)} className={input} /></Field>
         <Field label="WhatsApp"><input value={d.whatsapp ?? ''} onChange={(e) => set('whatsapp', e.target.value)} placeholder="07700 900123" inputMode="tel" className={`${input} font-mono`} /></Field>
         <Field label="Email"><input value={d.email ?? ''} onChange={(e) => set('email', e.target.value)} type="email" className={input} /></Field>

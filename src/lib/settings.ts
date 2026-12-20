@@ -205,7 +205,7 @@ export interface AppSettings {
   business: BusinessDetails;
   /** Keel's app in Microsoft Entra, for connecting Outlook (not secrets: the app ID and the organisation's directory ID) */
   outlook: { clientId: string; tenantId: string };
-  /** The month's goal on Weekly numbers (Ridwan's October target: 6 to 8 placements, at least 4 with an incentive). */
+  /** The month's goal on Weekly numbers (the October 2026 target: 6 to 8 placements, at least 4 with an incentive). */
   monthlyGoal: MonthlyGoal;
 }
 

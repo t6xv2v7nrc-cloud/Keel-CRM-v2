@@ -59,7 +59,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
           <span className="text-[15px] font-medium text-[var(--ink)]">How it looks</span>
           <div className="whitespace-pre-wrap rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
             {/* WhatsApp shows *this* in bold */}
-            {clientMessage('Sam Taylor', [SAMPLE], myName ?? 'Ridwan', draft.whatsappMessage).split(/\*([^*\n]+)\*/)
+            {clientMessage('[Client]', [SAMPLE], myName ?? '[Your name]', draft.whatsappMessage).split(/\*([^*\n]+)\*/)
               .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
           </div>
           <p className="m-0 text-[13px] text-[var(--ink-muted)]">
@@ -91,7 +91,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
             )}
           </div>
           <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
-            {viewingMessage(draft[viewingKind], { clientName: 'Sam Taylor', address: 'Ballards Lane, North Finchley N12 0DA', when: 'Thursday 2 October, 2pm', oldWhen: 'Wednesday 1 October, 11am', myName: myName ?? 'Ridwan' })}
+            {viewingMessage(draft[viewingKind], { clientName: '[Client]', address: 'Ballards Lane, North Finchley N12 0DA', when: 'Thursday 2 October, 2pm', oldWhen: 'Wednesday 1 October, 11am', myName: myName ?? '[Your name]' })}
           </div>
         </div>
         <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-5 md:col-span-2 md:grid md:grid-cols-2 md:gap-5">
@@ -112,7 +112,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
             )}
           </div>
           <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
-            {recommendText({ full_name: 'Sam Taylor' }, myName ?? 'Ridwan', draft)}
+            {recommendText({ full_name: '[Client]' }, myName ?? '[Your name]', draft)}
           </div>
         </div>
       </div>

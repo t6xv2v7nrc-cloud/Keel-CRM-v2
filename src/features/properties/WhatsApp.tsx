@@ -51,7 +51,7 @@ export function WhatsAppLink({ to, properties: all, label, icon = false }: {
   );
 }
 
-/** "Sent 2d ago by Ridwan": so two people do not send the same client the same property. */
+/** "Sent 2d ago by [name]": so two people do not send the same client the same property. */
 export function SentTag({ sent }: { sent: SentOnWhatsApp | undefined }) {
   const { whoOf } = usePeople();
   if (!sent) return null;

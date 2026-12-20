@@ -222,7 +222,7 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
                 Send anyway
               </label>
               {override && (
-                <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. Zubair said he would consider UC" aria-label="Reason for sending anyway"
+                <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. the provider said they would consider UC" aria-label="Reason for sending anyway"
                   className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
               )}
             </section>

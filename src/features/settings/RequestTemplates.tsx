@@ -19,8 +19,8 @@ const sample = (p: Partial<Applicant>): Applicant => ({
   officer_email: null, officer_phone: null, housing_situation: null, consent: null, tier: null, created_at: '', updated_at: '', ...p,
 });
 const SAMPLE_CLIENTS = [
-  sample({ full_name: 'Charles Okoro', on_uc: true, household_type: 'single' }),
-  sample({ full_name: 'Amira Hassan', on_uc: true, pip: true, household_type: 'couple' }),
+  sample({ full_name: '[Client]', on_uc: true, household_type: 'single' }),
+  sample({ full_name: '[Client]', on_uc: true, pip: true, household_type: 'couple' }),
 ];
 
 /** Team settings: the wording of requests to providers, one per type. */
@@ -30,9 +30,9 @@ export function RequestTemplates({ draft, set }: { draft: AppSettings; set: <K e
   const value = draft.requestTemplates[kind];
   const slots = [new Date(Date.now() + 86_400_000).setHours(14, 0, 0, 0), new Date(Date.now() + 2 * 86_400_000).setHours(11, 0, 0, 0)].map((t) => new Date(t).toISOString());
   const preview = requestMessage({
-    type: kind, template: value, provider: { name: 'Zubair Properties', contact_first_name: 'Zubair' },
+    type: kind, template: value, provider: { name: '[Provider]', contact_first_name: '[Provider]' },
     property: { address_line: 'Broadfield Close, London NW2 6NR', rent_pcm: 1436, rent_text: null },
-    clients: kind === 'reschedule' || kind === 'cancel' ? SAMPLE_CLIENTS.slice(0, 1) : SAMPLE_CLIENTS, slots, myName: myName ?? 'Ridwan',
+    clients: kind === 'reschedule' || kind === 'cancel' ? SAMPLE_CLIENTS.slice(0, 1) : SAMPLE_CLIENTS, slots, myName: myName ?? '[Your name]',
     oldTime: slots[0], newTime: slots[1],
   });
 

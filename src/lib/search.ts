@@ -33,7 +33,7 @@ export const benefitsOf = (a: Applicant) => BENEFITS.filter((b) => b.has(a));
 export const hasBenefit = (a: Applicant, key: BenefitKey) => BENEFITS.some((b) => b.key === key && b.has(a));
 
 // ── Caps and the shared rate: one rule, used everywhere ─────────────
-// Ridwan's rule: a client on PIP is exempt from every cap and from the shared accommodation rate, whatever else is
+// The owner's rule: a client on PIP is exempt from every cap and from the shared accommodation rate, whatever else is
 // recorded: no benefit cap, no UC-only limit (Team settings), and the 1 bed rate however old they are. LCWRA also
 // lifts the UC-only limit and the benefit cap (as the law has it), but not the shared rate.
 

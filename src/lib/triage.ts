@@ -49,7 +49,7 @@ export type ActionKind = 'reply' | 'record' | 'outcome' | 'viewing' | 'offer' | 
 export type ActionCard = 'profile' | 'notes' | 'progress' | 'suitable' | 'details' | 'nextstep';
 export interface TriageAction {
   kind: ActionKind;
-  /** "Reply to Sam about Aisha" */
+  /** "Reply to [officer] about [client]" */
   words: string;
   /** "First reply due by 2pm today" */
   why: string;

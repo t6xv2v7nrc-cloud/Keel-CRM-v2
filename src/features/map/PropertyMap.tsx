@@ -28,6 +28,47 @@ export function pinRent(p: Property): number | null {
   return null;
 }
 
+/** Two taps with one finger on the map itself (not a pin, a bubble or a button), close together in time and place,
+ *  zoom in one step around where they landed, as on any phone map. A drag or a pinch is not a tap. */
+export function doubleTapZoom(m: L.Map, { gap = 350, near = 40, still = 12 } = {}): () => void {
+  const box = m.getContainer();
+  let down: { x: number; y: number; t: number } | null = null;
+  let fingers = 0;
+  let pinched = false;
+  let last: { x: number; y: number; t: number } | null = null;
+  const onMap = (e: PointerEvent) => !(e.target as Element | null)?.closest?.('.leaflet-marker-icon, .leaflet-control, button, a, input, select, textarea');
+  const onDown = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') return;
+    fingers += 1;
+    if (fingers > 1) { pinched = true; last = null; }
+    if (e.isPrimary) { down = { x: e.clientX, y: e.clientY, t: e.timeStamp }; pinched = fingers > 1; }
+  };
+  const onUp = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') return;
+    fingers = Math.max(0, fingers - 1);
+    if (!e.isPrimary || !down) return;
+    const tap = !pinched && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= still && e.timeStamp - down.t < 400 && onMap(e);
+    down = null;
+    if (!tap) { last = null; return; }
+    const now = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    if (last && now.t - last.t <= gap && Math.hypot(now.x - last.x, now.y - last.y) <= near) {
+      last = null;
+      m.setZoomAround(m.mouseEventToContainerPoint(e), Math.min(m.getMaxZoom(), m.getZoom() + 1));
+      return;
+    }
+    last = now;
+  };
+  const onCancel = (e: PointerEvent) => { if (e.pointerType === 'touch') { fingers = Math.max(0, fingers - 1); down = null; last = null; } };
+  box.addEventListener('pointerdown', onDown, true);
+  box.addEventListener('pointerup', onUp, true);
+  box.addEventListener('pointercancel', onCancel, true);
+  return () => {
+    box.removeEventListener('pointerdown', onDown, true);
+    box.removeEventListener('pointerup', onUp, true);
+    box.removeEventListener('pointercancel', onCancel, true);
+  };
+}
+
 export interface MapControls { exitFullScreen: () => void }
 
 export interface PropertyMapProps {
@@ -110,7 +151,10 @@ export default function PropertyMap({ properties, focus = null, bestStrength, se
   // The map itself, once
   useEffect(() => {
     if (!el.current) return;
-    const m = L.map(el.current, { scrollWheelZoom: false, attributionControl: true, zoomSnap: 0.5 }).setView([51.51, -0.12], 10);
+    // Phones: Leaflet's own double tap wants both taps within 0.2 seconds, quicker than most thumbs, and iPhones send
+    // no double click of their own, so a double tap is caught here instead (doubleTapZoom below)
+    const m = L.map(el.current, { scrollWheelZoom: false, attributionControl: true, zoomSnap: 0.5, doubleClickZoom: !touch }).setView([51.51, -0.12], 10);
+    const offTaps = touch ? doubleTapZoom(m) : () => {};
     m.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
@@ -129,8 +173,8 @@ export default function PropertyMap({ properties, focus = null, bestStrength, se
       lastWidth = w;
     });
     ro.observe(el.current);
-    return () => { ro.disconnect(); m.remove(); map.current = null; layers.current = null; };
-  }, []);
+    return () => { offTaps(); ro.disconnect(); m.remove(); map.current = null; layers.current = null; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Areas, officers and pins
   useEffect(() => {

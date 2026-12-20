@@ -179,7 +179,7 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
           </select>
         </Field>
         <Field label="Split with" hint="Who gets the rest of the incentive, if anyone">
-          <input value={f.split_with} onChange={(e) => set('split_with', e.target.value)} placeholder="e.g. Akash" className={box} />
+          <input value={f.split_with} onChange={(e) => set('split_with', e.target.value)} placeholder="Partner's name" className={box} />
         </Field>
         <Field label="Keel's share of the incentive (%)" hint={!pctOk ? 'A number from 0 to 100'
           : pct === null ? undefined

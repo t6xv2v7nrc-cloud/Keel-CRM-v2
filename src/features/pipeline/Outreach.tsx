@@ -91,7 +91,7 @@ export function OutreachPaste({ applicants }: { applicants: Applicant[] }) {
       {fold.open && (
         <div className="flex flex-col gap-3 px-5 py-4">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} aria-label="Names or mobile numbers, one a line"
-            placeholder={'One client a line: a mobile number, a name, or both\n07700 900123\nLubna Begum'}
+            placeholder={'One client a line: a mobile number, a name, or both\n07700 900123\nFirst Last'}
             className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-[14px] text-[var(--ink)]">

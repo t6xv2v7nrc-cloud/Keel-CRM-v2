@@ -123,7 +123,7 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
   );
 }
 
-/** "You called", "Sam called", "They called (logged by Sam)". */
+/** "You called", "[name] called", "They called (logged by [name])". */
 export function useCallWho() {
   const { whoOf } = usePeople();
   return (c: Call) => {

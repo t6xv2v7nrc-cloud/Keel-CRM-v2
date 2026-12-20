@@ -3,7 +3,7 @@
 //
 //   What goes   every available property not marked not ready by hand (`sendBlockers`; the suppliers see to the
 //               safety checks), with a known LHA area and rent, and only once the LHA rates are the gov.uk ones: an
-//               email to a council never quotes built-in figures. One over LHA can go too (Ridwan's call): it is
+//               email to a council never quotes built-in figures. One over LHA can go too (the owner's call): it is
 //               marked red, the email says how far over, and a digest only takes it when included by hand.
 //   Alerts      one property each, only to the officers of nominated clients it fits (the matching rules).
 //   Digests     one borough a month, 5 to 8 sendable properties at most; anyone who had a bulk email or digest in

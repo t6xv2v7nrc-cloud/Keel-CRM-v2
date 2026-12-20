@@ -87,7 +87,7 @@ export function PasteOfficers() {
           {!read ? (
             <>
               <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} aria-label="Officers to paste"
-                placeholder={'Paste them here, for example:\n\nJo Brennan <jo.brennan@hounslow.gov.uk>; Ann Smith <ann.smith@croydon.gov.uk>\n\nor a spreadsheet copied with its headings (Name, Email, Council, Phone), or email signatures one after another.'}
+                placeholder={'Paste them here, for example:\n\nFirst Last <first.last@hounslow.gov.uk>; First Last <first.last@croydon.gov.uk>\n\nor a spreadsheet copied with its headings (Name, Email, Council, Phone), or email signatures one after another.'}
                 className="w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] leading-snug text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="primary" className={small} disabled={!text.trim()} onClick={() => readIt()}><Icon name="search" size={14} />Read the list</Button>

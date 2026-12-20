@@ -117,7 +117,7 @@ export function sortEmail(m: GraphMessage, ctx: { applicants: Applicant[]; offic
   return { kind: 'other', from, officer, council };
 }
 
-/** "Email from Jo Brennan (Harrow): Re: Sam's viewing. Thanks, Sam would like ..." for the client's timeline. */
+/** "Email from [officer] (Harrow): Re: [client]'s viewing. Thanks, [client] would like ..." for the client's timeline. */
 export function timelineWords(m: GraphMessage, from: MailAddress, council: string | null): string {
   const who = `${from.name ?? from.address}${council ? ` (${council})` : ''}`;
   const subject = (m.subject ?? '').trim();
@@ -142,7 +142,7 @@ export interface FoundAddress {
   last: string | null;
 }
 
-/** "jo.brennan@harrow.gov.uk" with no name: "Jo Brennan" */
+/** "first.last@harrow.gov.uk" with no name: "First Last" */
 export function nameFromAddress(address: string): string | null {
   const local = address.split('@')[0];
   if (!/[._-]/.test(local) || /\d{3,}/.test(local)) return null;
