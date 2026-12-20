@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { isLocalProperty, localProperties, useLocalProperties } from './localProperties';
 import { DEFAULT_SETTINGS, mergeSettings, myPart, teamPart } from './settings';
-import type { AppSettings } from './settings';
+import type { AppSettings, MySettings } from './settings';
 import { addDays, OUTCOME_LABEL, todayIso } from './calls';
 import { DEAL_LABEL, isLive, shortAddress, shouldAdvance, stageFromDeals, stepAfter, takesOver, viewingWords } from './progress';
 import { computeTier } from './tiering';
@@ -1133,6 +1133,30 @@ export function useStarClient() {
       const uid = await currentUserId();
       if (!uid) throw new Error('Sign in again to star clients.');
       // the list as it stands after every tap so far
+      const settings = qc.getQueryData<Cached>(['settings'])?.settings ?? DEFAULT_SETTINGS;
+      const { error } = await supabase.from('settings').upsert({ key: myKey(uid), value: myPart(settings), updated_at: new Date().toISOString() });
+      if (error) throw error;
+    },
+    onError: () => { qc.invalidateQueries({ queryKey: ['settings'] }); },
+  });
+}
+
+/** Change some of this person's own settings (a client's colour, a colour's name, the Pipeline's shading): shown at
+ *  once, then saved as their own row. Each change is worked out from the latest settings, so quick taps never undo
+ *  each other. */
+export function usePatchMySettings() {
+  const qc = useQueryClient();
+  type Cached = { settings: AppSettings; ready: boolean };
+  return useMutation({
+    onMutate: (patch: (s: AppSettings) => Partial<MySettings>) => {
+      qc.setQueryData<Cached>(['settings'], (c) => {
+        const now = c ?? { settings: DEFAULT_SETTINGS, ready: true };
+        return { ...now, settings: { ...now.settings, ...patch(now.settings) } };
+      });
+    },
+    mutationFn: async () => {
+      const uid = await currentUserId();
+      if (!uid) throw new Error('Sign in again to save your settings.');
       const settings = qc.getQueryData<Cached>(['settings'])?.settings ?? DEFAULT_SETTINGS;
       const { error } = await supabase.from('settings').upsert({ key: myKey(uid), value: myPart(settings), updated_at: new Date().toISOString() });
       if (error) throw error;

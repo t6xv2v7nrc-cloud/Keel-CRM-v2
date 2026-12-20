@@ -216,6 +216,11 @@ src/
                        within LHA (target 100%), first replies and outcomes on time, list health; the month's goal from
                        Team settings `monthlyGoal` (6 to 8 placements, 4 with an incentive); read-only, no migration),
               help.ts (words behind the "?" help buttons),
+              clientColours.ts (December 2026: colours each person gives their own clients (personal settings
+                        `clientColours`, `colourNames`: palette key or "#rrggbb", no red), shown as a bar down the Pipeline row
+                        and on the initials (tap them: features/pipeline/Colour.tsx, also on the client page), the legend
+                        with counts filters `?colour=`; `pipelineShading` how hot (triage) / how new / off: `washOf`,
+                        `washCss` on the --wash-* tokens; scripts/test-colours.ts),
               triage.ts (December 2026, "a ticking machine": every client still being housed read by `triageOf`: priority Hot /
                         Warm / Cool / Parked from a score of 0 to 100 (`factors`: homeless tonight, urgent, officer referral,
                         reply or outcome owed, viewing, offer, fits in stock, money likely; missing answers, nothing fits,
@@ -385,6 +390,9 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   on WhatsApp, by email or copied, only once they agreed; it is logged (activity kind "shared"), not counted as contact.
 - Notes: each client page has Notes and contact (how you were in touch, what was said, who, when); the Pipeline shows
   last contact per client and sorts by Recently contacted.
+- Colours (December 2026): each person gives their own clients colours of their choosing on the Pipeline (personal, never
+  shared, no migration), names them, and filters by them; rows glow softly by how hot the referral is, or how new (Shade).
+  The page background is a soft blue and gold glow (`.keel-frame` in index.css, `--glow-*` tokens).
 - Stars: each person stars their own clients (personal setting `starredClients`, saved by `useStarClient`, no migration);
   starred ones sit at the top of their Pipeline under a Starred label (`starredFirst`), `?starred=1` shows only them, and
   the star is by the name on the Pipeline row and the client page (features/pipeline/Star.tsx). Each row and the client

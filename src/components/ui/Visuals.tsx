@@ -14,17 +14,18 @@ import { grouped } from '../../lib/format';
 const initialsOf = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '·';
 
-/** Initials in a warm grey disc; `accent` rings it green (e.g. Tier 1). */
-export function Avatar({ name, size = 36, accent = false }: { name: string; size?: number; accent?: boolean }) {
+/** Initials in a soft disc; `accent` rings it blue (e.g. Tier 1); `colour` (a hex) tints and rings it in a colour
+ *  someone chose for the client. */
+export function Avatar({ name, size = 36, accent = false, colour = null }: { name: string; size?: number; accent?: boolean; colour?: string | null }) {
   return (
     <span
       aria-hidden
       className="grid shrink-0 place-items-center rounded-full font-semibold"
       style={{
         width: size, height: size, fontSize: Math.round(size * 0.38),
-        background: accent ? 'var(--accent-soft)' : 'var(--paper-2)',
-        color: accent ? 'var(--accent-ink)' : 'var(--ink-muted)',
-        boxShadow: accent ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--line)',
+        background: colour ? `color-mix(in srgb, ${colour} 22%, var(--surface))` : accent ? 'var(--accent-soft)' : 'var(--paper-2)',
+        color: colour ? 'var(--ink)' : accent ? 'var(--accent-ink)' : 'var(--ink-muted)',
+        boxShadow: colour ? `inset 0 0 0 2px ${colour}` : accent ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--line)',
       }}
     >
       {initialsOf(name)}

@@ -182,6 +182,12 @@ export interface AppSettings {
   clientPageOrder: string[];
   /** Clients this person starred: pinned to the top of their Pipeline (ids). */
   starredClients: string[];
+  /** Colours this person gave their clients on the Pipeline: client id to a palette key ("gold") or "#rrggbb". */
+  clientColours: Record<string, string>;
+  /** What this person calls each colour ("Ready to sign"), by palette key or "#rrggbb". */
+  colourNames: Record<string, string>;
+  /** The soft shading behind each Pipeline row: how hot the referral is, how new it is, or none. */
+  pipelineShading: 'heat' | 'age' | 'off';
   /** Targets for the team: placements (clients moved in) and fees secured (letting fees and incentives signed up), 0 = none. */
   targets: Targets;
   /** Boroughs Keel works hardest: listed and sorted first, and flagged, wherever councils or officers are shown. */
@@ -397,6 +403,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   callsView: 'everyone',
   clientPageOrder: [],
   starredClients: [],
+  clientColours: {},
+  colourNames: {},
+  pipelineShading: 'heat',
   targets: DEFAULT_TARGETS,
   focusBoroughs: ['Harrow', 'Hounslow', 'Hillingdon', 'Croydon', 'Haringey', 'Islington'],
   wishlistBoroughs: ['Sutton', 'Kingston upon Thames'],
@@ -408,7 +417,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 /** Settings each person sets for themselves; everything else is shared by the team. */
-const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients'] as const;
+const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients', 'clientColours', 'colourNames', 'pipelineShading'] as const;
 type PersonalKey = (typeof PERSONAL_KEYS)[number];
 export type MySettings = Pick<AppSettings, PersonalKey>;
 export type TeamSettings = Omit<AppSettings, PersonalKey>;

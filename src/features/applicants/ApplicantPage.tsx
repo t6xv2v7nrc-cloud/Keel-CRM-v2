@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Avatar, Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSkeleton, StageBadge, TierBadge, UrgentChip, useToast } from '../../components/ui';
+import { Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSkeleton, StageBadge, TierBadge, UrgentChip, useToast } from '../../components/ui';
 import {
   sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, usePeople, useProperties, useProviders, useRequests,
   useLocated, useMatchOptions, useProspectContext, useSaveSettings, useSentOnWhatsApp, useSettings,
@@ -27,6 +27,7 @@ import { ProfileCard } from './ProfileCard';
 import { NotesCard } from './NotesCard';
 import { ShareClient } from './ShareClient';
 import { StarButton } from '../pipeline/Star';
+import { ColourAvatar } from '../pipeline/Colour';
 import { IceBand, IcePanel } from './IceClient';
 import { CHANNEL_ICON } from './channelIcon';
 import { CHANNEL_LABEL, readNote } from '../../lib/contacts';
@@ -430,7 +431,7 @@ function HeroCard({ applicant }: { applicant: Applicant }) {
       <div className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
-            <Avatar name={applicant.full_name} size={60} accent={tier === 1} />
+            <ColourAvatar applicant={applicant} size={60} accent={tier === 1} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="m-0 text-[28px] font-bold leading-tight text-[var(--ink)]">{applicant.full_name}</h1>
