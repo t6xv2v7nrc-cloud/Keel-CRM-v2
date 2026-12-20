@@ -5,10 +5,10 @@ import { Button, Card, CardHeader, Empty, Help, Icon, PageHeader } from '../../c
 import { useApplicants, useDeals, usePlacements, useProperties, useProviders, useReceivables } from '../../lib/hooks';
 import { placementsFrom, placementToDo } from '../../lib/placements';
 import { PlacementPanel } from './Placement';
-import { money, moneyFee, moneyShort, shortDay } from '../../lib/format';
-import { awaitingSignUp, byMonth, financesCsv, fromHousingOfficer, ghostTotal, incentiveFor, isOpen, KIND_LABEL, lettingFeeFor, owed, periodDay, periods, placementOf, POTENTIAL_STEPS, potentials, potentialTotals, totals } from '../../lib/money';
+import { money, moneyFee, shortDay } from '../../lib/format';
+import { awaitingSignUp, financesCsv, fromHousingOfficer, ghostTotal, incentiveFor, isOpen, KIND_LABEL, lettingFeeFor, owed, periodDay, periods, placementOf, POTENTIAL_STEPS, potentials, potentialTotals, totals } from '../../lib/money';
 import { saveFile } from '../../lib/files';
-import type { MonthTotal, ReceivableDraft } from '../../lib/money';
+import type { ReceivableDraft } from '../../lib/money';
 import { financeTasks, keelMoney } from '../../lib/financesToDo';
 import type { FinanceTask, KeelMoney } from '../../lib/financesToDo';
 import { councilOf, isActive } from '../../lib/search';
@@ -17,6 +17,7 @@ import { FinancesNeedsUpdate, MoneyNeedsUpdate, MoneyRow, ReceivableForm, StepAc
 import { PotentialList } from './Potential';
 import { MoneyCalendar } from './Calendar';
 import { Tip } from '../guide/Guide';
+import { FinanceCharts } from './Charts';
 
 const select = 'min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]';
 
@@ -58,7 +59,6 @@ export function MoneyPage() {
   const tasks = useMemo(() => financeTasks(receivables, placed, partnerInvoices, { full: placementsFull }), [receivables, placed, partnerInvoices, placementsFull]);
   // active clients with no viewing booked yet: they have no fee to count
   const noViewing = applicants.filter((a) => isActive(a) && !deals.some((d) => d.applicant_id === a.id && POTENTIAL_STEPS.includes(d.status))).length;
-  const months = useMemo(() => byMonth(receivables), [receivables]);
   const waitingSignUp = useMemo(() => owed(receivables).filter((r) => awaitingSignUp(r)), [receivables]);
   const done = receivables.filter((r) => !isOpen(r));
   const list = useMemo(() => {
@@ -123,6 +123,8 @@ export function MoneyPage() {
 
           <DoNext tasks={tasks} byId={byId} providerOf={providerOf} partnerInvoices={partnerInvoices}
             onPlacement={(dealId) => setView('placements', dealId ? { deal: dealId } : { flagged: '1' })} />
+
+          <FinanceCharts receivables={receivables} pots={pots} />
 
           <Tip id="finances" />
 
@@ -197,13 +199,6 @@ export function MoneyPage() {
               )}
             </Card>
           )}
-
-          <Card fold="finances.v2.bymonth" startsFolded>
-            <CardHeader icon="trend" title="By month" sub={`${money(keel.paidYear)} paid since 6 April`} />
-            <div className="px-4 pb-3 pt-4 sm:px-5">
-              <MonthBars months={months} />
-            </div>
-          </Card>
 
           <AccountantExport receivables={receivables} nameOf={(id) => byId.get(id)?.full_name ?? ''} />
         </>
@@ -366,39 +361,6 @@ function AccountantExport({ receivables, nameOf }: { receivables: Receivable[]; 
         <span className="pb-2.5 text-[13px] text-[var(--ink-muted)]">{count} {count === 1 ? 'fee or incentive' : 'fees and incentives'}</span>
       </div>
     </Card>
-  );
-}
-
-/** Paid (blue) and still owed (grey) for each month; this month is marked. */
-function MonthBars({ months, height = 110 }: { months: MonthTotal[]; height?: number }) {
-  const max = Math.max(1, ...months.map((m) => m.paid + m.owed));
-  const empty = months.every((m) => m.paid + m.owed === 0);
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-end gap-1.5 sm:gap-3" style={{ height: height + 34 }}>
-        {months.map((m) => {
-          const total = m.paid + m.owed;
-          return (
-            <div key={m.month} className="flex min-w-0 flex-1 flex-col items-center gap-1"
-              title={`${m.label}: ${money(m.paid)} paid${m.owed ? `, ${money(m.owed)} still owed` : ''}`}>
-              <span className="font-mono text-[10px] text-[var(--ink-muted)] sm:text-[11px]">{total ? moneyShort(total) : ''}</span>
-              <div className="flex w-full max-w-[44px] flex-col justify-end border-b-2 border-[var(--paper-2)]" style={{ height }}>
-                <div className="w-full overflow-hidden rounded-t-[5px]">
-                  <div className="w-full bg-[var(--ink-faint)] opacity-50" style={{ height: (m.owed / max) * height }} />
-                  <div className="w-full bg-[var(--accent)]" style={{ height: (m.paid / max) * height }} />
-                </div>
-              </div>
-              <span className={`text-[11px] ${m.current ? 'font-semibold text-[var(--accent-ink)]' : 'text-[var(--ink-muted)]'}`}>{m.label}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap items-center gap-4 text-[12px] text-[var(--ink-muted)]">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--accent)]" />Paid</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--ink-faint)] opacity-50" />Still owed</span>
-        {empty && <span>Nothing paid or due in these months yet.</span>}
-      </div>
-    </div>
   );
 }
 

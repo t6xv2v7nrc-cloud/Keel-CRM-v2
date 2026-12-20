@@ -135,6 +135,10 @@ src/
                            route Housing officer for officer clients, fee type from Finances (`feeTypeFrom`)),
               financesToDo.ts (December 2026: Finances' Do next list `financeTasks` and the top figures `keelMoney`, with
                            Keel's part of split incentives; scripts/test-finances.ts),
+              financeCharts.ts (December 2026: Finances' At a glance card, features/money/Charts.tsx: `keelByMonth` (Keel's
+                           part came in, late, due by month), `moneyStages` (viewing, offer, owed, came in since 6 April),
+                           `owedByPayer`, `splitSince` (Keel, partners, split not recorded); colours are the --viz-* tokens,
+                           checked with the dataviz validator in light and dark; Figures shows each as a table),
               invoice.ts (invoice wording, numbering, VAT split, WhatsApp and email text; client first name only to providers;
                          Keel's PRS (redress) number and other credentials at the foot and under the email (business.ts);
                          numbers pad to 4, so the prefix is "KL-INV-" with 105 for KL-INV-0105; `nextInvoiceAtLeast` never
