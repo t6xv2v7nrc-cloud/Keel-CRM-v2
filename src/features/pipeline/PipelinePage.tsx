@@ -286,7 +286,18 @@ export function PipelinePage() {
   const extraInUse = [filters.household !== 'any', filters.work !== 'any', filters.councilReg !== 'any', filters.urgency !== 'any', filters.benefits.length > 0,
     filters.council !== 'any', filters.age !== 'any']
     .filter(Boolean).length;
-  const showMore = moreOpen || extraInUse > 0;
+  const showMore = moreOpen;
+  // how many filters behind the Filters button are in use (the stage has its own chips)
+  const panelInUse = extraInUse + [filters.tier !== 'any', filters.owner !== 'any', filters.calls !== 'any', filters.progress !== 'any', filters.officer !== 'any']
+    .filter(Boolean).length;
+  // the stage as chips: Active first, then each stage that has anyone (or is picked), then All
+  const stageChips: Array<[string, string, number]> = [
+    ['active', 'Active', activeCount],
+    ...PICKABLE_STAGES
+      .filter((st) => (stageCounts.get(st) ?? 0) > 0 || filters.stage === st)
+      .map((st): [string, string, number] => [st, STAGE_LABEL[st], stageCounts.get(st) ?? 0]),
+    ['all', 'All', applicants.length],
+  ];
 
   const toggleBenefit = (key: BenefitKey) =>
     setFilters((f) => ({ ...f, benefits: f.benefits.includes(key) ? f.benefits.filter((b) => b !== key) : [...f.benefits, key] }));
@@ -323,93 +334,110 @@ export function PipelinePage() {
 
       {officersOpen && <HousingOfficersBox applicants={applicants} onClose={() => setOfficersOpen(false)} />}
 
-      {/* Search + filters */}
-      <Card className="flex flex-col gap-4 p-4">
-        <label className="relative flex flex-col gap-1">
-          <span className="sr-only">Search</span>
-          <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-[13px] text-[var(--ink-muted)]" />
-          <input
-            type="search"
-            value={filters.q}
-            onChange={(e) => update({ q: e.target.value })}
-            placeholder='Search name, phone, area or notes. Use quotes for a phrase, e.g. "north finchley"'
-            className="min-h-[44px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] pl-10 pr-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]"
-          />
-        </label>
+      {/* Search, the stage as chips, and every other filter behind one Filters button */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-0 flex-1 basis-[200px]">
+            <span className="sr-only">Search</span>
+            <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-[13px] text-[var(--ink-muted)]" />
+            <input
+              type="search"
+              value={filters.q}
+              onChange={(e) => update({ q: e.target.value })}
+              placeholder='Search name, phone, area or notes. Quotes for a phrase: "north finchley"'
+              className="min-h-[44px] w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] pl-10 pr-3 text-[15px] text-[var(--ink)] shadow-[var(--shadow-card)] outline-none transition-colors focus:border-[var(--accent)]"
+            />
+          </label>
+          <Button aria-expanded={showMore} onClick={() => setMoreOpen((v) => !v)} className={showMore ? 'border-[var(--accent)]' : ''}>
+            <Icon name="sliders" size={16} />Filters
+            {panelInUse > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--on-accent)]">{panelInUse}</span>
+            )}
+          </Button>
+        </div>
 
-        <div className="flex flex-wrap items-end gap-3">
-          <FilterSelect label="Stage" value={filters.stage} onChange={(v) => update({ stage: v as PipelineFilters['stage'] })}
-            options={[
-              ['active', `Active (${activeCount})`],
-              ['all', `All (${applicants.length})`],
-              ...PICKABLE_STAGES.map((s): [string, string] => [s, `${STAGE_LABEL[s]} (${stageCounts.get(s) ?? 0})`]),
-            ]} />
-          <FilterSelect label="Tier" value={filters.tier} onChange={(v) => update({ tier: v as PipelineFilters['tier'] })}
-            options={[['any', 'Any'], ...tierNumbers().map((t): [string, string] => [String(t), tierLabel(t)])]} />
-          {people.ready && people.members.length > 0 && (
-            <FilterSelect label="Assigned" value={filters.owner} onChange={(v) => update({ owner: v })}
-              options={[['any', 'Anyone'], ['me', 'Me'], ['none', 'Not assigned'],
-                ...people.members.filter((m) => m.id !== people.meId).map((m): [string, string] => [m.id, people.nameOf(m.id) ?? 'Someone'])]} />
-          )}
-          <FilterSelect label="Next step" value={filters.calls} onChange={(v) => update({ calls: v as PipelineFilters['calls'] })}
-            options={Object.entries(CALLS_LABEL) as Array<[string, string]>} />
-          {progressReady && (
-            <FilterSelect label="Progress" value={filters.progress} onChange={(v) => update({ progress: v as PipelineFilters['progress'] })}
-              options={Object.entries(PROGRESS_LABEL) as Array<[string, string]>} />
-          )}
-          <FilterSelect label={`Housing officer (${withOfficer})`} value={filters.officer} onChange={(v) => update({ officer: v as PipelineFilters['officer'] })}
-            options={[['any', 'Any'], ['yes', 'Has one'], ['no', 'None given']]} />
-          {extraInUse === 0 && (
-            <button type="button" onClick={() => setMoreOpen((v) => !v)} aria-expanded={showMore}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-[var(--link)] hover:underline">
-              <Icon name="sliders" size={15} /> {showMore ? 'Fewer filters' : 'More filters'}
-            </button>
-          )}
+        <div role="group" aria-label="Stage" className="flex flex-wrap gap-1.5">
+          {stageChips.map(([key, label, count]) => {
+            const on = filters.stage === key;
+            return (
+              <button key={key} type="button" aria-pressed={on} onClick={() => update({ stage: key as PipelineFilters['stage'] })}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors"
+                style={{
+                  borderColor: on ? 'var(--accent)' : 'var(--line)',
+                  background: on ? 'var(--accent)' : 'var(--surface)',
+                  color: on ? 'var(--on-accent)' : 'var(--ink)',
+                }}>
+                {label}
+                <span className="text-[12px] font-semibold" style={{ color: on ? 'var(--on-accent)' : 'var(--ink-muted)', opacity: on ? 0.85 : 1 }}>{count}</span>
+              </button>
+            );
+          })}
         </div>
 
         {showMore && (
-          <div className="flex flex-wrap items-end gap-3 border-t border-[var(--line)] pt-4">
-            <FilterSelect label="Client type" value={filters.household} onChange={(v) => update({ household: v as PipelineFilters['household'] })}
-              options={[['any', 'Any'], ['single', 'Single'], ['couple', 'Couple'], ['family', 'Family with children'], ['other', 'Other'], ['unknown', 'Not set']]} />
-            <FilterSelect label="Work" value={filters.work} onChange={(v) => update({ work: v as PipelineFilters['work'] })}
-              options={[['any', 'Any'], ['not_working', 'Not working'], ['part_time', 'Part time'], ['full_time', 'Full time']]} />
-            <FilterSelect label="Council" value={filters.council} onChange={(v) => update({ council: v })}
-              options={[['any', 'Any'], ...councils.map((c): [string, string] => [c, `${c} (${councilCount.get(c)})`]), ['none', 'Not given']]} />
-            <FilterSelect label="Age" value={filters.age} onChange={(v) => update({ age: v as PipelineFilters['age'] })}
-              options={[['any', 'Any'], ['missing', `Missing age (${missingAgeCount})`]]} />
-            <FilterSelect label="Council-registered" value={filters.councilReg} onChange={(v) => update({ councilReg: v as PipelineFilters['councilReg'] })}
-              options={[['any', 'Any'], ['yes', 'Yes'], ['no', 'No']]} />
-            <FilterSelect label="Urgency" value={filters.urgency} onChange={(v) => update({ urgency: v as PipelineFilters['urgency'] })}
-              options={[
-                ['any', 'Any'], ['urgent', 'Urgent (per Settings)'], ['homeless_tonight', 'Homeless tonight'],
-                ['at_risk_56', 'At risk within 56 days'], ['temp_accommodation', 'Temporary accommodation'], ['overcrowding', 'Overcrowded or unsafe'],
-              ]} />
-            <div className="flex flex-col gap-1">
-              <span className="text-[13px] font-medium text-[var(--ink-muted)]">Receives</span>
-              <div className="flex gap-1.5">
-                {BENEFITS.map((b) => {
-                  const on = filters.benefits.includes(b.key);
-                  return (
-                    <button
-                      key={b.key}
-                      onClick={() => toggleBenefit(b.key)}
-                      aria-pressed={on}
-                      className="min-h-[40px] rounded-md border px-3 text-[13px] font-medium transition-colors"
-                      style={{
-                        borderColor: on ? 'var(--accent)' : 'var(--line-strong)',
-                        background: on ? 'var(--accent)' : 'var(--surface)',
-                        color: on ? 'var(--on-accent)' : 'var(--ink-muted)',
-                      }}
-                    >
-                      {b.label}
-                    </button>
-                  );
-                })}
+          <Card className="keel-rise flex flex-col gap-4 p-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+              <FilterSelect label="Tier" value={filters.tier} onChange={(v) => update({ tier: v as PipelineFilters['tier'] })}
+                options={[['any', 'Any'], ...tierNumbers().map((t): [string, string] => [String(t), tierLabel(t)])]} />
+              {people.ready && people.members.length > 0 && (
+                <FilterSelect label="Assigned" value={filters.owner} onChange={(v) => update({ owner: v })}
+                  options={[['any', 'Anyone'], ['me', 'Me'], ['none', 'Not assigned'],
+                    ...people.members.filter((m) => m.id !== people.meId).map((m): [string, string] => [m.id, people.nameOf(m.id) ?? 'Someone'])]} />
+              )}
+              <FilterSelect label="Next step" value={filters.calls} onChange={(v) => update({ calls: v as PipelineFilters['calls'] })}
+                options={Object.entries(CALLS_LABEL) as Array<[string, string]>} />
+              {progressReady && (
+                <FilterSelect label="Progress" value={filters.progress} onChange={(v) => update({ progress: v as PipelineFilters['progress'] })}
+                  options={Object.entries(PROGRESS_LABEL) as Array<[string, string]>} />
+              )}
+              <FilterSelect label={`Housing officer (${withOfficer})`} value={filters.officer} onChange={(v) => update({ officer: v as PipelineFilters['officer'] })}
+                options={[['any', 'Any'], ['yes', 'Has one'], ['no', 'None given']]} />
+              <FilterSelect label="Client type" value={filters.household} onChange={(v) => update({ household: v as PipelineFilters['household'] })}
+                options={[['any', 'Any'], ['single', 'Single'], ['couple', 'Couple'], ['family', 'Family with children'], ['other', 'Other'], ['unknown', 'Not set']]} />
+              <FilterSelect label="Work" value={filters.work} onChange={(v) => update({ work: v as PipelineFilters['work'] })}
+                options={[['any', 'Any'], ['not_working', 'Not working'], ['part_time', 'Part time'], ['full_time', 'Full time']]} />
+              <FilterSelect label="Council" value={filters.council} onChange={(v) => update({ council: v })}
+                options={[['any', 'Any'], ...councils.map((c): [string, string] => [c, `${c} (${councilCount.get(c)})`]), ['none', 'Not given']]} />
+              <FilterSelect label="Age" value={filters.age} onChange={(v) => update({ age: v as PipelineFilters['age'] })}
+                options={[['any', 'Any'], ['missing', `Missing age (${missingAgeCount})`]]} />
+              <FilterSelect label="Council-registered" value={filters.councilReg} onChange={(v) => update({ councilReg: v as PipelineFilters['councilReg'] })}
+                options={[['any', 'Any'], ['yes', 'Yes'], ['no', 'No']]} />
+              <FilterSelect label="Urgency" value={filters.urgency} onChange={(v) => update({ urgency: v as PipelineFilters['urgency'] })}
+                options={[
+                  ['any', 'Any'], ['urgent', 'Urgent (per Settings)'], ['homeless_tonight', 'Homeless tonight'],
+                  ['at_risk_56', 'At risk within 56 days'], ['temp_accommodation', 'Temporary accommodation'], ['overcrowding', 'Overcrowded or unsafe'],
+                ]} />
+              <div className="col-span-2 flex flex-col gap-1">
+                <span className="text-[13px] font-medium text-[var(--ink-muted)]">Receives</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {BENEFITS.map((b) => {
+                    const on = filters.benefits.includes(b.key);
+                    return (
+                      <button
+                        key={b.key}
+                        onClick={() => toggleBenefit(b.key)}
+                        aria-pressed={on}
+                        className="min-h-[40px] rounded-md border px-3 text-[13px] font-medium transition-colors"
+                        style={{
+                          borderColor: on ? 'var(--accent)' : 'var(--line-strong)',
+                          background: on ? 'var(--accent)' : 'var(--surface)',
+                          color: on ? 'var(--on-accent)' : 'var(--ink-muted)',
+                        }}
+                      >
+                        {b.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] pt-3">
+              {panelInUse > 0 && <Button variant="ghost" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={clearAll}>Clear all</Button>}
+              <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setMoreOpen(false)}>Done</Button>
+            </div>
+          </Card>
         )}
-      </Card>
+      </div>
 
       {/* Result summary */}
       <div className="flex flex-wrap items-center gap-2 text-[13px]" aria-live="polite">
@@ -622,12 +650,12 @@ function FilterSelect({ label, value, onChange, options }: {
 }) {
   const changed = value !== options[0][0];
   return (
-    <label className="flex flex-col gap-1">
+    <label className="flex min-w-0 flex-col gap-1">
       <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-[40px] rounded-md border bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]"
+        className="min-h-[40px] w-full min-w-0 rounded-md border bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]"
         style={{ borderColor: changed ? 'var(--accent)' : 'var(--line-strong)', boxShadow: changed ? '0 0 0 3px var(--accent-soft)' : undefined }}
       >
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

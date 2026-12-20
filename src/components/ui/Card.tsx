@@ -37,7 +37,7 @@ function FoldingCard({ fold, startsFolded = false, className = '', children, ...
   const shown = open ? children : Children.toArray(children).filter((c) => isValidElement(c) && c.type === CardHeader);
   return (
     <FoldContext.Provider value={value}>
-      <div className={`${cardClass} ${open && unfolded ? 'keel-unfolded' : ''} ${className}`} {...rest}>{shown}</div>
+      <div className={`${cardClass} ${open && unfolded ? 'keel-unfolded' : ''} ${className}`} data-open={open ? 'true' : undefined} {...rest}>{shown}</div>
     </FoldContext.Provider>
   );
 }
@@ -72,7 +72,11 @@ export function CardHeader({
   const isOpen = onToggle ? !!open : ctx ? ctx.open : true;
   const heading = (
     <>
-      {icon && <Icon name={icon} size={17} className="shrink-0 text-[var(--accent)]" />}
+      {icon && (
+        <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-ink)]">
+          <Icon name={icon} size={15} />
+        </span>
+      )}
       <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{title}</h3>
       {badge && badge.count > 0 && (
         <span key={badge.count} title={`${badge.count} ${badge.what}`}
@@ -84,7 +88,13 @@ export function CardHeader({
     </>
   );
   return (
-    <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-2 px-5 py-3 ${toggle && !isOpen ? '' : 'border-b border-[var(--line)]'}`}>
+    <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-2 px-4 py-3 sm:px-5 ${toggle && !isOpen ? 'cursor-pointer' : 'border-b border-[var(--line)]'}`}
+      // folded, the whole row opens it (not only the title), so it is easy to hit on a phone
+      onClick={toggle && !isOpen ? (e) => {
+        if ((e.target as HTMLElement).closest('button, a, input, select, textarea, label')) return;
+        if (onToggle) e.currentTarget.closest('.rounded-lg')?.classList.add('keel-unfolded');
+        toggle();
+      } : undefined}>
       {toggle ? (
         <button type="button" aria-expanded={isOpen} title={isOpen ? `Fold ${title} away` : `Open ${title}`}
           onClick={(e) => {
@@ -98,7 +108,7 @@ export function CardHeader({
         </button>
       ) : heading}
       {help && <Help topic={help} />}
-      {sub && <span className="min-w-0 font-mono text-[13px] text-[var(--ink-muted)]">{sub}</span>}
+      {sub && <span className="min-w-0 text-[14px] text-[var(--ink-muted)]">{sub}</span>}
       {/* on a phone the buttons drop under the title rather than push the page wider; folded away, they are hidden */}
       {children && (!toggle || isOpen) && <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">{children}</div>}
     </div>

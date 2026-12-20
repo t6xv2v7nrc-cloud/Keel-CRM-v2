@@ -185,7 +185,8 @@ export function PropertiesPage() {
         || b.created_at.localeCompare(a.created_at));
   }, [properties, status, borough, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const activeFilters = [status !== 'available', borough !== 'all', lhaFilter !== 'any', providerFilter !== 'any'].filter(Boolean).length;
+  // the filters behind the Filters button (what to show has its own chips)
+  const activeFilters = [borough !== 'all', lhaFilter !== 'any', providerFilter !== 'any'].filter(Boolean).length;
   // the first cards straight away, the rest as you scroll
   const more = useShowMore(rows.length, 12, 20);
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -280,92 +281,118 @@ export function PropertiesPage() {
 
       {properties.length > 0 && (
         <>
-          <div className="flex flex-wrap items-end gap-3">
-            <button type="button" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-md border px-3 text-[14px] font-medium sm:hidden ${filtersOpen || activeFilters ? 'border-[var(--accent)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] text-[var(--ink)]'} bg-[var(--surface)]`}>
-              <Icon name="sliders" size={15} />Filters{activeFilters ? ` (${activeFilters})` : ''}
-            </button>
-            <div className={`${filtersOpen ? 'flex' : 'hidden'} w-full flex-wrap items-end gap-3 sm:contents`}>
-            <label className="flex flex-col gap-1">
-              <span className="text-[13px] font-medium text-[var(--ink-muted)]">Show</span>
-              <select value={status} onChange={(e) => setStatusFilter(e.target.value as typeof status)}
-                className="min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
-                <option value="available">Available and under offer ({counts.available + counts.under_offer})</option>
-                <option value="void">Available ({counts.available})</option>
-                <option value="under_offer">Under offer ({counts.under_offer})</option>
-                <option value="let">Let ({counts.let})</option>
-                <option value="all">All ({properties.length})</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="text-[13px] font-medium text-[var(--ink-muted)]">Borough</span>
-              <select value={borough} onChange={(e) => setBorough(e.target.value)}
-                className="min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
-                <option value="all">All boroughs</option>
-                {boroughs.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">LHA <Help topic="lha" /></span>
-              <select value={lhaFilter} onChange={(e) => setLhaFilter(e.target.value as typeof lhaFilter)}
-                className="min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
-                <option value="any">Any rent</option>
-                <option value="within">At or under LHA</option>
-                <option value="over">Over LHA</option>
-                <option value="unknown">LHA not worked out</option>
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">Order <Help topic="prospects" /></span>
-              <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)}
-                className="min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
-                <option value="money">Most money likely</option>
-                <option value="clients">Most clients</option>
-                <option value="newest">Newest</option>
-              </select>
-            </label>
-            {providersReady && providers.length > 0 && (
-              <label className="flex flex-col gap-1">
-                <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">Provider <Help topic="providers" /></span>
-                <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)}
-                  className="min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
-                  <option value="any">Any provider</option>
-                  {providers.map((pr) => <option key={pr.id} value={pr.id}>{pr.tag}{pr.name !== pr.tag ? ` · ${pr.name}` : ''}</option>)}
-                  <option value="none">No provider set</option>
-                </select>
+          {/* Search with the view beside it, what to show as chips, and the rest behind Filters */}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative min-w-0 flex-1 basis-[200px]">
+                <span className="sr-only">Search properties</span>
+                <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-[13px] text-[var(--ink-muted)]" />
+                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search address, area, postcode, source"
+                  className="min-h-[44px] w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] pl-10 pr-3 text-[15px] text-[var(--ink)] shadow-[var(--shadow-card)] outline-none transition-colors focus:border-[var(--accent)]" />
               </label>
-            )}
-            </div>
-            <label className="flex min-w-[220px] flex-1 flex-col gap-1">
-              <span className="text-[13px] font-medium text-[var(--ink-muted)]">Search</span>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Address, area, postcode, source"
-                className="min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--hull)]" />
-            </label>
-            <div className="flex flex-col gap-1">
-              <span className="text-[13px] font-medium text-[var(--ink-muted)]">View</span>
-              <div className="flex min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="View">
-                {([['list', 'list', 'List'], ['map', 'pin', 'Map']] as const).map(([v, icon, label]) => (
-                  <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
-                    className={`inline-flex items-center gap-1.5 rounded px-3 text-[13px] font-medium transition-colors ${
-                      view === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-                    <Icon name={icon} size={14} />{label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {view === 'list' && (
-              <div className="flex flex-col gap-1">
-                <span className="text-[13px] font-medium text-[var(--ink-muted)]">Cards</span>
-                <div className="flex min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="Cards">
-                  {([[false, 'Open'], [true, 'Folded']] as const).map(([v, label]) => (
-                    <button key={label} type="button" onClick={() => setFoldAll(v)} aria-pressed={foldAll === v}
+              <Button aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)} className={filtersOpen ? 'border-[var(--accent)]' : ''}>
+                <Icon name="sliders" size={16} />Filters
+                {activeFilters > 0 && (
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--on-accent)]">{activeFilters}</span>
+                )}
+              </Button>
+              <div className="flex">
+                <div className="flex min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="View">
+                  {([['list', 'list', 'List'], ['map', 'pin', 'Map']] as const).map(([v, icon, label]) => (
+                    <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
                       className={`inline-flex items-center gap-1.5 rounded px-3 text-[13px] font-medium transition-colors ${
-                        foldAll === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-                      {label}
+                        view === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                      <Icon name={icon} size={14} />{label}
                     </button>
                   ))}
                 </div>
               </div>
+              {view === 'list' && (
+                <div className="flex">
+                  <div className="flex min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="Cards">
+                    {([[false, 'Open'], [true, 'Folded']] as const).map(([v, label]) => (
+                      <button key={label} type="button" onClick={() => setFoldAll(v)} aria-pressed={foldAll === v}
+                        className={`inline-flex items-center gap-1.5 rounded px-3 text-[13px] font-medium transition-colors ${
+                          foldAll === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
+                {([
+                  ['available', 'Available and under offer', counts.available + counts.under_offer],
+                  ['void', 'Available', counts.available],
+                  ['under_offer', 'Under offer', counts.under_offer],
+                  ['let', 'Let', counts.let],
+                  ['all', 'All', properties.length],
+                ] as Array<[typeof status, string, number]>).filter(([k, , n]) => n > 0 || k === status || k === 'available' || k === 'all').map(([k, label, n]) => {
+                  const on = status === k;
+                  return (
+                    <button key={k} type="button" aria-pressed={on} onClick={() => setStatusFilter(k)}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors"
+                      style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent)' : 'var(--surface)', color: on ? 'var(--on-accent)' : 'var(--ink)' }}>
+                      {label}<span className="text-[12px] font-semibold" style={{ color: on ? 'var(--on-accent)' : 'var(--ink-muted)', opacity: on ? 0.85 : 1 }}>{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="ml-auto inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+                Order <Help topic="prospects" />
+                <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)} aria-label="Order"
+                  className="h-9 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 text-[14px] text-[var(--ink)]">
+                  <option value="money">Most money likely</option>
+                  <option value="clients">Most clients</option>
+                  <option value="newest">Newest</option>
+                </select>
+              </label>
+            </div>
+
+            {filtersOpen && (
+              <Card className="keel-rise flex flex-col gap-4 p-4">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                <label className="flex min-w-0 flex-col gap-1">
+                  <span className="text-[13px] font-medium text-[var(--ink-muted)]">Borough</span>
+                  <select value={borough} onChange={(e) => setBorough(e.target.value)}
+                    className="min-h-[40px] w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+                    <option value="all">All boroughs</option>
+                    {boroughs.map((b) => <option key={b} value={b}>{b}</option>)}
+                  </select>
+                </label>
+                <label className="flex min-w-0 flex-col gap-1">
+                  <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">LHA <Help topic="lha" /></span>
+                  <select value={lhaFilter} onChange={(e) => setLhaFilter(e.target.value as typeof lhaFilter)}
+                    className="min-h-[40px] w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+                    <option value="any">Any rent</option>
+                    <option value="within">At or under LHA</option>
+                    <option value="over">Over LHA</option>
+                    <option value="unknown">LHA not worked out</option>
+                  </select>
+                </label>
+                {providersReady && providers.length > 0 && (
+                  <label className="flex min-w-0 flex-col gap-1">
+                    <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">Provider <Help topic="providers" /></span>
+                    <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)}
+                      className="min-h-[40px] w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+                      <option value="any">Any provider</option>
+                      {providers.map((pr) => <option key={pr.id} value={pr.id}>{pr.tag}{pr.name !== pr.tag ? ` · ${pr.name}` : ''}</option>)}
+                      <option value="none">No provider set</option>
+                    </select>
+                  </label>
+                )}
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] pt-3">
+                  {activeFilters > 0 && (
+                    <Button variant="ghost" className="min-h-0 px-3 py-1.5 text-[13px]"
+                      onClick={() => { setBorough('all'); setLhaFilter('any'); setProviderFilter('any'); }}>Clear filters</Button>
+                  )}
+                  <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setFiltersOpen(false)}>Done</Button>
+                </div>
+              </Card>
             )}
           </div>
 
@@ -788,7 +815,6 @@ function PropertyCard({ p, scored, ctx, deals, names, sent, openRequests, isNew,
     .join(' · ');
   const facts = [
     p.property_type,
-    rentShown(p),
     p.area && !/^london$/i.test(p.area) ? p.area : null,
     p.borough && p.borough.toLowerCase() !== p.area?.toLowerCase() ? p.borough : null,
     p.bills ? `Bills: ${p.bills}` : null, p.furnished,
@@ -815,18 +841,13 @@ function PropertyCard({ p, scored, ctx, deals, names, sent, openRequests, isNew,
               {isLocalProperty(p.id) && <DeviceOnlyTag />}
             </div>
           </div>
-          <div className="mt-0.5 text-[14px] text-[var(--ink-muted)]">
-            {facts.join(' · ') || 'No details'}
-            <span className="whitespace-nowrap" title={`Added ${shortDate(p.created_at)}`}>{facts.length ? ' · ' : ' '}<Icon name="clock" size={12} className="mr-1 inline align-[-1px]" />Added {added}</span>
+          <div className="mt-1 text-[14px] text-[var(--ink-muted)]">
+            {rentShown(p) && <strong className="mr-1 text-[16px] font-semibold text-[var(--ink)]">{rentShown(p)}</strong>}
+            {facts.length > 0 && <>{rentShown(p) ? '· ' : ''}{facts.join(' · ')}</>}
+            {!rentShown(p) && facts.length === 0 && 'No details'}
+            <span className="whitespace-nowrap" title={`Added ${shortDate(p.created_at)}`}>{' · '}<Icon name="clock" size={12} className="mr-1 inline align-[-1px]" />Added {added}</span>
           </div>
-          {folded ? <FoldedSummary p={p} matches={matches} deals={deals} top={top} /> : (
-            <>
-              <div className="mt-1.5"><LhaLine property={p} /></div>
-              <PropertyChecks property={p} />
-              <InPlay deals={deals} names={names} />
-              <ProviderPicker property={p} />
-            </>
-          )}
+          {folded && <FoldedSummary p={p} matches={matches} deals={deals} top={top} />}
         </div>
         {/* folded on a phone, the buttons wait until the card is opened */}
         <div className={`${folded ? 'hidden sm:flex' : 'flex'} w-full flex-wrap items-center gap-2 pl-7 sm:w-auto sm:justify-end sm:pl-0`}>
@@ -852,6 +873,20 @@ function PropertyCard({ p, scored, ctx, deals, names, sent, openRequests, isNew,
           </button>
         </div>
       </div>
+
+      {/* the LHA, what kind of place, ready to send, still available, who is going for it and who supplies it, in one box */}
+      {!folded && (
+        <div className="mx-4 -mt-1 mb-4 grid gap-x-8 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 pb-2.5 pt-2 sm:ml-12 sm:mr-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="min-w-0">
+            <LhaLine property={p} />
+            <PropertyChecks property={p} />
+          </div>
+          <div className="min-w-0">
+            <InPlay deals={deals} names={names} />
+            <ProviderPicker property={p} />
+          </div>
+        </div>
+      )}
 
       {editing && <EditProperty p={p} onDone={() => setEditing(false)} />}
 

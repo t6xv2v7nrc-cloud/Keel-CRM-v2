@@ -38,7 +38,7 @@ export function WeeklyTargets() {
     );
   }
   return (
-    <Card>
+    <Card data-open={fold.open ? 'true' : undefined}>
       {/* folded, the header says where the week stands: "This week: 1 of 2 · £500 of £2,000" */}
       <CardHeader icon="flag" title="Weekly target" help="targets" open={fold.open} onToggle={fold.toggle}
         sub={fold.open ? week.period.label : `This week: ${week.lines.map((l) => l.amount).join(' · ')}`} />
@@ -56,7 +56,7 @@ export function LongerTargets() {
   // folded, the header says where each stands: "October 2026: 3 of 8 · 2026: 41 of 100"
   const summary = shown.map((p) => `${p.period.label}: ${p.lines[0]?.amount ?? ''}`).join(' · ');
   return (
-    <Card>
+    <Card data-open={fold.open ? 'true' : undefined}>
       <CardHeader icon="trend" title="Monthly and annual targets" sub={fold.open ? undefined : summary} help="targets" open={fold.open} onToggle={fold.toggle} />
       {fold.open && shown.map((p) => (
         <div key={p.period.key} className="border-b border-[var(--line)] last:border-b-0">

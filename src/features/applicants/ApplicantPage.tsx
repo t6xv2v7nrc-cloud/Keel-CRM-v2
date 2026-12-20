@@ -125,7 +125,7 @@ export function ApplicantPage() {
       {/* Keel's read of them: how hot, where on the line, the one thing to do next */}
       <TriageCard applicant={applicant} />
 
-      {cards.map((k) => <div key={k} id={`card-${k}`} className="scroll-mt-28 lg:scroll-mt-20">{card[k]}</div>)}
+      {cards.map((k) => <div key={k} id={`card-${k}`} className="scroll-mt-28 empty:hidden lg:scroll-mt-20">{card[k]}</div>)}
     </div>
   );
 }

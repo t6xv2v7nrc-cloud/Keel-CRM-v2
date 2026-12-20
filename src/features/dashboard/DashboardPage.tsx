@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Avatar, Button, Card, CardHeader, Donut, Empty, Help, Icon, Legend, Meter, Sparkline, StatTile, TierBadge, UrgentChip,
@@ -114,17 +115,10 @@ export function DashboardPage() {
         </div>
       </header>
 
-      <GettingStarted />
-      <WhatsNewCard />
-
-      <MorningSummary applicants={applicants} />
-
-      <WaitingOnUs applicants={applicants} />
-
-      <MachineCard />
-
-      <WeeklyTargets />
-      <LongerTargets />
+      <Section title="From Keel">
+        <GettingStarted />
+        <WhatsNewCard />
+      </Section>
 
       {/* Stat tiles */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -139,75 +133,81 @@ export function DashboardPage() {
           hint="The whole pipeline, if it all came in" /></Link>
       </div>
 
-      <ThisWeek applicants={applicants} />
 
-      {/* Next steps due: from a client's page or their progress (a viewing to book, an answer to chase) */}
-      {stepsDue.length > 0 && (
-        <Card fold="home.v2.nextsteps" startsFolded>
-          <CardHeader icon="calendar" title="Next steps due" help="nextCall"
-            sub={stepsOverdue ? `${stepsOverdue} overdue` : 'today'}
-            badge={{ count: stepsDue.length, late: stepsOverdue > 0, what: stepsOverdue ? `due, ${stepsOverdue} overdue` : 'due today' }} />
-          <ul className="m-0 grid list-none gap-x-6 p-2 md:grid-cols-2">
-            {stepsDue.slice(0, 8).map(({ a, state }) => (
-              <li key={a.id} className="min-w-0">
-                <Link to={`/applicants/${a.id}`} className="flex items-center gap-3 rounded-md px-3 py-2.5 hover:bg-[var(--surface-2)]">
-                  <Avatar name={a.full_name} size={32} accent={effectiveTier(a) === 1} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-[15px] font-medium text-[var(--ink)]">{a.full_name}</span>
-                      <TierBadge tier={effectiveTier(a)} needs={tierNeeds(a)} />
-                      {isUrgent(a) && <UrgentChip reason={URGENCY_LABEL[a.urgency ?? '']} />}
+      <Section title="Needs you now">
+        <MorningSummary applicants={applicants} />
+        <WaitingOnUs applicants={applicants} />
+        <MachineCard />
+        <ThisWeek applicants={applicants} />
+        {/* Next steps due: from a client's page or their progress (a viewing to book, an answer to chase) */}
+        {stepsDue.length > 0 && (
+          <Card fold="home.v2.nextsteps" startsFolded>
+            <CardHeader icon="calendar" title="Next steps due" help="nextCall"
+              sub={stepsOverdue ? `${stepsOverdue} overdue` : 'today'}
+              badge={{ count: stepsDue.length, late: stepsOverdue > 0, what: stepsOverdue ? `due, ${stepsOverdue} overdue` : 'due today' }} />
+            <ul className="m-0 grid list-none gap-x-6 p-2 md:grid-cols-2">
+              {stepsDue.slice(0, 8).map(({ a, state }) => (
+                <li key={a.id} className="min-w-0">
+                  <Link to={`/applicants/${a.id}`} className="flex items-center gap-3 rounded-md px-3 py-2.5 hover:bg-[var(--surface-2)]">
+                    <Avatar name={a.full_name} size={32} accent={effectiveTier(a) === 1} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate text-[15px] font-medium text-[var(--ink)]">{a.full_name}</span>
+                        <TierBadge tier={effectiveTier(a)} needs={tierNeeds(a)} />
+                        {isUrgent(a) && <UrgentChip reason={URGENCY_LABEL[a.urgency ?? '']} />}
+                      </div>
+                      <div className="truncate text-[13px] text-[var(--ink-muted)]">{queueLabel(state, a.next_step)}</div>
                     </div>
-                    <div className="truncate text-[13px] text-[var(--ink-muted)]">{queueLabel(state, a.next_step)}</div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {stepsDue.length > 8 && (
-            <div className="border-t border-[var(--line)] px-5 py-2.5 text-[13px]">
-              <Link to="/pipeline?calls=due" className="text-[var(--link)] hover:underline">See all {stepsDue.length}</Link>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {stepsDue.length > 8 && (
+              <div className="border-t border-[var(--line)] px-5 py-2.5 text-[13px]">
+                <Link to="/pipeline?calls=due" className="text-[var(--link)] hover:underline">See all {stepsDue.length}</Link>
+              </div>
+            )}
+          </Card>
+        )}
+        <AwaitingProviders applicants={applicants} />
+      </Section>
+
+      <Section title="Money and targets">
+        <MoneyOwedSummary applicants={applicants} />
+        <WeeklyTargets />
+        <LongerTargets />
+      </Section>
+
+      <Section title="Your clients">
+          {/* Tiers */}
+          <Card fold="home.v2.tiers" startsFolded>
+            <CardHeader icon="layers" title="Tiers" sub={`${active.length} active`} help="tiers" badge={{ count: urgent, late: true, what: 'urgent' }}>
+              {urgent > 0 && <Link to="/pipeline?urgency=urgent" className="hover:opacity-80"><UrgentChip /></Link>}
+              <Link to="/settings" className="text-[13px] text-[var(--link)] hover:underline">Rules</Link>
+            </CardHeader>
+            <div className="flex flex-wrap items-center gap-6 p-5">
+              <Donut size={150} centre={active.length} centreSub="active clients"
+                slices={tiers} />
+              <Legend slices={tiers}
+                onPick={(label) => navigate(`/pipeline?tier=${tiers.findIndex((t) => t.label === label) + 1}`)} />
             </div>
-          )}
-        </Card>
-      )}
+          </Card>
 
-      <AwaitingProviders applicants={applicants} />
-
-      <MoneyOwedSummary applicants={applicants} />
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        {/* Tiers */}
-        <Card fold="home.v2.tiers" startsFolded>
-          <CardHeader icon="layers" title="Tiers" sub={`${active.length} active`} help="tiers" badge={{ count: urgent, late: true, what: 'urgent' }}>
-            {urgent > 0 && <Link to="/pipeline?urgency=urgent" className="hover:opacity-80"><UrgentChip /></Link>}
-            <Link to="/settings" className="text-[13px] text-[var(--link)] hover:underline">Rules</Link>
-          </CardHeader>
-          <div className="flex flex-wrap items-center gap-6 p-5">
-            <Donut size={150} centre={active.length} centreSub="active clients"
-              slices={tiers} />
-            <Legend slices={tiers}
-              onPick={(label) => navigate(`/pipeline?tier=${tiers.findIndex((t) => t.label === label) + 1}`)} />
-          </div>
-        </Card>
-
-        {/* Pipeline funnel */}
-        <Card fold="home.v2.pipeline" startsFolded>
-          <CardHeader icon="list" title="Pipeline" sub={`${applicants.length} clients`}>
-            <Link to="/pipeline" className="text-[13px] text-[var(--link)] hover:underline">Open</Link>
-          </CardHeader>
-          <div className="flex flex-col gap-0.5 p-3">
-            {FUNNEL.map((f) => (
-              <Meter key={f.stage} label={f.label} value={byStage(f.stage)} max={funnelMax} accent={f.stage === 'placed' || f.stage === 'offer'}
-                onClick={() => navigate(`/pipeline?stage=${f.stage}`)} />
-            ))}
-            <div className="mt-1 px-2 text-[13px] text-[var(--ink-muted)]">
-              {applicants.filter((a) => a.stage === 'lost').length} lost
+          {/* Pipeline funnel */}
+          <Card fold="home.v2.pipeline" startsFolded>
+            <CardHeader icon="list" title="Pipeline" sub={`${applicants.length} clients`}>
+              <Link to="/pipeline" className="text-[13px] text-[var(--link)] hover:underline">Open</Link>
+            </CardHeader>
+            <div className="flex flex-col gap-0.5 p-3">
+              {FUNNEL.map((f) => (
+                <Meter key={f.stage} label={f.label} value={byStage(f.stage)} max={funnelMax} accent={f.stage === 'placed' || f.stage === 'offer'}
+                  onClick={() => navigate(`/pipeline?stage=${f.stage}`)} />
+              ))}
+              <div className="mt-1 px-2 text-[13px] text-[var(--ink-muted)]">
+                {applicants.filter((a) => a.stage === 'lost').length} lost
+              </div>
             </div>
-          </div>
-        </Card>
-      </div>
-
+          </Card>
       {/* Recent activity */}
       <Card fold="home.v2.activity" startsFolded>
         <CardHeader icon="clock" title="Recent activity" />
@@ -245,7 +245,18 @@ export function DashboardPage() {
           </ul>
         )}
       </Card>
+      </Section>
     </div>
+  );
+}
+
+/** A group of Home's cards under a small heading: two to a row on a wide screen, an opened one full width. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="keel-section flex flex-col gap-2.5">
+      <h2 className="m-0 px-1 text-[13px] font-semibold text-[var(--ink-muted)]">{title}</h2>
+      <div className="keel-tiles grid items-start gap-4 lg:grid-cols-2">{children}</div>
+    </section>
   );
 }
 
