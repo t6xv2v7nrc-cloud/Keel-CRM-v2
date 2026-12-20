@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Card, CardHeader, Field, Icon, PageHeader, useToast } from '../../components/ui';
+import { Button, Card, Empty, Field, Icon, PageHeader, Spinner, useToast } from '../../components/ui';
 import { extractFromText } from '../../lib/extract';
 import { readWithClaude } from '../../lib/claudeRead';
-import { parseEnquiryEmail } from '../../lib/parseEnquiry';
 import { runMatching } from '../../lib/matching';
+import { BIN_STEPS, readPastedText, stepsDone } from '../../lib/binWords';
 import { compressImage, uploadToBin } from './capture';
 import { useInbox, useCreateInboxItem, useUpdateInboxItem } from './useInbox';
 import { BinFiled } from './BinNotes';
@@ -80,11 +80,13 @@ export function BinPage() {
     else toast(`Saved all ${ok} items`, 'success');
   };
 
+  // ── A screenshot: staged, then read step by step ──
   const [stage, setStage] = useState<Stage>('idle');
   const [staged, setStaged] = useState<{ file: Blob; preview: string } | null>(null);
   const [hint, setHint] = useState('');
-  const [progress, setProgress] = useState(0);
-  const [progressLabel, setProgressLabel] = useState('');
+  const [step, setStep] = useState(0);
+  const [within, setWithin] = useState(0);
+  const [readBy, setReadBy] = useState<'claude' | 'device'>('claude');
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -123,31 +125,30 @@ export function BinPage() {
   const process = async () => {
     if (!staged) return;
     setStage('processing');
+    setStep(0); setWithin(0); setReadBy('claude');
     try {
-      // 1. Compress
-      setProgressLabel('Compressing…');
+      // 1. Make it smaller
       const blob = await compressImage(staged.file);
 
       // 2. Claude reads it when it is set up; otherwise (or if it does not answer) it is read on the device.
       //    Tesseract is lazy-loaded so it is not in the main bundle; its first run downloads language data.
-      setProgressLabel('Reading with Claude…');
+      setStep(1);
       let extraction = await readWithClaude(blob, hint || undefined);
       const byClaude = extraction !== null;
       if (!extraction) {
-        setProgressLabel('Reading text…');
+        setReadBy('device');
         const { ocrImage } = await import('../../lib/ocr');
-        const ocr = await ocrImage(blob, (f) => setProgress(f));
-        setProgressLabel('Extracting…');
+        const ocr = await ocrImage(blob, (f) => setWithin(f));
         extraction = extractFromText(ocr, hint || undefined);
       }
       const text = extraction.transcription;
 
       // 3. Match
-      setProgressLabel('Matching…');
+      setStep(2); setWithin(0);
       const matches = await runMatching(extraction);
 
       // 4. Upload + persist
-      setProgressLabel('Saving…');
+      setStep(3);
       const path = await uploadToBin(blob);
       await createItem.mutateAsync({
         image_path: path,
@@ -159,10 +160,10 @@ export function BinPage() {
         matches,
       });
 
-      toast(byClaude ? 'Screenshot read by Claude. Review it below' : 'Screenshot read. Review it below', 'success');
+      toast(byClaude ? 'Screenshot read by Claude. Check it below' : 'Screenshot read. Check it below', 'success');
       reset();
     } catch (e) {
-      toast(`Failed: ${(e as Error).message}`, 'danger');
+      toast(`Keel could not read it: ${(e as Error).message}`, 'danger');
       setStage('staging');
     }
   };
@@ -171,163 +172,209 @@ export function BinPage() {
     if (staged) URL.revokeObjectURL(staged.preview);
     setStaged(null);
     setHint('');
-    setProgress(0);
-    setProgressLabel('');
+    setStep(0);
+    setWithin(0);
     setStage('idle');
   };
 
-  // Paste a website enquiry email body → structured review item (no OCR).
-  const [enquiryText, setEnquiryText] = useState('');
+  // ── Words: a website enquiry, a referral email or a chat copied as text ──
+  const [text, setText] = useState('');
+  const [readingText, setReadingText] = useState(false);
   const navigate = useNavigate();
-  const officerList = looksLikeOfficers(enquiryText);
+  const officerList = looksLikeOfficers(text);
   const toCouncils = () => {
-    try { sessionStorage.setItem(PASTE_HANDOFF, enquiryText); } catch { /* fine */ }
-    setEnquiryText('');
+    try { sessionStorage.setItem(PASTE_HANDOFF, text); } catch { /* fine */ }
+    setText('');
     navigate('/councils?tab=officers');
   };
-  const processEnquiry = async () => {
-    const extraction = parseEnquiryEmail(enquiryText);
-    if (!extraction) {
-      toast('Could not find an enquiry. Paste the full email including "First Name:".', 'danger');
-      return;
-    }
+  const readText = async () => {
+    const read = readPastedText(text);
+    if (!read) return;
+    setReadingText(true);
     try {
-      const matches = await runMatching(extraction);
+      const matches = await runMatching(read.extraction);
       await createItem.mutateAsync({
         image_path: '',
-        source_hint: 'Website enquiry',
+        source_hint: read.source,
         status: 'review',
-        detected_type: extraction.doc_type,
-        raw_text: extraction.transcription,
-        extraction,
+        detected_type: read.extraction.doc_type,
+        raw_text: read.extraction.transcription,
+        extraction: read.extraction,
         matches,
       });
-      setEnquiryText('');
-      toast('Enquiry parsed. Review it below', 'success');
+      setText('');
+      toast(read.source === 'Website enquiry' ? 'Enquiry read. Check it below' : 'Read. Check it below', 'success');
     } catch (e) {
-      toast(`Failed: ${(e as Error).message}`, 'danger');
+      toast(`Keel could not read it: ${(e as Error).message}`, 'danger');
+    } finally {
+      setReadingText(false);
     }
   };
 
   const reviewItems = inbox.filter((i) => i.status === 'review');
+  const n = reviewItems.length;
 
   return (
     <div className="mx-auto flex max-w-[1000px] flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24">
-      <PageHeader icon="inbox" title="The Bin" help="bin" sub="Paste a screenshot anywhere with Ctrl/Cmd+V. It gets read, classified and matched to your records." />
+      <PageHeader icon="inbox" title="The Bin" help="bin" sub="Everything new lands here: screenshots, enquiries and officers' emails. Check each one, then confirm it.">
+        {n > 0 && (
+          <a href="#bin-review" className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold no-underline"
+            style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+            <span className="keel-ping relative h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden />
+            {n} to review
+          </a>
+        )}
+      </PageHeader>
       <Tip id="bin" />
       <OutlookInbox />
 
-      {/* Capture zone */}
-      {stage === 'idle' && (
-        <div
-          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setDragOver(false);
-            const file = e.dataTransfer.files[0];
-            if (file?.type.startsWith('image/')) stageImage(file);
-          }}
-          className="grid place-items-center rounded-lg border-2 border-dashed p-12 text-center transition-colors"
-          style={{ borderColor: dragOver ? 'var(--accent)' : 'var(--line-strong)', background: dragOver ? 'var(--accent-soft)' : 'var(--surface-2)' }}
-        >
-          <div className="flex flex-col items-center">
-            <span className="mb-3 grid h-14 w-14 place-items-center rounded-full bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)]"><Icon name="inbox" size={26} /></span>
-            <div className="text-[18px] font-semibold text-[var(--ink)]">Paste, drop, or pick a screenshot</div>
-            <p className="mt-1 text-[15px] text-[var(--ink-muted)]">WhatsApp messages, referral forms, officer emails, property details</p>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) stageImage(f); }}
-            />
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {canReadClipboard && <Button variant="primary" onClick={pasteFromClipboard}><Icon name="inbox" size={16} />Paste screenshot</Button>}
-              <Button variant={canReadClipboard ? 'secondary' : 'primary'} onClick={() => fileRef.current?.click()}><Icon name="plus" size={16} />Choose image</Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Paste a website enquiry email (structured — no OCR needed) */}
-      {stage === 'idle' && (
-        <Card fold="bin.paste">
-          <CardHeader title="Paste a website enquiry" sub="from keellettings.com" />
-          <div className="flex flex-col gap-3 p-4">
-            <textarea
-              value={enquiryText}
-              onChange={(e) => setEnquiryText(e.target.value)}
-              placeholder={'Paste the enquiry email body here, e.g.\n\nFirst Name: Omar\nLast Name: Mohamed\nEmail: ...\nPhone: ...\nMessage: ...'}
-              rows={5}
-              className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 font-mono text-[13px] text-[var(--ink)] outline-none focus:border-[var(--hull)]"
-            />
-            {officerList && (
-              <div role="note" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
-                <span className="min-w-0 flex-1 basis-[220px]">This looks like a list of housing officers, not a client.</span>
-                <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={toCouncils}><Icon name="users" size={14} />Add them to the officer list</Button>
+      {/* Add something: a screenshot (paste anywhere, drop on the card, or pick one) or the words of a message */}
+      <div
+        onDragOver={(e) => { e.preventDefault(); if (stage === 'idle') setDragOver(true); }}
+        onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false); }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragOver(false);
+          const file = e.dataTransfer.files[0];
+          if (stage === 'idle' && file?.type.startsWith('image/')) stageImage(file);
+        }}
+      >
+        <Card className="keel-rise overflow-clip transition-shadow"
+          style={dragOver ? { boxShadow: '0 0 0 2px var(--accent), var(--shadow-card)' } : undefined}>
+          {stage === 'idle' && (
+            <div className="grid md:grid-cols-2">
+              <div className="flex flex-col items-center justify-center gap-3 border-b border-[var(--line)] p-5 text-center transition-colors md:border-r md:border-b-0 sm:p-6"
+                style={{ background: dragOver ? 'var(--accent-soft)' : 'var(--surface-2)' }}>
+                <span className="relative grid h-12 w-12 place-items-center rounded-full bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)]">
+                  <Icon name={dragOver ? 'download' : 'inbox'} size={22} />
+                </span>
+                <div>
+                  <div className="text-[16px] font-semibold text-[var(--ink)]">{dragOver ? 'Drop it to read it' : 'A screenshot'}</div>
+                  <p className="m-0 mt-1 text-[14px] text-[var(--ink-muted)]">
+                    A WhatsApp chat, a referral form, an officer's email or a property.
+                    <span className="pointer-coarse:hidden"> Paste it anywhere on this page, or drop it here.</span>
+                  </p>
+                </div>
+                <input ref={fileRef} type="file" accept="image/*" className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) stageImage(f); e.target.value = ''; }} />
+                <div className="flex flex-wrap justify-center gap-2">
+                  {canReadClipboard && <Button variant="primary" onClick={pasteFromClipboard}><Icon name="inbox" size={16} />Paste screenshot</Button>}
+                  <Button variant={canReadClipboard ? 'secondary' : 'primary'} onClick={() => fileRef.current?.click()}><Icon name="plus" size={16} />Choose image</Button>
+                </div>
               </div>
-            )}
-            <div className="flex items-center justify-between gap-3">
-              <p className="m-0 text-[13px] text-[var(--ink-muted)]">
-                Parses name, phone, household and budget instantly. For hands-off sync, see the Netlify webhook setup.
-              </p>
-              <Button variant="primary" onClick={processEnquiry} disabled={!enquiryText.trim()}>Parse enquiry</Button>
-            </div>
-          </div>
-        </Card>
-      )}
 
-      {/* Staging — add a hint, then process */}
-      {stage === 'staging' && staged && (
-        <Card className="p-4">
-          <div className="grid gap-4 md:grid-cols-[200px_1fr]">
-            <img src={staged.preview} alt="Staged" className="max-h-48 w-full rounded-md border border-[var(--line)] object-contain" />
-            <div className="flex flex-col gap-3">
-              <Field
-                label="Source hint (optional)"
-                placeholder="e.g. from Debby, Harrow"
-                value={hint}
-                onChange={(e) => setHint(e.target.value)}
-              />
-              <p className="m-0 text-[13px] text-[var(--ink-muted)]">
-                First read downloads the OCR engine (~10MB), then it is cached. Subsequent reads are fast.
-              </p>
-              <div className="mt-auto flex justify-end gap-2">
-                <Button onClick={reset}>Cancel</Button>
-                <Button variant="primary" onClick={process}>Read screenshot</Button>
+              <div className="flex flex-col gap-3 p-5 sm:p-6">
+                <div>
+                  <label htmlFor="bin-words" className="text-[16px] font-semibold text-[var(--ink)]">Or the words</label>
+                  <p className="m-0 mt-1 text-[14px] text-[var(--ink-muted)]">A website enquiry, a referral email or a chat copied as text.</p>
+                </div>
+                <textarea id="bin-words" value={text} onChange={(e) => setText(e.target.value)} rows={4}
+                  placeholder="Paste it here"
+                  className="min-h-[112px] w-full flex-1 resize-y rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] text-[var(--ink)] outline-none transition-colors focus:border-[var(--accent)]" />
+                {officerList && (
+                  <div role="note" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+                    <span className="min-w-0 flex-1 basis-[200px]">This looks like a list of housing officers, not a client.</span>
+                    <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={toCouncils}><Icon name="users" size={14} />Add them to the officer list</Button>
+                  </div>
+                )}
+                <div className="flex justify-end">
+                  <Button variant="primary" onClick={readText} disabled={!text.trim()} busy={readingText}>
+                    {!readingText && <Icon name="sparkle" size={16} />}{readingText ? 'Reading…' : 'Read the words'}
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        </Card>
-      )}
+          )}
 
-      {/* Processing */}
-      {stage === 'processing' && (
-        <Card className="p-6">
-          <div className="text-[15px] font-medium text-[var(--ink)]">{progressLabel}</div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[var(--paper)]">
-            <div className="h-full rounded-full transition-all" style={{ width: `${Math.round(progress * 100)}%`, background: 'var(--brass)' }} />
-          </div>
+          {/* Staged: where it came from, then read it */}
+          {stage === 'staging' && staged && (
+            <div className="keel-rise grid gap-4 p-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:p-6">
+              <img src={staged.preview} alt="The screenshot to read" className="max-h-56 w-full rounded-md border border-[var(--line)] bg-[var(--surface-2)] object-contain" />
+              <div className="flex min-w-0 flex-col gap-3">
+                <div className="text-[16px] font-semibold text-[var(--ink)]">Ready to read</div>
+                <Field label="Where it came from (optional)" placeholder="For example: from Debby, Harrow"
+                  value={hint} onChange={(e) => setHint(e.target.value)} />
+                <p className="m-0 text-[14px] text-[var(--ink-muted)]">
+                  Keel reads it, then waits here for you to check it. Nothing goes on a client until you confirm.
+                </p>
+                <div className="mt-auto flex flex-wrap justify-end gap-2">
+                  <Button onClick={reset}>Cancel</Button>
+                  <Button variant="primary" onClick={process}><Icon name="sparkle" size={16} />Read screenshot</Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Reading: each step, one under another */}
+          {stage === 'processing' && (
+            <div className="grid gap-4 p-5 sm:grid-cols-[140px_minmax(0,1fr)] sm:p-6">
+              {staged && <img src={staged.preview} alt="" className="hidden max-h-40 w-full rounded-md border border-[var(--line)] bg-[var(--surface-2)] object-contain opacity-80 sm:block" />}
+              <div className="min-w-0">
+                <div className="text-[16px] font-semibold text-[var(--ink)]" aria-live="polite">{BIN_STEPS[Math.min(step, BIN_STEPS.length - 1)]}…</div>
+                <ol className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0">
+                  {BIN_STEPS.map((label, i) => {
+                    const state = i < step ? 'done' : i === step ? 'now' : 'todo';
+                    return (
+                      <li key={label} className="flex items-center gap-2.5 text-[14px]"
+                        style={{ color: state === 'todo' ? 'var(--ink-muted)' : 'var(--ink)', fontWeight: state === 'now' ? 600 : 400 }}>
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full"
+                          style={state === 'done'
+                            ? { background: 'var(--accent)', color: 'var(--on-accent)' }
+                            : state === 'now'
+                              ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }
+                              : { boxShadow: 'inset 0 0 0 1.5px var(--line-strong)' }}>
+                          {state === 'done' ? <Icon name="check" size={14} strokeWidth={2.6} /> : state === 'now' ? <Spinner size={14} /> : null}
+                        </span>
+                        <span className="min-w-0">
+                          {label}
+                          {i === 1 && state !== 'todo' && (
+                            <span className="font-normal text-[var(--ink-muted)]">
+                              {readBy === 'claude' ? ' with Claude' : ' on this device (the first time takes a little longer)'}
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]" role="progressbar"
+                  aria-label="Reading the screenshot" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stepsDone(step, within) * 100)}>
+                  <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(stepsDone(step, within) * 100))}%` }} />
+                </div>
+              </div>
+            </div>
+          )}
         </Card>
-      )}
+      </div>
 
       {/* Review queue */}
-      {reviewItems.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="m-0 text-[22px] font-semibold text-[var(--ink)]">To review ({reviewItems.length})</h2>
-            {reviewItems.length > 1 && (
-              <Button variant="primary" onClick={() => confirmAll(reviewItems)} disabled={bulk !== null}>
-                {bulk ? `Saving ${bulk.done} of ${bulk.total}…` : `Confirm all ${reviewItems.length}`}
+      {n > 0 && (
+        <section id="bin-review" className="flex scroll-mt-28 flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="m-0 flex items-center gap-2 text-[20px] font-semibold text-[var(--ink)]">
+                To review
+                <span className="rounded-full px-2 py-0.5 text-[13px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>{n}</span>
+              </h2>
+              <p className="m-0 mt-0.5 text-[14px] text-[var(--ink-muted)]">Check what Keel read, change anything it got wrong, then confirm.</p>
+            </div>
+            {n > 1 && (
+              <Button variant="primary" onClick={() => confirmAll(reviewItems)} busy={bulk !== null}>
+                {bulk ? `Saving ${bulk.done} of ${bulk.total}…` : `Confirm all ${n}`}
               </Button>
             )}
           </div>
+          {bulk && (
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]" aria-hidden>
+              <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${Math.round((bulk.done / Math.max(1, bulk.total)) * 100)}%` }} />
+            </div>
+          )}
           {reviewItems.map((item) => (
             <ReviewCard
               key={item.id}
               itemId={item.id}
               receivedAt={item.created_at}
+              sourceHint={item.source_hint}
               imagePath={item.image_path}
               extraction={item.extraction!}
               matches={item.matches}
@@ -339,13 +386,19 @@ export function BinPage() {
         </section>
       )}
 
+      {/* Nothing waiting */}
+      {n === 0 && stage === 'idle' && (
+        <Card>
+          <Empty icon={inbox.length ? 'check' : 'inbox'} title={inbox.length ? 'All checked' : 'Nothing here yet'}>
+            {inbox.length
+              ? "Nothing is waiting for you. New screenshots, enquiries and officers' emails wait here until someone checks them."
+              : 'Paste your first screenshot, or the words of an enquiry, above. Keel reads it and waits for you to check it.'}
+          </Empty>
+        </Card>
+      )}
+
       {/* Filed: notes in full, and what went to clients */}
       <BinFiled inbox={inbox} />
-
-      {/* Empty state */}
-      {inbox.length === 0 && stage === 'idle' && (
-        <p className="text-center text-[15px] text-[var(--ink-muted)]">No items yet. Paste your first screenshot to begin.</p>
-      )}
 
       <DiscardCleanup inbox={inbox} />
     </div>

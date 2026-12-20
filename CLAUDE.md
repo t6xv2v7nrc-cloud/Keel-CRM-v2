@@ -207,6 +207,11 @@ src/
                              not a duplicate; merging is the `merge_applicants` database function, 0014),
               digest.ts (the Today summary on Home: first names and short addresses only, as it goes to WhatsApp),
               claudeRead.ts (Bin screenshots read by Claude through /api/read-screenshot; null means read on the device),
+              binWords.ts (December 2026 Bin revamp, features/bin: one capture card for a screenshot or pasted words (a
+                           website enquiry field by field, `readPastedText`, else any message read like a screenshot's words);
+                           `BIN_STEPS` ticked off while reading; each review card says the kind (`docTypeWords`), how sure
+                           (`confidenceWords`, never a bare %), received and from where, why it is the same person
+                           (`matchReasonWords`); the source folds away on a phone; scripts/test-bin.ts),
               shareClient.ts (a client described for a landlord or agent: first name, household, benefits, size, areas,
                               budget, council; never surname, phone, email or medical; needs share_with_landlords),
               collapse.ts (`useFold`: cards folded away on this device; CardHeader takes open/onToggle and keeps its
