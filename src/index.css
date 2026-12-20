@@ -52,6 +52,22 @@ body {
 
 h1, h2, h3 { font-family: var(--font-display); }
 
+/* The app's frame (App.tsx): the light page with a soft glow behind everything. The glow is one layer fixed to the
+   screen (not background-attachment: fixed, which iPhones repaint on every scroll), under the page's content. */
+.keel-frame { position: relative; isolation: isolate; background: var(--paper); }
+.keel-frame::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70rem 38rem at 0% -6%, var(--glow-1), transparent 62%),
+    radial-gradient(52rem 34rem at 104% 4%, var(--glow-2), transparent 60%),
+    radial-gradient(80rem 40rem at 50% 112%, var(--glow-3), transparent 64%);
+}
+@media print { .keel-frame::before { display: none; } }
+
 /* Accessibility floor (§7.4) */
 :focus-visible {
   outline: 2px solid var(--focus-ring);

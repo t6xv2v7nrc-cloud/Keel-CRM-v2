@@ -196,10 +196,11 @@ export interface PipelineFilters {
   council: string; // 'any', 'none', or a borough
   starred: boolean; // only the clients this person starred; applied by the Pipeline, which knows who is signed in
   age: 'any' | 'missing'; // missing: single (or not known) with no date of birth and no age band recorded
+  colour: string; // 'any', or a colour this person gave clients (clientColours.ts); applied by the Pipeline, which has their settings
 }
 
 export const DEFAULT_FILTERS: PipelineFilters = {
-  q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', starred: false, age: 'any',
+  q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', starred: false, age: 'any', colour: 'any',
 };
 
 export function applyFilters(
@@ -251,6 +252,7 @@ export function filtersFromParams(p: URLSearchParams): PipelineFilters {
     council: p.get('council') || 'any',
     starred: p.get('starred') === '1',
     age: oneOf(p.get('age'), ['any', 'missing'] as const, 'any'),
+    colour: p.get('colour') || 'any',
   };
 }
 
@@ -272,6 +274,7 @@ export function filtersToParams(f: PipelineFilters, base = new URLSearchParams()
   set('council', f.council, 'any');
   set('starred', f.starred ? '1' : '', '');
   set('age', f.age, 'any');
+  set('colour', f.colour, 'any');
   return p;
 }
 

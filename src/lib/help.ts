@@ -49,6 +49,14 @@ export const HELP = {
       'Each client shows when their referral or enquiry was received: the officer\'s nomination if it was dated, else when they got in touch. Sort by Recently received for the newest first.',
     ],
   },
+  pipelineColours: {
+    title: 'Colours and shading',
+    body: [
+      'Tap a client\'s initials to give them a colour of your choosing, or pick your own colour. Say what each colour means to you in the same box (Gold could be "Ready to sign"). Only you see your colours; your co-worker keeps their own.',
+      'The colours you use sit above the list with how many clients have each. Tap one to see only those clients, and again to see everyone.',
+      'Shade (next to Sort by) tints each row from the left. How hot: hot or late referrals glow gold, warm ones blue, and the further the glow reaches the hotter they are. How new: referrals from the last few days glow blue and fade over a month; old referrals (older than the age set in Team settings, 60 days as standard) look grey. No shading turns it off.',
+    ],
+  },
   pipelineCalls: {
     title: 'Next step column',
     body: ['When the client\'s next step is due, and when they were last contacted and how (a note, a call or a property sent on WhatsApp). Sort by Recently contacted to see who you have been in touch with lately, or filter Next step by Never contacted.'],

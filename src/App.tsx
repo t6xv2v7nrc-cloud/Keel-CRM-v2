@@ -117,7 +117,7 @@ function Shell() {
   }, [navigate]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--paper)]">
+    <div className="keel-frame flex min-h-screen flex-col">
       {/* Below lg the pages sit on a row of their own, so every one is in reach without swiping sideways.
           The bar's top padding (below the clock) is in index.css. */}
       <header className="keel-bar sticky top-0 z-30 flex flex-wrap print:hidden items-center gap-x-1 gap-y-1 px-4 pb-1.5 shadow-[0_1px_0_rgba(0,0,0,0.25)] lg:pb-2">

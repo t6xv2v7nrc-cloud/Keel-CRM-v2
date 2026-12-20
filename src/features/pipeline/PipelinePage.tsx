@@ -4,10 +4,12 @@ import { tierNeeds } from '../../lib/clientProfile';
 import { useApplicants, useCalls, useDeals, useLastContacts, useMoveStage, usePeople, useProviders, useRequests, useSettings } from '../../lib/hooks';
 import { CHANNEL_LABEL } from '../../lib/contacts';
 import type { LastContact } from '../../lib/contacts';
-import { Avatar, Button, Card, Help, IceBadge, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useShowMore, useToast } from '../../components/ui';
+import { Button, Card, Help, IceBadge, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useShowMore, useToast } from '../../components/ui';
 import { HousingOfficersBox } from './Officers';
 import { DuplicatesBox } from './Duplicates';
 import { StarButton } from './Star';
+import { ColourAvatar, ColourLegend, ShadeSelect } from './Colour';
+import { colourHex, colourKey, colourName, coloursInUse, shadingOf, washCss, washOf } from '../../lib/clientColours';
 import { AwaitingReply } from './AwaitingReply';
 import { OutreachChip, OutreachPaste } from './Outreach';
 import { outreachOf } from '../../lib/outreach';
@@ -26,7 +28,7 @@ import { clockTime, money, shortDate, timeAgo } from '../../lib/format';
 import { HOUSEHOLD_LABEL, tierLabel, tierNumbers, URGENCY_LABEL, WORK_STATUS_LABEL } from '../../lib/tiering';
 import {
   applyFilters, areaOf, BENEFITS, benefitsOf, councilOf, DEFAULT_FILTERS, effectiveTier, filtersFromParams,
-  filtersToParams, hasOfficer, householdOf, missingAge, isActive, isFresh, isIced, isUrgent, officerName, officerOrg, parseQuery, previewText, receivedAt, receivedWords, searchText,
+  filtersToParams, hasOfficer, householdOf, missingAge, isActive, isFresh, isIced, isUrgent, officerName, officerOrg, parseQuery, previewText, receivedAt, receivedWords, referralAgeDays, searchText,
   sortApplicants, starredFirst,
 } from '../../lib/search';
 import type { BenefitKey, PipelineFilters, SortKey } from '../../lib/search';
@@ -141,6 +143,9 @@ export function PipelinePage() {
   const { settings } = useSettings();
   // this person's stars: pinned to the top
   const starred = useMemo(() => new Set(settings.starredClients), [settings.starredClients]);
+  // this person's colours, and how the rows are shaded
+  const colours = settings.clientColours;
+  const shading = shadingOf(settings.pipelineShading);
   const { toast } = useToast();
 
   // ── Filters + sort ──
@@ -191,7 +196,7 @@ export function PipelinePage() {
     };
   }, [applicants]);
   const terms = useMemo(() => parseQuery(filters.q), [filters.q]);
-  const rows = useMemo(() => {
+  const scoped = useMemo(() => {
     const today = todayIso();
     const byCalls = (a: Applicant) => {
       if (filters.calls === 'any') return true;
@@ -213,9 +218,15 @@ export function PipelinePage() {
       return pr.lead?.status === 'offered' || pr.lead?.status === 'accepted';
     };
     const byStar = (a: Applicant) => !filters.starred || starred.has(a.id);
-    return starredFirst(sortApplicants(applyFilters(applicants, filters, textOf).filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar),
+    return applyFilters(applicants, filters, textOf).filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar);
+  }, [applicants, filters, textOf, last, contacts, people.meId, progressOf, starred]);
+  // the colours in use among them (before the colour filter, so every colour stays tappable)
+  const inUse = useMemo(() => coloursInUse(colours, scoped.map((a) => a.id), settings.colourNames), [scoped, colours, settings.colourNames]);
+  const rows = useMemo(() => {
+    const byColour = (a: Applicant) => filters.colour === 'any' || colourKey(colours[a.id]) === filters.colour;
+    return starredFirst(sortApplicants(scoped.filter(byColour),
       sortKey, dir, (a) => contacts.get(a.id)?.at ?? null, (a) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; }), starred);
-  }, [applicants, filters, textOf, sortKey, dir, last, contacts, people.meId, progressOf, starred, triaged]);
+  }, [scoped, filters.colour, colours, sortKey, dir, contacts, starred, triaged]);
   const starredShown = rows.filter((a) => starred.has(a.id)).length;
   // the first rows straight away, the rest as you scroll: a long list still opens quickly
   const more = useShowMore(rows.length, 40, 60);
@@ -251,6 +262,7 @@ export function PipelinePage() {
   const pills: Pill[] = [];
   if (filters.q) pills.push({ label: `Search: ${filters.q}`, remove: (f) => ({ ...f, q: '' }) });
   if (filters.starred) pills.push({ label: 'Starred only', remove: (f) => ({ ...f, starred: false }) });
+  if (filters.colour !== 'any') pills.push({ label: `Colour: ${colourName(filters.colour, settings.colourNames)}`, remove: (f) => ({ ...f, colour: 'any' }) });
   if (filters.stage !== 'active') pills.push({ label: filters.stage === 'all' ? 'All stages' : STAGE_LABEL[filters.stage], remove: (f) => ({ ...f, stage: 'active' }) });
   if (filters.tier !== 'any') pills.push({ label: tierLabel(Number(filters.tier)), remove: (f) => ({ ...f, tier: 'any' }) });
   if (filters.household !== 'any') pills.push({ label: filters.household === 'unknown' ? 'Client type not set' : HOUSEHOLD_LABEL[filters.household], remove: (f) => ({ ...f, household: 'any' }) });
@@ -427,7 +439,9 @@ export function PipelinePage() {
         {pills.length > 0 && (
           <button onClick={clearAll} className="text-[var(--link)] hover:underline">Clear all</button>
         )}
-        <label className="ml-auto inline-flex items-center gap-1.5 text-[var(--ink-muted)]">
+        <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-2">
+        <ShadeSelect />
+        <label className="inline-flex items-center gap-1.5 text-[var(--ink-muted)]">
           Sort by
           <select value={sortKey} onChange={(e) => setSort({ key: e.target.value as SortKey, dir: 1 })} aria-label="Sort by"
             className="h-8 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 text-[13px] text-[var(--ink)]">
@@ -439,7 +453,10 @@ export function PipelinePage() {
             {dir === 1 ? '↓' : '↑'}
           </button>
         </label>
+        </span>
       </div>
+
+      <ColourLegend colours={inUse} active={filters.colour} onPick={(colour) => update({ colour })} />
 
       <Card className="overflow-hidden">
         {/* Column names on wide screens; the blocks stack on narrower ones, so there is never any sideways scrolling */}
@@ -466,6 +483,12 @@ export function PipelinePage() {
             const found = fromNotes(a);
             const chips = pr.stuck !== null || (pr.lead && pr.lead.status !== 'sent') || req || found > 0 || a.assigned_to
               || (outreach && outreach.status !== 'sent' && outreach.status !== 'replied');
+            // their colour as a bar down the left; the shading as a soft wash from the left
+            const t = triaged.get(a.id);
+            const hex = colourHex(colours[a.id]);
+            const wash = washCss(washOf(shading, shading === 'age'
+              ? { ageDays: referralAgeDays(a), staleDays: settings.staleReferralDays }
+              : { priority: t?.priority ?? null, score: t?.score ?? null, late: t?.late }));
             return (
               <Fragment key={a.id}>
                 {label && (
@@ -473,11 +496,12 @@ export function PipelinePage() {
                     {i === 0 && <Icon name="star" size={12} filled className="text-[var(--accent)]" />}{label}
                   </li>
                 )}
-              <li className="grid gap-x-5 gap-y-2.5 border-t border-[var(--line)] px-4 py-3.5 first:border-t-0 hover:bg-[var(--surface-2)] sm:px-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] xl:first:border-t">
+              <li style={{ backgroundImage: wash, boxShadow: hex ? `inset 4px 0 0 ${hex}` : undefined }}
+                className="grid gap-x-5 gap-y-2.5 border-t border-[var(--line)] px-4 py-3.5 first:border-t-0 hover:bg-[var(--surface-2)] sm:px-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] xl:first:border-t">
                 {/* Who: the star sits at the end on a phone (top right of the card), before the name on a wide screen */}
                 <div className="flex min-w-0 items-start gap-3">
                   <StarButton applicant={a} className="order-last -mr-1 -mt-1 xl:order-first xl:-ml-2 xl:mr-0" />
-                  <Avatar name={a.full_name} size={34} accent={effectiveTier(a) === 1} />
+                  <ColourAvatar applicant={a} size={34} accent={effectiveTier(a) === 1} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <Link to={`/applicants/${a.id}`} className="text-left text-[15px] font-semibold text-[var(--ink)] hover:underline">

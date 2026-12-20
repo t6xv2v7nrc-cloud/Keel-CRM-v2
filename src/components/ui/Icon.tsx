@@ -56,6 +56,7 @@ const PATHS = {
   route: <path d="M3.5 11.2l17-7.7-7.7 17-2-7.3z" />,
   cog: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" /></>,
   bolt: <path d="M13 2.5L4.5 13.5H12l-1 8 8.5-11H12z" />,
+  palette: <><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7h2a3.9 3.9 0 0 0 4-3.9C20.5 7 16.7 3.5 12 3.5z" /><circle cx="7.5" cy="11.5" r="1.1" /><circle cx="10" cy="7.6" r="1.1" /><circle cx="14.5" cy="7.6" r="1.1" /></>,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

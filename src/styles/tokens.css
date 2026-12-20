@@ -98,6 +98,17 @@
   --dur:      200ms;
   --dur-slow: 320ms;
 
+  /* The page's soft glow (December 2026): sky top left, a breath of gold top right, royal blue low down.
+     Behind everything, fixed to the screen; cards stay plain white on top of it. */
+  --glow-1: rgba(142, 190, 244, 0.42);
+  --glow-2: rgba(227, 178, 60, 0.13);
+  --glow-3: rgba(29, 96, 217, 0.10);
+  /* Pipeline row shading (clientColours.ts): hot, warm, a new referral, an old one */
+  --wash-hot: rgba(227, 178, 60, 0.30);
+  --wash-warm: rgba(61, 155, 233, 0.17);
+  --wash-new: rgba(29, 96, 217, 0.15);
+  --wash-old: rgba(110, 120, 140, 0.14);
+
   /* Elevation: soft, navy-tinted */
   --shadow-card: 0 1px 2px rgba(11, 35, 66, 0.06), 0 2px 8px rgba(11, 35, 66, 0.05);
   --shadow-pop:  0 10px 28px rgba(11, 35, 66, 0.16), 0 2px 6px rgba(11, 35, 66, 0.08);
@@ -139,6 +150,14 @@
   --possible-fg: #C3D0E2;          --possible-bg: rgba(234, 241, 251, 0.10);
   --chip-fg: #CCD8E8;              --chip-bg: rgba(234, 241, 251, 0.10);
   --urgent-fg: #0B2342;            --urgent-bg: #EAF1FB;
+
+  --glow-1: rgba(29, 96, 217, 0.26);
+  --glow-2: rgba(227, 178, 60, 0.07);
+  --glow-3: rgba(142, 190, 244, 0.08);
+  --wash-hot: rgba(227, 178, 60, 0.17);
+  --wash-warm: rgba(96, 160, 240, 0.14);
+  --wash-new: rgba(96, 150, 240, 0.17);
+  --wash-old: rgba(170, 180, 200, 0.08);
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2);
   --shadow-pop:  0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
