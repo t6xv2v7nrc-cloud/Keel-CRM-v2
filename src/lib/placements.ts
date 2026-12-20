@@ -115,6 +115,44 @@ export function placementsFrom(deals: Deal[], placements: Placement[], receivabl
     .sort((a, b) => (b.deal.move_in_on ?? b.deal.updated_at).localeCompare(a.deal.move_in_on ?? a.deal.updated_at));
 }
 
+/** The placement a fee or incentive belongs to: the one on its deal, else the client's only one. */
+export function placementForReceivable(r: Pick<Receivable, 'deal_id' | 'applicant_id'>, placements: Placement[]): Placement | null {
+  if (r.deal_id) {
+    const onDeal = placements.find((p) => p.deal_id === r.deal_id);
+    if (onDeal) return onDeal;
+  }
+  const theirs = placements.filter((p) => p.applicant_id === r.applicant_id && p.deal_id);
+  return theirs.length === 1 ? theirs[0] : null;
+}
+
+/** Keel's part of one fee or incentive. An incentive split on its placement keeps Keel's share (`keel_share_pct`) and
+ *  names who gets the rest; a letting fee is all Keel's. `keel` is null when the share is not set; `viaPartner` when the
+ *  partner invoices, so the money reaches Keel through them. */
+export interface KeelPart {
+  keel: number | null;
+  pct: number | null;
+  partners: Array<{ partner: string; amount: number | null }>;
+  viaPartner: boolean;
+}
+
+export function keelPartOf(r: Pick<Receivable, 'kind' | 'amount'>, placement: Placement | null): KeelPart {
+  const viaPartner = placement?.invoiced_by === 'partner';
+  if (r.kind !== 'incentive') return { keel: r.amount ?? null, pct: 100, partners: [], viaPartner: false };
+  const pct = placement?.keel_share_pct ?? null;
+  const amount = r.amount ?? null;
+  const cut = (p: number) => (amount === null ? null : Math.round(amount * p) / 100);
+  const partners = (placement?.fee_splits ?? []).filter((s) => s.partner?.trim() && Number.isFinite(Number(s.pct)))
+    .map((s) => ({ partner: s.partner.trim(), amount: cut(Number(s.pct)) }));
+  return { keel: pct === null ? null : cut(Number(pct)), pct: pct === null ? null : Number(pct), partners, viaPartner };
+}
+
+/** "Keel keeps £2,200 (44%), SLE £2,800" for a split incentive; null when it is all Keel's or the share is not set. */
+export function keelPartWords(part: KeelPart, paid = false): string | null {
+  if (part.keel === null || part.pct === null || part.pct >= 100) return null;
+  const others = part.partners.filter((p) => p.amount !== null).map((p) => `${p.partner} ${money(p.amount as number)}`);
+  return [`Keel ${paid ? 'kept' : 'keeps'} ${money(part.keel)} (${Math.round(part.pct * 10) / 10}%)`, ...others].join(', ');
+}
+
 /** "£4,000 incentive, invoiced 3 Oct, paid 20 Oct" from what Finances holds. */
 export function moneyLine(r: Receivable | null, what: string): string | null {
   if (!r) return null;

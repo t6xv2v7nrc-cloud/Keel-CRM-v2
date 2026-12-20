@@ -12,14 +12,15 @@ import { money, moneyExact, moneyFee, shortDate } from '../../lib/format';
 import { BOROUGHS } from '../../lib/london';
 import {
   amountWords, awaitingFirstRent, awaitingSignUp, BASIS_LABEL, basisWords, cameWithReferral, dueOn, dueWords, feeChaseText, feeFrom, firstRentExpected, firstRentLate, gapFor,
-  fromHousingOfficer, incentiveFor, incentiveStatuses, isOpen, KIND_LABEL, LANDLORD, lettingFeeFor, overdueDays, owed, placementOf, potentials, potentialTotals, ruleWords, signUpPatch, STATUS_LABEL,
-  STATUSES, totals, usualFee,
+  fromHousingOfficer, incentiveFor, incentiveStatuses, isOpen, KIND_LABEL, LANDLORD, lettingFeeFor, moneyStep, overdueDays, owed, placementOf, potentials, potentialTotals, ruleWords, signUpPatch,
+  STATUS_LABEL, STATUSES, totals, usualFee,
 } from '../../lib/money';
-import type { ReceivableDraft } from '../../lib/money';
+import type { MoneyStep, ReceivableDraft } from '../../lib/money';
 import { DEAL_LABEL, shortAddress } from '../../lib/progress';
 import { councilOf } from '../../lib/search';
 import { waLink } from '../../lib/whatsapp';
-import { placementsFrom } from '../../lib/placements';
+import { keelPartOf, keelPartWords, placementForReceivable, placementsFrom } from '../../lib/placements';
+import type { KeelPart } from '../../lib/placements';
 import { PlacementPanel } from './Placement';
 import type { Applicant, DueFrom, FeeBasis, Provider, Receivable, ReceivableStatus } from '../../lib/types';
 
@@ -45,7 +46,7 @@ function DueChip({ r }: { r: Receivable }) {
   const paid = r.status === 'paid';
   return (
     <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
-      style={late ? { background: 'var(--note-bg)', color: 'var(--note-fg)' } : paid ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' } : { background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
+      style={late ? { background: 'var(--gold-soft)', color: 'var(--gold-ink)' } : paid ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' } : { background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
       {late && <Icon name="alert" size={11} strokeWidth={2.2} />}
       {!late && (awaitingFirstRent(r) || awaitingSignUp(r)) && <Icon name="clock" size={11} strokeWidth={2.2} />}
       {paid ? `Paid${r.paid_on ? ` ${shortDate(r.paid_on)}` : ''}` : r.status === 'declined' ? 'Declined' : dueWords(r)}
@@ -53,20 +54,36 @@ function DueChip({ r }: { r: Receivable }) {
   );
 }
 
-// ── One fee or incentive, with its next actions ────────────────────
+/** Where it has got to, beyond the due date: invoiced, chased, claim submitted. */
+function statusWords(r: Receivable): string | null {
+  if (!isOpen(r)) return null;
+  if (r.status === 'invoiced') return `Invoiced${r.invoiced_on ? ` ${shortDate(r.invoiced_on)}` : ''}`;
+  if (r.status === 'chased') return 'Chased';
+  if (r.status === 'submitted') return `Claim submitted${r.claim_submitted_on ? ` ${shortDate(r.claim_submitted_on)}` : ''}`;
+  if (r.status === 'to_claim' && !awaitingSignUp(r)) return 'Not claimed yet';
+  return null;
+}
 
-export function MoneyRow({ r, client, provider, showClient = true }: { r: Receivable; client: Applicant | null; provider: Provider | null; showClient?: boolean }) {
+/** Keel's part of each fee or incentive, from its placement's split; and whether the partner invoices it. */
+export function useKeelParts() {
+  const { placements } = usePlacements();
+  return useMemo(() => ({
+    partOf: (r: Receivable): KeelPart => keelPartOf(r, placementForReceivable(r, placements)),
+    // the partner invoicing is about the council's incentive; a letting fee is still Keel's own invoice
+    partnerInvoices: (r: Receivable) => r.kind === 'incentive' && placementForReceivable(r, placements)?.invoiced_by === 'partner',
+  }), [placements]);
+}
+
+/** Moving a fee or incentive on: a status, signed up today, the first month's rent in, and the WhatsApp chase. */
+export function useMoneyActions(r: Receivable, provider: Provider | null, client: Applicant | null) {
   const save = useSaveReceivable();
   const { myName } = usePeople();
   const { toast } = useToast();
-  const [editing, setEditing] = useState(false);
   const set = (status: ReceivableStatus, extra: Partial<Receivable> = {}, done = STATUS_LABEL[status]) =>
     save.mutate({ draft: { ...r, ...extra, status }, was: r }, {
       onSuccess: () => toast(`${KIND_LABEL[r.kind]} from ${r.payer}: ${done.toLowerCase()}`, 'success'),
       onError: (e) => toast((e as Error).message, 'danger'),
     });
-  const waiting = awaitingFirstRent(r);
-  const signing = awaitingSignUp(r);
   const signedUp = () => {
     const next = signUpPatch(r, todayIso(), provider);
     save.mutate({ draft: { ...r, ...next }, was: r }, {
@@ -82,61 +99,85 @@ export function MoneyRow({ r, client, provider, showClient = true }: { r: Receiv
       onError: (e) => toast((e as Error).message, 'danger'),
     });
   };
-  const chase = r.kind === 'letting_fee' && provider?.whatsapp && client ? waLink(provider.whatsapp, feeChaseText(r, provider, client, myName)) : null;
+  const chaseLink = r.kind === 'letting_fee' && provider?.whatsapp && client ? waLink(provider.whatsapp, feeChaseText(r, provider, client, myName)) : null;
+  return { busy: save.isPending, set, signedUp, rentIn, chaseLink };
+}
+type MoneyActions = ReturnType<typeof useMoneyActions>;
+
+const linkPrimary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] pointer-coarse:min-h-[40px]';
+const linkSecondary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)] pointer-coarse:min-h-[40px]';
+
+/** The button for the one thing to do next (`moneyStep`); nothing when only Paid is left. */
+export function StepAction({ step, r, a }: { step: MoneyStep; r: Receivable; a: MoneyActions }) {
+  if (step === 'sign_up') return <Button busy={a.busy} variant="primary" className={small} onClick={a.signedUp} title="They signed up today, so this falls due">Mark signed up</Button>;
+  if (step === 'first_rent') return <Button busy={a.busy} variant="primary" className={small} onClick={a.rentIn} title="Their first month's rent is in, so the fee falls due">First rent paid</Button>;
+  if (step === 'claim') return <Button busy={a.busy} variant="primary" className={small} onClick={() => a.set('submitted', { claim_submitted_on: todayIso() }, 'claim submitted')}>Mark claim submitted</Button>;
+  if (step === 'invoice') return <Link to={`/finances/invoice/${r.id}`} className={linkPrimary}><Icon name="file" size={14} />Raise invoice</Link>;
+  if (step === 'chase') {
+    return a.chaseLink ? (
+      <a href={a.chaseLink} target="_blank" rel="noreferrer" onClick={() => a.set('chased')} title={`Chase ${r.payer} on WhatsApp`} className={linkPrimary}>
+        <Icon name="chat" size={14} />Chase on WhatsApp
+      </a>
+    ) : <Button busy={a.busy} variant="primary" className={small} onClick={() => a.set('chased')} title={`You chased ${r.payer}`}>Mark chased</Button>;
+  }
+  return null;
+}
+
+// ── One fee or incentive, with its next action ─────────────────────
+
+/** One fee or incentive: who, what, how much (and Keel's part of a split), where it has got to, and the next thing to do
+ *  first. Mark paid is always there while it is owed; the invoice and the pencil sit after. */
+export function MoneyRow({ r, client, provider, showClient = true }: { r: Receivable; client: Applicant | null; provider: Provider | null; showClient?: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const a = useMoneyActions(r, provider, client);
+  const { partOf, partnerInvoices } = useKeelParts();
+  const viaPartner = partnerInvoices(r);
+  const step = moneyStep(r, viaPartner);
+  const part = keelPartWords(partOf(r), r.status === 'paid');
   const how = basisWords(r);
+  const status = statusWords(r);
 
   if (editing) return <li className="py-3"><ReceivableForm initial={r} was={r} council={client ? councilOf(client) : null} onDone={() => setEditing(false)} /></li>;
 
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-      <div className="flex min-w-[130px] flex-col items-start gap-1">
-        <span className="font-mono text-[17px] font-semibold text-[var(--ink)]">{amountWords(r)}</span>
-        <DueChip r={r} />
-      </div>
-      <div className="min-w-[200px] flex-1">
-        <div className="text-[15px] font-medium text-[var(--ink)]">{KIND_LABEL[r.kind]} · {r.payer}</div>
-        <div className="text-[13px] text-[var(--ink-muted)]">
-          {showClient && client && <><Link to={`/applicants/${client.id}`} className="text-[var(--ink)] hover:underline">{client.full_name}</Link> · </>}
-          {r.property_address ? shortAddress(r.property_address) : 'No property set'}
-          {r.sign_up_on && !signing && ` · signed up ${shortDate(r.sign_up_on)}`}
-          {r.kind === 'incentive' && r.claim_submitted_on && ` · claimed ${shortDate(r.claim_submitted_on)}`}
-          {isOpen(r) && r.status !== 'due' && ` · ${STATUS_LABEL[r.status]}`}
-        </div>
-        {(how || r.invoice_number || (r.due_after === 'first_rent' && r.first_rent_paid_on)) && (
-          <div className="text-[13px] text-[var(--ink-muted)]">
-            {[how, r.due_after === 'first_rent' && r.first_rent_paid_on ? `first rent paid ${shortDate(r.first_rent_paid_on)}` : null,
-              r.invoice_number ? `invoice ${r.invoice_number}${r.invoiced_on ? ` raised ${shortDate(r.invoiced_on)}` : ''}` : null].filter(Boolean).join(' · ')}
+    <li className="flex flex-col gap-2 py-3.5">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 text-[15px] leading-snug">
+            {showClient && client && <Link to={`/applicants/${client.id}`} className="font-semibold text-[var(--ink)] hover:underline">{client.full_name}</Link>}
+            <span className={showClient && client ? 'text-[var(--ink-muted)]' : 'font-semibold text-[var(--ink)]'}>{KIND_LABEL[r.kind]} from {r.payer}</span>
           </div>
-        )}
-        {r.notes && <div className="text-[13px] text-[var(--ink-muted)]">{r.notes}</div>}
+          <div className="text-[13px] text-[var(--ink-muted)]">
+            {[r.property_address ? shortAddress(r.property_address) : 'No property set', r.sign_up_on && !awaitingSignUp(r) ? `signed up ${shortDate(r.sign_up_on)}` : null,
+              how, viaPartner ? 'the partner invoices' : null].filter(Boolean).join(' · ')}
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <div className="font-mono text-[17px] font-semibold text-[var(--ink)]">{amountWords(r)}</div>
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {signing && (
-          <Button busy={save.isPending} className={small} disabled={save.isPending} onClick={signedUp} title="The client has signed up today, so this falls due">Signed up</Button>
-        )}
-        {waiting && !signing && (
-          <Button busy={save.isPending} className={small} disabled={save.isPending} onClick={rentIn} title="The client's first month's rent has been paid, so the fee falls due">First rent paid</Button>
-        )}
-        {isOpen(r) && r.kind === 'incentive' && r.status === 'to_claim' && (
-          <Button busy={save.isPending} className={small} disabled={save.isPending} onClick={() => set('submitted', { claim_submitted_on: todayIso() }, 'claim submitted')}>Claim submitted</Button>
-        )}
-        {isOpen(r) && !waiting && !signing && r.status !== 'to_claim' && (chase ? (
-          <a href={chase} target="_blank" rel="noreferrer" onClick={() => set('chased')} title={`Chase ${r.payer} on WhatsApp`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] px-3 py-1.5 text-[13px] font-medium text-[var(--accent-ink)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]">
-            <Icon name="chat" size={14} /> Chase
-          </a>
-        ) : (
-          <Button busy={save.isPending} className={small} disabled={save.isPending} onClick={() => set('chased')}>Chased</Button>
-        ))}
-        {isOpen(r) && (
-          <Button busy={save.isPending} variant="primary" className={small} disabled={save.isPending} onClick={() => set('paid', { paid_on: todayIso() })}><Icon name="check" size={14} />Paid</Button>
-        )}
-        <Link to={`/finances/invoice/${r.id}`} title={r.invoice_number ? `Open invoice ${r.invoice_number}` : 'Raise an invoice for this'}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
-          <Icon name="file" size={14} />{r.invoice_number ?? 'Invoice'}
-        </Link>
-        <button type="button" onClick={() => setEditing(true)} aria-label="Edit" title="Edit"
-          className="grid h-8 w-8 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="pencil" size={15} /></button>
+      {part && <div className="text-[13px] font-medium text-[var(--accent-ink)]">{part}</div>}
+      {r.notes?.trim() && <div className="line-clamp-2 text-[13px] text-[var(--ink-muted)]">{r.notes.replace(/^\s*\|\s*/, '')}</div>}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <DueChip r={r} />
+          {status && <span className="rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--chip-fg)]">{status}</span>}
+        </div>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <StepAction step={step} r={r} a={a} />
+          {isOpen(r) && step !== 'sign_up' && (
+            <Button busy={a.busy} variant={step === 'wait' ? 'primary' : 'secondary'} className={small} onClick={() => a.set('paid', { paid_on: todayIso() })}>
+              <Icon name="check" size={14} />Mark paid
+            </Button>
+          )}
+          {step !== 'invoice' && step !== 'sign_up' && (r.invoice_number || isOpen(r)) && (
+            <Link to={`/finances/invoice/${r.id}`} title={r.invoice_number ? `Open invoice ${r.invoice_number}` : 'Raise an invoice for this'} className={linkSecondary}>
+              <Icon name="file" size={14} />{r.invoice_number ?? 'Invoice'}
+            </Link>
+          )}
+          <button type="button" onClick={() => setEditing(true)} aria-label={`Edit this ${KIND_LABEL[r.kind].toLowerCase()}`} title="Edit"
+            className="grid h-9 w-9 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="pencil" size={15} /></button>
+        </div>
       </div>
     </li>
   );
