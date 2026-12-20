@@ -6,7 +6,8 @@
 
 export interface ClientColour { key: string; name: string; hex: string }
 
-/** The palette: no red (brick red is kept for delete and errors). Clear on white and on navy. */
+/** The palette, clear on white and on navy. Red (Ridwan asked for it) is a bright red, well apart from the darker brick
+ *  red the app keeps for delete and errors. */
 export const CLIENT_COLOURS: ClientColour[] = [
   { key: 'blue', name: 'Blue', hex: '#1d60d9' },
   { key: 'sky', name: 'Sky', hex: '#3d9be9' },
@@ -14,6 +15,7 @@ export const CLIENT_COLOURS: ClientColour[] = [
   { key: 'green', name: 'Green', hex: '#2f9e4f' },
   { key: 'gold', name: 'Gold', hex: '#d9a227' },
   { key: 'orange', name: 'Orange', hex: '#e8772e' },
+  { key: 'red', name: 'Red', hex: '#e03b3b' },
   { key: 'pink', name: 'Pink', hex: '#d64b93' },
   { key: 'purple', name: 'Purple', hex: '#7b52d6' },
 ];

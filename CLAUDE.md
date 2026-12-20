@@ -10,7 +10,8 @@ src/
               settings.ts (team rules + my settings, tier logic types), tiering.ts (tier engine),
               calls.ts, propertyMatch.ts (`readBeds`: "2/3 bed", "1 bed, 2 bed", "preferably a 2 bed"; where they live
                            now and "no studios" are not asks; `bedrooms_needed` (0028) wins; `placeFacts`, `accessOf`: step-free,
-                           stairs or not known, "no lift" is not a lift), readNotes.ts (form answers from free text; `readHouseholdText` reads who is moving
+                           stairs or not known, "no lift" is not a lift; `typeOf`, `PROPERTY_TYPES`: the Properties page's Type buttons, room,
+                           en-suite studio, studio, 1 to 3 bed, 4 bed or more, not stated), readNotes.ts (form answers from free text; `readHouseholdText` reads who is moving
                            in as a whole: any child, "my 13-year-old daughter", "single mum", twins, "I have a son", makes a family;
                            grown-up children and relatives are extra adults; "2 adults"; writing as one
                            person and asking only for a studio or 1 bed, nobody else mentioned, reads as single; `readAgeText`
@@ -226,7 +227,8 @@ src/
                        Team settings `monthlyGoal` (6 to 8 placements, 4 with an incentive); read-only, no migration),
               help.ts (words behind the "?" help buttons),
               clientColours.ts (December 2026: colours each person gives their own clients (personal settings
-                        `clientColours`, `colourNames`: palette key or "#rrggbb", no red), shown as a bar down the Pipeline row
+                        `clientColours`, `colourNames`: palette key or "#rrggbb"; nine in the palette, red (#e03b3b, Ridwan asked for it,
+                        kept apart from the brick delete red) among them), shown as a bar down the Pipeline row
                         and on the initials (tap them: features/pipeline/Colour.tsx, also on the client page), the legend
                         with counts filters `?colour=`; `pipelineShading` how hot (triage) / how new / off: `washOf`,
                         `washCss` on the --wash-* tokens; scripts/test-colours.ts),
@@ -366,7 +368,8 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   remembered; folded on a phone, their buttons wait; rent first, LHA, checks, deals and provider in one box when open),
   the Mailer folds a long officer list to a line. The Pipeline and Properties each have one search bar with a Filters
   button (a count of filters in use; the rest in a panel with Clear and Done), and the stage (Pipeline) or status
-  (Properties) as buttons with counts.
+  (Properties) as buttons with counts; Properties also has a Type row (pick one or more, Any type clears, counts within
+  the status shown).
 - Properties go to clients, and requests go to providers, as WhatsApp links (wa.me) the person sends by hand; every
   send is logged. Providers are greeted "Salam {name}". The same goes for the other shares (shareWhatsApp.ts): matches
   to a client's referring officer, Mailer alerts and digests on WhatsApp (recorded like an email), a housed client asked

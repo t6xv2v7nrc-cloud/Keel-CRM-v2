@@ -5,6 +5,7 @@ import type { EditableProperty } from '../src/lib/propertyEdit';
 import { LHA_RATES } from '../src/data/lha-rates';
 import { DEFAULT_SETTINGS, setActiveSettings } from '../src/lib/settings';
 import type { Property } from '../src/lib/types';
+import { PROPERTY_TYPES, typeOf } from '../src/lib/propertyMatch';
 
 let failed = 0;
 const check = (label: string, ok: boolean, detail = '') => {
@@ -106,6 +107,18 @@ for (const k of ['accommodation_type', 'gas_expiry', 'eicr_expiry'] as const) de
 check('a property without the 0019 columns cannot take them; one only on this device can', !hasCheckFields(old) && hasCheckFields(old, true) && hasCheckFields(base));
 check('leaving the new fields out of an edit touches nothing', Object.keys(changedFields(base, { address_line: base.address_line, postcode: base.postcode, area: null, borough: base.borough,
   property_type: base.property_type, bedrooms: base.bedrooms, rent_pcm: base.rent_pcm, rent_text: null, bills: null, furnished: null, available_from: null, notes: null })).length === 0);
+
+// Type, for the Properties page's Type buttons (what the stock lists say)
+const T = (property_type: string | null, bedrooms: number | null, more: Partial<Property> = {}) => typeOf(P({ property_type, bedrooms, accommodation_type: null, ...more }));
+check('an en-suite studio is its own type', T('En-suite studio', null) === 'ensuite_studio' && T('en-suite studio', 0) === 'ensuite_studio' && T('Ensuite studio', null) === 'ensuite_studio');
+check('a studio, a self-contained studio, a bedsit and 0 bedrooms are studios',
+  T('Studio', 0) === 'studio' && T('Self-contained studio', null) === 'studio' && T('Bedsit', null) === 'studio' && T(null, 0) === 'studio');
+check('any room is a room, an HMO studio is not', T('Room', 0) === 'room' && T('En-suite room', 0) === 'room' && T('En-suite HMO room', 0) === 'room'
+  && T('hmo_room', null) === 'room' && T('HMO studio', null) === 'studio' && T('Studio', 0, { accommodation_type: 'hmo_room' }) === 'room');
+check('flats and houses go by bedrooms, 4 and up together', T('1-bed flat', 1) === 'bed1' && T('2-bed flat', 2) === 'bed2' && T('3-bed house', 3) === 'bed3'
+  && T('4-bed flat', 4) === 'bed4' && T('5 bed house', 5) === 'bed4' && T(null, 2) === 'bed2');
+check('nothing to go on is not stated', T(null, null) === 'unknown' && T('Family house/flat', null) === 'unknown');
+check('every type has a label, smallest first', PROPERTY_TYPES.map((t) => t.key).join() === 'room,ensuite_studio,studio,bed1,bed2,bed3,bed4,unknown');
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

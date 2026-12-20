@@ -326,6 +326,32 @@ export function placeFacts(p: PropertyLike) {
   return { kind: f.kind, beds: f.beds, shared: f.shared, ensuite };
 }
 
+/** The types the Properties page filters by, smallest first. */
+export const PROPERTY_TYPES = [
+  { key: 'room', label: 'Room' },
+  { key: 'ensuite_studio', label: 'En-suite studio' },
+  { key: 'studio', label: 'Studio' },
+  { key: 'bed1', label: '1 bed' },
+  { key: 'bed2', label: '2 bed' },
+  { key: 'bed3', label: '3 bed' },
+  { key: 'bed4', label: '4 bed or more' },
+  { key: 'unknown', label: 'Not stated' },
+] as const;
+export type PropertyTypeKey = typeof PROPERTY_TYPES[number]['key'];
+
+/** Which of those a property is: a room (any room, an HMO room set by hand), an en-suite studio, a studio (a bedsit, or
+ *  0 bedrooms), its bedrooms, else not stated. */
+export function typeOf(p: PropertyLike & { accommodation_type?: string | null }): PropertyTypeKey {
+  if (p.accommodation_type === 'hmo_room') return 'room';
+  const f = propertyFacts(p);
+  if (f.kind === 'room') return 'room';
+  if (f.kind === 'studio' || f.beds === 0) {
+    return /\ben[- ]?suite\b/i.test((p.property_type ?? '').replace(/_/g, ' ')) ? 'ensuite_studio' : 'studio';
+  }
+  if (f.beds == null || f.beds < 0) return 'unknown';
+  return f.beds >= 4 ? 'bed4' : (`bed${f.beds}` as PropertyTypeKey);
+}
+
 /** Whether someone who cannot do stairs can get in: the ground floor or a lift (recorded, or said in its notes), stairs
  *  (an upper floor or basement with no lift), or not known. "No lift" in the notes is not a lift. */
 export function accessOf(p: PropertyLike): 'step_free' | 'stairs' | 'unknown' {

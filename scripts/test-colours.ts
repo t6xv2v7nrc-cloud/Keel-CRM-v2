@@ -11,7 +11,9 @@ const check = (label: string, ok: boolean, detail = '') => {
 };
 
 // ── colours ───────────────────────────────────────────────────────
-check('eight colours, none of them red', CLIENT_COLOURS.length === 8 && !CLIENT_COLOURS.some((c) => /red/i.test(c.name)));
+check('nine colours, red among them', CLIENT_COLOURS.length === 9 && CLIENT_COLOURS.some((c) => c.key === 'red'));
+check('their red is not the delete red', colourHex('red') === '#e03b3b' && colourHex('red') !== '#a3352a');
+check('every palette colour is its own', new Set(CLIENT_COLOURS.map((c) => c.hex)).size === CLIENT_COLOURS.length && new Set(CLIENT_COLOURS.map((c) => c.key)).size === CLIENT_COLOURS.length);
 check('a palette key is its hex', colourHex('gold') === CLIENT_COLOURS.find((c) => c.key === 'gold')!.hex);
 check('a colour of their own is kept, in lower case', colourHex('#AB12CD') === '#ab12cd' && colourKey('#AB12CD') === '#ab12cd');
 check('anything else is no colour', colourHex('red; background:url(x)') === null && colourKey('#12345') === null && colourHex(null) === null);
