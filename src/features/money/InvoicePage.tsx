@@ -191,9 +191,10 @@ export function InvoicePage() {
           </section>
         )}
 
-        {(inv.companyNumber || inv.vatNumber) && (
-          <footer className="mt-8 border-t border-[var(--line)] pt-3 text-[12px] text-[var(--ink-muted)]">
-            {[inv.from[0], inv.companyNumber ? `Company number ${inv.companyNumber}` : null, inv.vatNumber ? `VAT number ${inv.vatNumber}` : null].filter(Boolean).join(' · ')}
+        {(inv.companyNumber || inv.vatNumber || inv.credentials.length > 0) && (
+          <footer className="mt-8 flex flex-col gap-0.5 border-t border-[var(--line)] pt-3 text-[12px] text-[var(--ink-muted)]">
+            <div>{[inv.from[0], inv.companyNumber ? `Company number ${inv.companyNumber}` : null, inv.vatNumber ? `VAT number ${inv.vatNumber}` : null].filter(Boolean).join(' · ')}</div>
+            {inv.credentials.length > 0 && <div>{inv.credentials.join(' · ')}</div>}
           </footer>
         )}
       </article>

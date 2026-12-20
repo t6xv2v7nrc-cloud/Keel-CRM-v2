@@ -1,6 +1,6 @@
 // Checks for invoices. Run with: npx tsx scripts/test-invoice.ts
 import { defaultBillTo, invoiceEmail, invoiceFor, invoiceMessage, invoiceNumber, missingDetails, vatSplit } from '../src/lib/invoice';
-import { DEFAULT_INVOICE } from '../src/lib/settings';
+import { DEFAULT_BUSINESS, DEFAULT_INVOICE } from '../src/lib/settings';
 import type { InvoiceSettings } from '../src/lib/settings';
 import type { Provider, Receivable } from '../src/lib/types';
 
@@ -53,6 +53,15 @@ check('WhatsApp: Salam, number, amount, first name, bank details', msg.startsWit
   && msg.includes('sort code 12-34-56, account 12345678') && msg.endsWith('Thanks, Ridwan, Keel Lettings') && !msg.includes('Dawkins'), msg);
 const mail = invoiceEmail(fee, { client, myName: 'Ridwan', settings });
 check('email subject and body', mail.subject === 'Invoice KEEL-0007 from Keel Lettings Ltd' && mail.body.includes('£288.46, the letting fee for Rio at') && !mail.body.includes('Dawkins'), mail.body);
+
+
+// the PRS number (December 2026): at the foot of every invoice and under the invoice email; blank ones left out, never the fee list
+const business = { ...DEFAULT_BUSINESS, redressScheme: 'Property Redress Scheme', redressNumber: 'PRS062522', fees: 'keellettings.com/fees' };
+const withPrs = invoiceFor(fee, { client, settings, today: '2026-10-08', business });
+check('invoice foot: the PRS number', withPrs.credentials.join(' | ') === 'Redress: Property Redress Scheme, member PRS062522', withPrs.credentials.join(' | '));
+check('invoice foot: nothing when no credentials are filled in', invoiceFor(fee, { client, settings, today: '2026-10-08', business: DEFAULT_BUSINESS }).credentials.length === 0);
+const signed = invoiceEmail(fee, { client, myName: 'Ridwan', settings, business });
+check('invoice email signed with name, business, contact and the PRS number', signed.body.endsWith('Thanks,\nRidwan\nKeel Lettings Ltd\nhello@keel.example\nRedress: Property Redress Scheme, member PRS062522 · Fees: keellettings.com/fees'), signed.body);
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

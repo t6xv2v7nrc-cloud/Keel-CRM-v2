@@ -4,8 +4,8 @@ import type { AppSettings, BusinessDetails } from '../../lib/settings';
 import { missingBusiness } from '../../lib/business';
 
 const FIELDS: Array<{ key: keyof BusinessDetails; label: string; placeholder: string; hint?: string }> = [
-  { key: 'redressScheme', label: 'Redress scheme', placeholder: 'e.g. The Property Ombudsman' },
-  { key: 'redressNumber', label: 'Redress membership number', placeholder: 'e.g. D12345' },
+  { key: 'redressScheme', label: 'Redress scheme', placeholder: 'e.g. Property Redress Scheme' },
+  { key: 'redressNumber', label: 'Redress membership number (PRS number)', placeholder: 'e.g. PRS012345', hint: 'On every invoice, Mailer email and email signature' },
   { key: 'clientMoneyProtection', label: 'Client money protection', placeholder: 'Scheme and number, or Not required', hint: 'Write Not required if Keel holds no client money' },
   { key: 'llasNumber', label: 'LLAS number', placeholder: 'London Landlord Accreditation Scheme' },
   { key: 'icoNumber', label: 'ICO registration', placeholder: 'e.g. ZA123456' },
@@ -14,7 +14,7 @@ const FIELDS: Array<{ key: keyof BusinessDetails; label: string; placeholder: st
   { key: 'website', label: 'Website', placeholder: 'e.g. keellettings.com', hint: 'Put in the message clients forward to friends' },
 ];
 
-/** Team settings: Keel's credentials, printed at the foot of every Mailer email and on email signatures. Blank ones are left out. */
+/** Team settings: Keel's credentials, printed at the foot of every Mailer email, every invoice and on email signatures. Blank ones are left out. */
 export function BusinessDetailsCard({ draft, set }: { draft: AppSettings; set: <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => void }) {
   const missing = missingBusiness(draft.business);
   return (
@@ -22,7 +22,7 @@ export function BusinessDetailsCard({ draft, set }: { draft: AppSettings; set: <
       <CardHeader icon="file" title="Business details" sub={missing.length ? `${missing.length} still to add` : 'All filled in'} help="mailer" />
       <div className="flex flex-col gap-4 p-5">
         <p className="m-0 text-[15px] text-[var(--ink-muted)]">
-          Printed at the foot of every property alert and digest, and under email signatures. Leave a box blank until Keel has joined: blank ones are left out.
+          Printed at the foot of every property alert and digest, every invoice, and under email signatures. Leave a box blank until Keel has joined: blank ones are left out.
         </p>
         {missing.length > 0 && (
           <p className="m-0 flex gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>

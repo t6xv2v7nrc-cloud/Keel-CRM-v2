@@ -133,7 +133,10 @@ src/
                            partner and share in `fee_splits` and `keel_share_pct`, who invoices, split in writing); it opens
                            by itself on the client's card for 14 days after move-in, partner from the property's provider,
                            route Housing officer for officer clients, fee type from Finances (`feeTypeFrom`)),
+              financesToDo.ts (December 2026: Finances' Do next list `financeTasks` and the top figures `keelMoney`, with
+                           Keel's part of split incentives; scripts/test-finances.ts),
               invoice.ts (invoice wording, numbering, VAT split, WhatsApp and email text; client first name only to providers;
+                         Keel's PRS (redress) number and other credentials at the foot and under the email (business.ts);
                          numbers pad to 4, so the prefix is "KL-INV-" with 105 for KL-INV-0105; `nextInvoiceAtLeast` never
                          gives a number already used with the prefix; Team settings says which bank details are blank),
               officers.ts (housing officers gathered from clients' details, joined on email, phone, name; copy formats),
@@ -389,9 +392,17 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   Pipeline sorts by Recently received. Rows carry no delete button (delete is on the client page).
 - Calls are kept quiet on request: not in the top bar, not on Home, not on the client page (the /calls page still exists
   but nothing links to it); log a call as a note. Home shows next steps due instead. Do not make calls prominent again unasked.
-- Finances leads with the ghost total: everything owed plus a fee for every client with a viewing booked or further
-  (viewing, viewed, offered, accepted; `ghostTotal` and `potentials` in money.ts). Properties only sent or "interested" never
-  count. Several clients booked to view one property each count; each client counts once (they move in once).
+- Finances (December 2026 rework, after Ridwan called it "utter shit") leads with three figures, Owed now, Coming, Came in
+  this month (with what Keel keeps after a partner's share, `keelMoney` in financesToDo.ts), the ghost total on one line
+  under them, then Do next (`financeTasks`: late money longest late first, invoices to raise, claims, first rents to
+  check, sign-ups from the last 60 days; older ones one line), then the tabs. Each row leads with its one next step
+  (`moneyStep` in money.ts: Mark signed up, Raise invoice, Mark claim submitted, Chase, First rent paid), then Mark paid,
+  the invoice and the pencil; a split incentive says "Keel keeps £2,200 (44%), SLE £2,800" (`keelPartOf` from its
+  placement's `keel_share_pct` and `fee_splits`; letting fees are all Keel's; an incentive the partner invoices never asks
+  Keel to raise one). Offers waiting for sign up sit under Potential, not Owed. The ghost total is everything owed plus a
+  fee for every client with a viewing booked or further (viewing, viewed, offered, accepted; `ghostTotal` and `potentials`
+  in money.ts). Properties only sent or "interested" never count. Several clients booked to view one property each count;
+  each client counts once (they move in once).
 - Clients referred directly by a housing officer (`fromHousingOfficer`: officer details on the client) often come with a council
   incentive attached: it is owed from sign up with nothing to claim (status Due, `officerIncentiveDue` in Team settings, on sign up
   as standard; `cameWithReferral`). Other incentives are claimed (To claim, then Claim submitted) and fall due on `incentiveDue`.

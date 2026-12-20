@@ -8,8 +8,9 @@
 // its records, so an incentive claim carries it.
 
 import type { Applicant, Provider, Receivable } from './types';
-import type { InvoiceSettings } from './settings';
+import type { BusinessDetails, InvoiceSettings } from './settings';
 import { activeSettings } from './settings';
+import { credentialLines, signature } from './business';
 import { fullDate, moneyExact } from './format';
 import { basisWords, KIND_LABEL, LANDLORD } from './money';
 import { fillTemplate } from './template';
@@ -73,11 +74,14 @@ export interface InvoiceView {
   vatNumber: string | null;
   companyNumber: string | null;
   payment: string[];     // bank details and terms
+  /** Keel's credentials for the foot of the invoice: "Redress: Property Redress Scheme, member PRS012345", client money
+   *  protection, ICO (Team settings, Business details; blank ones left out, never the fee list) */
+  credentials: string[];
 }
 
 /** Everything printed on the invoice for a fee or incentive. */
 export function invoiceFor(r: Receivable, ctx: {
-  client: Pick<Applicant, 'full_name'> | null; settings: InvoiceSettings; billTo?: string | null; today: string;
+  client: Pick<Applicant, 'full_name'> | null; settings: InvoiceSettings; billTo?: string | null; today: string; business?: BusinessDetails;
 }): InvoiceView {
   const s = ctx.settings;
   const council = r.kind === 'incentive';
@@ -109,6 +113,7 @@ export function invoiceFor(r: Receivable, ctx: {
       r.invoice_number ? `Reference: ${r.invoice_number}` : null,
       s.terms.trim() || null,
     ].filter((x): x is string => Boolean(x)),
+    credentials: credentialLines(ctx.business ?? activeSettings().business).filter((l) => !l.startsWith('Fees:')),
   };
 }
 
@@ -136,8 +141,10 @@ export function invoiceMessage(r: Receivable, ctx: {
 }
 
 /** The subject and body of an email sending the invoice (the PDF is attached by hand). */
-export function invoiceEmail(r: Receivable, ctx: { client: Pick<Applicant, 'full_name'> | null; myName: string | null; settings?: InvoiceSettings }): { subject: string; body: string } {
+export function invoiceEmail(r: Receivable, ctx: { client: Pick<Applicant, 'full_name'> | null; myName: string | null; settings?: InvoiceSettings; business?: BusinessDetails }): { subject: string; body: string } {
   const s = ctx.settings ?? activeSettings().invoice;
+  // signed with their name, the business, its phone and email, then the PRS number and other credentials
+  const signOff = signature(ctx.myName, { invoice: s, business: ctx.business ?? activeSettings().business });
   const what = r.kind === 'incentive' ? 'council incentive' : 'letting fee';
   return {
     subject: `Invoice ${r.invoice_number ?? ''} from ${s.businessName}`.replace(/\s+/g, ' ').trim(),
@@ -148,7 +155,7 @@ export function invoiceEmail(r: Receivable, ctx: { client: Pick<Applicant, 'full
         ctx.client ? (r.kind === 'incentive' ? ctx.client.full_name.trim() : firstName(ctx.client.full_name)) : 'my client'} at ${r.property_address ?? 'the property'}.`,
       '',
       `Thanks,`,
-      ctx.myName ? `${ctx.myName}, ${s.businessName}` : s.businessName,
+      ...signOff,
     ].join('\n').replace(/ {2,}/g, ' '),
   };
 }

@@ -284,6 +284,25 @@ export function dueWords(r: Pick<Receivable, 'status' | 'due_on'> & Pick<Partial
 
 export const amountWords = (r: Pick<Receivable, 'amount'>) => (r.amount == null ? 'Amount not set' : moneyFee(r.amount));
 
+/** The one thing to do next on a fee or incentive (December 2026 rework: each row leads with it).
+ *  sign_up: waiting for the client to sign up; first_rent: waiting for the first month's rent; claim: an incentive still to
+ *  claim; invoice: owed with no invoice raised (not when the partner invoices); chase: past its due date; wait: invoiced
+ *  or claimed and not due yet, so only Paid is left; done: paid or declined. */
+export type MoneyStep = 'sign_up' | 'first_rent' | 'claim' | 'invoice' | 'chase' | 'wait' | 'done';
+
+export function moneyStep(
+  r: Pick<Receivable, 'kind' | 'status' | 'due_on'> & Pick<Partial<Receivable>, 'sign_up_on' | 'due_after' | 'first_rent_paid_on' | 'invoice_number'>,
+  partnerInvoices = false, today = todayIso(),
+): MoneyStep {
+  if (!isOpen(r)) return 'done';
+  if (awaitingSignUp(r, today)) return 'sign_up';
+  if (r.due_after === 'first_rent' && !r.first_rent_paid_on) return 'first_rent';
+  if (r.kind === 'incentive' && r.status === 'to_claim') return 'claim';
+  if (r.status === 'due' && !r.invoice_number && !partnerInvoices) return 'invoice';
+  if (overdueDays(r, today) !== null) return 'chase';
+  return 'wait';
+}
+
 // ── New entries ────────────────────────────────────────────────────
 
 export type ReceivableDraft = Omit<Receivable, 'id' | 'created_at' | 'updated_at' | 'created_by'> & { id?: string };

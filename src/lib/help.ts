@@ -367,7 +367,9 @@ export const HELP = {
   money: {
     title: 'Finances',
     body: [
-      'What Keel is owed and what could come in. Owed is every letting fee and council incentive still to come in, soonest due first; anything past its due date is flagged overdue. Potential is fees from clients with a viewing booked or further. Paid is what has come in.',
+      'What Keel is owed and what could come in. The top shows three figures: Owed now (every letting fee and council incentive for clients who have signed up, still to come in; anything past its due date is overdue), Coming (offers waiting for sign up, and fees from clients at a viewing or offer) and Came in this month. Tap one to open its list. Under them, Do next says what to do: chase, raise an invoice, claim, check a first rent, or finish a sign-up.',
+      'Keel\'s share: an incentive split with a partner shows what Keel keeps ("Keel keeps £2,200 (44%), SLE £2,800"), from the placement\'s split. Set the split on the Placements tab or the client\'s Finances card. A split with no share set counts whole in the Keel figures until it is.',
+      'Each row leads with the one thing to do next (Mark signed up, Raise invoice, Mark claim submitted, Chase, First rent paid), then Mark paid and the invoice. The pencil changes anything, the status included.',
       'When a client is marked as moved in on their Progress, the letting fee is added by itself: from the property\'s provider (Watermint, Zuber...) at their usual fee, or from the landlord. Add an incentive from the client\'s page if the council pays one.',
       'An incentive that came with a housing officer\'s referral is owed from sign up, with nothing to claim: Keel sets that up for clients who came through a housing officer, and asks for it once they are placed. Any other incentive is claimed from the council and falls due on the rule in Settings. Change which it is with How it is paid when you edit it.',
       'Placements: every client who has moved in is a placement. Councils pay whoever is on the paperwork, so each one records who invoices the council, whether the split with the partner is agreed in writing (with a link to the agreement), Keel\'s share and the day the tenant was given the Renters\' Rights information sheet. Amounts, invoices and payments are read from the fees and incentives here, never typed twice. An incentive with no split in writing is flagged red.',
@@ -376,6 +378,14 @@ export const HELP = {
       'The due date is worked out from the sign-up date: the provider\'s own rule if it has one (say 1 month after sign up), otherwise the standard in Team settings. Some providers only pay once the client\'s first month\'s rent is in: those fees wait for it, with the date it is expected on the calendar. Press First rent paid when it arrives and the fee falls due. You can change any date by hand.',
       'Sign-up: when a client moves in, their Finances card opens the sign-up step: the partner, how Keel is paid, the incentive, who it is split with and Keel\'s share, who invoices the council, and the split in writing. Until those are in, the placement says what is missing.',
       'Letting fees go Due, Invoiced, Chased, Paid. Incentives go To claim, Claim submitted (or Due for an officer referral), Invoiced, Chased, Paid (or Declined). Chase opens WhatsApp to the provider with the message written; Paid takes it off the list. Each step is on the client\'s timeline.',
+    ],
+  },
+  moneyNext: {
+    title: 'Do next',
+    body: [
+      'Everything on Finances that needs you, most pressing first: anything late (longest late first), then invoices to raise, incentives to claim, a first month\'s rent to check, and placements from the last 60 days whose sign-up details are missing. Older placements still missing details are one line that opens them.',
+      'An incentive the partner invoices (set on its placement) never asks you to raise an invoice: Keel is paid through the partner.',
+      'Each line has the button that does it. Chase opens WhatsApp to the provider with the message written; for a council, Mark chased records that you chased them.',
     ],
   },
   accountant: {
@@ -397,7 +407,7 @@ export const HELP = {
     title: 'Ghost total',
     body: [
       'The size of the whole pipeline as one number: everything still owed, plus a fee for every client with a viewing booked or further (viewed, an offer made or accepted). Properties only sent do not count. It is what would come in if every one of them came good, so it is a ghost, not money in the bank. Paid money is not in it.',
-      'The bar shows what it is made of, from solid to faint: owed (clients who have moved in), offers made or accepted, then viewings.',
+      'It sits under the three figures at the top of Finances: Owed now, Coming (offers and viewings) and Came in this month.',
       'Several clients booked to view the same property each count. Each client counts once, at the property they have got furthest with. Fees are the provider\'s usual fee, worked out from the rent where they pay that way; fees nobody can work out yet (a landlord, or no rent) are counted as not known.',
     ],
   },
