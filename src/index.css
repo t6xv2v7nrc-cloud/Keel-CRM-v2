@@ -120,6 +120,11 @@ h1, h2, h3 { font-family: var(--font-display); }
 .keel-stagger > *:nth-child(n+7) { animation-delay: 240ms; }
 /* a card opened from its header: what was folded away rises into place */
 .keel-unfolded > :not(:first-child) { animation: keel-rise var(--dur-slow) var(--ease-out) both; }
+/* Home: folded cards sit two to a row on a wide screen; one that is opened takes the full width, and the
+   folded ones after it fill the gap it leaves */
+.keel-tiles { grid-auto-flow: row dense; }
+.keel-tiles > [data-open] { grid-column: 1 / -1; }
+.keel-section:has(> .keel-tiles:empty) { display: none; }
 
 /* loading: soft shimmering bars where the content will be */
 .keel-skeleton {
