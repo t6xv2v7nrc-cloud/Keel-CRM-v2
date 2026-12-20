@@ -15,7 +15,8 @@ export const HELP = {
   bin: {
     title: 'The Bin',
     body: [
-      'Where new information comes in. Paste a screenshot anywhere with Ctrl+V, drop an image here, or paste a website enquiry email.',
+      'Where new information comes in. Paste a screenshot anywhere with Ctrl+V, drop an image on the card, or paste the words of a website enquiry, a referral email or a chat into Or the words.',
+      'Each card says what Keel thinks it is (a referral, a property, an officer\'s message) and how sure it is: Read clearly, Check the details, or Not sure. Fix anything it got wrong before you confirm.',
       'On an iPhone: take the screenshot, tap it, tap Copy (or share it and choose Copy), then open Keel and tap Paste screenshot here. Tap Paste when the phone asks. From WhatsApp, press and hold a photo and choose Copy.',
       'Keel reads it, suggests which client it belongs to and waits for you to check. Nothing is saved until you confirm a card.',
       'A new client is dated from when they got in touch: when the Bin received it, not when you confirm it. If a screenshot or email is older than that, change First got in touch on the card.',

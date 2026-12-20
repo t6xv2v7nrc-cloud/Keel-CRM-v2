@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Card, Field, Help, TierBadge } from '../../components/ui';
+import type { ReactNode } from 'react';
+import { Button, Card, Field, Help, Icon, TierBadge } from '../../components/ui';
+import type { IconName } from '../../components/ui';
 import { useToast } from '../../components/ui';
 import type { ApplicantStage, Extraction } from '../../types/extraction';
 import type { MatchResult } from '../../lib/matching';
@@ -11,15 +13,29 @@ import type { CardState } from './defaults';
 import { HOUSEHOLD_LABEL, WORK_STATUS_LABEL, URGENCY_LABEL } from '../../lib/tiering';
 import { isoDay, todayIso } from '../../lib/calls';
 import { shortDate, timeAgo } from '../../lib/format';
+import { receivedWords } from '../../lib/search';
+import { confidenceWords, docTypeWords, matchReasonWords } from '../../lib/binWords';
 import { BinTriage } from '../triage/Triage';
 
-function Chip({ children }: { children: React.ReactNode }) {
+function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded bg-[var(--chip-bg)] px-2 py-0.5 text-[13px] text-[var(--chip-fg)]">
+    <span className="rounded-full bg-[var(--chip-bg)] px-2.5 py-0.5 text-[13px] text-[var(--chip-fg)]">
       {children}
     </span>
   );
 }
+
+/** A small heading over each part of the card. */
+function Part({ title, help, children }: { title: string; help?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-muted)]">{title}{help}</h3>
+      {children}
+    </section>
+  );
+}
+
+const STAGES: Array<[ApplicantStage, string]> = [['lead', 'Lead'], ['referred', 'Referred'], ['viewing', 'Viewing'], ['offer', 'Offer'], ['placed', 'Placed']];
 
 interface ReviewCardProps {
   itemId: string;
@@ -32,11 +48,13 @@ interface ReviewCardProps {
   onStateChange?: (itemId: string, state: CardState | null) => void;
   /** When the Bin received it: a new client is dated from then, not from when it is confirmed. */
   receivedAt: string;
+  /** Where it came from: "Website enquiry", "Pasted text", an officer's email, or the hint typed with a screenshot. */
+  sourceHint?: string | null;
 }
 
-/** The heart of the app (§5.3): screenshot left, editable fields right,
- *  matching proposal with radio choices, Confirm / Discard. */
-export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onDiscard, onStateChange, receivedAt }: ReviewCardProps) {
+/** One thing in the Bin to check (§5.3): what it is and how sure Keel is across the top, what was read on the left
+ *  (folded away on a phone), the details and what should happen on the right, Discard and Confirm at the foot. */
+export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onDiscard, onStateChange, receivedAt, sourceHint }: ReviewCardProps) {
   const { toast } = useToast();
   const [imgUrl, setImgUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,6 +84,11 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
   const choiceNow: ConfirmChoice = { applicantTarget, advanceStage: advanceStage || null, firstContactOn, ageNotGiven };
   const needsAge = ageUnanswered(draft, choiceNow);
   const asksAge = applicantTarget === 'create' && (needsAge || !!a.age_band || !!a.date_of_birth || ageNotGiven);
+  const creating = applicantTarget === 'create';
+
+  const kind = docTypeWords(draft.doc_type);
+  const sure = confidenceWords(draft.confidence);
+  const received = receivedWords({ created_at: receivedAt, nominated_at: null });
 
   const confirmLabel = useMemo(() => {
     if (applicantTarget === 'create' && a.full_name) return `Confirm and create ${a.full_name.split(' ')[0]}`;
@@ -73,23 +96,14 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
       const m = matches?.applicant.find((x) => x.id === applicantTarget);
       return `Confirm and update ${m?.label.split(' ')[0] ?? 'record'}`;
     }
-    return 'Confirm and log note';
+    return 'Confirm and keep the note';
   }, [applicantTarget, a.full_name, matches]);
 
   const handleConfirm = async () => {
     setBusy(true);
     try {
-      const choice: ConfirmChoice = {
-        applicantTarget,
-        advanceStage: advanceStage || null,
-        firstContactOn,
-        ageNotGiven,
-      };
-      const out = await confirmInboxItem({ inboxItemId: itemId, extraction: draft, choice });
-      toast(
-        out.applicantName ? `Saved: ${out.applicantName}` : 'Saved',
-        'success',
-      );
+      const out = await confirmInboxItem({ inboxItemId: itemId, extraction: draft, choice: choiceNow });
+      toast(out.applicantName ? `Saved: ${out.applicantName}` : 'Saved', 'success');
       onDone();
     } catch (e) {
       toast(`Save failed: ${(e as Error).message}`, 'danger');
@@ -98,113 +112,137 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
     }
   };
 
+  // What was read: the screenshot, or the words for an email or website enquiry
+  const words = draft.transcription?.trim();
+  const source = imagePath ? (
+    <div className="flex flex-col gap-3">
+      {imgUrl ? (
+        <a href={imgUrl} target="_blank" rel="noreferrer" title="Open the screenshot full size">
+          <img src={imgUrl} alt="The screenshot" className="max-h-[70vh] w-full rounded-md border border-[var(--line)] bg-[var(--surface)] object-contain" />
+        </a>
+      ) : (
+        <div className="keel-skeleton h-48 rounded-md" aria-label="Loading the screenshot" />
+      )}
+      <details>
+        <summary className="cursor-pointer text-[13px] font-medium text-[var(--ink-muted)]">The words Keel read</summary>
+        <p className="m-0 mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--surface)] p-3 text-[14px] text-[var(--ink-muted)]">
+          {words || 'No words found.'}
+        </p>
+      </details>
+    </div>
+  ) : (
+    <p className="m-0 max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--line)] bg-[var(--surface)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
+      {words || 'No words.'}
+    </p>
+  );
+
+  const suredStyle = sure.tone === 'sure'
+    ? { background: 'var(--good-bg)', color: 'var(--good-fg)' }
+    : { background: 'var(--note-bg)', color: 'var(--note-fg)' };
+
   return (
-    <Card className="overflow-hidden">
-      <div className="grid gap-0 md:grid-cols-2">
-        {/* Source: screenshot, or text for email/webhook enquiries */}
-        <div className="border-b border-[var(--line)] bg-[var(--surface-2)] p-4 md:border-b-0 md:border-r">
-          <div className="mb-2 text-[13px] font-medium text-[var(--ink-muted)]">
-            {imagePath ? 'Screenshot' : 'Source text'}
+    <Card className="keel-rise overflow-clip">
+      {/* What it is, how sure, when it came */}
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-[var(--line)] px-4 py-3 sm:px-5"
+        style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--accent-soft) 75%, transparent), transparent 75%)' }}>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)]">
+          <Icon name={kind.icon} size={19} />
+        </span>
+        <div className="min-w-0 flex-1 basis-[200px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="text-[16px] font-semibold text-[var(--ink)]">{kind.label}</span>
+            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold" style={suredStyle}
+              title={`Keel is ${Math.round((draft.confidence ?? 0) * 100)}% sure of this read`}>
+              <Icon name={sure.tone === 'sure' ? 'check' : 'alert'} size={12} strokeWidth={2.4} />{sure.label}
+            </span>
           </div>
-          {imagePath ? (
-            imgUrl ? (
-              <img src={imgUrl} alt="Pasted screenshot" className="max-h-[420px] w-full rounded-md border border-[var(--line)] object-contain" />
-            ) : (
-              <div className="grid h-40 place-items-center text-[var(--ink-muted)]">Loading image…</div>
-            )
-          ) : (
-            <pre className="max-h-[420px] overflow-auto whitespace-pre-wrap rounded-md border border-[var(--line)] bg-[var(--surface)] p-3 font-mono text-[13px] text-[var(--ink)]">
-              {draft.transcription || '(no text)'}
-            </pre>
-          )}
-          {imagePath && (
-            <details className="mt-3">
-              <summary className="cursor-pointer text-[13px] text-[var(--ink-muted)]">Raw text</summary>
-              <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-[var(--surface)] p-2 font-mono text-[13px] text-[var(--ink-muted)]">
-                {draft.transcription || '(no text found)'}
-              </pre>
-            </details>
-          )}
+          {draft.summary && <p className="m-0 mt-1 text-[14px] text-[var(--ink)]">{draft.summary}</p>}
         </div>
+        <div className="flex basis-full flex-wrap gap-x-3 text-[13px] text-[var(--ink-muted)] sm:basis-auto sm:flex-col sm:items-end sm:text-right">
+          <span title={received}>{received.replace(/ \(.*\)$/, '')}</span>
+          {sourceHint && <span className="max-w-[220px] truncate" title={sourceHint}>{sourceHint}</span>}
+        </div>
+      </div>
 
-        {/* Fields + proposal */}
-        <div className="flex flex-col gap-4 p-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded bg-[var(--chip-bg)] px-2 py-0.5 text-[13px] font-medium text-[var(--chip-fg)]">
-                {draft.doc_type.replace(/_/g, ' ')}
-              </span>
-              <span className="font-mono text-[13px] text-[var(--ink-muted)]">
-                confidence {Math.round(draft.confidence * 100)}%
-              </span>
-            </div>
-            <p className="mt-2 mb-0 text-[15px] text-[var(--ink)]">{draft.summary}</p>
+      <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        {/* What was read: beside the details on a wide screen, folded on a phone */}
+        <aside className="hidden border-r border-[var(--line)] bg-[var(--surface-2)] p-4 md:block">
+          <div className="sticky top-[132px] lg:top-[88px]">
+            <div className="mb-2 text-[13px] font-semibold text-[var(--ink-muted)]">{imagePath ? 'The screenshot' : 'What came in'}</div>
+            {source}
           </div>
+        </aside>
+        <details className="border-b border-[var(--line)] bg-[var(--surface-2)] md:hidden">
+          <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 px-4 text-[14px] font-medium text-[var(--ink)]">
+            <Icon name={imagePath ? 'file' : 'chat'} size={16} className="text-[var(--accent)]" />
+            {imagePath ? 'See the screenshot' : 'See what came in'}
+          </summary>
+          <div className="px-4 pb-4">{source}</div>
+        </details>
 
+        <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-5">
           {/* Keel's first read of a new referral: how hot, what fits, what to do once it is confirmed */}
-          {applicantTarget === 'create' && draft.applicant && <BinTriage applicant={draft.applicant} receivedAt={receivedAt} />}
+          {creating && draft.applicant && <BinTriage applicant={draft.applicant} receivedAt={receivedAt} />}
 
-          {/* Applicant fields (always editable) */}
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Name" value={a.full_name ?? ''} onChange={(e) => setA('full_name', e.target.value)} />
-            <Field label="Phone" mono value={a.phone ?? ''} onChange={(e) => setA('phone', e.target.value)} />
-            <Field label="Borough / council" value={a.referring_borough ?? a.council ?? ''} onChange={(e) => setA('referring_borough', e.target.value)} />
-            <Field label="Budget pcm" mono value={a.budget_pcm != null ? String(a.budget_pcm) : ''} onChange={(e) => setA('budget_pcm', e.target.value)} />
-          </div>
-
-          {/* Age: required for a new client (it sets the rent they are paid) */}
-          {asksAge && (
-            <div className="flex flex-col gap-2 rounded-md border px-3 py-2.5"
-              style={{ borderColor: needsAge ? 'var(--note-fg)' : 'var(--line)', background: needsAge ? 'var(--note-bg)' : 'transparent' }}>
-              <span className="text-[13px] font-medium" style={{ color: needsAge ? 'var(--note-fg)' : 'var(--ink-muted)' }}>
-                Age {needsAge ? '(needed: under 35 they are paid the shared rate, 35 or over the 1 bed rate)' : ''}
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <input type="date" value={a.date_of_birth ?? ''} max={todayIso()} aria-label="Date of birth"
-                  onChange={(e) => setA('date_of_birth', e.target.value || undefined)}
-                  className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
-                <span className="text-[13px] text-[var(--ink-muted)]">or</span>
-                <select value={a.age_band ?? (ageNotGiven ? 'not_given' : '')} aria-label="Age band"
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setAgeNotGiven(v === 'not_given');
-                    setA('age_band', v === 'under_35' || v === '35_plus' ? v : undefined);
-                  }}
-                  className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
-                  <option value="">Choose…</option>
-                  <option value="under_35">Under 35</option>
-                  <option value="35_plus">35 or over</option>
-                  <option value="not_given">Not given yet: ask them</option>
-                </select>
-              </div>
+          <Part title="Their details">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Name" value={a.full_name ?? ''} onChange={(e) => setA('full_name', e.target.value)} />
+              <Field label="Phone" mono value={a.phone ?? ''} onChange={(e) => setA('phone', e.target.value)} />
+              <Field label="Borough or council" value={a.referring_borough ?? a.council ?? ''} onChange={(e) => setA('referring_borough', e.target.value)} />
+              <Field label="Budget a month (£)" mono inputMode="numeric" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} onChange={(e) => setA('budget_pcm', e.target.value)} />
             </div>
-          )}
 
-          {/* The client's own message, saved to their notes so it can be searched */}
-          <label className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium text-[var(--ink-muted)]">Notes: what they are looking for</span>
-            <textarea
-              value={a.notes ?? ''}
-              onChange={(e) => setA('notes', e.target.value)}
-              rows={3}
-              placeholder="Area, bedrooms, move-in date, anything the client mentioned"
-              className="rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-2 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]"
-            />
-          </label>
-
-          {/* Referral triage summary (read-only; every answer can be edited on the client page) */}
-          {(a.tier != null || a.household_type || a.on_uc != null || a.officer_name || a.bedrooms_needed != null || a.move_by || a.anchor || a.female_only) && (
-            <div className="rounded-md border border-[var(--line)] bg-[var(--surface-2)] p-3">
-              <div className="mb-2 flex items-center gap-2">
-                {a.tier != null && <TierBadge tier={a.tier} />}
-                <span className="text-[13px] text-[var(--ink-muted)]">Referral triage</span>
+            {/* Age: required for a new client (it sets the rent they are paid) */}
+            {asksAge && (
+              <div className="flex flex-col gap-2 rounded-md border px-3 py-2.5"
+                style={{ borderColor: needsAge ? 'var(--note-fg)' : 'var(--line)', background: needsAge ? 'var(--note-bg)' : 'transparent' }}>
+                <span className="text-[13px] font-medium" style={{ color: needsAge ? 'var(--note-fg)' : 'var(--ink-muted)' }}>
+                  Age {needsAge ? '(needed: under 35 they are paid the shared rate, 35 or over the 1 bed rate)' : ''}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input type="date" value={a.date_of_birth ?? ''} max={todayIso()} aria-label="Date of birth"
+                    onChange={(e) => setA('date_of_birth', e.target.value || undefined)}
+                    className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
+                  <span className="text-[13px] text-[var(--ink-muted)]">or</span>
+                  <select value={a.age_band ?? (ageNotGiven ? 'not_given' : '')} aria-label="Age band"
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setAgeNotGiven(v === 'not_given');
+                      setA('age_band', v === 'under_35' || v === '35_plus' ? v : undefined);
+                    }}
+                    className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+                    <option value="">Choose…</option>
+                    <option value="under_35">Under 35</option>
+                    <option value="35_plus">35 or over</option>
+                    <option value="not_given">Not given yet: ask them</option>
+                  </select>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
+            )}
+
+            {/* The client's own message, saved to their notes so it can be searched */}
+            <label className="flex flex-col gap-1">
+              <span className="text-[13px] font-medium text-[var(--ink-muted)]">Notes: what they are looking for</span>
+              <textarea
+                value={a.notes ?? ''}
+                onChange={(e) => setA('notes', e.target.value)}
+                rows={3}
+                placeholder="Area, bedrooms, move-in date, anything they mentioned"
+                className="rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-2.5 text-[15px] text-[var(--ink)] outline-none transition-colors focus:border-[var(--accent)]"
+              />
+            </label>
+          </Part>
+
+          {/* What Keel read from it (read-only; every answer can be changed on the client page) */}
+          {(a.tier != null || a.household_type || a.on_uc != null || a.officer_name || a.bedrooms_needed != null || a.move_by || a.anchor || a.female_only) && (
+            <Part title="What Keel read from it">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {a.tier != null && <TierBadge tier={a.tier} />}
                 {a.household_type && <Chip>{HOUSEHOLD_LABEL[a.household_type] ?? a.household_type}</Chip>}
                 {a.on_uc != null && <Chip>UC: {a.on_uc ? 'Yes' : 'No'}</Chip>}
                 {a.pip != null && <Chip>PIP: {a.pip ? 'Yes' : 'No'}</Chip>}
                 {a.lcwra != null && <Chip>LCWRA: {a.lcwra ? 'Yes' : 'No'}</Chip>}
-                {a.council_registered != null && <Chip>Council-reg: {a.council_registered ? 'Yes' : 'No'}</Chip>}
+                {a.council_registered != null && <Chip>On the council's list: {a.council_registered ? 'Yes' : 'No'}</Chip>}
                 {a.work_status && <Chip>{WORK_STATUS_LABEL[a.work_status] ?? a.work_status}</Chip>}
                 {a.urgency && a.urgency !== 'none' && <Chip>{URGENCY_LABEL[a.urgency] ?? a.urgency}</Chip>}
                 {a.bedrooms_needed != null && <Chip>{a.bedrooms_needed === 0 ? 'Studio' : `${a.bedrooms_needed} bed`}</Chip>}
@@ -215,83 +253,87 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
                 {a.wants_outdoor && <Chip>Garden or balcony</Chip>}
               </div>
               {a.officer_name && (
-                <div className="mt-2 text-[13px] text-[var(--ink-muted)]">
+                <div className="flex flex-wrap items-center gap-x-1.5 text-[14px] text-[var(--ink-muted)]">
+                  <Icon name="building" size={14} />
                   Officer: <span className="text-[var(--ink)]">{a.officer_name}</span>
-                  {(a.officer_email || a.officer_phone) && ` · ${[a.officer_email, a.officer_phone].filter(Boolean).join(' / ')}`}
+                  {(a.officer_email || a.officer_phone) && <span className="min-w-0 break-all">· {[a.officer_email, a.officer_phone].filter(Boolean).join(' / ')}</span>}
                 </div>
               )}
-            </div>
+            </Part>
           )}
 
-          {/* Matching proposal */}
-          <div className="rounded-md border border-[var(--line)] p-3">
-            <div className="mb-2 flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">What should happen? <Help topic="binChoice" /></div>
-
-            <fieldset className="flex flex-col gap-1.5">
-              {matches?.applicant.map((m) => (
-                <Radio key={m.id} name={`app-${itemId}`} checked={applicantTarget === m.id} onChange={() => setApplicantTarget(m.id)}>
-                  Update <strong>{m.label}</strong> <span className="text-[var(--ink-muted)]">({m.reason}, {Math.round(m.score * 100)}%)</span>
-                </Radio>
-              ))}
-              {a.full_name && (
-                <Radio name={`app-${itemId}`} checked={applicantTarget === 'create'} onChange={() => setApplicantTarget('create')}>
-                  Create new client <strong>{a.full_name}</strong>
-                </Radio>
-              )}
-              <Radio name={`app-${itemId}`} checked={applicantTarget === 'note_only'} onChange={() => setApplicantTarget('note_only')}>
-                Just log a note
-              </Radio>
-            </fieldset>
-
-            {/* When a new client first got in touch: they are dated from this, not from today */}
-            {applicantTarget === 'create' && (
-              <label className="mt-3 flex flex-wrap items-center gap-2 text-[15px]">
-                <span className="text-[var(--ink-muted)]">First got in touch:</span>
-                <input type="date" value={firstContactOn} max={todayIso()} onChange={(e) => setFirstContactOn(e.target.value || isoDay(new Date(receivedAt)))}
-                  className="min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
-                <span className="text-[13px] text-[var(--ink-muted)]">
-                  {firstContactOn === isoDay(new Date(receivedAt)) ? `when the Bin received it, ${timeAgo(receivedAt)}` : 'changed by hand'}
-                </span>
-              </label>
+          {/* What should happen */}
+          <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+            <legend className="mb-2 flex items-center gap-1.5 p-0 text-[13px] font-semibold text-[var(--ink-muted)]">What should happen? <Help topic="binChoice" /></legend>
+            {matches?.applicant.map((m) => (
+              <Choice key={m.id} name={`app-${itemId}`} checked={applicantTarget === m.id} onChange={() => setApplicantTarget(m.id)} icon="user"
+                title={<>Add to <strong>{m.label}</strong></>}
+                sub={`Looks like the same person: ${matchReasonWords(m.reason)} (${Math.round(m.score * 100)}% sure)`} />
+            ))}
+            {a.full_name && (
+              <Choice name={`app-${itemId}`} checked={creating} onChange={() => setApplicantTarget('create')} icon="plus"
+                title={<>New client: <strong>{a.full_name}</strong></>} sub="Starts a new record with these details" />
             )}
+            <Choice name={`app-${itemId}`} checked={applicantTarget === 'note_only'} onChange={() => setApplicantTarget('note_only')} icon="file"
+              title="Just keep it as a note" sub="Changes no client. Kept in full under Notes, lower down this page" />
 
-            {/* Stage advance */}
             {applicantTarget !== 'note_only' && (
-              <label className="mt-3 flex items-center gap-2 text-[15px]">
-                <span className="text-[var(--ink-muted)]">Set stage:</span>
-                <select
-                  value={advanceStage}
-                  onChange={(e) => setAdvanceStage(e.target.value as ApplicantStage | '')}
-                  className="min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px]"
-                >
-                  <option value="">(no change)</option>
-                  {(['lead', 'referred', 'viewing', 'offer', 'placed'] as const).map((s) => (
-                    <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
-                  ))}
-                </select>
-              </label>
+              <div className="mt-1 flex flex-col gap-2 rounded-md bg-[var(--surface-2)] px-3 py-2.5">
+                {/* When a new client first got in touch: they are dated from this, not from today */}
+                {creating && (
+                  <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
+                    <span className="min-w-[128px] text-[var(--ink-muted)]">First got in touch</span>
+                    <input type="date" value={firstContactOn} max={todayIso()} onChange={(e) => setFirstContactOn(e.target.value || isoDay(new Date(receivedAt)))}
+                      className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
+                    <span className="text-[13px] text-[var(--ink-muted)]">
+                      {firstContactOn === isoDay(new Date(receivedAt)) ? `when the Bin received it, ${timeAgo(receivedAt)}` : 'changed by hand'}
+                    </span>
+                  </label>
+                )}
+                <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
+                  <span className="min-w-[128px] text-[var(--ink-muted)]">{creating ? 'Start them at' : 'Move them on to'}</span>
+                  <select value={advanceStage} onChange={(e) => setAdvanceStage(e.target.value as ApplicantStage | '')}
+                    className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+                    <option value="">{creating ? 'Referred (as standard)' : 'Leave where they are'}</option>
+                    {STAGES.filter(([s]) => !(creating && s === 'referred')).map(([s, label]) => (
+                      <option key={s} value={s}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
             )}
-          </div>
-
-          <div className="mt-auto flex items-center justify-end gap-2">
-            <Button variant="danger" onClick={onDiscard} disabled={busy}>Discard</Button>
-            <Button variant="primary" onClick={handleConfirm} disabled={busy || needsAge} title={needsAge ? 'Answer their age first' : undefined}>
-              {busy ? 'Saving…' : needsAge ? 'Answer their age first' : confirmLabel}
-            </Button>
-          </div>
+          </fieldset>
         </div>
+      </div>
+
+      {/* Discard or confirm */}
+      <div className="flex flex-col-reverse gap-2 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+        <Button variant="danger" className="w-full sm:w-auto" onClick={onDiscard} disabled={busy}><Icon name="trash" size={15} />Discard</Button>
+        <Button variant="primary" className="w-full sm:ml-auto sm:w-auto" onClick={handleConfirm} busy={busy} disabled={needsAge} title={needsAge ? 'Answer their age first' : undefined}>
+          {busy ? 'Saving…' : needsAge ? 'Answer their age first' : <><Icon name="check" size={16} strokeWidth={2.4} />{confirmLabel}</>}
+        </Button>
       </div>
     </Card>
   );
 }
 
-function Radio({
-  name, checked, onChange, children,
-}: { name: string; checked: boolean; onChange: () => void; children: React.ReactNode }) {
+function Choice({ name, checked, onChange, icon, title, sub }: {
+  name: string; checked: boolean; onChange: () => void; icon: IconName; title: ReactNode; sub?: string;
+}) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 text-[15px]">
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="accent-[var(--accent)]" />
-      <span>{children}</span>
+    <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 transition-colors"
+      style={{
+        borderColor: checked ? 'var(--accent)' : 'var(--line)',
+        background: checked ? 'color-mix(in srgb, var(--accent-soft) 70%, var(--surface))' : 'var(--surface)',
+      }}>
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]" />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 text-[15px] text-[var(--ink)]">
+          <Icon name={icon} size={15} className="shrink-0 text-[var(--accent)]" />
+          <span className="min-w-0 break-words">{title}</span>
+        </span>
+        {sub && <span className="mt-0.5 block text-[13px] text-[var(--ink-muted)]">{sub}</span>}
+      </span>
     </label>
   );
 }
