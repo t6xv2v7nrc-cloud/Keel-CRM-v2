@@ -12,8 +12,8 @@ import type { NewProperty, SavedProperty, SentOnWhatsApp } from '../../lib/hooks
 import type { Applicant, Deal, Property } from '../../lib/types';
 import { parsePropertyList } from '../../lib/parseProperties';
 import type { ParsedProperty } from '../../lib/parseProperties';
-import { bestFew, brief } from '../../lib/propertyMatch';
-import type { Strength } from '../../lib/propertyMatch';
+import { bestFew, brief, PROPERTY_TYPES, typeOf } from '../../lib/propertyMatch';
+import type { PropertyTypeKey, Strength } from '../../lib/propertyMatch';
 import { matchesForProperty } from '../../lib/matchRules';
 import type { RuledMatch } from '../../lib/matchRules';
 import { FitBadge, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from './MatchBits';
@@ -109,6 +109,8 @@ export function PropertiesPage() {
   const [q, setQ] = useState('');
   const [lhaFilter, setLhaFilter] = useState<'any' | 'within' | 'over' | 'unknown'>('any');
   const [providerFilter, setProviderFilter] = useState<string>('any'); // 'any', 'none' or a provider id
+  const [types, setTypes] = useState<Set<PropertyTypeKey>>(new Set()); // none picked: every type
+  const toggleType = (k: PropertyTypeKey) => setTypes((t) => { const n = new Set(t); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const { providers, ready: providersReady } = useProviders();
   const setProvider = useSetPropertyProvider();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -160,10 +162,18 @@ export function PropertiesPage() {
   const totalMatches = [...matches.values()].reduce((s, m) => s + m.length, 0);
   const boroughs = [...new Set(properties.map((p) => p.borough).filter((b): b is string => Boolean(b)))].sort();
 
+  const inStatus = useMemo(() => properties.filter((p) => status === 'all' || (status === 'available' ? isAvailable(p) : p.status === status)), [properties, status]);
+  // how many of each type in what is shown (Available, Let...), for the Type buttons
+  const typeCounts = useMemo(() => {
+    const c = new Map<PropertyTypeKey, number>();
+    for (const p of inStatus) { const t = typeOf(p); c.set(t, (c.get(t) ?? 0) + 1); }
+    return c;
+  }, [inStatus]);
+
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return properties
-      .filter((p) => status === 'all' || (status === 'available' ? isAvailable(p) : p.status === status))
+    return inStatus
+      .filter((p) => types.size === 0 || types.has(typeOf(p)))
       .filter((p) => borough === 'all' || p.borough === borough)
       .filter((p) => {
         if (lhaFilter === 'any') return true;
@@ -183,7 +193,7 @@ export function PropertiesPage() {
         || (order === 'money' ? (bestBet(b.id)?.expected ?? 0) - (bestBet(a.id)?.expected ?? 0) || (bestBet(b.id)?.chance ?? 0) - (bestBet(a.id)?.chance ?? 0) : 0)
         || (order !== 'newest' ? (matches.get(b.id)?.length ?? 0) - (matches.get(a.id)?.length ?? 0) : 0)
         || b.created_at.localeCompare(a.created_at));
-  }, [properties, status, borough, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inStatus, types, borough, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the filters behind the Filters button (what to show has its own chips)
   const activeFilters = [borough !== 'all', lhaFilter !== 'any', providerFilter !== 'any'].filter(Boolean).length;
@@ -352,6 +362,28 @@ export function PropertiesPage() {
               </label>
             </div>
 
+            {/* Type: tap one or more; none picked shows every type */}
+            <div role="group" aria-label="Type" className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-0.5 text-[13px] font-medium text-[var(--ink-muted)]">Type</span>
+              <button type="button" aria-pressed={types.size === 0} onClick={() => setTypes(new Set())}
+                className="inline-flex min-h-[32px] items-center rounded-full border px-2.5 text-[13px] font-medium transition-colors"
+                style={{ borderColor: types.size === 0 ? 'var(--accent)' : 'var(--line)', background: types.size === 0 ? 'var(--accent-soft)' : 'var(--surface)', color: types.size === 0 ? 'var(--accent-ink)' : 'var(--ink)' }}>
+                Any type
+              </button>
+              {PROPERTY_TYPES.filter((t) => (typeCounts.get(t.key) ?? 0) > 0 || types.has(t.key)).map((t) => {
+                const on = types.has(t.key);
+                return (
+                  <button key={t.key} type="button" aria-pressed={on} onClick={() => toggleType(t.key)}
+                    title={on ? `Stop showing only ${t.label.toLowerCase()}` : `Show ${t.label.toLowerCase()}`}
+                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium transition-colors"
+                    style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
+                    {on && <Icon name="check" size={13} strokeWidth={2.6} />}
+                    {t.label}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{typeCounts.get(t.key) ?? 0}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             {filtersOpen && (
               <Card className="keel-rise flex flex-col gap-4 p-4">
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -434,7 +466,17 @@ export function PropertiesPage() {
                   <button type="button" onClick={more.showAll} className="font-medium text-[var(--link)] hover:underline">Show all {rows.length}</button>
                 </p>
               )}
-              {rows.length === 0 && <p className="m-0 text-[15px] text-[var(--ink-muted)]">No properties in this view.</p>}
+              {rows.length === 0 && (
+                <p className="m-0 text-[15px] text-[var(--ink-muted)]">
+                  No properties in this view.{' '}
+                  {(types.size > 0 || activeFilters > 0 || q.trim()) && (
+                    <button type="button" className="font-medium text-[var(--link)] hover:underline"
+                      onClick={() => { setTypes(new Set()); setBorough('all'); setLhaFilter('any'); setProviderFilter('any'); setQ(''); }}>
+                      Clear the search, type and filters
+                    </button>
+                  )}
+                </p>
+              )}
             </div>
           )}
         </>

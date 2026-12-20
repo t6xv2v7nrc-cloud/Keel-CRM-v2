@@ -115,7 +115,7 @@ export function ColourAvatar({ applicant, size = 34, accent = false }: {
             <button type="button" onClick={() => setOpen(false)} aria-label="Close colours"
               className="-mr-1 grid h-8 w-8 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={15} /></button>
           </div>
-          <div className="mt-2 grid grid-cols-4 gap-2.5">
+          <div className="mt-2 grid grid-cols-3 gap-2.5">
             {CLIENT_COLOURS.map((c) => {
               const on = key === c.key;
               const label = colourName(c.key, settings.colourNames);

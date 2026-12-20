@@ -62,7 +62,7 @@ export const HELP = {
   pipelineColours: {
     title: 'Colours and shading',
     body: [
-      'Tap a client\'s initials to give them a colour of your choosing, or pick your own colour. Say what each colour means to you in the same box (Gold could be "Ready to sign"). Only you see your colours; your co-worker keeps their own.',
+      'Tap a client\'s initials to give them a colour of your choosing (blue, sky, teal, green, gold, orange, red, pink or purple), or pick your own colour. Say what each colour means to you in the same box (Gold could be "Ready to sign"). Only you see your colours; your co-worker keeps their own.',
       'The colours you use sit above the list with how many clients have each. Tap one to see only those clients, and again to see everyone.',
       'Shade (next to Sort by) tints each row from the left. How hot: hot or late referrals glow gold, warm ones blue, and the further the glow reaches the hotter they are. How new: referrals from the last few days glow blue and fade over a month; old referrals (older than the age set in Team settings, 60 days as standard) look grey. No shading turns it off.',
     ],
@@ -263,6 +263,7 @@ export const HELP = {
     body: [
       'Paste a list of available properties (a WhatsApp message, an email or rows from a spreadsheet). Keel reads each one and matches it to your clients.',
       'Lists are saved to the account, so you both see them on every device. Mark a property as let when it goes, or purge old lists under Saved lists.',
+      'Type, under what to show, picks out rooms, en-suite studios, studios or a number of bedrooms. Tap more than one to see them together (Studio and 1 bed, say); Any type shows them all again. The number on each is how many are in the list you are showing. Not stated is a property whose type or bedrooms were never written down: Edit it to say.',
     ],
   },
   awaitingReply: {
