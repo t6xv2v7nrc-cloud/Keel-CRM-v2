@@ -203,6 +203,24 @@ export function useMoveStage() {
   });
 }
 
+/** Reject a referral or move a client to Lost, with why on their timeline (closeReferral.ts); or reopen one, back to
+ *  the stage they were at. Who did it is on the line, as with every activity. */
+export function useCloseReferral() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ applicant, to, body }: { applicant: Applicant; to: ApplicantStage; body: string }) => {
+      await updateApplicant(applicant.id, { stage: to, stage_changed_at: new Date().toISOString() });
+      const { error } = await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: applicant.id, kind: 'stage_change', body });
+      if (error) throw error;
+    },
+    onSuccess: (_d, { applicant }) => {
+      qc.invalidateQueries({ queryKey: ['applicants'] });
+      qc.invalidateQueries({ queryKey: ['applicants', applicant.id] });
+      qc.invalidateQueries({ queryKey: ['activities'] });
+    },
+  });
+}
+
 /** Move clients who have gone cold to Lost in one go, each with a line on their timeline saying why. */
 export function useMarkCold() {
   const qc = useQueryClient();
@@ -1213,7 +1231,7 @@ function useTeam() {
   return { members: q.data?.members ?? [], ready: q.data?.ready ?? true, isLoading: q.isLoading };
 }
 
-/** A friendly default name from an email address: "sam.jones@..." → "Sam". */
+/** A friendly default name from an email address: "first.last@..." → "First". */
 const nameFromEmail = (email: string | null | undefined) => {
   const first = (email ?? '').split('@')[0].split(/[._\-+]/)[0];
   return first ? first.charAt(0).toUpperCase() + first.slice(1) : 'Someone';

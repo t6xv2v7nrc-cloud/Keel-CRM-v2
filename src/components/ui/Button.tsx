@@ -22,7 +22,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   busy?: boolean;
 }
 
-/** Buttons say what they do ("Confirm and update Lubna", not "Submit"). They lift a little under the pointer, give
+/** Buttons say what they do ("Confirm and update [client]", not "Submit"). They lift a little under the pointer, give
  *  under a press (index.css), and spin while busy. */
 // A size given in className (a small button's "min-h-0 px-3 py-1.5 text-[13px]") replaces the standard one rather than
 // fighting it, which the stylesheet's order would otherwise decide. Small buttons stay at least 40px tall on touch screens.

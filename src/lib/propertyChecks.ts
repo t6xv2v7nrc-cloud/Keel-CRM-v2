@@ -2,12 +2,12 @@
 // whether its safety papers are complete and in date, and the flags that follow (Step 2 of the update brief).
 //
 //   Red    the rent is at least £1 above the LHA rate for its size in its BRMA (`overLha`): shown in red, and still
-//          sendable from the Mailer (Ridwan's call), never hidden there
+//          sendable from the Mailer (the owner's call), never hidden there
 //   Amber  a shared-kitchen unit with nobody marked as suited to it; outside Greater London (any outreach to a
 //          London council); or safety papers recorded here that have run out or fall below the minimum
 //   Grey   marked Not ready by hand (0025), with the reason
 //
-// Ridwan's rule: the suppliers make sure their checks are done, so a property is ready to send by default. Missing
+// The owner's rule: the suppliers make sure their checks are done, so a property is ready to send by default. Missing
 // papers or photos never hold one back; recorded ones that have lapsed are a warning. The LHA rate, the gaps and
 // "papers complete" are always worked out here, never typed. Only grey stops a property going out (`sendBlockers`).
 

@@ -177,7 +177,7 @@ RLS: enable on every table; policy = authenticated user with the owner email may
 ### 5.1 Capture (client)
 
 - **Paste-anywhere:** a global `paste` listener on the app shell. If clipboard contains an image, open the Bin overlay with the image staged. Also support drag-drop onto the Bin page and a file picker (mobile: camera roll).
-- Optional one-line `source_hint` field ("from Debby, Harrow") shown at staging — passed to extraction as context.
+- Optional one-line `source_hint` field ("from an officer at Harrow") shown at staging — passed to extraction as context.
 - On submit: compress client-side to max 1600px JPEG, upload to `bin/{uuid}.jpg`, insert `inbox_items` row (`status='queued'`), call `/api/extract` with the row id, flip status to `extracting`.
 
 ### 5.2 Extraction (Netlify Function `/api/extract`)
@@ -299,7 +299,7 @@ All ratios computed and verified; AA minimum 4.5:1 for text.
 - Display/headings: **Bricolage Grotesque** (700/600) — characterful without being decorative.
 - Body/UI: **IBM Plex Sans** (400/500) — civic, dense-data friendly.
 - Data/refs/money: **IBM Plex Mono** for amounts, postcodes, phone numbers.
-- Scale: 13 / 15 (base) / 18 / 22 / 28. Sentence case everywhere. Buttons say what they do ("Confirm and update Lubna", not "Submit").
+- Scale: 13 / 15 (base) / 18 / 22 / 28. Sentence case everywhere. Buttons say what they do ("Confirm and update [client]", not "Submit").
 
 ### 7.3 Signature element — the Keel Line
 

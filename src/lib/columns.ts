@@ -1,4 +1,4 @@
-// Writing a row when the database may not have had every update yet. Ridwan runs each migration by hand, so the app
+// Writing a row when the database may not have had every update yet. The owner runs each migration by hand, so the app
 // can be ahead of the database: a write that names a column the database does not have yet is tried again without it,
 // and the rest still saves.
 

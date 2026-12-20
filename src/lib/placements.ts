@@ -38,7 +38,7 @@ export interface Placement {
   split_agreed_in_writing?: boolean;
   split_document_url?: string | null;
   renters_rights_sheet_on?: string | null;
-  /** who the incentive or fee is split with, and their part (0001): [{ partner: "Akash", pct: 50 }] */
+  /** who the incentive or fee is split with, and their part (0001): [{ partner: "[partner]", pct: 50 }] */
   fee_splits?: Array<{ partner: string; pct: number }> | null;
   notes: string | null;
   created_at: string;

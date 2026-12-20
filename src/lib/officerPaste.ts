@@ -1,5 +1,5 @@
 // Housing officers pasted in (Councils, Paste officers): a spreadsheet copied with its headings, a list of addresses
-// from an email's To box ("Jo Brennan <jo.brennan@harrow.gov.uk>; ..."), email signatures one after another, or one
+// from an email's To box ("First Last <first.last@harrow.gov.uk>; ..."), email signatures one after another, or one
 // officer a line. Each is read into a name, email, phone, job title and council, checked against the officer list,
 // and added only once you have looked them over.
 //
@@ -56,10 +56,10 @@ const PARTICLE = /^(de|da|del|della|di|du|van|von|der|den|bin|binti|al|el|la|le|
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
 const lc = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
 
-/** "JO BRENNAN" or "jo brennan" read as "Jo Brennan"; mixed case is left alone. */
+/** "FIRST LAST" or "first last" read as "First Last"; mixed case is left alone. */
 function tidyName(raw: string): string | null {
   let n = squash(raw.replace(/^["']+|["']+$/g, '').replace(/\s*\([^)]*\)\s*/g, ' '));
-  // Outlook's "Brennan, Jo" is Jo Brennan
+  // Outlook's "Last, First" is First Last
   const swap = /^([A-Za-z'’-]+),\s*([A-Za-z'’-]+(?:\s[A-Za-z'’-]+)?)$/.exec(n);
   if (swap) n = `${swap[2]} ${swap[1]}`;
   n = n.replace(/\s+-\s+.*$/, '').trim();
@@ -122,7 +122,7 @@ function take(d: Draft, piece: string, hint?: keyof Draft) {
     }
   }
   if (!p) return;
-  // "Jo Brennan <jo@harrow.gov.uk>"
+  // "First Last <first@harrow.gov.uk>"
   const bracket = /^"?([^"<>]*?)"?\s*<\s*([^<>\s]+@[^<>\s]+)\s*>$/.exec(p);
   if (bracket) {
     d.email ??= bracket[2].toLowerCase();
@@ -218,7 +218,7 @@ function fromText(text: string): Draft[] {
       if (emails.length >= 2) {
         // an address list on one line
         if (has(d)) push();
-        // Outlook separates with semicolons ("Brennan, Jo <jo@...>; ..."); without any, commas between addresses
+        // Outlook separates with semicolons ("Last, First <first@...>; ..."); without any, commas between addresses
         for (const part of line.split(line.includes(';') ? /;/ : /,(?=[^,]*@)|\s{2,}|\t/).map(squash).filter(Boolean)) {
           const e = blank();
           take(e, part);
@@ -226,7 +226,7 @@ function fromText(text: string): Draft[] {
         }
         continue;
       }
-      // a line holding a whole officer ("Jo Brennan, Harrow, jo@harrow.gov.uk")
+      // a line holding a whole officer ("First Last, Harrow, first@harrow.gov.uk")
       if (emails.length === 1 && emailLines >= 2 && emailLines === block.length) {
         if (has(d)) push();
         for (const p of piecesOf(line)) take(d, p);

@@ -526,7 +526,7 @@ export function monthGrid(ym: string): Array<Array<string | null>> {
 }
 export const nextMonth = (ym: string, n = 1) => shiftMonth(ym, n);
 
-/** What a calendar entry says: "Letting fee £288.46 due from Watermint", "First rent due for Anna (Watermint fee follows)". */
+/** What a calendar entry says: "Letting fee £288.46 due from Watermint", "First rent due for [client] (Watermint fee follows)". */
 export function eventTitle(e: MoneyEvent, clientFirstName: string | null): string {
   const who = clientFirstName ? ` (${clientFirstName})` : '';
   const amount = e.r.amount != null ? ` ${moneyFee(e.r.amount)}` : '';

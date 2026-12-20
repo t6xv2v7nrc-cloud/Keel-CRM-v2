@@ -100,7 +100,7 @@ export function backfillPlan(applicants: Applicant[]): BackfillRow[] {
     .sort((x, y) => x.name.localeCompare(y.name));
 }
 
-/** The dry run as plain text, one line per change: "Lubna Hassan | Bedrooms needed | (empty) → Studio | “Studio or HMO room”". */
+/** The dry run as plain text, one line per change: "[Client] | Bedrooms needed | (empty) → Studio | “Studio or HMO room”". */
 export function backfillText(rows: BackfillRow[]): string {
   const old = (v: string | number | null) => (v === null || v === '' ? '(empty)' : String(v));
   return rows.flatMap((r) => r.fills.map((f) => `${r.name} | ${FILL_LABEL[f.field]} | ${old(f.from)} → ${f.words} | “${f.source}”`)).join('\n');

@@ -216,6 +216,15 @@ export const HELP = {
       'Give a date and they come back by themselves that day, with a next step to check in. Without a date they stay on ice until someone takes them off.',
     ],
   },
+  closeReferral: {
+    title: 'Reject a referral or move to Lost',
+    body: [
+      'Reject referral (on the client\'s page, for anyone still being housed) closes them in two taps. Reject the referral when Keel cannot help them: outside the areas you cover, nothing fits their size, rents above what they are paid. Move to Lost when they went elsewhere or stopped replying.',
+      'Either way they move to Lost: no longer matched to properties, chased or counted as active. Why, and who did it, goes on their timeline, and the reason shows across the top of their page.',
+      'For a housing officer\'s referral, Keel then drafts a short email to the officer (the client by first name only). Sending it counts as the first reply if one was still owed.',
+      'Reopen, on the same page, puts them back at the stage they were at.',
+    ],
+  },
   targets: {
     title: 'Targets',
     body: [

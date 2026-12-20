@@ -292,7 +292,7 @@ export function BinPage() {
               <img src={staged.preview} alt="The screenshot to read" className="max-h-56 w-full rounded-md border border-[var(--line)] bg-[var(--surface-2)] object-contain" />
               <div className="flex min-w-0 flex-col gap-3">
                 <div className="text-[16px] font-semibold text-[var(--ink)]">Ready to read</div>
-                <Field label="Where it came from (optional)" placeholder="For example: from Debby, Harrow"
+                <Field label="Where it came from (optional)" placeholder="For example: an officer at Harrow"
                   value={hint} onChange={(e) => setHint(e.target.value)} />
                 <p className="m-0 text-[14px] text-[var(--ink-muted)]">
                   Keel reads it, then waits here for you to check it. Nothing goes on a client until you confirm.

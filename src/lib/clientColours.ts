@@ -6,7 +6,7 @@
 
 export interface ClientColour { key: string; name: string; hex: string }
 
-/** The palette, clear on white and on navy. Red (Ridwan asked for it) is a bright red, well apart from the darker brick
+/** The palette, clear on white and on navy. Red (asked for in December 2026) is a bright red, well apart from the darker brick
  *  red the app keeps for delete and errors. */
 export const CLIENT_COLOURS: ClientColour[] = [
   { key: 'blue', name: 'Blue', hex: '#1d60d9' },

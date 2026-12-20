@@ -18,7 +18,7 @@
 //             whose floor or lift is not known (`access_unknown`).
 //   1 bed     a single person or couple who asked for a 1 bed (not "studio or 1 bed") is never offered a studio or room.
 //   2 adults  two or more adults moving in (a couple, or an adult with a grown-up son) are never offered a studio or a
-//             room, whatever they asked for (Ridwan's rule, December 2026).
+//             room, whatever they asked for (the owner's rule, December 2026).
 //   top-up    over their LHA is hidden only when it is more than they said they can top up (applicants.max_top_up, 0030).
 //   too far   a client who must live near someone or something (anchor, 0033) is never offered a place further than the
 //             journey they said they can make; the rest are ranked by how near they are.

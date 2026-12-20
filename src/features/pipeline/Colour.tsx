@@ -8,7 +8,7 @@ import type { Applicant } from '../../lib/types';
 
 const WIDTH = 248;
 
-/** A client's initials, tinted in the colour this person gave them. Tapping them opens the colours: Ridwan's own way
+/** A client's initials, tinted in the colour this person gave them. Tapping them opens the colours: the owner's own way
  *  of picking clients out on the Pipeline. Each person keeps their own (personal setting `clientColours`). */
 export function ColourAvatar({ applicant, size = 34, accent = false }: {
   applicant: Pick<Applicant, 'id' | 'full_name'>; size?: number; accent?: boolean;

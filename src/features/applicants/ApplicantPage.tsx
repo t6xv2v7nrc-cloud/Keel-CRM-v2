@@ -26,6 +26,7 @@ import { ClientDetails } from './ClientDetails';
 import { ProfileCard } from './ProfileCard';
 import { NotesCard } from './NotesCard';
 import { ShareClient } from './ShareClient';
+import { ClosePanel, LostBand } from './CloseReferral';
 import { StarButton } from '../pipeline/Star';
 import { ColourAvatar } from '../pipeline/Colour';
 import { IceBand, IcePanel } from './IceClient';
@@ -118,7 +119,7 @@ export function ApplicantPage() {
       <Tip id="client" />
       {arranging && <ArrangePanel order={cards} onChange={arrange} onDone={() => setArranging(false)} />}
 
-      <HeroCard applicant={applicant} />
+      <HeroCard applicant={applicant} activities={activities} />
 
       <DuplicateNote applicant={applicant} />
 
@@ -409,7 +410,7 @@ function SuitableRow({ x, applicant, prospect, ctx, sent }: {
 // ── Hero ───────────────────────────────────────────────────────────
 
 /** Client header: who they are, where they are, and the quick actions. */
-function HeroCard({ applicant }: { applicant: Applicant }) {
+function HeroCard({ applicant, activities }: { applicant: Applicant; activities: Activity[] }) {
   const tier = effectiveTier(applicant);
   const household = [
     applicant.adults ? `${applicant.adults} adult${applicant.adults > 1 ? 's' : ''}` : null,
@@ -424,6 +425,7 @@ function HeroCard({ applicant }: { applicant: Applicant }) {
   const latestRequest = requests.find((r) => r.status === 'sent' && r.client_ids.includes(applicant.id)) ?? null;
   const [sharing, setSharing] = useState(false);
   const [icing, setIcing] = useState(false);
+  const [closing, setClosing] = useState(false); // stays open after the move, to tell the officer
   const iced = isIced(applicant);
   return (
     <Card className="overflow-hidden">
@@ -456,7 +458,10 @@ function HeroCard({ applicant }: { applicant: Applicant }) {
             <AssignPicker applicant={applicant} />
             <Button onClick={() => setSharing((v) => !v)} aria-expanded={sharing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="share" size={14} />Share</Button>
             {!iced && isActive(applicant) && (
-              <Button onClick={() => setIcing((v) => !v)} aria-expanded={icing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="clock" size={14} />Put on ice</Button>
+              <Button onClick={() => { setIcing((v) => !v); setClosing(false); }} aria-expanded={icing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="clock" size={14} />Put on ice</Button>
+            )}
+            {isActive(applicant) && (
+              <Button onClick={() => { setClosing((v) => !v); setIcing(false); }} aria-expanded={closing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="x" size={14} />Reject referral</Button>
             )}
             <Button onClick={() => { openCard(clientFold('details')); setTimeout(() => document.getElementById('details')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); }}
               className="min-h-0 px-3 py-2 text-[13px]"><Icon name="pencil" size={14} />Edit details</Button>
@@ -472,6 +477,8 @@ function HeroCard({ applicant }: { applicant: Applicant }) {
 
         {iced && <IceBand applicant={applicant} />}
         {icing && !iced && <IcePanel applicant={applicant} onClose={() => setIcing(false)} />}
+        {closing && <ClosePanel applicant={applicant} onClose={() => setClosing(false)} />}
+        {applicant.stage === 'lost' && !closing && <LostBand applicant={applicant} activities={activities} />}
         {sharing && <ShareClient applicant={applicant} onClose={() => setSharing(false)} />}
 
       </div>

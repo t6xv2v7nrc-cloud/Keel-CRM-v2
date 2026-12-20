@@ -163,7 +163,7 @@ export function recommendText(a: Pick<Applicant, 'full_name'>, myName: string | 
 export const landlordShareBlocked = (a: Pick<Applicant, 'share_with_landlords' | 'full_name'>) =>
   a.share_with_landlords ? null : `${firstNameOf(a)} has not agreed to their details going to landlords yet (Client details)`;
 
-/** "Salam Zubair, for 12 Elm Road (Studio, £1,100 pcm), I have a client who may suit it: ..." First name, household and
+/** "Salam [provider], for 12 Elm Road (Studio, £1,100 pcm), I have a client who may suit it: ..." First name, household and
  *  benefits only. */
 export function landlordShareText(a: Applicant, p: Pick<Property, 'address_line' | 'property_type' | 'rent_pcm' | 'rent_text'>, provider: Pick<Provider, 'name' | 'contact_first_name'> | null, myName: string | null): string {
   const hello = provider ? `Salam ${provider.contact_first_name?.trim() || provider.name},` : 'Salam,';

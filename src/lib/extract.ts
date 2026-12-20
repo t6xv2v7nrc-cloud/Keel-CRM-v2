@@ -16,7 +16,7 @@ const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
 const DATE =
   /\b(\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*\d{0,4})\b/gi;
 
-/** Pull the first capture of a labelled field, e.g. "Name: Lubna Hassan". */
+/** Pull the first capture of a labelled field, e.g. "Name: [Client]". */
 function labelled(text: string, labels: string[]): string | undefined {
   for (const label of labels) {
     const re = new RegExp(`${label}\\s*[:\\-]\\s*(.+)`, 'i');

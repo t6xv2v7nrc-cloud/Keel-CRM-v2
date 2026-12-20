@@ -146,7 +146,7 @@ function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
         <CardHeader icon="user" title="You" help="mySettings" />
         <div className="flex flex-col gap-5 p-5">
           <Row icon="pencil" title="Your name" text={`Shown to your co-worker next to calls and changes you make${email ? ` (signed in as ${email})` : ''}.`}>
-            <input value={name} onChange={(e) => setName(e.target.value)} disabled={!teamReady} placeholder="e.g. Ridwan" aria-label="Your name"
+            <input value={name} onChange={(e) => setName(e.target.value)} disabled={!teamReady} placeholder="Your first name" aria-label="Your name"
               className="h-10 w-48 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)] disabled:opacity-50" />
           </Row>
           {!teamReady && <UpdateNote file="0006_team.sql" title={'Names, assigning clients and "who did what" need a one-off database update.'} />}

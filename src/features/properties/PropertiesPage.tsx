@@ -700,7 +700,7 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
           <div className="flex flex-wrap items-end justify-between gap-3">
             <label className="flex flex-col gap-1">
               <span className="text-[13px] font-medium text-[var(--ink-muted)]">Who is this list from? (optional)</span>
-              <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="e.g. BP, SR, ZUB" list="keel-provider-tags"
+              <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="Their tag, e.g. ABC" list="keel-provider-tags"
                 className="min-h-[40px] w-[260px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--hull)]" />
               <datalist id="keel-provider-tags">{providers.filter((x) => x.active).map((pr) => <option key={pr.id} value={pr.tag}>{pr.name}</option>)}</datalist>
               {source.trim() && providersReady && (
