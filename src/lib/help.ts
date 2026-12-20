@@ -49,6 +49,15 @@ export const HELP = {
       'Each client shows when their referral or enquiry was received: the officer\'s nomination if it was dated, else when they got in touch. Sort by Recently received for the newest first.',
     ],
   },
+  financeCharts: {
+    title: 'At a glance',
+    body: [
+      'Pictures of Keel\'s money, in Keel\'s part: what Keel keeps after a partner\'s share (one with no share recorded counts whole, as in the figures at the top).',
+      'By month: blue is what came in, by the month it was paid; gold is money that fell due that month and is late; light blue is due and not late yet. Tap a month for its figures.',
+      'From a viewing to money in: fees for clients at a viewing, on an offer (and offers waiting for sign up), owed now, and what came in since 6 April. Who owes Keel: what each payer owes in full, gold for the late part. Who gets what: everything signed up since 6 April, split between Keel and its partners; Split not recorded is money whose share is not on its placement yet.',
+      'Figures shows every chart as a table.',
+    ],
+  },
   pipelineColours: {
     title: 'Colours and shading',
     body: [

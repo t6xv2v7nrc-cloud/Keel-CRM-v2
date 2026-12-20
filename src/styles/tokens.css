@@ -108,6 +108,13 @@
   --wash-warm: rgba(61, 155, 233, 0.17);
   --wash-new: rgba(29, 96, 217, 0.15);
   --wash-old: rgba(110, 120, 140, 0.14);
+  /* Finances charts (financeCharts.ts), each set checked with the dataviz validator against the card surface:
+     came in, late, due; the road from a viewing (1) to money in (4); who gets what (Keel, then partners) */
+  --viz-in: #1d60d9;      --viz-late: #d08f12;    --viz-due: #519ced;
+  --viz-step-1: #84b9f3;  --viz-step-2: #4f95ea;  --viz-step-3: #2a6fd6;  --viz-step-4: #174a9f;
+  --viz-cat-1: #1d60d9;   --viz-cat-2: #f47230;   --viz-cat-3: #00b894;   --viz-cat-4: #6a4ce2;   --viz-cat-5: #ee7fac;
+  --viz-none: #c3ccd8;    --viz-on: #ffffff;      --viz-on-none: #0b2342;
+  --viz-grid: #e3e8ef;    --viz-axis: #c2cad6;
 
   /* Elevation: soft, navy-tinted */
   --shadow-card: 0 1px 2px rgba(11, 35, 66, 0.06), 0 2px 8px rgba(11, 35, 66, 0.05);
@@ -158,6 +165,11 @@
   --wash-warm: rgba(96, 160, 240, 0.14);
   --wash-new: rgba(96, 150, 240, 0.17);
   --wash-old: rgba(170, 180, 200, 0.08);
+  --viz-in: #5fa0ee;      --viz-late: #d28e05;    --viz-due: #2563c9;
+  --viz-step-1: #24589f;  --viz-step-2: #3474d6;  --viz-step-3: #64a3ee;  --viz-step-4: #a6ccf6;
+  --viz-cat-1: #5fa0ee;   --viz-cat-2: #e76624;   --viz-cat-3: #00a888;   --viz-cat-4: #9887ef;   --viz-cat-5: #e24d8b;
+  --viz-none: #3c5374;    --viz-on: #ffffff;      --viz-on-none: #eaf1fb;
+  --viz-grid: #1d3657;    --viz-axis: #33507a;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2);
   --shadow-pop:  0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
