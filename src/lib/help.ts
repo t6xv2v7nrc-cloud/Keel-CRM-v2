@@ -124,7 +124,9 @@ export const HELP = {
     body: [
       'Available properties this client could suit, from your saved property lists. Only the best few show at first; Show all lists the rest.',
       'The rules come first. A property shows only when its rent is within the LHA the client is paid in that LHA area (under 35s the shared rate, couples, 35 plus and anyone exempt the 1 bed rate, families by bedrooms), it is in an LHA area they want, and its kind suits them (a shared kitchen or HMO room never goes to a couple or a family). A client sent by a London housing officer never sees anything outside Greater London.',
-      'What the rules hide is counted under the list. Show over LHA and Show outside London bring those back, marked in red or amber; My settings sets them for good.',
+      'A family is paid for the bedrooms their household needs, not only the size they asked for: one for the parent or couple, one for each other adult, and the children two to a room at the least. A couple with three children who asked for a 2 bed is still paid the 3 bed rate, so a 2 bed up to that rate is offered, with "check they are happy to share". What they asked is believed within what their household can be paid for, up to 4 bedrooms. The Profile card says how it was worked out.',
+      'A home with 2 bedrooms or more never goes to a client whose household is not recorded: fill in who is moving in on Client details and it comes back.',
+      'What the rules hide is counted under the list. Show over LHA and Show outside London bring those back, marked in red or amber; My settings sets them for good. Over their LHA is never one of the best few, however well it fits otherwise: it waits under Show all.',
       'Each property says in one line why it fits, and what Keel could expect: the provider\'s fee and the council incentive (on Finances, or the most the council\'s scheme pays). Hover for every reason.',
       'Places they would not take are hidden too: a studio or room for someone who asked for a 1 bed, and for anyone with two or more adults moving in (a couple, or a parent with a grown-up son or daughter), whatever they asked for; for someone who needs ground floor or step-free, anywhere upstairs without a lift or whose floor or lift is not known; anywhere further than the journey they will make to who or what they must live near; a place that is not women only for someone who needs one; and anything outside the landlord\'s own rules (ages, benefits).',
       'Over their LHA is hidden only when it is more than the top-up they said they can pay: "£50 over LHA, within their £200 top-up".',
@@ -272,6 +274,7 @@ export const HELP = {
     body: [
       'Paste a list of available properties (a WhatsApp message, an email or rows from a spreadsheet). Keel reads each one and matches it to your clients.',
       'Lists are saved to the account, so you both see them on every device. Mark a property as let when it goes, or purge old lists under Saved lists.',
+      'Each property shows the best few clients it fits within their LHA. Anyone it is over the LHA for (shown only with Show over LHA) waits under Show all, after everyone else. When nobody qualifies, the card says why the rest were not offered: over their LHA, outside the areas they want, who is moving in not recorded, and so on.',
       'Type, under what to show, picks out rooms, en-suite studios, studios or a number of bedrooms. Tap more than one to see them together (Studio and 1 bed, say); Any type shows them all again. The number on each is how many are in the list you are showing. Not stated is a property whose type or bedrooms were never written down: Edit it to say.',
     ],
   },

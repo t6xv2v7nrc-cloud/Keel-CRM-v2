@@ -12,7 +12,8 @@ src/
                            now and "no studios" are not asks; `bedrooms_needed` (0028) wins; `placeFacts`, `accessOf`: step-free,
                            stairs or not known, "no lift" is not a lift; `typeOf`, `PROPERTY_TYPES`: the Properties page's Type buttons, room,
                            en-suite studio, studio, 1 to 3 bed, 4 bed or more, not stated), readNotes.ts (form answers from free text; `readHouseholdText` reads who is moving
-                           in as a whole: any child, "my 13-year-old daughter", "single mum", twins, "I have a son", makes a family;
+                           in as a whole: any child, "my 13-year-old daughter", "single mum", twins, "I have a son", "me and my family", a note
+                           starting "Family, needs ..." makes a family ("near my family" does not);
                            grown-up children and relatives are extra adults; "2 adults"; writing as one
                            person and asking only for a studio or 1 bed, nobody else mentioned, reads as single; `readAgeText`
                            reads "I'm 28", "client is 40", "over 35"; also used for pasted enquiries; the old free-text LHA band is never read or suggested),
@@ -28,12 +29,15 @@ src/
                            features/pipeline/AwaitingReply.tsx),
               columns.ts (`writeDropping`: a write that names a column the database lacks yet is tried again without it),
               clientProfile.ts (the Profile card, first on a client's page: household, age and age band (date of birth,
-                           else read), the rate they are paid (families by bedrooms; couples, 35 plus and SAR-exempt the 1 bed
+                           else read), the rate they are paid (families by the bedrooms their household is paid for,
+                           `paidRoomsOf` in propertyMatch.ts; couples, 35 plus and SAR-exempt the 1 bed
                            rate; other under-35s the shared rate), exemptions to check, benefits, wants ("Area: london" is
                            London), council and incentive, where to place them (LHA areas of available matches within the
                            LHA they are paid there; London clients stay in London), what to ask next; one-tap fill-in of the
-                           notes reader's sure answers (never overwrites an answer); a family's size is the bedrooms they
-                           need (recorded, else asked, up to 4), else from their children; `householdCheck`: "Check household:
+                           notes reader's sure answers (never overwrites an answer); a family's size is `paidRoomsOf`: the
+                           bedroom standard (one for the parent or couple, one per other adult, children two to a room at
+                           the least, one each at the most), what they asked (recorded, else read) believed within it, up
+                           to 4; `householdCheck`: "Check household:
                            notes say ..." when the record and their words disagree; `needsInfo`/`tierNeeds`: the last tier with
                            UC, age, household or council missing shows "Needs info" (TierBadge `needs`)), contacts.ts (notes on a client and last contact: activities kind "contact"
                            ("WhatsApp: ...") or "note"; calls and WhatsApp sends count as contact; no migration),
@@ -62,7 +66,11 @@ src/
               matchRules.ts (Step 6, 0023: the rules on top of propertyMatch's scores; every screen matches through it:
                            LHA at the rate the client is paid (`rateOf` in clientProfile.ts) in the property's BRMA, hidden
                            when over unless `showOverLha`; shared kitchen or HMO room never to couples or families;
-                           `suitable_for` respected; families never under their size; BRMA must be one they want
+                           `suitable_for` respected; families never under what they asked for (not asked: one fewer than
+                           their household is paid for at most), fewer than they are paid for is amber "check they are
+                           happy to share"; a 2+ bed never to a client whose household is not known (`household`); over
+                           their LHA (`overTheirLha`) sorts after everyone it fits and is never in a best few (property
+                           card, client page, triage); `isWorking` (search.ts) reads "employed" as working; BRMA must be one they want
                            (`targetsOf`: their areas, districts, postcode_area; "London"; else their council and next door);
                            London officers' clients see nothing outside Greater London unless `showOutsideLondon`;
                            one-line reason (`line`), expected income (`incomeFor`: provider fee + incentive on Finances, else
@@ -333,6 +341,9 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   matchRules); `ucOnlyRentCap` (£1,100) is used only where a property's LHA area is not known, or everywhere with the
   switch off. Whatever budget they gave.
   Two or more adults moving in are never offered a studio or a room, whatever they asked for (`one_room` in matchRules).
+  Family homes (December 2026, Ridwan's ask: "a mess of clients that don't qualify"): a family is paid for the bedrooms
+  their household needs, not only what they asked; a home with 2 bedrooms or more never goes to a client whose household
+  is not recorded; only clients it fits within their LHA are recommended (scripts/test-family-matching.ts).
   Studios (HMO studios too: "HMO" alone never makes a studio shared) and en-suite rooms count as 1 bed for LHA; only HMO
   rooms and plain rooms use the shared rate. "Central" means the zone 1 districts (`CENTRAL_DISTRICTS`).
   "Self-contained only" (the client's Shared accommodation switch, stored as those words in their must-haves; the same

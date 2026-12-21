@@ -19,7 +19,7 @@
 // they gave. Anything dearer is not a match for them at all.
 
 import type { Applicant } from './types';
-import { benefitsOf, effectiveTier, householdOf, isIced, isUrgent } from './search';
+import { benefitsOf, effectiveTier, householdOf, isIced, isUrgent, isWorking } from './search';
 import type { HouseholdKey } from './search';
 import { tierCount, tierLabel, URGENCY_LABEL } from './tiering';
 import { activeSettings } from './settings';
@@ -65,6 +65,40 @@ const money = poundsRounded;
 
 // ── What a client needs ────────────────────────────────────────────
 
+/** The bedrooms a family's LHA pays for, by the bedroom standard: one for the adult or couple, one for each other adult,
+ *  and the children two to a room at the least, one each at the most. What they asked for (recorded, else read) is
+ *  believed within that, so a couple with three boys who asked for a 2 bed is still paid the 3 bed rate, and a parent
+ *  with one child who asked for a 3 bed is paid the 2 bed rate. LHA stops at 4 bedrooms. */
+export interface PaidRooms {
+  size: 2 | 3 | 4;
+  /** fewest and most bedrooms the household can be paid for */
+  min: number;
+  max: number;
+  /** the bedrooms they asked for, when they did */
+  asked: number | null;
+  adults: number;
+  children: number;
+  /** false when the number of children is assumed (a family with none recorded or read is taken to have one) */
+  childrenKnown: boolean;
+}
+
+export function paidRoomsOf(adults: number, children: number, asked: number | null, childrenKnown = true): PaidRooms {
+  const grown = Math.max(1, adults);
+  const kids = Math.max(1, children);
+  const min = Math.min(4, Math.max(2, 1 + Math.max(0, grown - 2) + Math.ceil(kids / 2)));
+  // with the children not known, what they asked for is believed up to the LHA's 4
+  const max = childrenKnown ? Math.min(4, Math.max(min, grown + kids)) : 4;
+  const size = Math.min(max, Math.max(min, asked ?? min)) as 2 | 3 | 4;
+  return { size, min, max, asked, adults: grown, children: kids, childrenKnown };
+}
+
+/** "2 adults and 3 children", "1 adult and a child" */
+export function peopleWords(p: Pick<PaidRooms, 'adults' | 'children' | 'childrenKnown'>): string {
+  const adults = `${p.adults} ${p.adults === 1 ? 'adult' : 'adults'}`;
+  if (!p.childrenKnown) return `${adults} and their children`;
+  return `${adults} and ${p.children === 1 ? 'a child' : `${p.children} children`}`;
+}
+
 interface Needs {
   wantedAreas: string[];
   wantedDistricts: string[];
@@ -86,6 +120,8 @@ interface Needs {
   beds: BedsAsk | null;
   household: HouseholdKey | null;
   children: number;
+  /** for a family, the bedrooms their LHA pays for (`paidRoomsOf`); null for anyone else */
+  paid: PaidRooms | null;
   needsStepFree: boolean;
   furnished: 'yes' | 'no' | null;
   budget: number | null;
@@ -109,7 +145,7 @@ function ucOnlyCap(a: Applicant): number | null {
   if (!cap) return null;
   const has = (k: string) => benefitsOf(a).some((b) => b.key === k);
   if (!has('uc') || has('pip') || has('lcwra')) return null;
-  if (a.work_status === 'full_time' || a.work_status === 'part_time') return null;
+  if (isWorking(a)) return null;
   return cap;
 }
 
@@ -239,10 +275,17 @@ function readNeeds(a: Applicant): Needs {
   } else if (beds) {
     // asked for
   } else if (household === 'family' || children > 0) {
+    // what can work for them: children sharing, one bedroom fewer than their LHA pays for at the most (a couple with
+    // three children in a 2 bed is offered, with a check that they are happy to share)
     const min = Math.max(2, 1 + Math.floor(children / 2));
     beds = { min, max: children >= 2 ? min + 1 : min, asked: false };
   } else if (household === 'single' || household === 'couple') beds = { min: 0, max: 1, asked: false };
   else if (selfContained) beds = { min: 0, max: 1, asked: true }; // "a self-contained unit", household not recorded
+  // a family: the bedrooms their LHA pays for, what they asked believed within it
+  const family = household === 'family' || children > 0;
+  const paid = family
+    ? paidRoomsOf(adultsOf(a, read), children, beds?.asked ? beds.min : null, (a.children ?? 0) > 0 || readKids > 0)
+    : null;
 
   return {
     wantedAreas,
@@ -261,11 +304,18 @@ function readNeeds(a: Applicant): Needs {
     beds,
     household,
     children,
+    paid,
     needsStepFree: /\b(ground\s+floor|wheelchair|step[- ]?free|no\s+stairs|can'?t\s+(?:do|manage)\s+stairs|mobility)\b/i.test(text),
     furnished: /\bunfurnished\b/i.test(text) ? 'no' : /\bfurnished\b/i.test(text) ? 'yes' : null,
     budget: a.budget_pcm ?? null,
     onBenefits: benefitsOf(a).some((b) => b.key === 'uc' || b.key === 'hb'),
   };
+}
+
+/** Adults moving in: the record's 1 is only the standard, so it counts when more than 1; else their own words. */
+function adultsOf(a: Applicant, read: ReturnType<typeof readHouseholdText>): number {
+  if ((a.adults ?? 0) > 1) return a.adults!;
+  return Math.max(1, read?.adults ?? a.adults ?? 1);
 }
 
 /** In temporary accommodation or homeless tonight: urgency says so, or their situation is temporary or emergency
@@ -430,7 +480,7 @@ export function scoreMatch(p: PropertyLike, a: Applicant): Match | null {
     else { score -= 20; cautions.push(`${money(over)} over budget`); }
   } else if (need.onBenefits && lha && rent != null) {
     // what they are entitled to (by household), in this property's LHA area
-    const size = clientLhaSize(need.household, need.beds?.min ?? null) ?? lha.size;
+    const size = need.paid?.size ?? clientLhaSize(need.household, need.beds?.min ?? null) ?? lha.size;
     const entitled = rateFor(lha.area.brma, size) ?? lha.rate;
     const diff = Math.round(rent - entitled);
     const where = `${sizeWords(size)} LHA, ${lha.area.brma}`;

@@ -6,7 +6,10 @@
 //   UC alone  the limit for clients on UC alone (Team settings, £1,100), applied in propertyMatch.ts.
 //   kind      a shared kitchen or HMO room never goes to a couple or a family; for an under-35 on the shared rate the
 //             LHA rule keeps it within that rate. A property marked as suiting some clients goes only to those.
-//   size      a family is never offered fewer bedrooms than they are paid for.
+//   size      a family is never offered fewer bedrooms than they asked for or, when they did not say, than their
+//             household needs; one with fewer bedrooms than their LHA pays for (a couple with three boys who asked for
+//             a 2 bed) is offered with an amber "check they are happy to share".
+//   household a home with 2 bedrooms or more is never offered to a client whose household is not known: ask first.
 //   area      its LHA area is one the client wants (the areas, districts or postcode areas they gave; "London" is every
 //             London area; with nothing given, their council's and the councils next door). Clients open to anywhere,
 //             or who never said, are not held to it (it says so instead).
@@ -43,7 +46,7 @@ import { brmaOfDistrict, brmasOfBorough, lhaCheck, lhaSizeOf, lhaTable, lhaVersi
 import type { LhaSize, LhaTable, PropertyForLha } from './lha';
 import { feeFrom, fromHousingOfficer, rentOf, usualFee } from './money';
 import { providerFor } from './requests';
-import { benefitCapOf, benefitsOf, councilOf, effectiveTier, isStaleReferral, sharedRateExempt } from './search';
+import { benefitCapOf, benefitsOf, councilOf, effectiveTier, isStaleReferral, isWorking, sharedRateExempt } from './search';
 import { geoVersion, minutesToAnchor } from './geo';
 import { areNeighbours, BOROUGHS, LONDON_BOROUGHS } from './london';
 import { activeSettings } from './settings';
@@ -62,11 +65,12 @@ export type RuleProperty = PropertyLike & {
 } & Partial<Pick<Property, 'created_at' | 'availability_confirmed_at' | 'has_media' | 'media_url' | 'photo_urls' | 'photo_count' | 'female_only'
   | 'landlord_criteria' | 'bills_status' | 'bills' | 'bills_included' | 'not_ready_at' | 'not_ready_note'>>;
 
-export type Hidden = 'turned_down' | 'stairs' | 'access_unknown' | 'wants_1bed' | 'one_room' | 'size' | 'kind' | 'suits' | 'female_only' | 'landlord_criteria'
+export type Hidden = 'turned_down' | 'stairs' | 'access_unknown' | 'wants_1bed' | 'one_room' | 'household' | 'size' | 'kind' | 'suits' | 'female_only' | 'landlord_criteria'
   | 'area' | 'outside_london' | 'too_far' | 'over_lha';
 export const HIDDEN_WORDS: Record<Hidden, string> = {
   turned_down: 'in a building they turned down', stairs: 'upstairs with no lift', access_unknown: 'floor or lift not known',
-  wants_1bed: 'a studio or room, they asked for a bedroom', one_room: 'a studio or room, two or more adults', size: 'too small', kind: 'shared, not for their household',
+  wants_1bed: 'a studio or room, they asked for a bedroom', one_room: 'a studio or room, two or more adults',
+  household: 'who is moving in not recorded', size: 'too small', kind: 'shared, not for their household',
   suits: 'marked for other clients', female_only: 'not women only', landlord_criteria: "outside the landlord's rules",
   area: 'outside the areas they want', outside_london: 'outside London', too_far: 'too far from who they must live near',
   over_lha: 'over their LHA',
@@ -193,10 +197,22 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
     return hide('one_room', `${place.kind === 'room' ? 'A room' : 'A studio'}: ${adults} adults moving in`);
   }
 
-  // size: a family is never offered fewer bedrooms than they are paid for
+  // a family home (2 bedrooms or more) needs a household that fits it: not known, ask before offering it
+  if (household === null && (place.beds ?? 0) >= 2) {
+    return hide('household', `${place.beds} bed: who is moving in is not recorded, so it is not known they qualify`);
+  }
+  // size: a family is never offered fewer bedrooms than they asked for (or, not asked, than their household needs);
+  // fewer than their LHA pays for is offered, with a check that they are happy to share
   const own = lhaSizeOf(p);
-  if (rt === 'families' && facts.size.value && own !== null && sizeRank(own) < sizeRank(facts.size.value)) {
-    return hide('size', `${own === 'shared' ? 'A room' : `${sizeWords(own)}`}: they are paid for ${sizeWords(facts.size.value)}`);
+  if (rt === 'families' && own !== null) {
+    const least = need.beds?.min ?? need.paid?.min ?? null;
+    const has = own === 'shared' ? 0 : (place.beds ?? own);
+    if (least !== null && has < least) {
+      return hide('size', `${own === 'shared' ? 'A room' : `${has} bed`}: they need ${least} ${least === 1 ? 'bedroom' : 'bedrooms'}`);
+    }
+    if (facts.size.value && sizeRank(own) < sizeRank(facts.size.value)) {
+      warnings.push({ tone: 'amber', words: `Paid the ${sizeWords(facts.size.value)} rate, this has ${has} ${has === 1 ? 'bedroom' : 'bedrooms'}: check they are happy to share` });
+    }
   }
   // kind of place
   const kind = accommodationOf(p);
@@ -313,7 +329,7 @@ export const isExemptHa = (p: RuleProperty) => /\bexempt\b|\bhousing\s+associati
 export function clientIncomes(a: Applicant): string[] {
   const out = benefitsOf(a).map((b) => b.key as string);
   if (/\besa\b|employment and support allowance/i.test(a.benefit_type ?? '')) out.push('esa');
-  if (a.work_status === 'full_time' || a.work_status === 'part_time') out.push('working');
+  if (isWorking(a)) out.push('working');
   return out;
 }
 
@@ -389,6 +405,10 @@ export function incomeFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {})
 }
 
 export const withIncentive = (i: Income) => i.incentive !== null || i.likely;
+
+/** Over the LHA they are paid there, beyond any top-up they said they can pay: shown only with Show over LHA, never
+ *  recommended, and listed after everyone who fits. */
+export const overTheirLha = (m: Pick<RuledMatch, 'lha'>) => !!m.lha && overLha(m.lha.gap) && !m.lha.withinTopUp;
 
 // ── Matches with the rules applied ─────────────────────────────────
 
@@ -511,15 +531,16 @@ export function matchesForApplicant<P extends RuleProperty>(a: Applicant, proper
   return properties
     .map((property) => ({ property, match: ruledMatch(property, a, opts).match }))
     .filter((x): x is RuledPropertyMatch<P> => x.match !== null && shown(x.match))
-    .sort((x, y) => sink(x.match) - sink(y.match) || byOrder(x.match.order, y.match.order) || RANK[x.match.strength] - RANK[y.match.strength]
+    .sort((x, y) => Number(overTheirLha(x.match)) - Number(overTheirLha(y.match)) || sink(x.match) - sink(y.match) || byOrder(x.match.order, y.match.order) || RANK[x.match.strength] - RANK[y.match.strength]
       || (y.match.income.total ?? 0) - (x.match.income.total ?? 0) || y.match.score - x.match.score);
 }
 
-/** The clients a property can go to: looser fits last, and among the rest, clients with an incentive first. */
+/** The clients a property can go to: over their LHA last (shown only with the switch), looser fits next, and among
+ *  the rest, clients with an incentive first. */
 export function matchesForProperty(p: RuleProperty, applicants: Applicant[], opts: RuleOptions = {}): RuledMatch[] {
   return applicants.map((a) => ruledMatch(p, a, opts).match)
     .filter((m): m is RuledMatch => m !== null && shown(m))
-    .sort((x, y) => looser(x) - looser(y) || Number(y.incentive) - Number(x.incentive) || RANK[x.strength] - RANK[y.strength]
+    .sort((x, y) => Number(overTheirLha(x)) - Number(overTheirLha(y)) || looser(x) - looser(y) || Number(y.incentive) - Number(x.incentive) || RANK[x.strength] - RANK[y.strength]
       || y.score - x.score || (y.income.total ?? 0) - (x.income.total ?? 0) || effectiveTier(x.applicant) - effectiveTier(y.applicant));
 }
 

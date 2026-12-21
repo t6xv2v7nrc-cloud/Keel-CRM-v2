@@ -34,8 +34,10 @@ const size = (p: Partial<Applicant>) => rateOf(make(p), today).size.value;
 // ── A1: a family's LHA size is the bedrooms they asked for ──
 check('A1: family, children 0, notes "3 bedroom" is paid the 3 bed rate', size({ household_type: 'family', children: 0, notes: 'Looking for a 3 bedroom house' }) === 3, String(size({ household_type: 'family', children: 0, notes: 'Looking for a 3 bedroom house' })));
 check('A1: asked for more than 4 is capped at 4', size({ household_type: 'family', children: 5, notes: 'Need a 5 bed' }) === 4);
-check('A1: a range takes its smallest: "2/3 bed" is 2', size({ household_type: 'family', children: 3, notes: 'need a 2/3 bed' }) === 2);
-check('A1: recorded bedrooms needed wins over their words', size({ household_type: 'family', children: 1, notes: 'a 2 bed', bedrooms_needed: 3 }) === 3);
+check('A1: a range takes its smallest: "2/3 bed" with 2 children is 2', size({ household_type: 'family', children: 2, notes: 'need a 2/3 bed' }) === 2);
+check('A1: never below what their household is paid for: "2/3 bed" with 3 children is 3', size({ household_type: 'family', children: 3, notes: 'need a 2/3 bed' }) === 3);
+check('A1: recorded bedrooms needed wins over their words', size({ household_type: 'family', children: 2, notes: 'a 2 bed', bedrooms_needed: 3 }) === 3);
+check('A1: never above what their household can be paid for: 1 adult and a child, 3 recorded, is 2', size({ household_type: 'family', children: 1, bedrooms_needed: 3 }) === 2);
 check('A1: nothing asked: worked out from the children (3 children, 3 bed)', size({ household_type: 'family', children: 3 }) === 3);
 check('A1: nothing asked, 1 child: 2 bed', size({ household_type: 'family', children: 1 }) === 2);
 const sizeWhy = rateOf(make({ household_type: 'family', children: 0, notes: 'Looking for a 3 bedroom house' }), today).size;

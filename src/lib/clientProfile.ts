@@ -13,11 +13,11 @@
 // Read-only: nothing here changes the record. `sureAnswers` lists what can be filled in with one tap.
 
 import type { Applicant, SarReason } from './types';
-import { benefitCapOf, benefitsOf, councilOf, effectiveTier, householdOf, sharedRateExempt } from './search';
+import { benefitCapOf, benefitsOf, councilOf, effectiveTier, householdOf, isWorking, sharedRateExempt } from './search';
 import type { HouseholdKey } from './search';
 import { readAgeText, readHouseholdText, readNotes } from './readNotes';
 import type { Suggestion } from './readNotes';
-import { clientNeeds, matchesForApplicant } from './propertyMatch';
+import { clientNeeds, matchesForApplicant, paidRoomsOf, peopleWords } from './propertyMatch';
 import type { PropertyLike } from './propertyMatch';
 import { lhaAreaFor, lhaCheck, overLha, rateFor, sizeWords } from './lha';
 import type { LhaSize, PropertyForLha } from './lha';
@@ -159,17 +159,14 @@ export function rateOf(a: Applicant, today = todayIso()): RateFacts {
   let rateType: Known<RateType>;
   let size: Known<LhaSize>;
   if (h === 'family') {
-    // the bedrooms they need, as recorded or as they asked (capped at 4); worked out from the children only when they did not say
+    // the bedrooms their household is paid for (the bedroom standard), what they asked for believed within it
     rateType = { value: 'families', how: household.how };
-    if (needs.beds?.asked) {
-      const beds = Math.min(4, Math.max(1, needs.beds.min)) as LhaSize;
-      size = a.bedrooms_needed != null
-        ? { value: beds, how: 'recorded', why: `needs ${a.bedrooms_needed} ${a.bedrooms_needed === 1 ? 'bedroom' : 'bedrooms'}` }
-        : { value: beds, how: 'read', why: `asked for ${beds} ${beds === 1 ? 'bedroom' : 'bedrooms'}` };
-    } else {
-      const beds = Math.min(4, Math.max(2, 1 + Math.ceil(Math.max(1, needs.children) / 2))) as LhaSize;
-      size = { value: beds, how: 'worked out', why: `${needs.children || 'their'} ${needs.children === 1 ? 'child' : 'children'}` };
-    }
+    const paid = needs.paid ?? paidRoomsOf(1, needs.children, needs.beds?.asked ? needs.beds.min : null, false);
+    const who = peopleWords(paid);
+    const bedrooms = (n: number) => `${n} ${n === 1 ? 'bedroom' : 'bedrooms'}`;
+    size = paid.asked === null ? { value: paid.size, how: 'worked out', why: who }
+      : paid.asked === paid.size ? { value: paid.size, how: a.bedrooms_needed != null ? 'recorded' : 'read', why: `${a.bedrooms_needed != null ? 'needs' : 'asked for'} ${bedrooms(paid.asked)}` }
+      : { value: paid.size, how: 'worked out', why: `${who}: paid for ${bedrooms(paid.size)}, though they asked for ${paid.asked}` };
   } else if (h === 'couple') {
     rateType = { value: 'couples', how: household.how };
     size = { value: 1, how: 'worked out', why: 'a couple is paid the 1 bed rate' };
@@ -281,7 +278,7 @@ export function profileOf(a: Applicant, opts: { properties?: Array<PropertyLike 
 
   // Benefits
   const has = (k: string) => benefitsOf(a).some((b) => b.key === k);
-  const working = a.work_status ? a.work_status === 'full_time' || a.work_status === 'part_time' : null;
+  const working = a.work_status ? isWorking(a) : null;
   const benefits = {
     uc: a.on_uc ?? (has('uc') ? true : null), pip: a.pip ?? (has('pip') ? true : null), lcwra: a.lcwra ?? (has('lcwra') ? true : null),
     working, rentCap: needs.rentCap, capFollowsLha: needs.capFollowsLha, cap: benefitCapOf(a).status, capWhy: benefitCapOf(a).why,

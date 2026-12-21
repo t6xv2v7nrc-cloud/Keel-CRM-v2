@@ -14,7 +14,7 @@ import { parsePropertyList } from '../../lib/parseProperties';
 import type { ParsedProperty } from '../../lib/parseProperties';
 import { bestFew, brief, PROPERTY_TYPES, typeOf } from '../../lib/propertyMatch';
 import type { PropertyTypeKey, Strength } from '../../lib/propertyMatch';
-import { matchesForProperty } from '../../lib/matchRules';
+import { hiddenForProperty, hiddenWords, matchesForProperty, overTheirLha } from '../../lib/matchRules';
 import type { RuledMatch } from '../../lib/matchRules';
 import { FitBadge, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from './MatchBits';
 import { chanceWords, prospectFor, ranked } from '../../lib/prospects';
@@ -147,7 +147,10 @@ export function PropertiesPage() {
   );
   // a property marked not ready cannot go out yet, so it is nobody's best bet today
   const notReady = useMemo(() => new Set(properties.filter((p) => p.not_ready_at).map((p) => p.id)), [properties]);
-  const bestBet = (id: string) => (notReady.has(id) ? null : scored.get(id)?.[0]?.prospect ?? null);
+  // the best bet is someone it fits: never a client it is over the LHA for
+  const bestBet = (id: string) => (notReady.has(id) ? null : scored.get(id)?.find((x) => !overTheirLha(x.item))?.prospect ?? null);
+  // why the rules held clients back from a property, said under its list ("6 over their LHA, 4 who is moving in not recorded")
+  const heldBack = (p: Property) => (isAvailable(p) ? hiddenWords(hiddenForProperty(p, applicants, matchOptions)) : '');
   // the order of the list, remembered on this device: most money likely first, as standard
   const [order, setOrderState] = useState<'money' | 'clients' | 'newest'>(() => {
     try { const v = localStorage.getItem('keel-properties-order'); return v === 'clients' || v === 'newest' ? v : 'money'; } catch { return 'money'; }
@@ -222,6 +225,7 @@ export function PropertiesPage() {
     <PropertyCard
       p={p}
       scored={scored.get(p.id) ?? []}
+      heldBack={heldBack}
       ctx={pctx}
       deals={dealsOf(p)}
       names={names}
@@ -835,26 +839,31 @@ function NotReadyBanner({ p }: { p: Property }) {
   );
 }
 
-function PropertyCard({ p, scored, ctx, deals, names, sent, openRequests, isNew, folded, onFold, selected, onToggle, onStatus, onDelete }: {
-  p: Property; scored: Array<{ item: RuledMatch; prospect: Prospect }>; ctx: ProspectContext; deals: Deal[]; names: Map<string, string>; sent: Map<string, SentOnWhatsApp>; openRequests: number; isNew: boolean;
+function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, openRequests, isNew, folded, onFold, selected, onToggle, onStatus, onDelete }: {
+  p: Property; scored: Array<{ item: RuledMatch; prospect: Prospect }>; heldBack: (p: Property) => string; ctx: ProspectContext; deals: Deal[]; names: Map<string, string>; sent: Map<string, SentOnWhatsApp>; openRequests: number; isNew: boolean;
   folded: boolean; onFold: () => void; selected: boolean;
   onToggle: () => void; onStatus: (s: Property['status']) => void; onDelete: () => void;
 }) {
   const [showAll, setShowAll] = useState(false);
   const [editing, setEditing] = useState(false);
   const matches = scored.map((x) => x.item);
+  // recommended only from the clients it fits: over their LHA (shown with Show over LHA) waits under Show all
+  const fits = matches.filter((m) => !overTheirLha(m));
+  const over = matches.length - fits.length;
   const prospectOf = new Map(scored.map((x) => [x.item.applicant.id, x.prospect]));
-  const top = scored[0];
+  const top = scored.find((x) => !overTheirLha(x.item));
   // the best few, and the best bet with them when it is not already one of them
-  const few = bestFew(matches, (m) => m.strength);
+  const few = bestFew(fits, (m) => m.strength);
   const best = top && !few.includes(top.item) ? [top.item, ...few] : few;
   const shown = showAll ? matches : best;
   const hidden = matches.length - best.length;
-  const counts = (['strong', 'good', 'possible'] as const)
-    .map((st) => [st, matches.filter((m) => m.strength === st).length] as const)
+  const counts = [...(['strong', 'good', 'possible'] as const)
+    .map((st) => [st, fits.filter((m) => m.strength === st).length] as const)
     .filter(([, c]) => c > 0)
-    .map(([st, c]) => `${c} ${st}`)
+    .map(([st, c]) => `${c} ${st}`), ...(over ? [`${over} over their LHA`] : [])]
     .join(' · ');
+  // why nobody else is listed: worked out only when the card is open
+  const why = isAvailable(p) && !folded ? heldBack(p) : '';
   const facts = [
     p.property_type,
     p.area && !/^london$/i.test(p.area) ? p.area : null,
@@ -889,7 +898,7 @@ function PropertyCard({ p, scored, ctx, deals, names, sent, openRequests, isNew,
             {!rentShown(p) && facts.length === 0 && 'No details'}
             <span className="whitespace-nowrap" title={`Added ${shortDate(p.created_at)}`}>{' · '}<Icon name="clock" size={12} className="mr-1 inline align-[-1px]" />Added {added}</span>
           </div>
-          {folded && <FoldedSummary p={p} matches={matches} deals={deals} top={top} />}
+          {folded && <FoldedSummary p={p} matches={fits} deals={deals} top={top} />}
         </div>
         {/* folded on a phone, the buttons wait until the card is opened */}
         <div className={`${folded ? 'hidden sm:flex' : 'flex'} w-full flex-wrap items-center gap-2 pl-7 sm:w-auto sm:justify-end sm:pl-0`}>
@@ -934,9 +943,12 @@ function PropertyCard({ p, scored, ctx, deals, names, sent, openRequests, isNew,
 
       {isAvailable(p) && !folded && (
         <div className="border-t border-[var(--line)] px-5 pb-3 pt-2">
-          {matches.length === 0 ? (
-            <p className="m-0 py-1 text-[14px] text-[var(--ink-muted)]">No matching clients yet.</p>
-          ) : (
+          {fits.length === 0 && (
+            <p className="m-0 py-1 text-[14px] text-[var(--ink-muted)]">
+              {over ? `No client fits it within their LHA.` : 'No client qualifies for it yet.'}
+            </p>
+          )}
+          {matches.length > 0 && (
             <>
               {top && <BestBet top={top} />}
               <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
@@ -945,11 +957,12 @@ function PropertyCard({ p, scored, ctx, deals, names, sent, openRequests, isNew,
               </ul>
               {hidden > 0 && (
                 <button onClick={() => setShowAll((v) => !v)} className="mt-1 text-[13px] text-[var(--link)] hover:underline">
-                  {showAll ? 'Show only the best' : `Show all ${matches.length} (${counts})`}
+                  {showAll ? 'Show only the best' : fits.length ? `Show all ${matches.length} (${counts})` : `Show ${over} over their LHA`}
                 </button>
               )}
             </>
           )}
+          {why && <p className="m-0 mt-1 text-[12px] text-[var(--ink-muted)]">Not offered: {why}.</p>}
         </div>
       )}
     </Card>
