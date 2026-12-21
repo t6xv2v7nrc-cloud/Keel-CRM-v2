@@ -171,15 +171,19 @@ export function readHouseholdText(text: string): HouseholdReading | null {
   const adultCount = /\b(\d|one|two|three|four|five)\s+adults?\b/i.exec(text);
   const singleParent = /\bsingle (mum|mother|dad|father|parent)\b/i.exec(text);
   const familyOf = /\bfamily of (\d|two|three|four|five|six|seven)\b/i.exec(text);
+  // moving with their family: "me and my family", "for my family", or a note that starts "Family, needs a 2 bed"
+  // (not "near my family", "my family lives in Harrow")
+  const withFamily = /\b(?:me|myself) and my (?:family|kids|children)\b|\bmy family and I\b|\bfor (?:me and )?my (?:young )?family\b|(?:^|[.;\n]\s*)family\s*(?:[,:\-]|\s+(?:needs?|wants?|looking|with)\b)/i.exec(text);
   const expecting = /\b(pregnant|expecting a baby|expecting my first|baby on the way|due in)\b/i.exec(text);
   const partner = /\b(me and my|with my|my|and my)\s+(partner|wife|husband|girlfriend|boyfriend|fianc[eé]e?|other half)\b|\bwe are a couple\b/i.exec(text);
   const sharer = /\b(me and my|with my|my|and my)\s+(friend|flatmate|housemate|sister|brother|mum|mother|dad|father|cousin|nan|gran|grandmother|grandfather|aunt|uncle)\b/i.exec(text);
   const sharing = !!sharer && !negated(text, sharer.index) && /\b(we|us|together|share|sharing|total|combined|both|live with|living with|for (me|myself) and)\b/i.test(text);
   const withPartner = !!partner && !negated(text, partner.index);
 
-  if (kids.length || singleParent || familyOf || expecting) {
+  const familyWords = withFamily && !negated(text, withFamily.index) ? withFamily : null;
+  if (kids.length || singleParent || familyOf || expecting || familyWords) {
     const counted = kids.every((k) => k.n !== null) && kids.length > 0 ? kids.reduce((s, k) => s + (k.n ?? 0), 0) : undefined;
-    const hits: Hit[] = [...kids, ...[singleParent, familyOf, expecting].flatMap((m) => (m ? [{ at: m.index, length: m[0].length }] : []))];
+    const hits: Hit[] = [...kids, ...[singleParent, familyOf, expecting, familyWords].flatMap((m) => (m ? [{ at: m.index, length: m[0].length }] : []))];
     const first = hits.sort((a, b) => a.at - b.at)[0];
     // the parent or parents, then any grown-up son or daughter, or relative living with them, as an extra adult
     const parents = adultCount ? num(adultCount[1]) : withPartner ? 2 : singleParent || kids.length ? 1 : undefined;

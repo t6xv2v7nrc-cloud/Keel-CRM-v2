@@ -90,6 +90,11 @@ export function householdOf(a: Applicant): HouseholdKey | null {
   return null;
 }
 
+/** In work: full or part time, or recorded in other words ("employed", "self employed"). Work lifts the UC-only
+ *  limit, so a working family is never held to "UC alone". */
+export const isWorking = (a: Pick<Applicant, 'work_status'>) =>
+  /^(?:full[_ ]?time|part[_ ]?time|employed|self[_ -]?employed|working)$/i.test((a.work_status ?? '').trim());
+
 /** No age on the record where it decides the rate: a single person (or one whose household is not known, or other)
  *  with no date of birth and no age band. Under 35 they are paid the shared rate, 35 or over the 1 bed rate. */
 export const missingAge = (a: Applicant) => {

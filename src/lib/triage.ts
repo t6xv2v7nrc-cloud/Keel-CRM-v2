@@ -14,7 +14,7 @@
 // here writes anything.
 
 import type { Applicant, Deal } from './types';
-import { matchesForApplicant } from './matchRules';
+import { matchesForApplicant, overTheirLha } from './matchRules';
 import type { RuleOptions, RuleProperty, RuledPropertyMatch } from './matchRules';
 import { prospectFor } from './prospects';
 import type { Prospect, ProspectContext } from './prospects';
@@ -167,7 +167,8 @@ function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
   const add = (words: string, points: number) => { if (points) factors.push({ words, points }); };
 
   // what fits now (only for clients still being housed: matching the rest is wasted work)
-  const ruled: RuledPropertyMatch<RuleProperty>[] = active && !iced ? matchesForApplicant(a, x.properties, x.opts ?? {}) : [];
+  // over their LHA (shown only with the switch) is not something that fits
+  const ruled: RuledPropertyMatch<RuleProperty>[] = active && !iced ? matchesForApplicant(a, x.properties, x.opts ?? {}).filter((m) => !overTheirLha(m.match)) : [];
   const ready = ruled.filter((m) => !m.property.not_ready_at);
   const count = (k: 'strong' | 'good' | 'possible') => ruled.filter((m) => m.match.strength === k).length;
   const bestRows = bestFew(ready, (m) => m.match.strength, 3);
