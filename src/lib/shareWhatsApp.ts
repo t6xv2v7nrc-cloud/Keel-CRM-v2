@@ -1,8 +1,7 @@
 // WhatsApp shares beyond sending properties to clients (whatsapp.ts). Each is a wa.me link with the message typed
 // in; nothing goes until it is sent in WhatsApp, and every send is noted.
 //   officerMatchesText  the properties Keel recommends for a client, to the housing officer who referred them
-//   alertWhatsApp, digestWhatsApp, fullListWhatsApp  a Mailer alert, digest or full list as a WhatsApp message,
-//                       under the same rules as the email
+//   whatsappRecipients  who a Mailer list may go to on WhatsApp (the message itself is mailerFormat.ts `mailWhatsApp`)
 //   recommendText       a message a housed client forwards to friends who need a home
 //   landlordShareText   a recommended client, for one property, to its provider or landlord
 // Privacy as everywhere: to providers and landlords a first name, household and benefits only (never phone, surname
@@ -13,12 +12,10 @@ import type { Applicant, Property, Provider } from './types';
 import type { MailingList, OfficerRecord } from './councils';
 import { recordFor, statusOf } from './councils';
 import type { RuledMatch } from './matchRules';
-import { availableWords, propertyLines, typeWords } from './mailer';
-import type { AreaGroup, Sendable } from './mailer';
+import { availableWords, typeWords } from './mailer';
 import { checksFor } from './propertyChecks';
 import { overLha, sizeWords } from './lha';
 import { benefitWords, firstNameOf, householdWords } from './requests';
-import { credentialLines } from './business';
 import { activeSettings } from './settings';
 import type { AppSettings } from './settings';
 import { isUrgent, councilOf } from './search';
@@ -69,50 +66,7 @@ export function officerMatchesText(a: Applicant, items: Array<{ property: Proper
   return lines.join('\n');
 }
 
-// ── The Mailer, on WhatsApp ────────────────────────────────────────
-
-function footer(myName: string | null | undefined): string[] {
-  const creds = credentialLines();
-  return ['', 'Reply here to book a viewing or to put a client forward.', sign(myName), ...(creds.length ? [creds.join(' · ')] : []),
-    'Not the right person? Reply STOP and we will not message you again.'];
-}
-
-/** One property, as the alert email has it, for WhatsApp. */
-export function alertWhatsApp(s: Sendable, subject: string, opts: { greeting?: string | null; myName?: string | null; today?: string } = {}): string {
-  const today = opts.today ?? todayIso();
-  const [address, ...rest] = propertyLines(s, today);
-  const pics = photos(s.property);
-  return [`*${subject}*`, '', ...(opts.greeting ? [`Hi ${first(opts.greeting)},`, ''] : []), `*${address}*`, ...rest,
-    ...(pics.length ? ['', 'Photos:', ...pics] : []), ...footer(opts.myName)].join('\n');
-}
-
-/** A borough's digest for WhatsApp: each property in a few lines. */
-export function digestWhatsApp(borough: string, items: Sendable[], subject: string, opts: { greeting?: string | null; myName?: string | null; today?: string } = {}): string {
-  const today = opts.today ?? todayIso();
-  const lines = [`*${subject}*`, '', ...(opts.greeting ? [`Hi ${first(opts.greeting)},`, ''] : []), `Our available properties in and around ${borough} this month:`];
-  items.forEach((s, i) => {
-    const [address, ...rest] = propertyLines(s, today);
-    const pics = photos(s.property);
-    lines.push('', `*${i + 1}. ${address}*`, ...rest, ...(pics.length ? [`Photos: ${pics.join(' ')}`] : []));
-  });
-  return [...lines, ...footer(opts.myName)].join('\n');
-}
-
-/** The full list for WhatsApp: each area in bold, the properties numbered right through. */
-export function fullListWhatsApp(groups: AreaGroup[], subject: string, opts: { borough?: string | null; greeting?: string | null; myName?: string | null; today?: string } = {}): string {
-  const today = opts.today ?? todayIso();
-  const lines = [`*${subject}*`, '', ...(opts.greeting ? [`Hi ${first(opts.greeting)},`, ''] : []), `All our available properties${opts.borough ? ` in ${opts.borough}` : ''}, by area:`];
-  let i = 0;
-  for (const g of groups) {
-    lines.push('', `*${g.place} (${g.items.length})*`);
-    for (const s of g.items) {
-      const [address, ...rest] = propertyLines(s, today);
-      const pics = photos(s.property);
-      lines.push('', `*${++i}. ${address}*`, ...rest, ...(pics.length ? [`Photos: ${pics.join(' ')}`] : []));
-    }
-  }
-  return [...lines, '', 'Reply with the number of any property to book a viewing or to put a client forward.', ...footer(opts.myName).slice(2)].join('\n');
-}
+// ── The Mailer, on WhatsApp (the message itself is mailWhatsApp, in mailerFormat.ts) ──
 
 /** Who on a Mailer list can have it on WhatsApp: the same officers the email may go to (and anyone left out only for
  *  having no email), with a mobile number. A team mailbox means the team is written to, not a personal phone. */

@@ -185,14 +185,28 @@ export const HELP = {
   mailer: {
     title: 'Mailer',
     body: [
-      'Property emails to housing officers, written by Keel so nothing goes out that should not. Copy them into your email, or open them in your email app; each send is recorded against every officer it went to.',
-      'Every property is ready to send unless you marked it not ready (the suppliers see to the safety checks); Keel also needs to know its LHA area and rent. One over LHA can go too: it is marked red, and the email says how far over. Held back lists the rest and what each needs. Nothing goes until the gov.uk LHA rates are loaded (Team settings, LHA rates), so an email never quotes built-in figures.',
-      'Alerts: one property each, only to the officers of clients they referred that it fits. Monthly digest: one borough, 5 to 8 properties at most. Anyone who had a bulk email or digest in the last 30 days is flagged and left unticked.',
-      'All properties: every property ready to send at once (or one borough\'s), by area and numbered right through, as one email to the officers on the list in Bcc, one WhatsApp, or a spreadsheet to attach. Over LHA and outside Greater London are left out until you tick them in. Choose which go takes any out. It is recorded as a full list, and counts as a bulk email for the 30 days.',
-      'Officers is the officer list itself, on the same page: who can be emailed, never anyone who left, is on leave, opted out, bounced or has not opted in or referred a client; a team mailbox replaces personal emails. London officers never get anything outside Greater London unless you include it, and then it is marked.',
-      'Every email has the subject [Borough] | type | rent | LHA | available date, the LHA rate for the area, any safety papers recorded with their dates, up to 3 photo links, Keel\'s business details (Team settings, Business details) and a way to stop the emails. Clients are never named.',
-      'Writing one goes in three steps: who it goes to (tick officers in or out), the email (subject and the whole message, to copy if you like), and sending it: Send from Outlook when it is connected, else Open in my email, or I\'ve sent it if it went another way. The old Keel Mailer\'s Restore list is under Officers.',
-      'Or send it on WhatsApp gives the same message for WhatsApp, with a link for each ticked officer who has a mobile number (a team mailbox means email only), or Pick a chat or group for a WhatsApp group of officers. Each send is recorded like an email.',
+      'Writes your list of homes in the Keel layout: a short intro, one table for each area (London first, then by county), one closing line and your signature. The real email is beside you the whole time, as it looks on a computer or a phone.',
+      'What goes: the Full list, One borough (its own homes and the ones next door, the best 8 ticked), or One home (to the officers whose clients it suits). The bars show how many homes are in each area and what they rent for: untick an area, or open it to pick homes one by one.',
+      'Who gets it: only contacts the rules allow. Never anyone who left, is on leave, opted out or bounced, and never a housing officer who has not opted in or sent you a client. A council\'s lettings or procurement mailbox can always be sent lists. Tap a council on the small map to leave it out. Anyone who had a list in the last 30 days starts unticked.',
+      'A partner agent gets every home with its LHA rate beside the rent. Type their name and email; Keel remembers them for next time.',
+      'Homes over the LHA, or outside Greater London, stay out of a council list until you tick them in. Homes marked not ready, or missing their type, rent or LHA area, are under Held back with what each one needs.',
+      'Send from Outlook always asks first, sends it with your logo and signature, and records it. Copy the email keeps the layout for pasting into Outlook yourself. WhatsApp and a spreadsheet are there too. Clients are never named.',
+    ],
+  },
+  mailerLayout: {
+    title: 'What the email says',
+    body: [
+      'When every home is at or under the LHA, the table has a Benefits column and the intro says so. As soon as one is over, the table shows each LHA rate instead, with how far over or under each rent is.',
+      'Flats in one building with the same type, rent and bills share a row. An address with no door number yet says it will follow. An en-suite studio always says its kitchen is shared.',
+      '"No deposit or RIA" is only written when you have ticked every supplier in the email as never asking for one.',
+      'The signature uses your job title here, and the phone, address and company details in Team settings.',
+    ],
+  },
+  pastMailers: {
+    title: 'Past mailers',
+    body: [
+      'Every list you sent from Outlook, with who wrote back, who has not answered and which addresses failed. A reply counts for the last list before it, by its thread or its subject, within 30 days.',
+      'Automatic replies are counted apart, never as an answer. Mark as bounced stops Keel using an address that failed.',
     ],
   },
   responses: {
@@ -329,10 +343,19 @@ export const HELP = {
       'Check household shows when the household recorded and their own words disagree ("notes say a family with 3 children"). Matching keeps to what is recorded until someone changes it.',
     ],
   },
+  councilMap: {
+    title: 'The map of councils',
+    body: [
+      'Every council at its main office, London boroughs filled in. The colour is how things stand: gold when they wrote last and nobody has answered, dark blue when you are talking, light blue when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
+      'Tap a council for its emails lately, who you know there, your homes in its area and the next thing worth doing. The boxes at the top count each kind: tap one to see only those.',
+      'It is fed by your Outlook, once connected (Settings, My settings), and looks back a year. Keel keeps only who, when and the subject of emails with councils: never the email itself, and nothing from anyone else. A mailer going out does not count as answering them.',
+      'The list beside the map puts who needs you first: a reply owed, homes in an area where you may email nobody, then a list worth sending.',
+    ],
+  },
   councils: {
     title: 'Councils',
     body: [
-      'Everything to do with housing officers, on one page. Alerts, Monthly digest and All properties send them properties (the help there says how); Officers is the list of who may be emailed; Schemes is each council\'s scheme.',
+      'Everything to do with councils and their housing officers, on one page. Map is where things stand with each; Mailer sends them homes; Officers is the list of who may be emailed; Schemes is each council\'s scheme.',
       'Officers: your housing officer list. Each officer is active, left, on leave, opted out or bounced. Mark as opted out and Mark as left are one click; More has on leave (until a day), bounced, the route, a shared mailbox and how they came to be on the list.',
       'The mailing list leaves out everyone who has left, is on leave, opted out or bounced, and any housing officer who has not opted in or sent you a client. When a shared mailbox is set (rental.alert@islington.gov.uk, say), that is the only address used. Every list Keel copies for officers follows this rule.',
       'Record a bulk email after you send one: Keel keeps who was sent what and when, and warns when someone would get a second bulk email or digest inside 30 days.',

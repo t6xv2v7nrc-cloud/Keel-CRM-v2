@@ -58,7 +58,8 @@ with expect(migration, kind, name) as (values
   ('0042', 'data', 'Invoiced status allowed on receivables'),
   ('0043', 'column', 'applicants.last_outreach_at'), ('0043', 'column', 'applicants.outreach_status'),
   ('0044', 'data', 'search paths fixed; merge and match functions signed-in only'),
-  ('0045', 'table', 'client_triage'), ('0045', 'table', 'machine_ticks')
+  ('0045', 'table', 'client_triage'), ('0045', 'table', 'machine_ticks'),
+  ('0046', 'table', 'council_emails')
 ), found as (
   select e.migration, e.kind, e.name, case e.kind
     when 'table' then exists (select 1 from information_schema.tables t
@@ -73,7 +74,8 @@ with expect(migration, kind, name) as (values
   ('applicants'), ('properties'), ('contacts'), ('placements'), ('inbox_items'), ('activities'), ('calls'), ('settings'),
   ('profiles'), ('deals'), ('providers'), ('requests'), ('receivables'), ('lha_rates'), ('postcode_brma'),
   ('officers'), ('officer_sends'), ('council_schemes'), ('outlook_messages'),
-  ('push_subscriptions'), ('push_keys'), ('push_log'), ('client_triage'), ('machine_ticks')
+  ('push_subscriptions'), ('push_keys'), ('push_log'), ('client_triage'), ('machine_ticks'),
+  ('council_emails')
 )
 select migration as item,
   case when bool_and(kind = 'data') then 'cannot tell (only tidies data)'

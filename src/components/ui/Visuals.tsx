@@ -41,7 +41,7 @@ export function PageHeader({ icon, title, sub, help, children }: {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-3.5">
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)]">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)]">
           <Icon name={icon} size={22} />
         </span>
         <div>

@@ -188,6 +188,10 @@ export interface AppSettings {
   colourNames: Record<string, string>;
   /** The soft shading behind each Pipeline row: how hot the referral is, how new it is, or none. */
   pipelineShading: 'heat' | 'age' | 'off';
+  /** This person's job title, under their name in the mailer's signature. */
+  jobTitle: string;
+  /** Partner agents this person sends lists to from the Mailer (not councils): remembered so they need typing once. */
+  mailPartners: Array<{ name: string; email: string }>;
   /** Targets for the team: placements (clients moved in) and fees secured (letting fees and incentives signed up), 0 = none. */
   targets: Targets;
   /** Boroughs Keel works hardest: listed and sorted first, and flagged, wherever councils or officers are shown. */
@@ -205,6 +209,8 @@ export interface AppSettings {
   business: BusinessDetails;
   /** Keel's app in Microsoft Entra, for connecting Outlook (not secrets: the app ID and the organisation's directory ID) */
   outlook: { clientId: string; tenantId: string };
+  /** Suppliers (provider ids) whose homes need no deposit or RIA: the mailer says so only when every home in it is theirs. */
+  noDepositProviders: string[];
   /** The month's goal on Weekly numbers (the October 2026 target: 6 to 8 placements, at least 4 with an incentive). */
   monthlyGoal: MonthlyGoal;
 }
@@ -404,6 +410,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   clientPageOrder: [],
   starredClients: [],
   clientColours: {},
+  jobTitle: '',
+  mailPartners: [],
+  noDepositProviders: [],
   colourNames: {},
   pipelineShading: 'heat',
   targets: DEFAULT_TARGETS,
@@ -417,7 +426,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 /** Settings each person sets for themselves; everything else is shared by the team. */
-const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients', 'clientColours', 'colourNames', 'pipelineShading'] as const;
+const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients', 'clientColours', 'colourNames', 'pipelineShading', 'jobTitle', 'mailPartners'] as const;
 type PersonalKey = (typeof PERSONAL_KEYS)[number];
 export type MySettings = Pick<AppSettings, PersonalKey>;
 export type TeamSettings = Omit<AppSettings, PersonalKey>;

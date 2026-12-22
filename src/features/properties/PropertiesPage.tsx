@@ -106,7 +106,8 @@ export function PropertiesPage() {
   // on a phone the filters sit behind one button, so the list starts on the first screen
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [borough, setBorough] = useState('all');
-  const [q, setQ] = useState('');
+  // the Councils map links here with ?q=Harrow
+  const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const [lhaFilter, setLhaFilter] = useState<'any' | 'within' | 'over' | 'unknown'>('any');
   const [providerFilter, setProviderFilter] = useState<string>('any'); // 'any', 'none' or a provider id
   const [types, setTypes] = useState<Set<PropertyTypeKey>>(new Set()); // none picked: every type
@@ -251,7 +252,7 @@ export function PropertiesPage() {
         {totalMatches > 0 && <> · <strong className="text-[var(--ink)]">{totalMatches}</strong> client matches <span className="ml-0.5 inline-flex align-middle"><Help topic="matchStrength" /></span></>}
       </>}>
           {counts.available > 0 && (
-            <Link to="/councils?tab=all" title="Every property ready to send, by area, as one email, one WhatsApp or a spreadsheet (Councils, All properties)"
+            <Link to="/councils?tab=mailer" title="Every property ready to send, by area, as one email, one WhatsApp or a spreadsheet (Councils, Mailer)"
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2 text-[15px] font-medium text-[var(--ink)] transition-all duration-150 hover:border-[var(--accent)]">
               <Icon name="send" size={16} />Send all properties
             </Link>

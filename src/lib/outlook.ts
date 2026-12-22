@@ -110,13 +110,23 @@ async function graph<T>(app: OutlookApp, path: string, init: RequestInit = {}, i
   return await r.json() as T;
 }
 
+/** A picture that travels with an email, so it shows without "download pictures": <img src="cid:keel-logo">. */
+export interface InlineImage { cid: string; name: string; type: string; base64: string }
+export interface OutgoingMail { to: string[]; bcc?: string[]; subject: string; body: string; /** the same email laid out: sent instead of `body` */ html?: string; images?: InlineImage[] }
+
 /** Send one email as the connected person, kept in their Sent Items. Several officers go in Bcc, with you in To. */
-export async function sendFromOutlook(app: OutlookApp, m: { to: string[]; bcc?: string[]; subject: string; body: string }): Promise<void> {
+export async function sendFromOutlook(app: OutlookApp, m: OutgoingMail): Promise<void> {
   const rcpt = (xs: string[]) => xs.map((address) => ({ emailAddress: { address } }));
   await graph<void>(app, '/me/sendMail', {
     method: 'POST',
     body: JSON.stringify({
-      message: { subject: m.subject, body: { contentType: 'Text', content: m.body }, toRecipients: rcpt(m.to), bccRecipients: rcpt(m.bcc ?? []) },
+      message: {
+        subject: m.subject, body: m.html ? { contentType: 'HTML', content: m.html } : { contentType: 'Text', content: m.body },
+        toRecipients: rcpt(m.to), bccRecipients: rcpt(m.bcc ?? []),
+        ...(m.html && m.images?.length ? {
+          attachments: m.images.map((i) => ({ '@odata.type': '#microsoft.graph.fileAttachment', name: i.name, contentType: i.type, contentBytes: i.base64, isInline: true, contentId: i.cid })),
+        } : {}),
+      },
       saveToSentItems: true,
     }),
   }, true);
@@ -146,13 +156,33 @@ export function inboxSince(app: OutlookApp, since: string, max = 200): Promise<G
 
 /** Who you emailed and who emailed you over the last months: addresses and dates only, never the emails themselves. */
 export async function addressesSince(app: OutlookApp, since: string, max = 1500): Promise<{ sent: GraphMessage[]; received: GraphMessage[] }> {
-  const sentQ = new URLSearchParams({ $filter: `sentDateTime ge ${since}`, $top: '100', $select: 'toRecipients,ccRecipients,sentDateTime' });
+  const sentQ = new URLSearchParams({ $filter: `sentDateTime ge ${since}`, $top: '100', $select: 'toRecipients,ccRecipients,bccRecipients,sentDateTime' });
   const inQ = new URLSearchParams({ $filter: `receivedDateTime ge ${since}`, $top: '100', $select: 'from,receivedDateTime' });
   const [sent, received] = await Promise.all([
     pages(app, `/me/mailFolders/sentitems/messages?${sentQ}`, max, {}, true),
     pages(app, `/me/mailFolders/inbox/messages?${inQ}`, max, {}, true),
   ]);
   return { sent, received };
+}
+
+/** The outside of every email sent (or received, in any folder) since a time, oldest first, a page at a time: who, when
+ *  and the subject. `onPage` keeps each page before the next is fetched, so stopping half way loses nothing. The first
+ *  lines come only with received ones, to read which address a "could not be delivered" notice is about. */
+export async function mailHeadersSince(app: OutlookApp, direction: 'sent' | 'received', since: string, onPage: (page: GraphMessage[]) => Promise<void>, max = 5000): Promise<number> {
+  const day = direction === 'sent' ? 'sentDateTime' : 'receivedDateTime';
+  const q = new URLSearchParams({
+    $filter: `${day} ge ${since}`, $orderby: `${day} asc`, $top: '100',
+    $select: `internetMessageId,conversationId,subject,webLink,${day},${direction === 'sent' ? 'toRecipients,ccRecipients,bccRecipients' : 'from,bodyPreview'}`,
+  });
+  let next: string | undefined = `${direction === 'sent' ? '/me/mailFolders/sentitems/messages' : '/me/messages'}?${q}`;
+  let n = 0;
+  while (next && n < max) {
+    const p: Page = await graph<Page>(app, next);
+    await onPage(p.value);
+    n += p.value.length;
+    next = p['@odata.nextLink'];
+  }
+  return n;
 }
 
 /** One email found by its internet message id (to send a waiting one to the Bin in full), or null. */

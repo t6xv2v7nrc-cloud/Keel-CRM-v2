@@ -49,8 +49,8 @@ const HEADER = /^(?:from|to|cc|bcc)\s*:\s*/i;
 const NOISE = /^(?:(?:hi|hello|hey|dear|good morning|good afternoon|kind regards|best regards|many thanks|regards|thanks|thank you|best wishes|cheers|sent from|please consider|this email|confidential|disclaimer)\b|subject:|sent:|date:|www\.|https?:)/i;
 
 // team inboxes rather than a person: a team word in the address and no person's name
-const TEAM_WORD = /(housing|options|procure|landlord|letting|prs|private|rental|accommodation|temporary|homeless|team|info|enquir|contact|admin|supply|placement|acquisition|incentive|alerts?|needs|allocations?)/i;
-const PROCUREMENT = /(procure|landlord|letting|prs|privatesector|private\.sector|private-sector|rental|supply|acquisition|incentive|placement)/i;
+const TEAM_WORD = /(housing|options|procure|landlord|letting|prs|private|rental|accommodation|temporary|homeless|team|info|enquir|contact|admin|supply|placement|acquisition|incentive|alerts?|needs|allocations?|resettle|tolet|to\.let|letstart|let2|propert)/i;
+const PROCUREMENT = /(procure|landlord|letting|prs|privatesector|private\.sector|private-sector|rental|supply|acquisition|incentive|placement|tolet|to\.let|letstart|let2|propert)/i;
 
 const PARTICLE = /^(de|da|del|della|di|du|van|von|der|den|bin|binti|al|el|la|le|ter|ten)$/i;
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
