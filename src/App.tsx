@@ -70,10 +70,10 @@ export default function App() {
   );
 }
 
-/** The Mailer is part of Councils now: old links and bookmarks land on the same tab there. */
+/** The Mailer is part of Councils: old links and bookmarks land on the same tab there, else on the Mailer itself. */
 function MailerLands() {
   const { search } = useLocation();
-  return <Navigate to={`/councils${search}`} replace />;
+  return <Navigate to={`/councils${new URLSearchParams(search).get('tab') ? search : '?tab=mailer'}`} replace />;
 }
 
 function Shell() {

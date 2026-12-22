@@ -24,6 +24,9 @@ export interface GraphMessage {
   from?: { emailAddress?: { name?: string | null; address?: string | null } | null } | null;
   toRecipients?: Array<{ emailAddress?: { name?: string | null; address?: string | null } | null }> | null;
   ccRecipients?: Array<{ emailAddress?: { name?: string | null; address?: string | null } | null }> | null;
+  bccRecipients?: Array<{ emailAddress?: { name?: string | null; address?: string | null } | null }> | null;
+  conversationId?: string | null;
+  webLink?: string | null;
   receivedDateTime?: string | null;
   sentDateTime?: string | null;
   bodyPreview?: string | null;
@@ -166,7 +169,7 @@ export function officerAddresses(sent: GraphMessage[], received: GraphMessage[],
     if (when && (!f.last || when > f.last)) f.last = when;
     found.set(x.address, f);
   };
-  for (const m of sent) for (const r of [...(m.toRecipients ?? []), ...(m.ccRecipients ?? [])]) add(addressOf(r), 'sent', m.sentDateTime);
+  for (const m of sent) for (const r of [...(m.toRecipients ?? []), ...(m.ccRecipients ?? []), ...(m.bccRecipients ?? [])]) add(addressOf(r), 'sent', m.sentDateTime);
   for (const m of received) add(addressOf(m.from), 'received', m.receivedDateTime);
   return [...found.values()]
     .map((f) => ({ ...f, name: f.name ?? nameFromAddress(f.address) }))

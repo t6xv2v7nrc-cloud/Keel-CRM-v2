@@ -367,6 +367,15 @@ const t45 = (await one(`select (select count(*)::int from client_triage) as tri,
   (select relrowsecurity from pg_class where relname = 'client_triage') as rls1, (select relrowsecurity from pg_class where relname = 'machine_ticks') as rls2`))[0];
 check('0045: triage kept per client (only hot, warm, cool or parked), ticks logged, RLS on both', bad45 === 1 && t45.tri === 1 && t45.ticks === 1 && t45.rls1 && t45.rls2, JSON.stringify({ bad45, ...t45 }));
 
+// 0046: council emails, one row per email, address and direction; read again, nothing doubles
+const mail46 = `insert into council_emails (message_id, address, direction, at, subject, kind) values ('<m1>', 'lettings@council.example', 'sent', now(), 'Keel Lettings - Available units', 'mailer'),
+  ('<m1>', 'other@council.example', 'sent', now(), 'Keel Lettings - Available units', 'mailer') on conflict (message_id, address, direction) do nothing`;
+await db.exec(mail46); await db.exec(mail46);
+let bad46 = 0;
+try { await db.exec(`insert into council_emails (message_id, address, direction, at, kind) values ('<m2>', 'a@council.example', 'sent', now(), 'spam')`); } catch { bad46++; }
+const t46 = (await one(`select (select count(*)::int from council_emails) as n, (select relrowsecurity from pg_class where relname = 'council_emails') as rls`))[0];
+check('0046: council emails kept once each, only the four kinds, RLS on', t46.n === 2 && t46.rls && bad46 === 1, JSON.stringify({ bad46, ...t46 }));
+
 // The read-only check of a live database against these files
 const liveCheck = readFileSync(new URL('../supabase/checks/live-vs-repo.sql', import.meta.url).pathname, 'utf8');
 const NUMBERED = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f)).length;

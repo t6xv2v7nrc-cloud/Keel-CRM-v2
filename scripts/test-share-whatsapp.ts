@@ -1,10 +1,9 @@
 // Checks for the WhatsApp shares: matches to the referring officer, the Mailer on WhatsApp, a client recommending
 // Keel, and a client to a landlord. Run with: npx tsx scripts/test-share-whatsapp.ts
-import {
-  alertWhatsApp, digestWhatsApp, fullListWhatsApp, landlordShareBlocked, landlordShareText, officerMatchesText, officerWhatsApp, recommendText, whatsappRecipients,
-} from '../src/lib/shareWhatsApp';
+import { landlordShareBlocked, landlordShareText, officerMatchesText, officerWhatsApp, recommendText, whatsappRecipients } from '../src/lib/shareWhatsApp';
 import { matchesForApplicant } from '../src/lib/matchRules';
-import { alertSubject, digestSubject, fullList, sendables } from '../src/lib/mailer';
+import { fullList, sendables } from '../src/lib/mailer';
+import { mailDoc, mailWhatsApp } from '../src/lib/mailerFormat';
 import { rateFor } from '../src/lib/lha';
 import { DEFAULT_SETTINGS, setActiveSettings } from '../src/lib/settings';
 import type { AppSettings } from '../src/lib/settings';
@@ -58,21 +57,17 @@ check('never the client\'s phone, email, health or any incentive', !/07700 90012
 const two = officerMatchesText(amina, [...items, ...items], null, today);
 check('several are numbered and signed by Keel', two.includes('*1. Flat') && two.includes('*2. Flat') && two.includes('Shall I book viewings?') && two.trim().endsWith('Keel Lettings'));
 
-// the Mailer on WhatsApp
+// the Mailer on WhatsApp: the same homes, areas and words as the email
 const s = sendables([flat, prop({ rent_pcm: nwl + 80 })], today);
-const alert = alertWhatsApp(s[0], alertSubject(s[0], today), { greeting: 'Jo Brennan', myName: 'Ridwan', today });
-check('alert: subject in bold, greeting, the address, a way to stop', alert.startsWith('*[Harrow] |') && alert.includes('Hi Jo,') && alert.includes(`*${flat.address_line}*`) && /Reply STOP/.test(alert), alert);
-check('alert: never an incentive', !/incentive/i.test(alert));
-const overAlert = alertWhatsApp(s[1], alertSubject(s[1], today), { today });
-check('over LHA: says how far over', overAlert.includes('£80 over the LHA'), overAlert);
-const digest = digestWhatsApp('Harrow', s, digestSubject('Harrow', s.length, today, false), { today });
-check('digest: each property numbered', digest.includes('*1. ') && digest.includes('*2. ') && digest.includes('in and around Harrow'), digest);
-
+const alert = mailWhatsApp(mailDoc([s[0]], { today }), { one: true, greeting: 'Jo Brennan', myName: 'First Last' });
+check('one home: a greeting by first name, the address, a way to stop, who it is from', alert.startsWith('Hi Jo,') && alert.includes('First Last, Keel Lettings') && alert.includes('Station Road, Harrow HA1 2AA') && /Reply STOP/.test(alert), alert);
+check('one home: never an incentive', !/incentive/i.test(alert));
+const digest = mailWhatsApp(mailDoc(s, { today }), { borough: 'Harrow' });
+check('one borough: says so, and how far over the LHA a home is', digest.includes('in and around Harrow') && digest.includes('£80 over'), digest);
 const full = fullList(sendables([flat, prop({ rent_pcm: nwl + 80 }), prop({ postcode: 'HA9 6AA', borough: 'Brent', address_line: '5 High Street, Wembley HA9 6AA' })], today), { includeOver: true });
-const fullWa = fullListWhatsApp(full.groups, digestSubject('All areas', full.items.length, today, false), { greeting: 'Jo', today });
-check('full list on WhatsApp: areas in bold, numbered right through', fullWa.startsWith('*[All areas] | 3 properties |') && fullWa.includes('*Harrow (2)*') && fullWa.includes('*Brent (1)*')
-  && fullWa.includes('*3. 5 High Street, Wembley HA9 6AA*') && fullWa.includes('£80 over the LHA') && /Reply STOP/.test(fullWa), fullWa);
-check('full list on WhatsApp: never an incentive', !/incentive/i.test(fullWa));
+const fullWa = mailWhatsApp(mailDoc(full.items, { today }), { greeting: 'Jo' });
+check('full list: areas in bold, A to Z', fullWa.indexOf('*BRENT*') > 0 && fullWa.indexOf('*HARROW*') > fullWa.indexOf('*BRENT*') && fullWa.includes('5 High Street, Wembley HA9 6AA') && /Reply STOP/.test(fullWa), fullWa);
+check('full list: never an incentive', !/incentive/i.test(fullWa));
 
 const list = {
   to: [{ officer: officer({ name: 'Ann' }), address: 'ann@x' }, { officer: officer({ name: 'Bo', send_to_mailbox: 'team@x' }), address: 'team@x' }, { officer: officer({ name: 'Cy', phone: null }), address: 'cy@x' }],

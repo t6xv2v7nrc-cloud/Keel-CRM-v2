@@ -1,0 +1,41 @@
+/* The Councils map: London boroughs filled by how things stand (or by a figure), a pin at each council's main office.
+   Colours are the --viz-* tokens (checked light and dark); every state also has its own mark and words. */
+.keel-borough { stroke: var(--surface); stroke-width: 2; stroke-opacity: 1; fill: var(--viz-none); fill-opacity: 0.28; cursor: pointer; transition: fill-opacity var(--dur-fast) var(--ease-out); }
+.keel-borough:hover { fill-opacity: 0.62; }
+.keel-borough.is-off { fill-opacity: 0.06; pointer-events: none; }
+.keel-borough.is-waiting { fill: var(--viz-late); fill-opacity: 0.45; }
+.keel-borough.is-talking { fill: var(--viz-in); fill-opacity: 0.42; }
+.keel-borough.is-no_reply { fill: var(--viz-due); fill-opacity: 0.4; }
+.keel-borough.is-quiet { fill: var(--viz-none); fill-opacity: 0.55; }
+.keel-borough.is-none { fill: var(--surface); fill-opacity: 0.35; }
+.keel-borough.is-step-0 { fill: var(--viz-none); fill-opacity: 0.2; }
+.keel-borough.is-step-1 { fill: var(--viz-step-1); fill-opacity: 0.75; }
+.keel-borough.is-step-2 { fill: var(--viz-step-2); fill-opacity: 0.75; }
+.keel-borough.is-step-3 { fill: var(--viz-step-3); fill-opacity: 0.75; }
+.keel-borough.is-step-4 { fill: var(--viz-step-4); fill-opacity: 0.75; }
+.keel-borough.is-selected { stroke: var(--gold); stroke-width: 4; }
+.keel-borough:focus { outline: none; }
+
+.keel-council { display: grid; justify-items: center; cursor: pointer; }
+.keel-council::after { content: ''; position: absolute; inset: -9px; }
+.keel-council b {
+  display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 999px;
+  font: 700 12px/1 var(--font-body); font-variant-numeric: tabular-nums;
+  background: var(--surface); color: var(--ink); border: 2px solid var(--surface);
+  box-shadow: 0 1px 4px rgba(11, 35, 66, 0.4);
+}
+.keel-council small {
+  position: absolute; top: 100%; margin-top: 2px; white-space: nowrap; pointer-events: none;
+  font: 600 11px/1.1 var(--font-body); color: var(--ink);
+  text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface);
+}
+.keel-council.is-waiting b { background: var(--gold); color: #0B2342; }
+.keel-council.is-talking b { background: var(--viz-in); color: var(--viz-on); }
+[data-theme='dark'] .keel-council.is-talking b { color: #0B2342; }
+.keel-council.is-no_reply b { background: var(--viz-due); color: #0B2342; }
+[data-theme='dark'] .keel-council.is-no_reply b { color: #FFFFFF; }
+.keel-council.is-quiet b { background: var(--viz-none); color: var(--viz-on-none); }
+.keel-council.is-none b { min-width: 14px; width: 14px; height: 14px; padding: 0; background: var(--surface); border-color: var(--ink-muted); box-shadow: none; }
+.keel-council.is-step-0 b { min-width: 20px; height: 20px; background: var(--surface); color: var(--ink-muted); }
+.keel-council.is-selected b { outline: 3px solid var(--gold); outline-offset: 1px; }
+.keel-council.is-selected small { font-size: 13px; font-weight: 700; }

@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import {
-  lastOutlookCheck, OUTLOOK_UPDATE, useAddOutlookOfficers, useApplicants, useFileOutlookMessage, useFindOutlookOfficers, useOfficers, useOutlook,
+  lastOutlookCheck, OUTLOOK_UPDATE, useAddOutlookOfficers, useApplicants, useCouncilMailSync, useFileOutlookMessage, useFindOutlookOfficers, useOfficers, useOutlook,
   useOutlookMessages, useOutlookSync, useSendFromOutlook,
 } from '../../lib/hooks';
 import type { OutlookCheck, OutlookMessageRow } from '../../lib/hooks';
 import { redirectUri } from '../../lib/outlook';
+import type { InlineImage } from '../../lib/outlook';
 import type { FoundAddress } from '../../lib/outlookMail';
 import type { AppSettings } from '../../lib/settings';
 import { copyText } from '../../lib/clipboard';
@@ -26,24 +27,26 @@ const checkWords = (c: OutlookCheck | null) => !c ? 'Not checked yet on this dev
 
 /** "Send from Outlook": shown only to someone with Outlook connected on this device. Asks first, then sends from
  *  their own mailbox (kept in their Sent Items). Several addresses go in Bcc, with the sender in To. */
-export function OutlookSendButton({ to, subject, body, what, onSent, disabled = false, className = '' }: {
-  to: string[]; subject: string; body: string; what: string; onSent?: () => void; disabled?: boolean; className?: string;
+export function OutlookSendButton({ to, subject, body, html, images, what, onSent, disabled = false, className = '', label = 'Send from Outlook' }: {
+  to: string[]; subject: string; body: string; what: string; onSent?: () => void; disabled?: boolean; className?: string; label?: string;
+  /** the same email laid out, with the pictures that go in it (fetched when it is sent) */
+  html?: string; images?: () => Promise<InlineImage[]>;
 }) {
   const { account } = useOutlook();
   const send = useSendFromOutlook();
   const { toast } = useToast();
   if (!account) return null;
   const several = to.length > 1;
-  const go = () => {
+  const go = async () => {
     if (!window.confirm(`Send ${what} from your Outlook (${account.email})${several ? `, with the ${to.length} addresses in Bcc` : ''}?`)) return;
-    send.mutate({ to: several ? [account.email] : to, bcc: several ? to : [], subject, body }, {
+    send.mutate({ to: several ? [account.email] : to, bcc: several ? to : [], subject, body, html, images: html && images ? await images() : undefined }, {
       onSuccess: () => { toast('Sent from Outlook', 'success'); onSent?.(); },
       onError: (e) => toast((e as Error).message, 'danger'),
     });
   };
   return (
     <Button busy={send.isPending} variant="primary" className={`${small} ${className}`} disabled={disabled || !to.length || send.isPending} onClick={go}>
-      <Icon name="send" size={14} />{send.isPending ? 'Sending…' : 'Send from Outlook'}
+      <Icon name="send" size={14} />{send.isPending ? 'Sending…' : label}
     </Button>
   );
 }
@@ -157,14 +160,17 @@ export function OutlookAutoSync() {
 
 function AutoSyncRunner() {
   const sync = useOutlookSync();
-  const run = useRef(sync.mutate);
-  run.current = sync.mutate;
+  const councils = useCouncilMailSync();
+  // officers' emails first (they may need someone), then how things stand with each council
+  const go = () => sync.mutate(undefined, { onSettled: () => councils.mutate() });
+  const run = useRef(go);
+  run.current = go;
   const { ready } = sync;
   useEffect(() => {
     if (!ready) return;
-    const go = () => { if (document.visibilityState === 'visible') run.current(); };
-    const first = setTimeout(go, 4_000);
-    const every = setInterval(go, 5 * 60_000);
+    const tick = () => { if (document.visibilityState === 'visible') run.current(); };
+    const first = setTimeout(tick, 4_000);
+    const every = setInterval(tick, 5 * 60_000);
     return () => { clearTimeout(first); clearInterval(every); };
   }, [ready]);
   return null;
@@ -296,7 +302,7 @@ export function OutlookImport() {
                 onSuccess: () => { toast(`Added ${chosen.length} to the officer list`, 'success'); find.reset(); },
                 onError: (e) => toast((e as Error).message, 'danger'),
               })}>{add.isPending ? 'Adding…' : `Add ${chosen.length} to the officer list`}</Button>
-              <span className="text-[12px] text-[var(--ink-muted)]">Added as housing officers who have not opted in: never sent property emails until they opt in or refer a client.</span>
+              <span className="text-[12px] text-[var(--ink-muted)]">People are added as not opted in: never sent property emails until they opt in or refer a client. A team's lettings or procurement mailbox can be sent them straight away.</span>
             </div>
           </>
         )}

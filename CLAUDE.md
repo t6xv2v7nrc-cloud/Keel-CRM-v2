@@ -163,30 +163,46 @@ src/
                            THE HARD RULE `mailingList`: every export, mailer list and bulk action of officer addresses goes
                            through it: no left, on leave, opted out, bounced, or housing officer not opted in or nominated;
                            a shared mailbox (send_to_mailbox) replaces personal emails; list health; focus boroughs),
-              mailer.ts (Step 7, 0024: the Mailer, now the sending tabs of Councils at /councils (December 2026: one page; /mailer
-                         and its ?tab= land there); the views live in features/mailer/MailerPage.tsx: `sendables` (available, no
-                         `sendBlockers`, LHA area and rent known; over LHA sendable, `over`, marked red with how far over,
-                         listed last, in digests only with Include over LHA), nothing sent until `mailerReady` (gov.uk rates loaded);
-                         All properties tab (`fullList`: every sendable one, or one borough's, by area, focus first, over LHA
-                         and outside London only when ticked; `fullListBody`, `fullListWhatsApp`, `fullListCsv` spreadsheet;
-                         to the whole mailing list via `digestRecipients(null, ...)`, recorded as kind 'bulk'; linked from
-                         the Properties page's Send all properties);
-                         alerts: one property, to officers of nominated clients it fits (`alertRecipients`); monthly digest:
-                         one borough, `digestPicks` 5 to 8, `digestRecipients` flags a bulk send in the last 30 days;
-                         recipients only via `mailingList`; out-of-London never to London officers unless included;
-                         plain text, subject "[Borough] | type | £rent pcm | LHA £rate | available date", LHA line,
-                         `complianceLine`, up to 3 `photo_urls`, credentials and a STOP line; never client names or
-                         incentives; every send recorded (`useRecordMailerSend`: officer_sends with subject and
-                         property_ids, last_sent_at, property and officer history); `oldMailerBackup` for the separate
-                         Keel Mailer's Restore box, folded at the foot of the Officers tab (?tab=old lands there);
-                         page: one status line, a Before you send card on the sending tabs (gov.uk rates, footer details), tabs Alerts,
-                         Monthly digest, All properties, Officers, Schemes (`?tab=`; who lands on Officers); each property one line with an LHA chip (`LhaChip`); the
-                         email in three steps: who it goes to, the email (subject and a preview), send it), business.ts (Team settings `business`: redress, CMP, LLAS, ICO, fees,
+              mailer.ts (Step 7, 0024: the rules of the Mailer tab of Councils: `sendables` (available, no `sendBlockers`, kind of
+                         home, LHA area and rent known, not marked confidential; over LHA sendable, `over`), nothing sent until
+                         `mailerReady` (gov.uk rates loaded); what goes: `fullList` (kind 'bulk'), `boroughHomes` with the best 8 of
+                         `digestPicks` ticked ('digest'), one home ('alert'); who: `digestRecipients` (flags a list in the last 30
+                         days), `alertRecipients` (officers of nominated clients it fits); recipients only via `mailingList`;
+                         out-of-London never to London officers unless included; never client names or incentives; every send
+                         recorded (`useRecordMailerSend`: officer_sends with subject and property_ids, last_sent_at, histories;
+                         `partner` for an agent); `fullListCsv`; `oldMailerBackup` for the separate Keel Mailer's Restore box, at the
+                         foot of the Officers tab (?tab=old)),
+              mailerFormat.ts (December 2026: the one layout every properties email uses, Ridwan's own mailer (his keel-mailer
+                         skill): `mailDoc` (areas: London A to Z, then counties; flats alike in a building on one row,
+                         cheapest first) to `mailHtml` (Outlook-safe inline styles, tables 600 or 760 wide at least so phones
+                         shrink instead of squashing), `mailText`, `mailWhatsApp`; every home within the LHA has a Benefits
+                         column, any over swaps it for LHA rate; "at or below the LHA" and "no deposit or RIA"
+                         (`noDepositProviders`, Team settings) are only claimed when true of every home; `mailAddress` never
+                         prints TBC; en-suite studios say "(shared kitchen)"; `signatureHtml` with the logo
+                         (public/email-logo.png, sent inline as cid:keel-logo) and each person's `jobTitle`;
+                         scripts/test-mailer-format.ts),
+                         the screen is features/mailer: MailerPage.tsx (`MailerView`: Full list, One borough, One home
+                         (?mode=, &borough=, &home=; old ?tab=alerts, digest, all land there); What goes with bars by area
+                         and homes to tick, Who gets it (councils on LondonMap.tsx, or a partner agent, kept in
+                         `mailPartners`), Your words; the real email beside it, EmailPreview.tsx, computer or phone),
+                         MailerCards.tsx (council mailboxes found in Outlook to add, LHA area to confirm, Held back with
+                         the type set in one go, Past mailers: who wrote back, no answer, not delivered)),
+              business.ts (Team settings `business`: redress, CMP, LLAS, ICO, fees,
                          unsubscribe email; blank ones left out; `signature` also signs the officer outcome email),
+              councilMail.ts, councilActivity.ts (December 2026, 0046 `council_emails`: who wrote to whom at a council, when and the
+                         subject, never the email itself, a year back, read from each person's Outlook by
+                         `useCouncilMailSync` (only council, .gov.uk and officer addresses, `countsAsCouncil`; kinds mailer,
+                         email, auto, bounce); `councilActivity` gives each council its state (waiting: they wrote last;
+                         talking; no_reply; quiet after 30 days; none), 12 weeks of emails, clients, homes, contacts and
+                         `next`; a list going out never counts as answering; `unlistedAddresses`, `mailerResults`;
+                         scripts/test-council-activity.ts),
+              councilPlaces.ts, boroughShapes.ts (106 councils at their real main offices, src/data/councils.ts, and London borough
+                         outlines, src/data/london-boroughs.ts (ONS); an email, officer or property to its council;
+                         `drawnBoroughs` for the small SVG map),
               outlook.ts (each person's work Outlook through Microsoft Graph, from the browser: MSAL sign-in in Microsoft's
                       window (popup; full page in the home-screen app), delegated User.Read, Mail.Read, Mail.Send, kept on
                       the device; app IDs in Team settings `outlook` (not secrets); `sendFromOutlook` (several in Bcc, sender
-                      in To), `inboxSince`, `addressesSince`; outlook-redirect.html + src/outlookRedirect.ts is the page
+                      in To; HTML with inline images), `inboxSince`, `addressesSince`, `mailHeadersSince`; outlook-redirect.html + src/outlookRedirect.ts is the page
                       Microsoft returns to; `setOutlookTestDouble` is for the harness only),
               outlookMail.ts (sorting Outlook mail: only officers on the list, officers named on clients or .gov.uk
                       addresses come in, never anything else (`sortEmail`): reply about a client (their officer naming
@@ -275,9 +291,12 @@ src/
               Visuals: avatars, page headers, stat tiles (numbers count up), PageSkeleton, Empty (with `action`),
               SVG charts, UpdateNote for "run this migration"). Motion tokens (--ease-*, --dur-*) and keel-* animations
               in index.css (keel-page, keel-stagger, keel-rise, keel-pop, keel-skeleton, keel-ping); all off with reduced motion
-  features/   councils/ (the Councils page at /councils, everything for housing officers on one page: the Mailer's
-              sending tabs (Alerts, Monthly digest, All properties), Officers (one-click opted out / left, list health, paste,
-              the old Mailer copy) and Schemes; the top bar has no separate Mailer)
+  features/   councils/ (the Councils page at /councils, everything for councils on one page, tabs Map (first, CouncilsMapView.tsx:
+              Outlook line, five state tiles that filter, CouncilMap.tsx (Leaflet, lazy: boroughs filled, offices pinned,
+              coloured by where things stand, emails, clients sent or homes there, `lens.ts`), Who needs you first with 12-week
+              bars, a panel per council with its next step, Latest from councils), Mailer (features/mailer), Officers
+              (one-click opted out / left, list health, paste, the old Mailer copy) and Schemes; `useCouncilActivity` once for
+              the page; the top bar has no separate Mailer)
               triage/ (Triage.tsx: TriageCard at the top of every client page (verdict, the line, Do next with Go to the card
               it is done on, the drafted reply to email, send from Outlook or copy), MachineCard on Home (stations with
               counts and late, the Do next queue, "Ticked" from machine_ticks), BinTriage on a Bin review card (Keel's
@@ -350,7 +369,10 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   wish in their own words counts) is never matched to anything shared: rooms, en-suite rooms and studios, HMO rooms, house
   shares, or notes saying shared kitchen or bathroom (`selfContainedFrom`, `withSelfContained`, `shared` in propertyMatch.ts).
   No "shared" notes on properties (Ridwan's call): no shared-rate line on cards or in emails, no "Suits not set" amber,
-  and a guessed kind of place is never printed (only one set by hand shows, on the card and in Mailer wording).
+  and a guessed kind of place is never printed (only one set by hand shows, on the card and in Mailer wording), with one
+  exception Ridwan's own mailer makes: an en-suite studio or room prints "(shared kitchen)" in Mailer emails.
+- Every properties email uses the one layout in mailerFormat.ts (December 2026, his keel-mailer skill): never a numbered or
+  nested list, never "LHA: the 1 bed rate in ..." sentences.
 - Matching rules (Step 6, matchRules.ts) decide what anyone is offered: within the LHA the client is paid there (wins
   over the premium rule), in an LHA area they want, a kind of place that suits them; out-of-London never to a London
   officer's client by default. What the rules hide is counted under each list, with Show over LHA and Show outside
@@ -470,7 +492,7 @@ incentives (Step 4, done: 0021), viewings (Step 5, done: 0022), matching (Step 6
   Claude that day, each file also kept in the repo; Team settings got invoice prefix KL-INV- from 105, the suggested
   tiers (re-tiered, each change on the timeline) and AmPm's Rent follows the LHA (max £1,070), with backups in
   keel_backup (settings_before_2026_12_13, providers_before_2026_12_13). Still one migration file per change, applied
-  after it passes check-migrations. Live also has `website_available_homes()`, a function made outside this repo for
+  after it passes check-migrations. 0046 was applied the same way on 22 December 2026. Live also has `website_available_homes()`, a function made outside this repo for
   keellettings.com (safe property columns only, callable signed-out): leave it alone.
   Live also has tables from HELM (the old name and version of Keel CRM): `leads`, `officers` (108 rows: temp, score,
   last_contact_at, prefers_sms...), `activity_log`, `notifications`, `eod_reports`, all RLS on, unused by this app.
@@ -560,7 +582,8 @@ Never commit `.env.local`. Never expose the service role key or Anthropic key to
   council schemes change; 0042 the Invoiced status on receivables (invoices raised while Due move to it once, on the
   timeline); 0043 last_outreach_at, outreach_status. Then 0044 (search paths fixed on four functions; merge_applicants,
   match_applicants and match_contacts signed-in only; data only) and 0045 (client_triage and machine_ticks for the
-  machine; new tables only, RLS on, read by signed-in people, written by the server only).
+  machine; new tables only, RLS on, read by signed-in people, written by the server only). Then 0046 (council_emails: who, when and the
+  subject of emails with councils for the map and Past mailers; a new table only, RLS on, signed-in only).
 - Check every migration runs, twice, on a scratch Postgres before committing one:
   `npm i --no-save @electric-sql/pglite && node scripts/check-migrations.mjs` (it also tests the merge and invoice numbers).
 

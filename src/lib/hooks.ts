@@ -35,10 +35,15 @@ import { MOVED_IN_ELSEWHERE, outcomeForMove, reasonCode } from './viewings';
 import type { ViewingOutcome } from './types';
 import type { RuleOptions } from './matchRules';
 import type { ApplicantStage } from '../types/extraction';
-import { addressesSince, connectOutlook, disconnectOutlook, inboxSince, messageByInternetId, outlookAccount, outlookConfigured, OutlookNeedsSignIn, sendFromOutlook } from './outlook';
-import { binText, officerAddresses, officerRowFor, snippetOf, sortEmail, timelineWords } from './outlookMail';
+import { addressesSince, connectOutlook, disconnectOutlook, inboxSince, mailHeadersSince, messageByInternetId, outlookAccount, outlookConfigured, OutlookNeedsSignIn, sendFromOutlook } from './outlook';
+import type { OutgoingMail } from './outlook';
+import { receivedRows, sentRows } from './councilMail';
+import type { CouncilMailRow } from './councilMail';
+import { mailboxRow } from './councilActivity';
+import type { Unlisted } from './councilActivity';
+import { binText, officerAddresses, officerDomainsOf, officerRowFor, snippetOf, sortEmail, timelineWords } from './outlookMail';
 import type { FoundAddress, GraphMessage, MailAddress } from './outlookMail';
-import { pastedRow } from './officerPaste';
+import { mailboxKind, pastedRow } from './officerPaste';
 import { keptProspectContext } from './prospects';
 import type { ProspectContext } from './prospects';
 import type { PastedOfficer } from './officerPaste';
@@ -920,7 +925,7 @@ export function useLogOfficerSends() {
       if (error) throw missingTable(error) ? new Error(COUNCILS_UPDATE) : error;
       await supabase.from('officers').update({ last_sent_at: new Date().toISOString() }).in('id', to.map(({ officer }) => officer.id));
       await officerActivity(to.length === 1 ? to[0].officer : null,
-        `${kind === 'alert' ? 'Property alert' : kind === 'digest' ? 'Monthly digest' : 'Bulk email'} recorded to ${to.length === 1 ? who(to[0].officer) : `${to.length} officers`}${note ? `: ${note}` : ''}`, 'sent');
+        `${kind === 'alert' ? 'Property alert' : kind === 'digest' ? 'Borough list' : 'Bulk email'} recorded to ${to.length === 1 ? who(to[0].officer) : `${to.length} officers`}${note ? `: ${note}` : ''}`, 'sent');
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['officer_sends'] }); qc.invalidateQueries({ queryKey: ['officers'] }); qc.invalidateQueries({ queryKey: ['activities'] }); },
   });
@@ -930,25 +935,26 @@ export function useLogOfficerSends() {
  *  their last-sent date, a line on each property's history and one on the officer's. Before 0024 the new columns are left out. */
 const SEND_WORDS: Record<SendKind, { property: string; officer: string }> = {
   alert: { property: 'Alert', officer: 'Property alert' },
-  digest: { property: 'In a digest', officer: 'Monthly digest' },
+  digest: { property: 'In a borough list', officer: 'Borough list' },
   bulk: { property: 'In the full list', officer: 'Full property list' },
 };
 
 export function useRecordMailerSend() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ to, kind, subject, properties, channel = 'email' }: {
+    mutationFn: async ({ to, kind, subject, properties, channel = 'email', partner = null }: {
       to: Array<{ officer: OfficerRecord; address: string }>; kind: SendKind; subject: string; properties: Property[];
       /** on WhatsApp, `to` holds numbers; with nobody in it, it went to a chat or group picked in WhatsApp */
       channel?: 'email' | 'whatsapp';
+      /** a partner agent it was emailed to, not on the officer list: noted on the properties */
+      partner?: { name: string; email: string } | null;
     }) => {
       const ids = properties.map((p) => p.id).filter((id) => !isLocalProperty(id));
       const wa = channel === 'whatsapp';
       if (!to.length) {
-        if (wa && ids.length) {
-          await supabase.from('activities').insert(ids.map((id) => ({
-            entity_type: 'property', entity_id: id, kind: 'sent', body: `${SEND_WORDS[kind].property} shared on WhatsApp (a chat or group): ${subject}`,
-          })));
+        if ((wa || partner) && ids.length) {
+          const where = partner ? `sent to ${partner.name.trim() || partner.email}, a partner agent` : 'shared on WhatsApp (a chat or group)';
+          await supabase.from('activities').insert(ids.map((id) => ({ entity_type: 'property', entity_id: id, kind: 'sent', body: `${SEND_WORDS[kind].property} ${where}: ${subject}` })));
         }
         return;
       }
@@ -2168,7 +2174,7 @@ export function useOutlook() {
 /** Send one email from the connected person's Outlook. */
 export function useSendFromOutlook() {
   const { app } = useOutlook();
-  return useMutation({ mutationFn: (m: { to: string[]; bcc?: string[]; subject: string; body: string }) => sendFromOutlook(app, m) });
+  return useMutation({ mutationFn: (m: OutgoingMail) => sendFromOutlook(app, m) });
 }
 
 export interface OutlookMessageRow {
@@ -2294,6 +2300,107 @@ export function useOutlookSync() {
   return { ...run, ready, account };
 }
 
+// ── Emails with councils, for the Councils map (0046; councilMail.ts sorts, councilActivity.ts reads) ──
+
+export const COUNCIL_MAIL_UPDATE = 'Showing council activity from Outlook needs a one-off database update: run 0046_council_emails.sql in the Supabase SQL Editor.';
+
+/** A year of emails with councils (who, when, subject). Before 0046, the officer emails already brought in stand in. */
+export function useCouncilMail() {
+  const q = useQuery({
+    queryKey: ['council_emails'],
+    staleTime: 60_000,
+    queryFn: async (): Promise<{ mail: CouncilMailRow[]; ready: boolean }> => {
+      const from = new Date(Date.now() - 365 * 86_400_000).toISOString();
+      const mail: CouncilMailRow[] = [];
+      let ready = true;
+      for (let i = 0; i < 20; i++) {
+        const { data, error } = await supabase.from('council_emails').select('message_id,address,direction,name,at,subject,kind,thread,link')
+          .gte('at', from).order('at', { ascending: false }).order('message_id').order('address').range(i * 1000, i * 1000 + 999);
+        if (error) { if (missingTable(error)) { ready = false; break; } throw error; }
+        mail.push(...(data ?? []) as CouncilMailRow[]);
+        if ((data ?? []).length < 1000) break;
+      }
+      // the officer emails Keel brought in for the Bin and timelines: the same ones are not counted twice
+      const have = new Set(mail.map((m) => m.message_id));
+      const { data } = await supabase.from('outlook_messages').select('message_id,from_address,from_name,subject,received_at').gte('received_at', from).order('received_at', { ascending: false }).limit(1000);
+      for (const r of (data ?? []) as Array<{ message_id: string; from_address: string; from_name: string | null; subject: string | null; received_at: string }>) {
+        if (!have.has(r.message_id)) mail.push({ message_id: r.message_id, address: r.from_address, direction: 'received', name: r.from_name, at: r.received_at, subject: r.subject, kind: 'email', thread: null, link: null });
+      }
+      return { mail, ready };
+    },
+  });
+  return { mail: q.data?.mail ?? NO_MAIL, ready: q.data?.ready ?? true, loading: q.isLoading };
+}
+const NO_MAIL: CouncilMailRow[] = [];
+
+const councilCursor = (email: string, direction: 'sent' | 'received') => `keel.outlook.councils.${direction}.${email.toLowerCase()}`;
+let councilMailCheck: Promise<number> | null = null;
+
+/** Read this person's Outlook for emails with councils since the last time (a year back the first time, a page at a time,
+ *  so leaving half way loses nothing). Only who, when and the subject are kept, and only for council addresses. */
+export function useCouncilMailSync() {
+  const { app, account } = useOutlook();
+  const { officers, loading } = useOfficers();
+  const qc = useQueryClient();
+  const check = async (): Promise<number> => {
+    if (!account) throw new OutlookNeedsSignIn();
+    const probe = await supabase.from('council_emails').select('message_id').limit(1);
+    if (probe.error) throw missingTable(probe.error) ? new Error(COUNCIL_MAIL_UPDATE) : probe.error;
+    const own = new Set([account.email.toLowerCase()]);
+    const domains = officerDomainsOf(officers);
+    const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString();
+    let kept = 0;
+    for (const direction of ['sent', 'received'] as const) {
+      let since: string | null = null;
+      try { since = localStorage.getItem(councilCursor(account.email, direction)); } catch { /* ask the database */ }
+      if (!since) {
+        // another device may have read some already: carry on from the last one kept, with a day to spare
+        const { data } = await supabase.from('council_emails').select('at').eq('mailbox', account.email.toLowerCase()).eq('direction', direction).order('at', { ascending: false }).limit(1);
+        const last = (data?.[0] as { at: string } | undefined)?.at;
+        since = last ? new Date(Date.parse(last) - 86_400_000).toISOString() : yearAgo;
+      }
+      if (since < yearAgo) since = yearAgo;
+      await mailHeadersSince(app, direction, new Date(since).toISOString(), async (page) => {
+        const rows = new Map<string, CouncilMailRow>();
+        for (const m of page) for (const r of direction === 'sent' ? sentRows(m, domains, own) : receivedRows(m, domains, own)) rows.set(`${r.message_id}|${r.address}`, r);
+        if (rows.size) {
+          const { error } = await supabase.from('council_emails').upsert([...rows.values()].map((r) => ({ ...r, mailbox: account.email.toLowerCase() })), { onConflict: 'message_id,address,direction', ignoreDuplicates: true });
+          if (error) throw error;
+          kept += rows.size;
+        }
+        const last = page[page.length - 1];
+        const at = direction === 'sent' ? last?.sentDateTime : last?.receivedDateTime;
+        if (at) { try { localStorage.setItem(councilCursor(account.email, direction), at); } catch { /* read again next time */ } }
+      });
+    }
+    return kept;
+  };
+  const run = useMutation({
+    mutationFn: (): Promise<number> => {
+      councilMailCheck ??= check().finally(() => { councilMailCheck = null; });
+      return councilMailCheck;
+    },
+    onSuccess: (kept) => { if (kept) qc.invalidateQueries({ queryKey: ['council_emails'] }); },
+  });
+  return { ...run, ready: !!account && !loading, account };
+}
+
+/** Put council team mailboxes found in Outlook on the officer list, as mailboxes that lists may go to. Noted once. */
+export function useAddCouncilMailboxes() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (found: Unlisted[]) => {
+      if (!found.length) return;
+      const rows = found.map(mailboxRow);
+      let res = await supabase.from('officers').insert(rows);
+      if (res.error && /null value in column "id"/i.test(res.error.message ?? '')) res = await supabase.from('officers').insert(rows.map((r) => ({ ...r, id: crypto.randomUUID() })));
+      if (res.error) throw isMissingColumn(res.error) ? new Error(COUNCILS_UPDATE) : res.error;
+      await officerActivity(null, `Added ${found.length} council ${found.length === 1 ? 'mailbox' : 'mailboxes'} from Outlook to the officer list: ${found.slice(0, 12).map((f) => f.address).join(', ')}${found.length > 12 ? ` and ${found.length - 12} more` : ''}`, 'created');
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['officers'] }); qc.invalidateQueries({ queryKey: ['activities'] }); },
+  });
+}
+
 /** File a waiting officer email: on a client's timeline, to the Bin, or ignored. */
 export function useFileOutlookMessage() {
   const { app, account } = useOutlook();
@@ -2347,7 +2454,8 @@ export function useAddOutlookOfficers() {
   return useMutation({
     mutationFn: async (found: FoundAddress[]) => {
       if (!found.length) return;
-      const rows = found.map(officerRowFor);
+      // a team's lettings or procurement mailbox is there to be written to; a person waits until they opt in
+      const rows = found.map((f) => (mailboxKind(f.address, f.name) === 'procurement_mailbox' ? { ...officerRowFor(f), name: null, route_type: 'procurement_mailbox' as const } : officerRowFor(f)));
       let res = await supabase.from('officers').insert(rows);
       // HELM may have left the id without a default: make them
       if (res.error && /null value in column "id"/i.test(res.error.message ?? '')) res = await supabase.from('officers').insert(rows.map((r) => ({ ...r, id: crypto.randomUUID() })));

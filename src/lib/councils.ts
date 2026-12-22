@@ -21,7 +21,7 @@ export const STATUS_WORDS: Record<OfficerStatus, string> = {
 export const ROUTE_WORDS: Record<RouteType, string> = {
   procurement_mailbox: 'Procurement mailbox', housing_officer: 'Housing officer', landlord_scheme: 'Landlord scheme',
 };
-export const SEND_WORDS: Record<SendKind, string> = { alert: 'One-property alert', digest: 'Monthly digest', bulk: 'Bulk email' };
+export const SEND_WORDS: Record<SendKind, string> = { alert: 'One home', digest: 'Borough list', bulk: 'Full list' };
 
 /** A row of the officers table: HELM's columns (all optional here), then the 0020 send status (undefined before it runs). */
 export interface OfficerRecord {

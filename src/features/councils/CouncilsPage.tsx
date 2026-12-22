@@ -5,10 +5,8 @@ import { Button, Card, Empty, Icon, PageHeader, UpdateNote, useToast } from '../
 import { copyText } from '../../lib/clipboard';
 import { shortDate } from '../../lib/format';
 import { todayIso } from '../../lib/calls';
-import { DIGEST_MAX, DIGEST_MIN, mailerReady, nominationsFrom, sendables } from '../../lib/mailer';
+import { mailerReady, nominationsFrom, sendables } from '../../lib/mailer';
 import type { Sendable } from '../../lib/mailer';
-import { activeSettings } from '../../lib/settings';
-import { missingBusiness } from '../../lib/business';
 import { openCard } from '../../lib/collapse';
 import {
   addressBox, boroughOf, bulkSendsIn30, byFocus, focusRank, hasSendStatus, listHealth, mailingList, nominatedAt, optedIn, needsOptIn,
@@ -20,27 +18,29 @@ import { SchemesView } from './Schemes';
 import { OutlookImport } from '../outlook/Outlook';
 import { PasteOfficers } from './PasteOfficers';
 import { Tip } from '../guide/Guide';
-import { AlertsView, BeforeYouSend, DigestView, FullListView, OldMailer } from '../mailer/MailerPage';
+import { MailerView } from '../mailer/MailerPage';
+import { OldMailer } from '../mailer/parts';
+import { CouncilsMapView } from './CouncilsMapView';
+import { useCouncilActivity } from './useCouncilActivity';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
 
-type Tab = 'alerts' | 'digest' | 'all' | 'officers' | 'schemes';
-const TABS: Array<{ k: Tab; label: string; short: string; blurb: string }> = [
-  { k: 'alerts', label: 'Alerts', short: 'Alerts', blurb: 'One property at a time, to the officers whose clients it suits.' },
-  { k: 'digest', label: 'Monthly digest', short: 'Digest', blurb: `The best ${DIGEST_MIN} to ${DIGEST_MAX} in one borough, to its officers, once a month.` },
-  { k: 'all', label: 'All properties', short: 'All', blurb: 'Every property ready to send, by area: as one email, one WhatsApp or a spreadsheet.' },
-  { k: 'officers', label: 'Officers', short: 'Officers', blurb: 'The officer list: who may be emailed, opt-outs and leavers, and adding new ones.' },
-  { k: 'schemes', label: 'Schemes', short: 'Schemes', blurb: "Each council's procurement or landlord scheme." },
+type Tab = 'map' | 'mailer' | 'officers' | 'schemes';
+const TABS: Array<{ k: Tab; label: string; blurb: string }> = [
+  { k: 'map', label: 'Map', blurb: 'Every council where it really is, coloured by how things stand between you.' },
+  { k: 'mailer', label: 'Mailer', blurb: 'Your homes in the Keel layout, to the right councils, with the real email beside you as you build it.' },
+  { k: 'officers', label: 'Officers', blurb: 'The officer list: who may be emailed, opt-outs and leavers, and adding new ones.' },
+  { k: 'schemes', label: 'Schemes', blurb: "Each council's procurement or landlord scheme." },
 ];
-const SENDING: ReadonlySet<Tab> = new Set<Tab>(['alerts', 'digest', 'all']);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-/** The tab a link asks for. The old Mailer's links still land: ?tab=who and ?tab=old are the officer list. */
-const tabFrom = (asked: string | null): Tab => (asked === 'who' || asked === 'old' ? 'officers' : TABS.find((t) => t.k === asked)?.k ?? 'alerts');
+/** The tab a link asks for. Older links still land: alerts, digest and all are the Mailer (which reads which one was
+ *  asked for), who and old are the officer list. */
+const tabFrom = (asked: string | null): Tab => (asked === 'who' || asked === 'old' ? 'officers' : asked === 'alerts' || asked === 'digest' || asked === 'all' ? 'mailer' : TABS.find((t) => t.k === asked)?.k ?? 'map');
 
-/** Councils: everything to do with housing officers on one page (the Mailer and Councils, combined December 2026).
- *  Alerts, Monthly digest and All properties send properties to officers (Step 7); Officers is the officer list with who
- *  may be emailed (Step 3); Schemes is each council's procurement or landlord scheme. /mailer lands here. */
+/** Councils: everything to do with councils and their housing officers on one page. Map is where things stand with each,
+ *  from Outlook (December 2026); Mailer sends homes to them in the Keel layout; Officers is the list with who may be
+ *  emailed; Schemes is each council's landlord scheme. /mailer lands on the Mailer. */
 export function CouncilsPage() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('tab');
@@ -52,35 +52,33 @@ export function CouncilsPage() {
   const list = useMemo(() => sendables(properties), [properties]);
   const fromClients = useMemo(() => nominationsFrom(applicants), [applicants]);
   const mailing = useMemo(() => mailingList(officers, { nominatedFromClients: fromClients }), [officers, fromClients]);
+  const data = useCouncilActivity();
   const ok = list.filter((s) => s.blockers.length === 0);
-  const ready = mailerReady();
-  const missing = missingBusiness(activeSettings().business);
-  const sending = SENDING.has(tab);
+  const waiting = data.councils.filter((c) => c.state === 'waiting').length;
   const blurb = TABS.find((t) => t.k === tab)!.blurb;
+  const guide = tab === 'mailer' ? 'mailer' : tab === 'map' ? 'councilMap' : 'councils';
 
   return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 pb-24 sm:p-6">
-      <PageHeader icon="users" title="Councils" help={sending ? 'mailer' : 'councils'}
-        sub={`${plural(ok.length, 'property', 'properties')} ready to send · ${plural(mailing.to.length, 'officer')} can be emailed`} />
-      <Tip key={sending ? 'mailer' : 'councils'} id={sending ? 'mailer' : 'councils'} />
-      {sending && <BeforeYouSend why={ready.ok ? null : ready.why} missing={missing} />}
+    <div className={`mx-auto flex flex-col gap-5 p-4 pb-24 sm:p-6 ${tab === 'map' || tab === 'mailer' ? 'max-w-[1280px]' : 'max-w-[1100px]'}`}>
+      <PageHeader icon="users" title="Councils" help={guide}
+        sub={`${waiting ? `${plural(waiting, 'council')} waiting for you · ` : ''}${plural(ok.length, 'home')} ready to send · ${plural(mailing.to.length, 'contact')} can be sent lists`} />
+      <Tip key={guide} id={guide} />
 
       <div className="flex flex-col gap-2">
-        <div role="tablist" aria-label="Councils" className="grid w-full grid-cols-5 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper-2)] p-1 sm:flex sm:w-fit">
+        <div role="tablist" aria-label="Councils" className="grid w-full grid-cols-4 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper-2)] p-1 sm:flex sm:w-fit">
           {TABS.map((t) => (
-            <button key={t.k} role="tab" type="button" aria-selected={tab === t.k} onClick={() => setParams(t.k === 'alerts' ? {} : { tab: t.k }, { replace: true })}
-              className={`min-w-0 rounded-md px-1 py-2 text-[13px] font-medium sm:px-4 sm:text-[14px] ${tab === t.k ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-              <span className="sm:hidden">{t.short}</span><span className="hidden sm:inline">{t.label}</span>
+            <button key={t.k} role="tab" type="button" aria-selected={tab === t.k} onClick={() => setParams(t.k === 'map' ? {} : { tab: t.k }, { replace: true })}
+              className={`flex min-w-0 items-center justify-center gap-1.5 rounded-md px-1 py-2 text-[13px] font-medium sm:px-4 sm:text-[14px] ${tab === t.k ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+              {t.label}
             </button>
           ))}
         </div>
         <p className="m-0 text-[14px] text-[var(--ink-muted)]">{blurb}</p>
       </div>
 
-      {tab === 'alerts' && <AlertsView list={list} canSend={ready.ok} />}
-      {tab === 'digest' && <DigestView list={list} canSend={ready.ok} />}
-      {tab === 'all' && <FullListView list={list} canSend={ready.ok} />}
-      {tab === 'officers' && <OfficersView sendable={list} canSend={ready.ok} />}
+      {tab === 'map' && <CouncilsMapView data={data} />}
+      {tab === 'mailer' && <MailerView list={list} data={data} />}
+      {tab === 'officers' && <OfficersView sendable={list} canSend={mailerReady().ok} />}
       {tab === 'schemes' && <SchemesView />}
     </div>
   );

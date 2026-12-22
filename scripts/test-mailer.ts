@@ -1,8 +1,6 @@
 // Checks for the Mailer: what can be sent, the wording, who it goes to. Run with: npx tsx scripts/test-mailer.ts
 import {
-  alertBody, alertRecipients, alertSubject, complianceLine, DIGEST_MAX, digestBody, digestPicks, digestRecipients, digestSubject, fullList, fullListBody, fullListCsv,
-  mailerReady, mailtoFor,
-  oldMailerBackup, sendables,
+  alertRecipients, complianceLine, DIGEST_MAX, digestPicks, digestRecipients, fullList, fullListCsv, mailerReady, mailtoFor, NO_TYPE, oldMailerBackup, oneHomeExtras, sendables,
 } from '../src/lib/mailer';
 import { credentialLines, missingBusiness, signature } from '../src/lib/business';
 import { setLhaFromDatabase, rateFor } from '../src/lib/lha';
@@ -42,10 +40,13 @@ const of = (p: Property) => list.find((s) => s.property.id === p.id)!;
 check('only available properties are considered', !list.some((s) => s.property.id === let_.id));
 check('within LHA with papers and photos: ready', of(good).blockers.length === 0, of(good).blockers.join('; '));
 check('over LHA: not held back, marked over, and listed after the rest', of(over).blockers.length === 0 && of(over).over && list.findIndex((s) => s.over) > list.findIndex((s) => !s.over));
-check('over LHA: the alert says how far over', alertBody(of(over), { today }).includes('£80 over the LHA'));
 check('pence over the LHA is not over', !sendables([prop({ rent_pcm: nwl + 0.5 })], today)[0].over);
 check('papers or photos missing: ready all the same (the suppliers see to the checks)', of(noPapers).blockers.length === 0);
 check('marked not ready by hand: held back, with why', of(held).blockers.some((b) => /Marked not ready: Waiting for the EICR/.test(b)));
+check('kind of home not known: held back, saying so', sendables([prop({ property_type: null, bedrooms: null })], today)[0].blockers.join() === NO_TYPE);
+check('notes that say the address is confidential: never sent', sendables([prop({ notes: 'DV placement, address confidential' })], today)[0].blockers.length === 1 && sendables([prop({ notes: 'Do not advertise' })], today)[0].blockers.length === 1
+  && sendables([prop({ notes: 'Rent at LHA. Advertised with others' })], today)[0].blockers.length === 0);
+check('an LHA area still marked TBC is flagged', sendables([prop({ lha_area: 'TBC: one or the other' })], today)[0].lhaGuess && !of(good).lhaGuess);
 check('no LHA area: held back, saying what to do', of(nowhere).blockers.some((b) => /LHA area not known/.test(b)));
 
 check('built-in LHA rates: the Mailer will not send', !mailerReady().ok && /gov\.uk/.test(mailerReady().why ?? ''));
@@ -53,22 +54,13 @@ setLhaFromDatabase({ year: '2026/27', rates: { 'North West London': [600, nwl, 1
 check('gov.uk rates loaded: it can', mailerReady().ok);
 setLhaFromDatabase(null);
 
-const subject = alertSubject(of(good), today);
-check('subject: [Borough] | type | rent | LHA | available', subject === `[Harrow] | 1 bed | £${(nwl - 50).toLocaleString('en-GB')} pcm | LHA £${nwl.toLocaleString('en-GB')} | available now`, subject);
-check('a later date says when', /available 1 Nov 2026$/.test(alertSubject(of(prop({ available_from: '2026-11-01' })) ?? sendables([prop({ available_from: '2026-11-01' })], today)[0], today)));
-check('out of London: the town in the brackets', alertSubject(of(watford), today).startsWith('[Watford]'));
 check('compliance line with expiry dates', complianceLine(good) === 'Gas safety to 1 May 2027 · EICR to 1 Feb 2029 · EPC C (71) · No licence needed · Alarms checked 20 Sep 2026', complianceLine(good));
 
 setActiveSettings({ ...DEFAULT_SETTINGS, invoice: { ...DEFAULT_SETTINGS.invoice, email: 'hello@keel.example', phone: '020 0000 0000' },
   business: { ...DEFAULT_SETTINGS.business, redressScheme: 'The Property Ombudsman', redressNumber: 'D12345', icoNumber: 'ZA123456' } });
-const body = alertBody(of(good), { greeting: 'Jo Brennan', myName: 'Ridwan', today });
-check('greets the officer by first name', body.startsWith('Hi Jo,'));
-check('the real LHA rate for its area', body.includes(`LHA: the 1 bed rate in North West London is £${nwl.toLocaleString('en-GB')} pcm, £50 under the LHA`), body);
-check('the safety papers with their dates', body.includes('Safety: Gas safety to 1 May 2027'));
-check('up to 3 photo links', body.includes('https://photos.example/3') && !body.includes('https://photos.example/4'));
-check('business details and a way to stop', body.includes('Redress: The Property Ombudsman, member D12345 · ICO registration: ZA123456') && /Reply STOP, or email hello@keel\.example with Unsubscribe/.test(body));
-check('no client names, no incentives, no em dashes', !/incentive/i.test(body) && !/—/.test(body));
-check('blank credentials are left out, and listed as missing', !body.includes('LLAS') && missingBusiness({ ...DEFAULT_SETTINGS.business, redressScheme: 'TPO' }).length === 4);
+const extras = oneHomeExtras(good);
+check('one home: its safety papers with their dates, and up to 3 photo links', extras[0].startsWith('Safety: Gas safety to 1 May 2027') && extras[1].includes('https://photos.example/3') && !extras[1].includes('https://photos.example/4'), extras.join(' / '));
+check('blank credentials are left out, and listed as missing', !credentialLines().join().includes('LLAS') && missingBusiness({ ...DEFAULT_SETTINGS.business, redressScheme: 'TPO' }).length === 4);
 check('the signature: name, business, contact, credentials', signature('Ridwan').join(' | ') === `Ridwan | Keel Lettings Ltd | 020 0000 0000 · hello@keel.example | ${credentialLines().join(' · ')}`, signature('Ridwan').join(' | '));
 setActiveSettings(DEFAULT_SETTINGS);
 
@@ -82,14 +74,8 @@ check('held-back properties never go in', !picks.some((s) => s.blockers.length))
 const small = digestPicks('Harrow', sendables([good, wembley, watford], today));
 check('the borough first, then next door; out of London left out', small.map((s) => s.property.id).join() === [good.id, wembley.id].join());
 check('out of London only when included by hand', digestPicks('Harrow', sendables([good, watford], today), { includeOutside: true }).some((s) => s.property.id === watford.id));
-check('digest subject', digestSubject('Harrow', 6, today) === '[Harrow] | 6 properties within LHA | October 2026');
 check('a digest leaves out over-LHA properties unless included, then puts them last', !digestPicks('Harrow', all).some((s) => s.over)
   && digestPicks('Harrow', sendables([over, good], today), { includeOver: true }).map((s) => s.property.id).join() === [good.id, over.id].join());
-check('with one over LHA the subject drops "within LHA" and the body says rent against LHA', digestSubject('Harrow', 6, today, false) === '[Harrow] | 6 properties | October 2026'
-  && /each with its rent against the LHA/.test(digestBody('Harrow', sendables([good, over], today), { today })));
-const dBody = digestBody('Harrow', small, { today });
-check('digest body numbers each property', /\n1\. Flat 1, 1 Station Road/.test(dBody) && /\n2\. 5 High Street, Wembley/.test(dBody), dBody.slice(0, 300));
-
 // recipients
 const officer = (p: Partial<OfficerRecord>): OfficerRecord => ({ id: `o${++n}`, name: 'Jo Brennan', council: 'Harrow', email: `jo${n}@harrow.example`, status: 'active', route_type: 'housing_officer', opt_in_source: 'Asked for listings', ...p });
 const jo = officer({ email: 'jo@harrow.example' });
@@ -99,6 +85,8 @@ const brent = officer({ name: 'Brent Person', council: 'Brent', email: 'bp@brent
 const sends: OfficerSend[] = [{ id: 's1', officer_id: String(boxed.id), kind: 'digest', address: 'housing@harrow.example', note: null, sent_at: '2026-10-05T10:00:00Z', sent_by: null }];
 const dr = digestRecipients('Harrow', [jo, out, boxed, brent], sends, { today });
 check('a digest goes to that borough\'s officers on the mailing list only', dr.list.to.map((t) => t.address).join() === 'jo@harrow.example,housing@harrow.example' && dr.list.left.some((l) => l.why === 'Opted out'));
+check('a borough goes by the officer\'s email, whatever their record says', digestRecipients('Harrow', [officer({ council: 'Housing Options', email: 'x@harrow.gov.uk' })], [], { today }).list.addresses.join() === 'x@harrow.gov.uk'
+  && digestRecipients('Harrow', [officer({ council: 'Harrow', email: 'x@brent.gov.uk' })], [], { today }).list.addresses.length === 0);
 check('someone with a digest in the last 30 days is flagged', dr.recent.has(String(boxed.id)) && !dr.recent.has(String(jo.id)));
 
 const client = (p: Partial<Applicant>) => ({ id: `a${++n}`, full_name: 'Amira Hassan', created_at: '2026-10-01', officer_name: 'Jo Brennan', officer_email: 'jo@harrow.example', officer_phone: null, source: 'officer', ...p }) as Applicant;
@@ -129,15 +117,10 @@ const flAll = fullList(list, { includeOver: true, includeOutside: true });
 check('included: over LHA after the rest of its area, outside London last', flAll.groups.map((g) => g.place).join() === 'Harrow,Brent,Watford'
   && flAll.groups[0].items[flAll.groups[0].items.length - 1].property.id === over.id && flAll.leftOver === 0 && flAll.leftOutside === 0, flAll.groups.map((g) => `${g.place}:${g.items.length}`).join());
 check('one borough: only its properties', fullList(list, { borough: 'Brent' }).items.map((s) => s.property.id).join() === wembley.id);
-const flBody = fullListBody(flAll.groups, { greeting: 'Jo Brennan', myName: 'Ridwan', today });
-check('full list email: area headings, numbered right through, says how far over', flBody.startsWith('Hi Jo,') && /\nHARROW \(\d\)\n/.test(flBody) && /\nBRENT \(1\)\n\n\d\. 5 High Street, Wembley/.test(flBody)
-  && /each with its rent against the LHA/.test(flBody) && flBody.includes('£80 over the LHA') && /Reply STOP/.test(flBody), flBody.slice(0, 400));
-check('full list email: never clients or incentives', !/incentive|Amira/i.test(flBody));
-check('full list within LHA says so', /each within the LHA for its area/.test(fullListBody(fl.groups, { today })));
 const csv = fullListCsv(flAll.items, today);
 const csvRows = csv.replace(/^\ufeff/, '').trim().split('\r\n');
 check('spreadsheet: a header and a row each, numbered, with the LHA', csvRows.length === flAll.items.length + 1 && csvRows[0].startsWith('Number,Area,Address')
-  && csvRows[1].startsWith('1,Harrow,') && csvRows.some((r) => r.includes('£80 over the LHA')), csvRows.slice(0, 2).join(' / '));
+  && csvRows[1].startsWith('1,Harrow,') && csvRows.some((r) => r.includes('£80 over')), csvRows.slice(0, 2).join(' / '));
 check('spreadsheet: never clients, providers or incentives', !/incentive|Watermint|provider/i.test(csv));
 const everyone = digestRecipients(null, [jo, out, boxed, brent], sends, { today });
 check('the full list can go to every officer on the mailing list', everyone.list.to.map((t) => t.address).join() === 'jo@harrow.example,housing@harrow.example,bp@brent.example'
