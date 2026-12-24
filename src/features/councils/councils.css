@@ -29,10 +29,10 @@
   font: 600 11px/1.1 var(--font-body); color: var(--ink);
   text-shadow: 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface);
 }
-.keel-council.is-waiting b { background: var(--gold); color: #0B2342; }
+.keel-council.is-waiting b { background: var(--gold); color: #0A2342; }
 .keel-council.is-talking b { background: var(--viz-in); color: var(--viz-on); }
-[data-theme='dark'] .keel-council.is-talking b { color: #0B2342; }
-.keel-council.is-no_reply b { background: var(--viz-due); color: #0B2342; }
+[data-theme='dark'] .keel-council.is-talking b { color: #0A2342; }
+.keel-council.is-no_reply b { background: var(--viz-due); color: #0A2342; }
 [data-theme='dark'] .keel-council.is-no_reply b { color: #FFFFFF; }
 .keel-council.is-quiet b { background: var(--viz-none); color: var(--viz-on-none); }
 .keel-council.is-none b { min-width: 14px; width: 14px; height: 14px; padding: 0; background: var(--surface); border-color: var(--ink-muted); box-shadow: none; }

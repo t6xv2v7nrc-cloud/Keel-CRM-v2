@@ -55,7 +55,7 @@ create the applicant.
 
 ### How it works
 
-`netlify/functions/intake.mjs` receives the submission, checks `?key` against
+`netlify/functions/intake.ts` receives the submission, checks `?key` against
 `INTAKE_SECRET`, maps the fields (parsing household + budget out of the
 message), and inserts an `inbox_items` row with `status='review'`. The review
 card in the Bin then lets you edit and confirm — same flow as a pasted

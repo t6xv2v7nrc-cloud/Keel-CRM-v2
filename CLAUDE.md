@@ -271,6 +271,22 @@ src/
                         best few, ask what is missing, chase, find stock, check in); `draftReply` the first reply to the
                         officer (client first name only, `signature`); `machineOf` adds everyone up for Home; `heatOf` sorts
                         the Pipeline's Hottest first. Pure and server-safe: netlify/functions/machine-tick.ts runs it too)
+              security.ts, session.ts (features/auth; 24 December 2026, the evaluation's fixes: `doorStep` from the database's
+                        `keel_door` (0047): in, not on the team, type the code, set up a code; sign out after so many hours with
+                        nobody there (Team settings `security.signOutHours`, 24 as standard), which clears what Keel kept on the device
+                        (`forgetsOnSignOut`); `isWrite`: supabase.ts refuses every write for a look-only person before it is sent),
+              securityHooks.ts (accounts, access, invite links, the log, one person's record, erase, giving clients to someone;
+                        Settings, Team is TeamTab.tsx, Settings, Security is SecurityTab.tsx, the code's own steps
+                        features/security/CodeSetup.tsx; shared bits in features/settings/pieces.tsx),
+              privacy.ts (the log in words from `audit_log`, how long details are kept (it lists, never deletes by itself), one
+                        person's details as a page to save, the privacy notice wording),
+              email.ts (`isEmail`, `meantEmail` the likely right address, `emailProblem`: use these for every email typed or read;
+                        EmailField.tsx), emailsToFix.ts (Emails to fix on the Pipeline, `?emails=1`),
+              enquiryKind.ts (client, partner or landlord, from a website message's words; also used by intake.ts),
+              binDuplicates.ts (`binTwins`: the same words or the same person waiting twice; `clientMatches` against the clients
+                        as they are now; `holdBack`: why Confirm several at once leaves one out),
+              recheck.ts (Still available? on Properties: homes not confirmed for a week by supplier, one WhatsApp message
+                        each, then tick the ones gone; features/properties/Recheck.tsx, `useConfirmHomes`),
               Speed: matching is kept, not redone: `clientNeeds` per client, `propertyFacts` and `lhaCheck` per property,
               `ruledMatch` per pair (kept until the property, client, deals, providers, schemes, receivables, switches,
               day, settings or LHA rates change: `lhaVersion`), `prospectFor` per match, `readNotes` per client, and
@@ -282,6 +298,8 @@ src/
               `grouped`, `groupedUpToTwo`, `poundsRounded`, `poundsAsGiven`, `money`. The Pipeline reads notes and search
               text only for the rows it draws or a search needs. Chrome tests miss Safari-only slowness: time hot code
               under JavaScriptCore too (bun runs it)
+  App.tsx     only the door (AuthGate, small first download); Shell.tsx is Keel once signed in, each page its own piece,
+              fetched ahead once the first page is up. vite writes `pieces.json` so sw.js can drop old pieces.
   components/ PageError.tsx (a page that throws shows "This page hit a problem" with Reload, Go to Home and Copy what
               went wrong, around the routes in App.tsx (cleared on moving page) and the whole app in main.tsx, never a
               blank screen; main.tsx also reloads once when an old copy asks for code a deploy removed, `vite:preloadError`),
@@ -311,8 +329,10 @@ src/
               client card, Home summary)
   types/      extraction.ts (shared contract, imported by netlify functions; also EXTRACTION_SCHEMA for Claude's
               structured output and cleanExtraction(), run on every answer by the function and again by the Bin)
-netlify/functions/ intake.mjs (website form to the Bin), read-screenshot.ts (Claude reads a Bin screenshot; checks the
-              caller's Supabase token, answers 501 until ANTHROPIC_API_KEY is set), lib/prompt.ts (what Claude is told),
+netlify/functions/ intake.ts (website form to the Bin; the same words within a day are filed once; organisations and landlords filed as
+              such), invite.ts (the owner makes an invite link in Settings, Team and sends it by hand; the link lands on
+              `/#join=...`; Supabase sends no email), read-screenshot.ts (Claude reads a Bin screenshot; checks the
+              caller is signed in and on the team (`caller` in lib/push.ts), answers 501 until ANTHROPIC_API_KEY is set), lib/prompt.ts (what Claude is told),
               outreach-lost.ts (08:40 UTC daily: outreach with no reply to Lost, off until Team settings sets the days),
               machine-tick.ts (every 15 minutes: loads settings, the LHA rates and postcode corrections like the app, triages
               every client still being housed, keeps it in client_triage (0045), puts "Triaged on arrival" or "Turned hot"
@@ -424,8 +444,18 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   is kept; officers added from Outlook (or pasted on Councils, unless ticked as having asked, with how) are not opted in,
   so `mailingList` never emails them in bulk until they opt in or refer a client. Claude never signs in to anyone's
   Microsoft account.
-- Two people use Keel: Ridwan (owner) and a co-worker. Ridwan invites people from the Supabase dashboard; Claude never
-  creates accounts or enters passwords.
+- Two people use Keel: Ridwan (owner) and a co-worker. Ridwan invites people from Settings, Team (a link he sends
+  himself); an account made any other way opens nothing until he lets it in there. Claude never creates accounts, makes
+  invite links or enters passwords.
+- Access (24 December 2026, from an outside evaluation he asked to be built): owner, member (sees and changes) or viewer (sees only),
+  kept in `team_members`. Opening a client, changing, deleting, sharing and exporting are logged; only the owner reads
+  the log. Never put a client's answers in the log or in a function's logs.
+- A page that needs a new outside address (map, font, script, API) must have it added to the Content-Security-Policy in
+  netlify.toml, or the browser refuses it; changing the theme script in index.html changes its fingerprint there
+  (scripts/test-security.ts checks both). Check with a production build served with those headers, not the dev server.
+- Pop-ups: at most 2 at a time, gone after 5 seconds, held while the mouse is on them; toasts at most 3. Outlook prompts
+  show only where Outlook is being used, and a failed read says so (`useOutlookState`), never a green tick.
+- Chances and money on a match say what the money is ("with incentive" or "fee only", `brings` in prospects.ts).
 - Contacts was removed on request; do not bring it back unasked. Housing officers live on each client (officer_*) and,
   since Step 3, on the officer list (`officers`, the Councils page). The Pipeline's Housing officers box gathers them
   from clients, and its copies go through `mailingList` like every other officer export.
@@ -492,8 +522,10 @@ incentives (Step 4, done: 0021), viewings (Step 5, done: 0022), matching (Step 6
   Claude that day, each file also kept in the repo; Team settings got invoice prefix KL-INV- from 105, the suggested
   tiers (re-tiered, each change on the timeline) and AmPm's Rent follows the LHA (max £1,070), with backups in
   keel_backup (settings_before_2026_12_13, providers_before_2026_12_13). Still one migration file per change, applied
-  after it passes check-migrations. 0046 was applied the same way on 22 December 2026. Live also has `website_available_homes()`, a function made outside this repo for
-  keellettings.com (safe property columns only, callable signed-out): leave it alone.
+  after it passes check-migrations. 0046 was applied the same way on 22 December 2026, and 0047 to 0049
+  on 24 December. Live also has `website_available_homes()`, a function made outside this repo for
+  keellettings.com (safe property columns only, callable signed-out), and the triggers `keel_free_property` and `keel_close_expected_incentive`, also made outside
+  this repo: leave them alone.
   Live also has tables from HELM (the old name and version of Keel CRM): `leads`, `officers` (108 rows: temp, score,
   last_contact_at, prefers_sms...), `activity_log`, `notifications`, `eod_reports`, all RLS on, unused by this app.
   Officer send status (Step 3) is on `officers`; a client arriving from the Bin with their officer's email stamps
@@ -536,6 +568,7 @@ boroughs from stock, UC-only limit by LHA, not-ready banner, placeholders either
 | `VITE_SUPABASE_ANON_KEY` | client (.env.local + Netlify) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Netlify function env ONLY |
 | `ANTHROPIC_API_KEY` | Netlify function env ONLY; turns on Claude reading Bin screenshots (off without it) |
+| `INTAKE_SECRET` | Netlify function env ONLY; the key the website's form sends to /api/intake |
 | `OWNER_EMAIL` | Netlify function env |
 
 Never commit `.env.local`. Never expose the service role key or Anthropic key to the client.
@@ -584,6 +617,10 @@ Never commit `.env.local`. Never expose the service role key or Anthropic key to
   match_applicants and match_contacts signed-in only; data only) and 0045 (client_triage and machine_ticks for the
   machine; new tables only, RLS on, read by signed-in people, written by the server only). Then 0046 (council_emails: who, when and the
   subject of emails with councils for the map and Past mailers; a new table only, RLS on, signed-in only).
+  Then 0047 (team_members and the rule on every table that only the team may open it: restrictive `keel_guard_*` policies
+  beside the old ones; `keel_door`, `keel_accounts`, `keel_set_access`), 0048 (audit_log, `keel_note`) and 0049
+  (`keel_person_record`, `keel_erase_client`, owner only). **A later migration that makes a table must end with
+  `select keel_guard();`**, or anyone signed in could open it.
 - Check every migration runs, twice, on a scratch Postgres before committing one:
   `npm i --no-save @electric-sql/pglite && node scripts/check-migrations.mjs` (it also tests the merge and invoice numbers).
 
@@ -596,7 +633,8 @@ it answers every Supabase request from sample rows in memory.
    `.harness/` is missing, it has to be rebuilt: an entry file that stubs `window.fetch` for the Supabase URL, stores a
    fake session with `access_token: 'harness'`, then renders `<App />`. No `.env.local` is needed: without one the
    app uses `placeholder.supabase.co`, which the stub answers.) Extra query options: `&missing=receivables` makes a
-   table look missing, `&nocols=1` makes the 0013 and 0015 columns look missing, `&theme=dark`.
+   table look missing, `&nocols=1` makes the 0013 and 0015 columns look missing, `&theme=dark`, `&out=1` signed out, `&door=code|setup|out` the other sign-in steps, `&view=1`
+   look only, `&slow=2500` slow data, `&outlook=0`.
 2. Start the preview (`keel-v2` in `.claude/launch.json`) and open `http://localhost:5173/harness.html?path=/pipeline`
    (any route after `path=`). A plain reload loads the real app, so always go back through `harness.html`.
 3. New table or column? Add sample rows to `db` in the harness copy, and save the improved copy back to `.harness/`.

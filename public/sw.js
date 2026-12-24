@@ -9,7 +9,7 @@
 // - Notifications sent by Keel (push, turned on in Settings, My settings) are shown here, and a tap on one opens
 //   Keel at the right page.
 
-const CACHE = 'keel-shell-v4';
+const CACHE = 'keel-shell-v5';
 const PAGE = '/index.html';
 const SLOW_MS = 3000;
 
@@ -22,9 +22,12 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
-/** Keep only the code and styles the newest page uses (the map and screenshot reader are fetched again when opened). */
-async function prune(cache, html) {
-  const used = new Set([...html.matchAll(/\/assets\/[^"'\s)]+/g)].map((m) => m[0]));
+/** Keep only the code and styles the newest version uses. Each page of Keel is its own piece of code, so the list comes
+ *  from the build (/pieces.json, vite.config.ts); without it nothing is thrown away. */
+async function prune(cache) {
+  const list = await fetch('/pieces.json', { cache: 'no-store' });
+  if (!list.ok || !list.headers.get('content-type')?.includes('json')) return;
+  const used = new Set(await list.json());
   for (const req of await cache.keys()) {
     const path = new URL(req.url).pathname;
     if (path.startsWith('/assets/') && !used.has(path)) await cache.delete(req);
@@ -36,7 +39,7 @@ async function page(request) {
   const fresh = fetch(request).then(async (res) => {
     if (res.ok && res.headers.get('content-type')?.includes('text/html')) {
       await cache.put(PAGE, res.clone());
-      prune(cache, await res.clone().text()).catch(() => {});
+      prune(cache).catch(() => {});
     }
     return res;
   });
@@ -56,7 +59,8 @@ async function asset(request) {
   const kept = await cache.match(request);
   if (kept) return kept;
   const res = await fetch(request);
-  if (res.ok) cache.put(request, res.clone()).catch(() => {});
+  // never a web page in place of a piece of code (what a server sends when the piece is gone)
+  if (res.ok && !res.headers.get('content-type')?.includes('text/html')) cache.put(request, res.clone()).catch(() => {});
   return res;
 }
 

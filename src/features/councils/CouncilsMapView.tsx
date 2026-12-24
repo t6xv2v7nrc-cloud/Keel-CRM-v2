@@ -7,7 +7,7 @@ import { STATE_HINT, STATE_WORDS, STATES, agoWords, onMapByDefault, WINDOW_DAYS 
 import type { CouncilActivity, CouncilState, FeedItem, NextStep } from '../../lib/councilActivity';
 import { STATUS_WORDS, statusOf, whyNotSendable } from '../../lib/councils';
 import { nominationsFrom } from '../../lib/mailer';
-import { useApplicants, useCouncilMailSync, useOutlook, useSetOfficerStatus, useAddCouncilMailboxes } from '../../lib/hooks';
+import { useApplicants, useCouncilMailSync, useOutlook, useOutlookState, useSetOfficerStatus, useAddCouncilMailboxes } from '../../lib/hooks';
 import type { CouncilData } from './useCouncilActivity';
 import { LENS, lensValue, STATE_COLOUR, stepRanges } from './lens';
 import type { Lens } from './lens';
@@ -175,7 +175,7 @@ function OutlookLine({ ready }: { ready: boolean }) {
   const { configured, account, checking, connect } = useOutlook();
   const sync = useCouncilMailSync();
   const { toast } = useToast();
-  const [at, setAt] = useState<string | null>(null);
+  const state = useOutlookState();
   if (!ready) return <UpdateNote title="Council activity from Outlook needs a one-off database update." file="0046_council_emails.sql">Until then the map shows what Keel already holds: clients, officers, homes and emails brought into the Bin.</UpdateNote>;
   const strip = 'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-[13px] text-[var(--ink-muted)] shadow-[var(--shadow-card)]';
   if (!account) {
@@ -194,14 +194,32 @@ function OutlookLine({ ready }: { ready: boolean }) {
       </div>
     );
   }
+  const read = () => sync.mutate(undefined, {
+    onSuccess: (n) => toast(n ? `${plural(n, 'council email')} read` : 'Nothing new from councils', 'success'),
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  // it could not be read: say so plainly, with the way to put it right
+  if (state && !state.ok) {
+    return (
+      <div className={strip} style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }} role="status">
+        <Icon name="alert" size={16} className="shrink-0" />
+        <span className="min-w-0 flex-1 basis-[220px]">{state.needsSignIn
+          ? <>Microsoft has signed you out of <strong className="break-all font-semibold">{account.email}</strong>, so council emails have stopped coming in.</>
+          : <>Outlook could not be read at {clockTime(state.at)}. {state.error}</>}</span>
+        {state.needsSignIn ? (
+          <Button variant="primary" className={small} busy={connect.isPending || sync.isPending} disabled={connect.isPending || sync.isPending}
+            onClick={() => connect.mutate(undefined, { onSuccess: (a) => { if (a) read(); }, onError: (e) => toast((e as Error).message, 'danger') })}>Sign in again</Button>
+        ) : <Button className={small} busy={sync.isPending} disabled={!sync.ready || sync.isPending} onClick={read}>Try again</Button>}
+      </div>
+    );
+  }
   return (
     <div className={strip}>
-      <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full" style={{ background: 'var(--good-bg)', color: 'var(--good-fg)' }}><Icon name="check" size={12} strokeWidth={3} /></span>
-      <span className="min-w-0 flex-1 basis-[220px]">Reading council emails from <strong className="break-all font-semibold text-[var(--ink)]">{account.email}</strong>: who, when and the subject, never the email itself.{at ? ` Checked at ${clockTime(at)}.` : ''}</span>
-      <Button className={small} busy={sync.isPending} disabled={!sync.ready || sync.isPending} onClick={() => sync.mutate(undefined, {
-        onSuccess: (n) => { setAt(new Date().toISOString()); toast(n ? `${plural(n, 'council email')} read` : 'Nothing new from councils', 'success'); },
-        onError: (e) => toast((e as Error).message, 'danger'),
-      })}>{sync.isPending ? 'Reading…' : 'Check now'}</Button>
+      {state?.ok
+        ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full" style={{ background: 'var(--good-bg)', color: 'var(--good-fg)' }}><Icon name="check" size={12} strokeWidth={3} /></span>
+        : <Icon name="mail" size={16} className="shrink-0" />}
+      <span className="min-w-0 flex-1 basis-[220px]">Reading council emails from <strong className="break-all font-semibold text-[var(--ink)]">{account.email}</strong>: who, when and the subject, never the email itself.{state?.ok ? ` Checked at ${clockTime(state.at)}.` : ''}</span>
+      <Button className={small} busy={sync.isPending} disabled={!sync.ready || sync.isPending} onClick={read}>{sync.isPending ? 'Reading…' : 'Check now'}</Button>
     </div>
   );
 }

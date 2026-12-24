@@ -20,8 +20,19 @@ function inlineTouchIcon(): Plugin {
   };
 }
 
+/** The names of every piece of code in this build, so the service worker knows which kept ones are out of date. */
+function listPieces(): Plugin {
+  return {
+    name: 'list-pieces',
+    generateBundle(_options, bundle) {
+      const pieces = Object.keys(bundle).filter((f) => f.startsWith('assets/')).map((f) => `/${f}`);
+      this.emitFile({ type: 'asset', fileName: 'pieces.json', source: JSON.stringify(pieces) });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), inlineTouchIcon()],
+  plugins: [react(), tailwindcss(), inlineTouchIcon(), listPieces()],
   build: {
     rollupOptions: {
       // the app, and the page Microsoft sends an Outlook sign-in back to

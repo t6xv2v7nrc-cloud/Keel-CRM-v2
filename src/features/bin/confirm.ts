@@ -7,6 +7,7 @@ import { STAGE_ORDER } from '../../lib/progress';
 import { shortDate } from '../../lib/format';
 import { isoDay, todayIso } from '../../lib/calls';
 import { readWishes } from '../../lib/readWishes';
+import { cleanEmail, isEmail } from '../../lib/email';
 import type { Extraction, ApplicantStage } from '../../types/extraction';
 
 /**
@@ -14,8 +15,8 @@ import type { Extraction, ApplicantStage } from '../../types/extraction';
  * them to it, as sending a client counts as opting in. Best effort: a list without the 0020 columns is left alone.
  */
 async function noteNomination(o: { name: string | null; email: string | null; phone: string | null; council: string | null }, at: string, client: string) {
-  const email = o.email?.trim().toLowerCase();
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+  const email = cleanEmail(o.email);
+  if (!isEmail(email)) return;
   try {
     const found = await supabase.from('officers').select('id, name, last_nominated_client_at').ilike('email', email).limit(1);
     if (found.error) return;
@@ -113,7 +114,7 @@ export async function confirmInboxItem({
         created_at: createdAt,
         full_name: a.full_name,
         phone: a.phone ?? null,
-        email: a.email ?? null,
+        email: cleanEmail(a.email) || null,
         date_of_birth: a.date_of_birth ?? null,
         age_band: a.age_band ?? filled.age_band ?? null,
         bedrooms_needed: a.bedrooms_needed ?? filled.bedrooms_needed ?? null,
@@ -145,7 +146,7 @@ export async function confirmInboxItem({
         work_status: a.work_status ?? null,
         council: a.council ?? null,
         officer_name: a.officer_name ?? null,
-        officer_email: a.officer_email ?? null,
+        officer_email: cleanEmail(a.officer_email) || null,
         officer_phone: a.officer_phone ?? null,
         urgency: a.urgency ?? null,
         housing_situation: a.housing_situation ?? null,
@@ -186,6 +187,7 @@ export async function confirmInboxItem({
     const outreach = (current as { outreach_status?: string | null } | null)?.outreach_status;
     if (outreach === 'sent' || outreach === 'no_reply') patch.outreach_status = 'replied';
     if (a.phone) patch.phone = a.phone;
+    if (a.email && isEmail(cleanEmail(a.email)) && !(current?.email as string | null)?.trim()) patch.email = cleanEmail(a.email);
     if (a.benefit_type) patch.benefit_type = a.benefit_type;
     if (a.referring_borough) patch.referring_borough = a.referring_borough;
 

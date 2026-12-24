@@ -3,7 +3,7 @@
 // and never an email with anyone who is not a council: everything else in the mailbox is passed over.
 
 import { councilOfEmail } from './councilPlaces';
-import { addressOf, domainOf, isCouncilAddress } from './outlookMail';
+import { addressOf, domainOf, isAutomatic, isCouncilAddress } from './outlookMail';
 import type { GraphMessage } from './outlookMail';
 
 export type MailKind = 'mailer' | 'email' | 'auto' | 'bounce';
@@ -26,7 +26,6 @@ export const countsAsCouncil = (address: string, officerDomains: ReadonlySet<str
   isCouncilAddress(address, officerDomains) && !CENTRAL.test(domainOf(address)) || (!!councilOfEmail(address) && !/^(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|postmaster)\b/i.test(address));
 
 const BOUNCED = /^(?:undeliver(?:able|ed)|delivery (?:status notification|has failed|failure)|mail delivery (?:failed|failure)|returned mail|failure notice)/i;
-const AUTO = /^(?:automatic reply|auto(?:matic)?[- ]?(?:reply|response)|out of (?:the )?office|autoreply)\b/i;
 /** A property list going out, by its subject: today's "Keel Lettings - Available units", and the older ways Keel wrote it. */
 const MAILER = /\bavailable (?:units?|properties|homes)\b|\bproperties available\b|^\[[^\]]+\]\s*\|/i;
 const REPLY = /^\s*(?:re|fw|fwd)\s*:/i;
@@ -64,5 +63,5 @@ export function receivedRows(m: GraphMessage, officerDomains: ReadonlySet<string
     return failed.map((address) => ({ ...base, address, name: null, kind: 'bounce' as const }));
   }
   if (!countsAsCouncil(from.address, officerDomains)) return [];
-  return [{ ...base, address: from.address, name: from.name && !from.name.includes('@') ? from.name : null, kind: AUTO.test(subject ?? '') ? 'auto' as const : 'email' as const }];
+  return [{ ...base, address: from.address, name: from.name && !from.name.includes('@') ? from.name : null, kind: isAutomatic(subject) ? 'auto' as const : 'email' as const }];
 }

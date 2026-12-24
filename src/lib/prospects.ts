@@ -33,6 +33,9 @@ export interface Prospect {
   value: number | null;
   /** value times chance */
   expected: number | null;
+  /** what the value is made of, so two clients for one home can differ plainly: an incentive as well, or the fee alone */
+  brings: 'incentive' | 'fee' | null;
+  valueWords: string | null;
   ease: Ease;
   /** "Easy money" (likely, and worth it) or "Hard work" (unlikely) */
   label: 'Easy money' | 'Hard work' | null;
@@ -191,9 +194,14 @@ function prospectNow(m: RuledMatch, p: RuleProperty & Partial<Pick<Property, 'av
   const incentive = i.incentive ?? (i.likely ? ctx.typicalIncentive : null);
   const value = i.fee !== null || incentive !== null ? (i.fee ?? 0) + (incentive ?? 0) : null;
   const expected = value !== null ? Math.round((value * shownChance) / 50) * 50 : null;
+  const brings = value === null ? null : incentive !== null ? 'incentive' as const : 'fee' as const;
+  const valueWords = value === null ? null : [
+    incentive !== null ? `${i.upTo ? 'up to ' : ''}${money(incentive)} council incentive${i.incentive === null ? ' (likely, going by what Keel usually gets)' : ''}` : null,
+    i.fee !== null ? `${money(i.fee)} letting fee${incentive === null ? ' only, as no council incentive is expected' : ''}` : null,
+  ].filter(Boolean).join(' and ');
   const ease: Ease = shownChance >= 0.55 ? 'easy' : shownChance >= 0.35 ? 'fair' : shownChance >= 0.15 ? 'hard' : 'long_shot';
   const label = shownChance >= 0.55 && (value ?? 0) >= 1000 ? 'Easy money' : shownChance < 0.2 ? 'Hard work' : null;
-  return { fit: fitOf(m), chance: shownChance, value, expected, ease, label, factors: factors.sort((x, y) => Math.abs(y.weight) - Math.abs(x.weight)) };
+  return { fit: fitOf(m), chance: shownChance, value, expected, brings, valueWords, ease, label, factors: factors.sort((x, y) => Math.abs(y.weight) - Math.abs(x.weight)) };
 }
 
 /** "45%" */
@@ -207,7 +215,7 @@ export function whyWords(x: Prospect, ctx: Pick<ProspectContext, 'base' | 'close
     ? `Starts from Keel's own rate: ${Math.round(ctx.base * 100)}% of properties sent end in a placement (${ctx.closed} so far).`
     : `Starts from about ${Math.round(ctx.base * 100)}% of properties sent ending in a placement, until Keel has more of its own history.`;
   return [start, up.length ? `Up: ${up.join(', ')}.` : null, down.length ? `Down: ${down.join(', ')}.` : null,
-    x.value !== null ? `Could bring ${money(x.value)}; at ${chanceWords(x)} that is worth about ${money(x.expected ?? 0)}.` : null].filter(Boolean).join(' ');
+    x.value !== null ? `Could bring ${x.valueWords ?? money(x.value)}. At ${chanceWords(x)} likely, that is worth about ${money(x.expected ?? 0)}.` : null].filter(Boolean).join(' ');
 }
 
 /** Best bets first: the most money likely, then the surest. */

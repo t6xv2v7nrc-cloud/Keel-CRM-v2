@@ -4,6 +4,12 @@
 import { DOC_TYPES } from '../src/types/extraction';
 import { BIN_STEPS, confidenceWords, docTypeWords, matchReasonWords, readPastedText, stepsDone } from '../src/lib/binWords';
 
+import { binTwins, clientMatches, holdBack, isSureMatch } from '../src/lib/binDuplicates';
+import type { BinLike } from '../src/lib/binDuplicates';
+import { enquiryKind, enquirySummary } from '../src/lib/enquiryKind';
+import type { Applicant } from '../src/lib/types';
+import type { Extraction } from '../src/types/extraction';
+
 let failed = 0;
 const check = (label: string, ok: boolean, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  (${detail})` : ''}`);
@@ -44,6 +50,40 @@ check('a website enquiry is read field by field', enquiry?.source === 'Website e
 const email = readPastedText('Hi Keel,\n\nPlease find a referral for Dan Sample, single man aged 40, on Universal Credit, needs a studio.\nPhone 07700 900456\n\nKind regards,\nKim, Croydon Council');
 check('any other message is still read', email?.source === 'Pasted text' && !!email.extraction.transcription.includes('Dan Sample'));
 check('its phone number is found', email?.extraction.applicant?.phone === '+447700900456', email?.extraction.applicant?.phone);
+
+// ── the same person twice, or already a client (24 December 2026) ─────
+const item = (id: string, at: string, a: Record<string, unknown>, raw = `words of ${id}, long enough to compare`): BinLike =>
+  ({ id, created_at: at, raw_text: raw, extraction: { doc_type: 'applicant_referral', applicant: a } as unknown as Extraction, matches: null });
+const twins = binTwins([
+  item('b', '2026-12-24T10:05:00Z', { full_name: 'Example Person', phone: '07700 900123' }, 'The very same words, sent twice over'),
+  item('a', '2026-12-24T10:00:00Z', { full_name: 'Example Person', phone: '+447700900123' }, 'The very same  words, sent twice over'),
+  item('c', '2026-12-24T11:00:00Z', { full_name: 'Someone Else', phone: '07700 900999' }),
+  item('d', '2026-12-24T12:00:00Z', { full_name: 'Quite Different', phone: '07700 900123' }),
+]);
+check('the later one is the repeat, and the words are the same', twins.get('b')?.repeat === true && twins.get('b')?.same === true && twins.get('b')?.otherId === 'a' && twins.get('a')?.repeat === false);
+check('nobody else is caught, nor another name on one phone', !twins.has('c') && !twins.has('d'));
+const clients = [
+  { id: 'x', full_name: 'Example Person', phone: '+447700900123', email: null, stage: 'referred', council: 'Harrow' },
+  { id: 'y', full_name: 'Name Twin', phone: null, email: 'twin@example.com', stage: 'lost', council: null },
+] as unknown as Applicant[];
+const by = (a: Record<string, unknown>) => clientMatches({ doc_type: 'applicant_referral', applicant: a } as unknown as Extraction, clients, null).applicant;
+const phoneHit = by({ full_name: 'Example Person', phone: '07700900123' }), otherName = by({ full_name: 'Quite Different', phone: '07700900123' }), nameHit = by({ full_name: 'twin NAME' });
+check('a client with that phone is found, surely', phoneHit[0]?.id === 'x' && isSureMatch(phoneHit[0]));
+check('that phone under another name is only a maybe', otherName[0]?.id === 'x' && !isSureMatch(otherName[0]));
+check('the same full name is only a maybe', nameHit[0]?.id === 'y' && !isSureMatch(nameHit[0]));
+const hold = (p: Partial<Parameters<typeof holdBack>[0]>) => holdBack({ twin: undefined, matches: null, target: 'create', chosen: false, needsAge: false, needsName: false, ...p });
+check('a new client with nobody like them goes', hold({}) === null);
+check('a repeat waits', /sent twice/.test(hold({ twin: twins.get('b') }) ?? ''));
+check('someone who may be a client already waits, until someone says', !!hold({ matches: { applicant: nameHit, property: [] } }) && hold({ matches: { applicant: nameHit, property: [] }, chosen: true }) === null);
+check('no name or no age waits; a note does not', !!hold({ needsName: true }) && !!hold({ needsAge: true }) && hold({ target: 'note_only', needsName: true }) === null);
+
+// ── who is writing ────────────────────────────────────────────────
+check('a charity asking to work together', enquiryKind('We are a housing charity and would like to explore how we can partner. Our clients need homes.') === 'partner');
+check('a client who mentions their support worker', enquiryKind('I am on PIP and my support worker said to contact you. I need a studio.') === 'client');
+check('a support worker writing for one person', enquiryKind('I am a support worker at a charity. My client needs a one bed in Brent.') === 'client');
+check('a landlord', enquiryKind('I am a landlord with a flat in Ealing') === 'landlord');
+check('nothing said is a client', enquiryKind('') === 'client' && enquiryKind(null) === 'client');
+check('the card says it is not a client', enquirySummary('partner', 'Example Lead', 'Brent') === 'Partnership enquiry from Example Lead (Brent). Not a client.');
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

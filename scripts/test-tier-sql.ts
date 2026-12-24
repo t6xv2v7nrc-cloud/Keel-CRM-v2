@@ -29,7 +29,9 @@ async function main() {
   const db = new PGlite({ extensions: { pg_trgm: pg_trgm as never, ...pgcrypto } });
   await db.exec(`
     create schema if not exists auth;
-    create table auth.users (id uuid primary key, email text);
+    create table auth.users (id uuid primary key, email text, created_at timestamptz default now(), last_sign_in_at timestamptz);
+    create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade, status text);
+    create function auth.jwt() returns jsonb language sql stable as $$ select '{"aal":"aal1"}'::jsonb $$;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub', true), '')::uuid $$;
     do $$ begin create role authenticated; exception when duplicate_object then null; end $$;
     do $$ begin create role anon; exception when duplicate_object then null; end $$;

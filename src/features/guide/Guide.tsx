@@ -6,6 +6,7 @@ import { lhaVerified } from '../../lib/lha';
 import { missingBusiness } from '../../lib/business';
 import { pushState } from '../../lib/push';
 import { gettingStarted, TIPS, WHATS_NEW } from '../../lib/guide';
+import { useAccess } from '../auth/session';
 import type { TipId } from '../../lib/guide';
 import { fullDate } from '../../lib/format';
 
@@ -24,6 +25,7 @@ export function showGettingStarted() { try { localStorage.removeItem(GUIDE_KEY);
 /** The setting-up steps, ticking themselves off from what Keel holds. Goes once all are done, or when put away. */
 export function GettingStarted() {
   const people = usePeople();
+  const { door } = useAccess();
   const { settings } = useSettings();
   const { data: properties = [], isLoading } = useProperties();
   const { officers } = useOfficers();
@@ -35,6 +37,7 @@ export function GettingStarted() {
   const steps = gettingStarted({
     myName: people.myName, lhaFromGovUk: lhaVerified(), businessMissing: missingBusiness(settings.business).length, properties: properties.length,
     officers: officers.length, outlookSetUp: configured, outlookConnected: !!account, pushOn, people: people.members.length,
+    signInCode: door ? door.has_code : null,
   });
   const done = steps.filter((s) => s.done).length;
   if (done === steps.length) return null;

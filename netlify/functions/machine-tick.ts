@@ -135,5 +135,7 @@ export default async (): Promise<Response> => {
   await db.from('machine_ticks').insert({ checked, changed, hot, late, summary, details: { arrived, turnedHot } });
   // keep 60 days of ticks
   await db.from('machine_ticks').delete().lt('ran_at', new Date(now.getTime() - 60 * 86_400_000).toISOString());
+  // the log of who did what is kept two years (0048; nothing happens before it is run)
+  await db.from('audit_log').delete().lt('at', new Date(now.getTime() - 730 * 86_400_000).toISOString());
   return new Response(summary);
 };

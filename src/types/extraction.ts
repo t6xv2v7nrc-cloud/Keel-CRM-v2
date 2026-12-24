@@ -10,6 +10,7 @@ export const DOC_TYPES = [
   'viewing_arrangement',
   'landlord_offer',
   'tenancy_doc',
+  'partner_enquiry', // an organisation asking to work together, not a client (December 2026)
   'unknown',
 ] as const;
 export type DocType = (typeof DOC_TYPES)[number];

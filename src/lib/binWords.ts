@@ -14,6 +14,7 @@ const DOC_WORDS: Record<DocType, { label: string; icon: IconName }> = {
   viewing_arrangement: { label: 'Viewing', icon: 'calendar' },
   landlord_offer: { label: "Landlord's offer", icon: 'key' },
   tenancy_doc: { label: 'Tenancy paper', icon: 'file' },
+  partner_enquiry: { label: 'Partnership enquiry', icon: 'users' },
   unknown: { label: 'Not sure what this is', icon: 'sparkle' },
 };
 
@@ -47,6 +48,8 @@ export function stepsDone(step: number, within = 0): number {
  *  is "a similar name in the same borough". */
 export function matchReasonWords(reason: string | null | undefined): string {
   const r = (reason ?? '').toLowerCase();
+  if (r.includes('different name')) return `the same ${r.startsWith('email') ? 'email' : 'phone number'}, but another name`;
+  if (r === 'name 1.00') return 'the same name';
   if (r.startsWith('phone')) return 'the same phone number';
   if (r.startsWith('email')) return 'the same email';
   if (r.startsWith('postcode')) return 'the same postcode';

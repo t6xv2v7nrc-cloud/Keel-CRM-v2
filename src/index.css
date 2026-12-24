@@ -156,7 +156,7 @@ h1, h2, h3 { font-family: var(--font-display); }
 .invoice-sheet {
   --surface: #FFFFFF;
   --surface-2: #F4F7FA;
-  --ink: #0B2342;
+  --ink: #0A2342;
   --ink-muted: #4B5D78;
   --line: rgba(11, 35, 66, 0.12);
   --line-strong: rgba(11, 35, 66, 0.24);
