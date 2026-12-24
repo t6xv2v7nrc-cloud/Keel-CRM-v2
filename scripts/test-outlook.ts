@@ -88,5 +88,11 @@ check('added as a housing officer who has not opted in', row.route_type === 'hou
 const list = mailingList([{ ...(row as OfficerRecord), id: 'new1' }], {});
 check('so the mailing list does not email them in bulk', list.to.length === 0 && list.left.length === 1, JSON.stringify(list.left));
 
+// automatic replies: nobody wrote them, so they go nowhere (24 December 2026)
+for (const subject of ['Automatic reply: Referral for Sam Example', 'Out of Office: Re: Sam Example', 'Re: Out of the office until Monday', 'AutoReply: nomination', 'On annual leave']) {
+  check(`"${subject}" is not filed`, sortEmail(mail({ subject, text: 'Referral for Sam Example. I am away until Monday.' }), { applicants: [client({ officer_email: 'jo.brennan@harrow.gov.uk' })], officers: [officer({})] }).kind === 'ignore');
+}
+check('a real email about an office is still read', sortEmail(mail({ subject: 'Office move, and Sam Example', text: 'x' }), { applicants: [client({ officer_email: 'jo.brennan@harrow.gov.uk' })], officers: [officer({})] }).kind === 'reply');
+
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nAll Outlook checks pass');

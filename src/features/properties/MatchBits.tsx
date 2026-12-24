@@ -96,7 +96,7 @@ export function ProspectTag({ prospect, open, onToggle }: { prospect: Prospect; 
     <button type="button" onClick={onToggle} aria-expanded={open} title="Chance this ends in a placement: tap for why"
       className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: s.bg, color: s.fg }}>
       <Icon name="trend" size={11} />{words}
-      {prospect.expected !== null && prospect.expected > 0 && <span className="font-medium opacity-90">· ≈{money(prospect.expected)}</span>}
+      {prospect.expected !== null && prospect.expected > 0 && <span className="font-medium opacity-90">· ≈{money(prospect.expected)}{prospect.brings === 'incentive' ? ' with incentive' : ' fee only'}</span>}
     </button>
   );
 }

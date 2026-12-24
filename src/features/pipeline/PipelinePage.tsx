@@ -1,12 +1,14 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { tierNeeds } from '../../lib/clientProfile';
-import { useApplicants, useCalls, useDeals, useLastContacts, useMoveStage, usePeople, useProviders, useRequests, useSettings } from '../../lib/hooks';
+import { useApplicants, useCalls, useDeals, useLastContacts, useMoveStage, useOfficers, usePeople, useProviders, useRequests, useSettings } from '../../lib/hooks';
 import { CHANNEL_LABEL } from '../../lib/contacts';
 import type { LastContact } from '../../lib/contacts';
 import { Button, Card, Help, IceBadge, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useShowMore, useToast } from '../../components/ui';
 import { HousingOfficersBox } from './Officers';
 import { DuplicatesBox } from './Duplicates';
+import { EmailsToFixBox } from './EmailsToFix';
+import { emailsToFix } from '../../lib/emailsToFix';
 import { StarButton } from './Star';
 import { ColourAvatar, ColourLegend, ShadeSelect } from './Colour';
 import { colourHex, colourKey, colourName, coloursInUse, shadingOf, washCss, washOf } from '../../lib/clientColours';
@@ -159,6 +161,9 @@ export function PipelinePage() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [officersOpen, setOfficersOpen] = useState(() => params.get('officers') === '1');
   const [dupesOpen, setDupesOpen] = useState(() => params.get('duplicates') === '1');
+  const [emailsOpen, setEmailsOpen] = useState(() => params.get('emails') === '1');
+  const { officers: officerList } = useOfficers();
+  const badEmails = useMemo(() => emailsToFix(applicants, officerList), [applicants, officerList]);
   const [dupesSeen, setDupesSeen] = useState(0); // bumped when a group is merged or dismissed
   const dupes = useMemo(() => openGroups(applicants), [applicants, dupesSeen]); // eslint-disable-line react-hooks/exhaustive-deps
   const written = useRef(params.toString());
@@ -169,15 +174,22 @@ export function PipelinePage() {
     written.current = s;
     setFilters(filtersFromParams(params));
     setSort(sortFromParams(params));
+    setOfficersOpen(params.get('officers') === '1');
+    setDupesOpen(params.get('duplicates') === '1');
+    setEmailsOpen(params.get('emails') === '1');
   }, [params]);
 
   useEffect(() => {
     const next = sortToParams(sort, filtersToParams(filters));
+    // the boxes a link can open stay in the address while open: the page draws afresh once when the LHA rates come in
+    if (officersOpen) next.set('officers', '1');
+    if (dupesOpen) next.set('duplicates', '1');
+    if (emailsOpen) next.set('emails', '1');
     const s = next.toString();
     if (s === written.current) return;
     written.current = s;
     setParams(next, { replace: true });
-  }, [filters, sort, setParams]);
+  }, [filters, sort, officersOpen, dupesOpen, emailsOpen, setParams]);
 
   const { key: sortKey, dir } = sort;
   const update = (patch: Partial<PipelineFilters>) => setFilters((f) => ({ ...f, ...patch }));
@@ -321,6 +333,11 @@ export function PipelinePage() {
             <Icon name="layers" size={16} />Duplicates ({dupes.length})
           </Button>
         )}
+        {badEmails.length > 0 && (
+          <Button className="min-h-0 px-3 py-2 text-[14px]" aria-expanded={emailsOpen} onClick={() => setEmailsOpen((v) => !v)}>
+            <Icon name="mail" size={16} />Emails to fix ({badEmails.length})
+          </Button>
+        )}
         <Button className="min-h-0 px-3 py-2 text-[14px]" aria-expanded={officersOpen} onClick={() => setOfficersOpen((v) => !v)}>
           <Icon name="users" size={16} />Housing officers
         </Button>
@@ -331,6 +348,8 @@ export function PipelinePage() {
       <OutreachPaste applicants={applicants} />
 
       {dupesOpen && <DuplicatesBox groups={dupes} onClose={() => setDupesOpen(false)} onChange={() => setDupesSeen((n) => n + 1)} />}
+
+      {emailsOpen && <EmailsToFixBox list={badEmails} onClose={() => setEmailsOpen(false)} />}
 
       {officersOpen && <HousingOfficersBox applicants={applicants} onClose={() => setOfficersOpen(false)} />}
 

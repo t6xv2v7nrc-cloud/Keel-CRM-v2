@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Card, Empty, Field, Icon, PageHeader, Spinner, useToast } from '../../components/ui';
 import { extractFromText } from '../../lib/extract';
 import { readWithClaude } from '../../lib/claudeRead';
 import { runMatching } from '../../lib/matching';
-import { BIN_STEPS, readPastedText, stepsDone } from '../../lib/binWords';
+import { BIN_STEPS, docTypeWords, readPastedText, stepsDone } from '../../lib/binWords';
+import { binTwins, clientMatches, holdBack } from '../../lib/binDuplicates';
+import { useApplicants } from '../../lib/hooks';
 import { compressImage, uploadToBin } from './capture';
 import { useInbox, useCreateInboxItem, useUpdateInboxItem } from './useInbox';
 import { BinFiled } from './BinNotes';
@@ -42,42 +44,48 @@ export function BinPage() {
     if (state) cardStates.current.set(id, state); else cardStates.current.delete(id);
   }, []);
   const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
+  const [asking, setAsking] = useState<Plan | null>(null);
 
-  const confirmAll = async (items: InboxItem[]) => {
-    const all = items
-      .filter((i) => i.extraction)
-      .map((i) => ({ item: i, state: cardStates.current.get(i.id) ?? { extraction: prepared(i.extraction!), choice: defaultChoice(i.extraction!, i.matches) } }));
-    // a new client whose age is still unanswered waits on its card (age is a required question)
-    const plan = all.filter((x) => !ageUnanswered(x.state.extraction, x.state.choice));
-    const waiting = all.length - plan.length;
-    const creates = plan.filter((x) => x.state.choice.applicantTarget === 'create').length;
-    const notes = plan.filter((x) => x.state.choice.applicantTarget === 'note_only').length;
-    const updates = plan.length - creates - notes;
-    const summary = [
-      creates && `${creates} new ${creates === 1 ? 'client' : 'clients'}`,
-      updates && `${updates} ${updates === 1 ? 'update' : 'updates'} to existing clients`,
-      notes && `${notes} ${notes === 1 ? 'note' : 'notes'}`,
-    ].filter(Boolean).join(', ');
-    const waits = waiting ? `\n\n${waiting} new ${waiting === 1 ? 'client waits' : 'clients wait'} in the Bin until their age is answered on the card.` : '';
-    if (!plan.length) { toast(`Answer the age on ${waiting === 1 ? 'the card' : 'each card'} first: it sets the rent they are paid`, 'danger'); return; }
-    if (!window.confirm(`Confirm all ${plan.length} items?\n\nThis saves ${summary}, each using the choice shown on its card (including any edits you have made).${waits}`)) return;
+  // who each one is, against the clients as they are now, and anyone here twice
+  const { data: applicants = [], isSuccess: clientsLoaded } = useApplicants();
+  const reviewItems = useMemo(() => inbox.filter((i) => i.status === 'review' && i.extraction), [inbox]);
+  const twins = useMemo(() => binTwins(reviewItems), [reviewItems]);
+  const matchesOf = useMemo(() => new Map(reviewItems.map((i) => [i.id, clientMatches(i.extraction, applicants, i.matches)])), [reviewItems, applicants]);
 
+  /** What Confirm all would do: what goes, and what stays for someone to look at, with why. */
+  const planOf = (): Plan => {
+    const go: PlanLine[] = [], stay: PlanLine[] = [];
+    for (const item of reviewItems) {
+      const matches = matchesOf.get(item.id) ?? null;
+      const state = cardStates.current.get(item.id) ?? { extraction: prepared(item.extraction!), choice: defaultChoice(prepared(item.extraction!), matches) };
+      const target = state.choice.applicantTarget;
+      const name = state.extraction.applicant?.full_name?.trim() || null;
+      const why = holdBack({ twin: twins.get(item.id), matches, target, chosen: !!state.chosen, needsAge: ageUnanswered(state.extraction, state.choice), needsName: target === 'create' && !name });
+      const known = target !== 'create' && target !== 'note_only' ? applicants.find((c) => c.id === target)?.full_name ?? matches?.applicant.find((m) => m.id === target)?.label ?? 'a client' : null;
+      const line: PlanLine = { item, state, name: name ?? docTypeWords(state.extraction.doc_type).label, what: why ?? (target === 'create' ? 'new client' : known ? `added to ${known}` : 'kept as a note') };
+      (why ? stay : go).push(line);
+    }
+    return { go, stay };
+  };
+
+  const confirmAll = async (plan: PlanLine[]) => {
+    setAsking(null);
     let ok = 0;
     const failed: string[] = [];
     setBulk({ done: 0, total: plan.length });
-    for (const { item, state } of plan) {
+    for (const { item, state, name } of plan) {
       try {
         await confirmInboxItem({ inboxItemId: item.id, extraction: state.extraction, choice: state.choice });
         ok += 1;
       } catch (e) {
-        failed.push(`${state.extraction.applicant?.full_name ?? state.extraction.summary}: ${(e as Error).message}`);
+        failed.push(`${name}: ${(e as Error).message}`);
       }
       setBulk({ done: ok + failed.length, total: plan.length });
     }
     setBulk(null);
     refreshAfterConfirm();
     if (failed.length) toast(`Saved ${ok}. ${failed.length} could not be saved and are still in the Bin: ${failed[0]}`, 'danger');
-    else toast(`Saved all ${ok} items`, 'success');
+    else toast(`Saved ${ok} ${ok === 1 ? 'item' : 'items'}`, 'success');
   };
 
   // ── A screenshot: staged, then read step by step ──
@@ -211,7 +219,6 @@ export function BinPage() {
     }
   };
 
-  const reviewItems = inbox.filter((i) => i.status === 'review');
   const n = reviewItems.length;
 
   return (
@@ -359,8 +366,8 @@ export function BinPage() {
               <p className="m-0 mt-0.5 text-[14px] text-[var(--ink-muted)]">Check what Keel read, change anything it got wrong, then confirm.</p>
             </div>
             {n > 1 && (
-              <Button variant="primary" onClick={() => confirmAll(reviewItems)} busy={bulk !== null}>
-                {bulk ? `Saving ${bulk.done} of ${bulk.total}…` : `Confirm all ${n}`}
+              <Button variant="primary" onClick={() => setAsking(planOf())} busy={bulk !== null} disabled={!clientsLoaded || asking !== null}>
+                {bulk ? `Saving ${bulk.done} of ${bulk.total}…` : 'Confirm several at once'}
               </Button>
             )}
           </div>
@@ -369,6 +376,7 @@ export function BinPage() {
               <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${Math.round((bulk.done / Math.max(1, bulk.total)) * 100)}%` }} />
             </div>
           )}
+          {asking && <ConfirmPlan plan={asking} onGo={() => void confirmAll(asking.go)} onCancel={() => setAsking(null)} />}
           {reviewItems.map((item) => (
             <ReviewCard
               key={item.id}
@@ -377,7 +385,8 @@ export function BinPage() {
               sourceHint={item.source_hint}
               imagePath={item.image_path}
               extraction={item.extraction!}
-              matches={item.matches}
+              matches={matchesOf.get(item.id) ?? item.matches}
+              twin={twins.get(item.id)}
               onDone={refreshAfterConfirm}
               onDiscard={() => updateItem.mutate({ id: item.id, status: 'discarded' })}
               onStateChange={onCardState}
@@ -405,15 +414,56 @@ export function BinPage() {
   );
 }
 
+interface PlanLine { item: InboxItem; state: CardState; name: string; what: string }
+interface Plan { go: PlanLine[]; stay: PlanLine[] }
+
+/** Before several are confirmed at once: every name and what happens to it, and the ones left for you with why. */
+function ConfirmPlan({ plan, onGo, onCancel }: { plan: Plan; onGo: () => void; onCancel: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); box.current?.focus({ preventScroll: true }); }, []);
+  const list = (lines: PlanLine[]) => (
+    <ul className="m-0 flex list-none flex-col p-0">
+      {lines.map((l) => (
+        <li key={l.item.id} className="flex flex-wrap items-baseline gap-x-2 border-b border-[var(--line)] py-1.5 text-[15px] last:border-b-0">
+          <strong className="font-semibold text-[var(--ink)]">{l.name}</strong><span className="text-[14px] text-[var(--ink-muted)]">{l.what}</span>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <Card className="keel-rise overflow-clip">
+      <div ref={box} tabIndex={-1} role="group" aria-label="Check before you confirm" className="scroll-mt-28 outline-none">
+        <div className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-2 sm:p-6">
+          <section>
+            <h3 className="m-0 mb-1 text-[17px] font-semibold text-[var(--ink)]">{plan.go.length ? `These ${plan.go.length === 1 ? 'one' : plan.go.length} will be saved` : 'Nothing is ready to save'}</h3>
+            {plan.go.length ? list(plan.go) : <p className="m-0 text-[15px] text-[var(--ink-muted)]">Each one below needs a look first.</p>}
+          </section>
+          {plan.stay.length > 0 && (
+            <section>
+              <h3 className="m-0 mb-1 text-[17px] font-semibold text-[var(--ink)]">{plan.stay.length === 1 ? 'This one stays' : `These ${plan.stay.length} stay`} for you to check</h3>
+              {list(plan.stay)}
+            </section>
+          )}
+        </div>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--line)] bg-[var(--surface-2)] px-5 py-3">
+          <Button onClick={onCancel}>{plan.go.length ? 'Not now' : 'Close'}</Button>
+          {plan.go.length > 0 && <Button variant="primary" onClick={onGo}><Icon name="check" size={16} strokeWidth={2.4} />Save {plan.go.length === 1 ? 'it' : `these ${plan.go.length}`}</Button>}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 /** Frees storage when an item is discarded — deletes the screenshot blob. */
 function DiscardCleanup({ inbox }: { inbox: InboxItem[] }) {
   useEffect(() => {
     const orphans = inbox.filter((i) => i.status === 'discarded' && i.image_path);
     if (orphans.length === 0) return;
     const paths = orphans.map((i) => i.image_path!).filter(Boolean);
-    supabase.storage.from('bin').remove(paths).then(() => {
-      supabase.from('inbox_items').update({ image_path: null }).in('id', orphans.map((o) => o.id));
-    });
+    void (async () => {
+      const { error } = await supabase.storage.from('bin').remove(paths);
+      if (!error) await supabase.from('inbox_items').update({ image_path: null }).in('id', orphans.map((o) => o.id));
+    })();
   }, [inbox]);
   return null;
 }

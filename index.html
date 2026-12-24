@@ -2,11 +2,11 @@
 <html lang="en-GB">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=4" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=5" />
     <!-- Home screen icon: the build puts the picture inside the page (vite.config.ts), so a phone never has to fetch it -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4" />
-    <link rel="manifest" href="/manifest.webmanifest?v=4" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=5" />
+    <link rel="manifest" href="/manifest.webmanifest?v=5" />
     <!-- No viewport-fit=cover, on purpose: with it, iOS 26 lays a frosted blur over the top of the page in the
          home-screen app. Without it, iOS fills the strip under the clock with the top bar's navy instead. -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -15,9 +15,11 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <!-- the navy top bar runs up under the phone's clock (it pads itself by the safe area) -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#0B2342" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0A2342" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#050F1D" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-title" content="Keel" />
+    <!-- Private: only the team signs in. Search engines are told to leave it alone, here and in netlify.toml -->
+    <meta name="robots" content="noindex, nofollow, noarchive" />
     <title>Keel CRM · Keel Lettings</title>
     <script>
       // Apply saved theme before first paint to avoid a flash of the wrong theme.

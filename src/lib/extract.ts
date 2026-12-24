@@ -5,6 +5,7 @@ import type {
   SuggestedAction,
 } from '../types/extraction';
 import { toE164, normalisePostcode } from './format';
+import { enquiryKind } from './enquiryKind';
 
 // ── Field-level pattern matching ────────────────────────────────────
 
@@ -135,6 +136,7 @@ export const ACTIONS_BY_TYPE: Record<DocType, SuggestedAction[]> = {
   fee_confirmation: ['record_fee', 'update_placement'],
   landlord_offer: ['update_property', 'advance_stage'],
   tenancy_doc: ['log_note_only'],
+  partner_enquiry: ['log_note_only'],
   unknown: ['log_note_only'],
 };
 
@@ -144,7 +146,12 @@ export function extractFromText(rawText: string, sourceHint?: string): Extractio
   const text = rawText.replace(/\r/g, '');
   const hintText = sourceHint ? `${sourceHint}\n${text}` : text;
 
-  const { doc_type, confidence } = classify(hintText);
+  const read = classify(hintText);
+  // an organisation introducing itself mentions clients, benefits and referrals too: read first
+  // (an officer's own email about a client says "our residents" as well: those stay referrals)
+  const partner = !/^Email from/.test(sourceHint ?? '') && enquiryKind(text) === 'partner';
+  const doc_type: DocType = partner ? 'partner_enquiry' : read.doc_type;
+  const confidence = partner ? 0.8 : read.confidence;
 
   // Phones — first is treated as the primary person, second (if any) as contact.
   const phones = Array.from(text.matchAll(UK_PHONE))
@@ -230,6 +237,8 @@ function buildSummary(
       return `Landlord offer${f.postcode ? ` on ${f.postcode}` : ''}.`;
     case 'officer_message':
       return `Message from an officer${who}.`;
+    case 'partner_enquiry':
+      return `Partnership enquiry${f.name ? ` from ${f.name}` : ''}${where}. Not a client.`;
     case 'tenancy_doc':
       return `Tenancy document${who}.`;
     default:

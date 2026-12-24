@@ -1,0 +1,4 @@
+# Keel is a private system for Keel Lettings' own team.
+# Every page says noindex. Crawlers are let in only so that they can read that and leave it out of search results.
+User-agent: *
+Disallow:

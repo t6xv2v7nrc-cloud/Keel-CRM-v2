@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Avatar, Button, Card, CardHeader, Help, Icon, PageHeader, UpdateNote, useToast } from '../../components/ui';
+import { Button, Card, CardHeader, Icon, PageHeader, UpdateNote, useToast } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import {
-  useApplicants, useBulkShare, useCalls, useHandOver, usePeople, useProviders, useReceivables, useSaveProfile, useSaveSettings, useSettings,
+  useApplicants, useBulkShare, usePeople, useProviders, useReceivables, useSaveProfile, useSaveSettings, useSettings,
 } from '../../lib/hooks';
 import { invoiceNumber, missingDetails, nextInvoiceAtLeast } from '../../lib/invoice';
 import type { Applicant, DueFrom, DueRule } from '../../lib/types';
@@ -18,29 +17,32 @@ import { BusinessDetailsCard } from './BusinessDetails';
 import { FocusBoroughs } from './FocusBoroughs';
 import { WhatsAppSettings } from './WhatsAppSettings';
 import { ProvidersTab } from './ProvidersTab';
+import { Row, Switch, WhoNote } from './pieces';
+import { TeamTab } from './TeamTab';
+import { SecurityTab } from './SecurityTab';
 import { RequestTemplates } from './RequestTemplates';
 import { OutlookConnectCard, OutlookTeamCard } from '../outlook/Outlook';
 import { PushCard } from '../notifications/PushCard';
 import { isActive } from '../../lib/search';
-import { addDays, isoDay } from '../../lib/calls';
 import { money } from '../../lib/format';
 import { openCard } from '../../lib/collapse';
 import { targetClashes, targetsFromMonth } from '../../lib/targets';
 
 const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
 
-type Tab = 'me' | 'team' | 'providers' | 'people';
+type Tab = 'me' | 'team' | 'providers' | 'people' | 'security';
 const TABS: Array<{ key: Tab; label: string; icon: IconName; who: string }> = [
   { key: 'me', label: 'My settings', icon: 'user', who: 'Only you' },
   { key: 'team', label: 'Team settings', icon: 'users', who: 'Everyone' },
   { key: 'providers', label: 'Providers', icon: 'building', who: 'Everyone' },
   { key: 'people', label: 'Team', icon: 'users', who: '' },
+  { key: 'security', label: 'Security', icon: 'key', who: '' },
 ];
 
 /** My settings (only me), team settings (everyone) and who is on the team. */
 export function SettingsPage() {
   const [params, setParams] = useSearchParams();
-  const tab: Tab = (['team', 'providers', 'people'] as const).find((t) => t === params.get('tab')) ?? 'me';
+  const tab: Tab = (['team', 'providers', 'people', 'security'] as const).find((t) => t === params.get('tab')) ?? 'me';
   const { settings, ready, isLoading } = useSettings();
   const people = usePeople();
   const save = useSaveSettings();
@@ -84,17 +86,16 @@ export function SettingsPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--paper-2)] p-1" role="tablist">
+      <div className="grid grid-cols-6 gap-1 rounded-lg bg-[var(--paper-2)] p-1 sm:flex" role="tablist">
         {TABS.map((t) => {
           const on = t.key === tab;
           const dirty = t.key === 'me' ? myDirty : t.key === 'team' ? teamDirty : false;
           return (
-            <button key={t.key} role="tab" aria-selected={on} onClick={() => setParams(t.key === 'me' ? {} : { tab: t.key }, { replace: true })}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-[15px] transition-colors ${
+            <button key={t.key} role="tab" aria-selected={on} title={t.who || undefined} onClick={() => setParams(t.key === 'me' ? {} : { tab: t.key }, { replace: true })}
+              className={`${t.key === 'me' || t.key === 'team' ? 'col-span-3' : 'col-span-2'} flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-[14px] transition-colors sm:gap-2 sm:px-3 sm:text-[15px] ${
                 on ? 'bg-[var(--surface)] font-semibold text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
               <Icon name={t.icon} size={16} />
-              {t.label}
-              {t.who && <span className="hidden rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--chip-fg)] sm:inline">{t.who}</span>}
+              <span className="whitespace-nowrap">{t.label}</span>
               {dirty && <span className="h-2 w-2 rounded-full bg-[var(--accent)]" title="Unsaved changes" />}
             </button>
           );
@@ -107,7 +108,8 @@ export function SettingsPage() {
       )}
       {tab === 'team' && <TeamSettingsTab draft={draft} set={set} saved={settings} canEdit={people.canEditTeam} ownerName={people.ownerName} rolesReady={people.rolesReady} />}
       {tab === 'providers' && <ProvidersTab />}
-      {tab === 'people' && <PeopleTab />}
+      {tab === 'people' && <TeamTab />}
+      {tab === 'security' && <SecurityTab />}
 
       {(tab === 'me' || (tab === 'team' && people.canEditTeam)) && (
         <SaveBar
@@ -625,94 +627,7 @@ function SharingSettings({ draft, set, clients }: {
 
 // ── Team ───────────────────────────────────────────────────────────
 
-function PeopleTab() {
-  const people = usePeople();
-  const { data: applicants = [] } = useApplicants();
-  const { calls } = useCalls();
-  const weekStart = addDays(-6);
-  const stats = (id: string) => ({
-    clients: applicants.filter((a) => a.assigned_to === id && isActive(a)).length,
-    calls: calls.filter((c) => c.created_by === id && isoDay(new Date(c.created_at)) >= weekStart).length,
-  });
-  const unassigned = applicants.filter((a) => isActive(a) && !a.assigned_to).length;
-
-  return (
-    <>
-      {!people.ready && <UpdateNote file="0006_team.sql" title="The team list, names and assigning clients need a one-off database update." />}
-
-      <Card fold="settings.signin" startsFolded>
-        <CardHeader icon="users" title="Who can sign in" sub={String(people.members.length)} help="team" />
-        {people.members.length === 0 ? (
-          <p className="m-0 p-5 text-[15px] text-[var(--ink-muted)]">Nobody yet. Each person appears here the first time they sign in after the update.</p>
-        ) : (
-          <ul className="m-0 list-none p-0">
-            {people.members.map((m) => {
-              const s = stats(m.id);
-              const name = people.nameOf(m.id) ?? 'Someone';
-              return (
-                <li key={m.id} className="flex flex-wrap items-center gap-3 border-b border-[var(--line)] px-5 py-3 last:border-b-0">
-                  <Avatar name={name} size={40} accent={m.id === people.meId} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 text-[15px] font-medium text-[var(--ink)]">
-                      {name}
-                      {m.id === people.meId && <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent-ink)]">You</span>}
-                      {m.role === 'owner' && <span className="inline-flex items-center gap-1 rounded bg-[var(--ink)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--surface)]"><Icon name="key" size={11} />Owner</span>}
-                    </div>
-                    <div className="truncate text-[13px] text-[var(--ink-muted)]">{m.email}</div>
-                  </div>
-                  {people.isOwner && m.id !== people.meId && (
-                    <HandOver toId={m.id} toName={name} meId={people.meId!} />
-                  )}
-                  <div className="flex gap-5 text-center">
-                    <div><div className="font-mono text-[18px] font-semibold text-[var(--ink)]">{s.clients}</div><div className="text-[12px] text-[var(--ink-muted)]">clients</div></div>
-                    <div><div className="font-mono text-[18px] font-semibold text-[var(--ink)]">{s.calls}</div><div className="text-[12px] text-[var(--ink-muted)]">calls this week</div></div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {people.ready && (
-          <div className="border-t border-[var(--line)] px-5 py-3 text-[13px] text-[var(--ink-muted)]">
-            {unassigned} active {unassigned === 1 ? 'client is' : 'clients are'} not assigned to anyone yet.
-          </div>
-        )}
-      </Card>
-
-      <Card fold="settings.addperson" startsFolded>
-        <CardHeader icon="plus" title="Adding a co-worker">
-          <Help title="Why invite only?">
-            <p className="m-0">Keel holds clients' personal details, so only people you invite should be able to sign in. The sign-in page no longer creates new accounts.</p>
-          </Help>
-        </CardHeader>
-        <ol className="m-0 flex list-none flex-col gap-3 p-5">
-          {[
-            'Open your Supabase project and go to Authentication, then Users.',
-            'Choose Invite user and enter your co-worker\'s email. They get an email with a sign-in link.',
-            'Once in, they can set a password from the round account button at the top right, and their name under My settings.',
-            'In Authentication, then Sign In / Providers, turn off "Allow new users to sign up" so nobody else can create an account.',
-          ].map((step, i) => (
-            <li key={i} className="flex gap-3 text-[15px] text-[var(--ink)]">
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[13px] font-semibold text-[var(--accent-ink)]">{i + 1}</span>
-              <span>{step}</span>
-            </li>
-          ))}
-        </ol>
-      </Card>
-    </>
-  );
-}
-
 // ── Pieces ─────────────────────────────────────────────────────────
-
-function WhoNote({ icon, children }: { icon: IconName; children: ReactNode }) {
-  return (
-    <div className="flex items-center gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 text-[15px] text-[var(--ink)]">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Icon name={icon} size={16} /></span>
-      {children}
-    </div>
-  );
-}
 
 function SaveBar({ dirty, who, saving, disabled, onUndo, onStandard, standardLabel, isStandard, onSave, saveLabel }: {
   dirty: boolean; who: string; saving: boolean; disabled: boolean; onUndo: () => void; onStandard: () => void;
@@ -746,15 +661,6 @@ function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange:
   );
 }
 
-function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-[var(--accent)]' : 'bg-[var(--paper-2)]'}`}>
-      <span className={`absolute top-1 h-5 w-5 rounded-full bg-[var(--surface)] shadow transition-all ${on ? 'left-6' : 'left-1'}`} />
-    </button>
-  );
-}
-
 function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: Array<[T, string]> }) {
   return (
     <div className="inline-flex rounded-md border border-[var(--line-strong)] p-0.5">
@@ -764,19 +670,6 @@ function Segmented<T extends string>({ value, onChange, options }: { value: T; o
           {l}
         </button>
       ))}
-    </div>
-  );
-}
-
-function Row({ icon, title, text, children }: { icon: IconName; title: string; text: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-4">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--paper-2)] text-[var(--ink-muted)]"><Icon name={icon} size={16} /></span>
-      <div className="min-w-[220px] flex-1">
-        <div className="text-[15px] font-medium text-[var(--ink)]">{title}</div>
-        <div className="text-[13px] text-[var(--ink-muted)]">{text}</div>
-      </div>
-      {children}
     </div>
   );
 }
@@ -794,24 +687,5 @@ function NumberField({ label, value, onChange, min, step = 1, prefix }: {
           className="h-10 w-24 bg-transparent px-2.5 font-mono text-[15px] text-[var(--ink)] outline-none" />
       </span>
     </label>
-  );
-}
-
-/** The owner hands control of team settings to someone else. */
-function HandOver({ toId, toName, meId }: { toId: string; toName: string; meId: string }) {
-  const hand = useHandOver();
-  const { toast } = useToast();
-  const go = () => {
-    if (!window.confirm(`Make ${toName} the owner? They will control team settings (tier logic, urgency, matching rules) and you will become a member.`)) return;
-    hand.mutate({ toId, meId }, {
-      onSuccess: () => toast(`${toName} is now the owner`, 'success'),
-      onError: (e) => toast(`Could not hand over: ${(e as Error).message}`, 'danger'),
-    });
-  };
-  return (
-    <button type="button" onClick={go} disabled={hand.isPending}
-      className="rounded-md border border-[var(--line-strong)] px-2.5 py-1 text-[12px] text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]">
-      Make owner
-    </button>
   );
 }

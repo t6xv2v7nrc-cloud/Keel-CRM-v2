@@ -1,40 +1,232 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from '../../lib/supabase';
-import { Button, Card, Field } from '../../components/ui';
-import { Spinner } from '../../components/ui';
+import { supabase, isSupabaseConfigured, setLookOnly } from '../../lib/supabase';
+import { doorStep, passwordProblem, readCode, signOutWords } from '../../lib/security';
+import type { Door } from '../../lib/security';
+import { Button, Spinner } from '../../components/ui/Button';
+import { Field } from '../../components/ui/Field';
+import { CodeField, CodeSetup } from '../security/CodeSetup';
+import { AccessContext, awayHere, leaveKeel, markActive, signedOutAfter } from './session';
 import logoWhite from '../../assets/brand/keel-lettings-white.webp';
 
-/** Sign-in gate (password or email link). Invite only: the email link never
- *  creates an account, so only people invited from Supabase can get in.
- *  RLS enforces the rest server-side. */
+/** Where the person at the door stands, from the database (0047). No answer, or a database without 0047, lets them
+ *  through: every table asks the same question again and answers with nothing. */
+async function askDoor(): Promise<Door | null> {
+  const ask = supabase.rpc('keel_door').then(({ data, error }) => (error ? null : (data as Door | null)), () => null);
+  return Promise.race([ask, new Promise<null>((r) => setTimeout(() => r(null), 8000))]);
+}
+
+/** The way in (password or email link, then the code from their phone when they have one). Invite only: the email link
+ *  never makes an account, and an account that is not on the team opens nothing. The database enforces all of it. */
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [door, setDoor] = useState<{ for: string; answer: Door | null } | null>(null);
+  const [joining, setJoining] = useState(readJoin);
+  const [choosePassword, setChoosePassword] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setLoading(false);
-    });
+    // nobody here for too long: out before anything is shown
+    if (awayHere()) { void leaveKeel('away'); return; }
+    void supabase.auth.getSession().then(({ data }) => { setSession(data.session); setLoading(false); });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (loading) {
+  const me = session?.user.id ?? null;
+  const recheck = useCallback(async () => {
+    if (!me) return;
+    const answer = await askDoor();
+    setLookOnly(answer?.access === 'viewer');
+    setDoor({ for: me, answer });
+  }, [me]);
+  useEffect(() => { void recheck(); }, [recheck]);
+
+  if (joining) return <Join join={joining} onIn={() => { setChoosePassword(joining.kind === 'invite'); setJoining(null); }} onLeave={() => setJoining(null)} />;
+  if (loading) return <Opening />;
+  if (!session) return <Login />;
+  if (door?.for !== session.user.id) return <Opening />;
+
+  const step = doorStep(door.answer);
+  if (step === 'not_on_team') return <NotOnTeam email={session.user.email ?? null} onAgain={recheck} />;
+  if (step === 'code') return <CodeStep onIn={recheck} />;
+  if (step === 'set_up_code') {
     return (
-      <div className="grid min-h-screen place-items-center bg-[var(--bar)] text-[#B9C9E0]" aria-busy="true">
-        <span className="flex flex-col items-center gap-4 text-[15px]">
-          <img src={logoWhite} alt="Keel Lettings" width={160} height={90} className="block h-auto w-[160px]" />
-          <span className="flex items-center gap-2"><Spinner size={16} />Opening Keel…</span>
-        </span>
-      </div>
+      <Doorway title="Add a sign-in code" sub="Your team asks everyone for a code from their phone as well as a password.">
+        <CodeSetup onDone={recheck} />
+        <SignOutLink />
+      </Doorway>
     );
   }
+  if (choosePassword) return <ChoosePassword onDone={() => setChoosePassword(false)} />;
+  return (
+    <AccessContext.Provider value={door.answer}>
+      <WatchForAway />
+      {children}
+    </AccessContext.Provider>
+  );
+}
 
-  if (!session) return <Login />;
-  return <>{children}</>;
+/** Signs this device out when nobody has used Keel on it for as long as the team allows. Every tab shares the clock. */
+function WatchForAway() {
+  useEffect(() => {
+    let last = 0;
+    const here = () => {
+      if (Date.now() - last < 20_000) return;
+      if (awayHere()) { void leaveKeel('away'); return; }
+      last = Date.now();
+      markActive();
+    };
+    const check = () => { if (awayHere()) void leaveKeel('away'); };
+    const seen = () => { if (document.visibilityState === 'visible') { last = 0; here(); } };
+    here();
+    window.addEventListener('pointerdown', here, { passive: true });
+    window.addEventListener('keydown', here);
+    window.addEventListener('scroll', here, { passive: true, capture: true });
+    document.addEventListener('visibilitychange', seen);
+    const t = setInterval(check, 60_000);
+    return () => {
+      window.removeEventListener('pointerdown', here); window.removeEventListener('keydown', here);
+      window.removeEventListener('scroll', here, { capture: true }); document.removeEventListener('visibilitychange', seen);
+      clearInterval(t);
+    };
+  }, []);
+  return null;
+}
+
+export function Opening() {
+  return (
+    <div className="grid min-h-screen place-items-center bg-[var(--bar)] text-[#B9C9E0]" aria-busy="true">
+      <span className="flex flex-col items-center gap-4 text-[15px]">
+        <img src={logoWhite} alt="Keel Lettings" width={160} height={90} className="block h-auto w-[160px]" />
+        <span className="flex items-center gap-2"><Spinner size={16} />Opening Keel…</span>
+      </span>
+    </div>
+  );
+}
+
+/** Every page before Keel itself: the logo on navy, one card, and where to read how details are looked after. */
+function Doorway({ title, sub, children }: { title: string; sub?: ReactNode; children: ReactNode }) {
+  return (
+    <main className="grid min-h-screen place-items-center bg-[var(--bar)] p-4">
+      <div className="flex w-[min(420px,94vw)] flex-col items-center gap-6">
+        <img src={logoWhite} alt="Keel Lettings" width={220} height={124} className="keel-rise block h-auto w-[190px] sm:w-[220px]" />
+        <div className="keel-panel w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)] sm:p-8">
+          <div className="mb-5">
+            <h1 className="m-0 font-[var(--font-display)] text-[22px] font-bold leading-tight text-[var(--ink)]">{title}</h1>
+            {sub && <p className="m-0 mt-1.5 text-[14px] text-[var(--ink-muted)]">{sub}</p>}
+          </div>
+          {children}
+        </div>
+        <a href="https://keellettings.com/privacy" target="_blank" rel="noreferrer" className="rounded px-2 py-2 text-center text-[14px] text-[#B9C9E0] underline underline-offset-4 hover:text-white">
+          Privacy: how Keel Lettings looks after personal details
+        </a>
+      </div>
+    </main>
+  );
+}
+
+const SignOutLink = () => (
+  <button type="button" onClick={() => void leaveKeel('asked')} className="mt-4 block min-h-[40px] w-full text-center text-[14px] text-[var(--link)] hover:underline">Sign out</button>
+);
+
+function CodeStep({ onIn }: { onIn: () => void }) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const go = async (e: FormEvent) => {
+    e.preventDefault();
+    const six = readCode(code);
+    if (!six) return;
+    setBusy(true); setError('');
+    const { data, error: listError } = await supabase.auth.mfa.listFactors();
+    // any phone they have set up will do
+    let ok = false;
+    for (const f of data?.totp ?? []) {
+      const { error: err } = await supabase.auth.mfa.challengeAndVerify({ factorId: f.id, code: six });
+      if (!err) { ok = true; break; }
+    }
+    setBusy(false);
+    if (ok) { markActive(); onIn(); return; }
+    setCode('');
+    setError(listError ? 'Keel could not check it. Look at your signal and try again.' : 'That code did not match. Wait for the next one and try again.');
+  };
+  return (
+    <Doorway title="Your sign-in code" sub="Open the authenticator app on your phone and type the figures it shows for Keel CRM.">
+      <form onSubmit={go} className="flex flex-col gap-4">
+        <CodeField value={code} onChange={setCode} />
+        {error && <p role="alert" className="m-0 text-[14px] text-[var(--danger)]">{error}</p>}
+        <Button type="submit" variant="primary" busy={busy} disabled={!readCode(code)}>Open Keel</Button>
+      </form>
+      <SignOutLink />
+    </Doorway>
+  );
+}
+
+function NotOnTeam({ email, onAgain }: { email: string | null; onAgain: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Doorway title="You are not on the team yet" sub={`You are signed in${email ? ` as ${email}` : ''}, but nobody has let you into Keel.`}>
+      <p className="m-0 text-[15px] text-[var(--ink)]">Ask the owner to let you in under Settings, Team. Then press the button.</p>
+      <Button variant="primary" className="mt-4 w-full" busy={busy} onClick={async () => { setBusy(true); await onAgain(); setBusy(false); }}>I have been let in</Button>
+      <SignOutLink />
+    </Doorway>
+  );
+}
+
+// ── An invite link: keelcrm.netlify.app/#join=...&kind=invite ──────
+// The link opens this page and nothing more, so WhatsApp fetching a preview of it cannot use it up; the button does.
+
+interface JoinLink { token: string; kind: 'invite' | 'magiclink' }
+function readJoin(): JoinLink | null {
+  const p = new URLSearchParams(window.location.hash.slice(1));
+  const token = p.get('join');
+  return token ? { token, kind: p.get('kind') === 'magiclink' ? 'magiclink' : 'invite' } : null;
+}
+
+function Join({ join, onIn, onLeave }: { join: JoinLink; onIn: () => void; onLeave: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const clear = () => window.history.replaceState(null, '', window.location.pathname);
+  const go = async () => {
+    setBusy(true); setError('');
+    const { error: err } = await supabase.auth.verifyOtp({ token_hash: join.token, type: join.kind });
+    setBusy(false);
+    if (err) { setError('This link has been used or has run out. Ask the owner to send you a new one.'); return; }
+    clear(); markActive(); onIn();
+  };
+  return (
+    <Doorway title="Join Keel" sub="You have been invited to the Keel Lettings CRM.">
+      {error ? <p role="alert" className="m-0 mb-4 text-[15px] text-[var(--danger)]">{error}</p> : null}
+      {!error && <Button variant="primary" className="w-full" busy={busy} onClick={go}>Open Keel</Button>}
+      <button type="button" onClick={() => { clear(); onLeave(); }} className="mt-3 block min-h-[40px] w-full text-center text-[14px] text-[var(--link)] hover:underline">I already have a password</button>
+    </Doorway>
+  );
+}
+
+function ChoosePassword({ onDone }: { onDone: () => void }) {
+  const [pw, setPw] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const wrong = passwordProblem(pw);
+    if (wrong) { setError(wrong); return; }
+    setBusy(true);
+    const { error: err } = await supabase.auth.updateUser({ password: pw });
+    setBusy(false);
+    if (err) setError(err.message); else onDone();
+  };
+  return (
+    <Doorway title="Choose a password" sub="You will use it with your email from now on.">
+      <form onSubmit={save} className="flex flex-col gap-4">
+        <Field label="New password" type="password" value={pw} onChange={(e) => { setPw(e.target.value); setError(''); }} autoComplete="new-password" hint="At least 10 characters. Three or four words together work well." />
+        {error && <p role="alert" className="m-0 text-[14px] text-[var(--danger)]">{error}</p>}
+        <Button type="submit" variant="primary" busy={busy} disabled={!pw}>Save it and open Keel</Button>
+      </form>
+    </Doorway>
+  );
 }
 
 function Login() {
@@ -44,6 +236,7 @@ function Login() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [away] = useState(signedOutAfter);
 
   const signInPassword = async (e: FormEvent) => {
     e.preventDefault();
@@ -51,8 +244,9 @@ function Login() {
     setError('');
     const { error: err } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (err) setError(err.message);
-    // success → onAuthStateChange in AuthGate swaps to the app
+    if (err) setError(/invalid login/i.test(err.message) ? 'That email and password do not match. Try again, or have a sign-in link emailed to you.' : err.message);
+    else markActive();
+    // success → onAuthStateChange in AuthGate moves on
   };
 
   const sendLink = async (e: FormEvent) => {
@@ -71,51 +265,46 @@ function Login() {
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[var(--bar)] p-4">
-      <div className="flex w-[min(420px,94vw)] flex-col items-center gap-6">
-      <img src={logoWhite} alt="Keel Lettings" width={220} height={124} className="keel-rise block h-auto w-[190px] sm:w-[220px]" />
-      <Card className="keel-panel w-full p-8">
-        <div className="mb-5">
-          <div className="font-[var(--font-display)] text-[22px] font-bold leading-none text-[var(--ink)]">Sign in to Keel</div>
-          <div className="mt-1.5 text-[13px] text-[var(--ink-muted)]">The Keel Lettings CRM. Invite only.</div>
-        </div>
+    <Doorway title="Sign in to Keel" sub="The Keel Lettings CRM. Invite only.">
+      {away && (
+        <p className="m-0 mb-4 rounded-md px-3 py-2.5 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          You were signed out because nobody had used Keel here for {signOutWords(away)}. Nothing was lost.
+        </p>
+      )}
+      {!isSupabaseConfigured && (
+        <p className="mb-4 rounded border border-[var(--danger)] px-3 py-2 text-[13px] text-[var(--danger)]">
+          Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
+        </p>
+      )}
 
-        {!isSupabaseConfigured && (
-          <p className="mb-4 rounded border border-[var(--danger)] px-3 py-2 text-[13px] text-[var(--danger)]">
-            Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.
-          </p>
-        )}
-
-        {sent ? (
-          <p className="text-[15px] text-[var(--ink)]">
-            Check your email. We sent a sign-in link to <strong>{email}</strong>.
-          </p>
-        ) : mode === 'password' ? (
-          <form onSubmit={signInPassword} className="flex flex-col gap-4">
-            <Field label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@keellettings.com" autoComplete="email" />
-            <Field label="Password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" />
-            {error && <p className="m-0 text-[13px] text-[var(--danger)]">{error}</p>}
-            <Button type="submit" variant="primary" disabled={busy || !email || !password}>
-              {busy ? 'Signing in…' : 'Sign in'}
-            </Button>
-            <button type="button" onClick={() => { setMode('link'); setError(''); }} className="text-[13px] text-[var(--link)] hover:underline">
-              Email me a sign-in link instead
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={sendLink} className="flex flex-col gap-4">
-            <Field label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@keellettings.com" autoComplete="email" />
-            {error && <p className="m-0 text-[13px] text-[var(--danger)]">{error}</p>}
-            <Button type="submit" variant="primary" disabled={busy || !email}>
-              {busy ? 'Sending…' : 'Email me a sign-in link'}
-            </Button>
-            <button type="button" onClick={() => { setMode('password'); setError(''); }} className="text-[13px] text-[var(--link)] hover:underline">
-              Use a password instead
-            </button>
-          </form>
-        )}
-      </Card>
-      </div>
-    </div>
+      {sent ? (
+        <p className="m-0 text-[15px] text-[var(--ink)]">
+          Check your email. We sent a sign-in link to <strong>{email}</strong>.
+        </p>
+      ) : mode === 'password' ? (
+        <form onSubmit={signInPassword} className="flex flex-col gap-4">
+          <Field label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@keellettings.com" autoComplete="email" />
+          <Field label="Password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" />
+          {error && <p role="alert" className="m-0 text-[14px] text-[var(--danger)]">{error}</p>}
+          <Button type="submit" variant="primary" busy={busy} disabled={!email || !password}>
+            {busy ? 'Signing in…' : 'Sign in'}
+          </Button>
+          <button type="button" onClick={() => { setMode('link'); setError(''); }} className="min-h-[40px] text-[14px] text-[var(--link)] hover:underline">
+            Email me a sign-in link instead
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={sendLink} className="flex flex-col gap-4">
+          <Field label="Email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@keellettings.com" autoComplete="email" />
+          {error && <p role="alert" className="m-0 text-[14px] text-[var(--danger)]">{error}</p>}
+          <Button type="submit" variant="primary" busy={busy} disabled={!email}>
+            {busy ? 'Sending…' : 'Email me a sign-in link'}
+          </Button>
+          <button type="button" onClick={() => { setMode('password'); setError(''); }} className="min-h-[40px] text-[14px] text-[var(--link)] hover:underline">
+            Use a password instead
+          </button>
+        </form>
+      )}
+    </Doorway>
   );
 }

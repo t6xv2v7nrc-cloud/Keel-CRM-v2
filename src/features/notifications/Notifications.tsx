@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useIsFetching, useQuery } from '@tanstack/react-query';
 import { Icon } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import { supabase } from '../../lib/supabase';
@@ -28,9 +28,10 @@ function saveRead(uid: string | null, read: Set<string>, keep: Notice[]) {
   try { localStorage.setItem(readKey(uid), JSON.stringify([...read].filter((id) => ids.has(id)))); } catch { /* fine */ }
 }
 
-/** Everything the bell needs, refreshed every minute while Keel is open. */
-function useNotices(): Notice[] {
-  const { data: applicants = [] } = useApplicants();
+/** Everything the bell needs, refreshed every minute while Keel is open. `settled` once every part has been read: until
+ *  then what turns up is the page filling in, not news. */
+function useNotices(): { notices: Notice[]; settled: boolean } {
+  const { data: applicants = [], isSuccess: haveClients } = useApplicants();
   const { deals } = useDeals();
   const { receivables } = useReceivables();
   const { pending } = useOutlookMessages();
@@ -56,16 +57,24 @@ function useNotices(): Notice[] {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
   const stepsDue = useMemo(() => callQueue(applicants, lastCallMap(calls)).filter((q) => q.state.kind === 'due').length, [applicants, calls]);
   const { rows: triage } = useClientTriage();
-  return useMemo(() => noticesFor({
+  const reading = useIsFetching({ predicate: (q) => q.state.data === undefined });
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (settled || reading > 0 || !haveClients || !inbox.isFetched || !emails.isFetched) return;
+    const t = setTimeout(() => setSettled(true), 1500);
+    return () => clearTimeout(t);
+  }, [settled, reading, haveClients, inbox.isFetched, emails.isFetched]);
+  const notices = useMemo(() => noticesFor({
     applicants, deals, receivables, inbox: inbox.data ?? [], officerEmails: pending, emails: emails.data ?? [], stepsDue, triage, now,
   }), [applicants, deals, receivables, inbox.data, pending, emails.data, stepsDue, triage, now]);
+  return { notices, settled };
 }
 
 /** The bell in the top bar: how many things need you, and the list. New ones pop up briefly while you work. */
 export function Notifications() {
   const navigate = useNavigate();
   const { meId } = usePeople();
-  const notices = useNotices();
+  const { notices, settled } = useNotices();
   const [read, setRead] = useState<Set<string>>(() => loadRead(meId));
   useEffect(() => setRead(loadRead(meId)), [meId]);
   const unread = unreadOf(notices, read);
@@ -81,17 +90,13 @@ export function Notifications() {
   const seen = useRef<Set<string> | null>(null);
   const [pops, setPops] = useState<Notice[]>([]);
   useEffect(() => {
-    if (!notices.length && seen.current === null) return;
+    if (!settled) return;
     if (seen.current === null) { seen.current = new Set(notices.map((n) => n.id)); return; }
     const fresh = notices.filter((n) => !seen.current!.has(n.id) && !read.has(n.id));
     fresh.forEach((n) => seen.current!.add(n.id));
-    if (fresh.length) setPops((p) => [...p, ...fresh].slice(-3));
-  }, [notices, read]);
-  useEffect(() => {
-    if (!pops.length) return;
-    const t = setTimeout(() => setPops((p) => p.slice(1)), 6500);
-    return () => clearTimeout(t);
-  }, [pops]);
+    if (fresh.length) setPops((p) => [...p, ...fresh].slice(-2));
+  }, [notices, read, settled]);
+  const dropPop = useCallback((id: string) => setPops((p) => p.filter((x) => x.id !== id)), []);
 
   const markRead = (ids: string[]) => setRead((r) => { const n = new Set(r); ids.forEach((id) => n.add(id)); saveRead(meId, n, notices); return n; });
   const go = (n: Notice) => { markRead([n.id]); setOpen(false); setPops((p) => p.filter((x) => x.id !== n.id)); navigate(n.href); };
@@ -166,22 +171,28 @@ export function Notifications() {
       {/* new while you work: a card slides in at the top right for a few seconds */}
       {pops.length > 0 && !open && (
         <div aria-live="polite" className="pointer-events-none fixed right-3 top-16 z-[950] flex w-[min(360px,calc(100vw-24px))] flex-col gap-2">
-          {pops.map((n) => (
-            <div key={n.id} className="pointer-events-auto flex items-start gap-3 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-3 shadow-[var(--shadow-pop)]"
-              style={{ animation: 'keel-slide-in var(--dur-slow) var(--ease-spring) both' }}>
-              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${n.urgent ? 'bg-[var(--note-bg)] text-[var(--note-fg)]' : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'}`}>
-                <Icon name={ICON[n.kind]} size={15} />
-              </span>
-              <button type="button" onClick={() => go(n)} className="min-w-0 flex-1 text-left">
-                <span className="block text-[14px] font-semibold leading-snug text-[var(--ink)]">{n.title}</span>
-                {n.detail && <span className="mt-0.5 block truncate text-[13px] text-[var(--ink-muted)]">{n.detail}</span>}
-              </button>
-              <button type="button" onClick={() => setPops((p) => p.filter((x) => x.id !== n.id))} aria-label="Close"
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]"><Icon name="x" size={14} /></button>
-            </div>
-          ))}
+          {pops.map((n) => <Pop key={n.id} notice={n} onOpen={() => go(n)} onGone={dropPop} />)}
         </div>
       )}
+    </div>
+  );
+}
+
+/** One pop-up, gone by itself after five seconds (each on its own clock, so several never queue up). */
+function Pop({ notice: n, onOpen, onGone }: { notice: Notice; onOpen: () => void; onGone: (id: string) => void }) {
+  useEffect(() => { const t = setTimeout(() => onGone(n.id), 5000); return () => clearTimeout(t); }, [n.id, onGone]);
+  return (
+    <div className="keel-panel pointer-events-auto flex items-start gap-3 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-3 shadow-[var(--shadow-pop)]"
+      style={{ animation: 'keel-slide-in var(--dur-slow) var(--ease-spring) both' }}>
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${n.urgent ? 'bg-[var(--note-bg)] text-[var(--note-fg)]' : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'}`}>
+        <Icon name={ICON[n.kind]} size={15} />
+      </span>
+      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
+        <span className="block text-[14px] font-semibold leading-snug text-[var(--ink)]">{n.title}</span>
+        {n.detail && <span className="mt-0.5 block truncate text-[13px] text-[var(--ink-muted)]">{n.detail}</span>}
+      </button>
+      <button type="button" onClick={() => onGone(n.id)} aria-label="Close"
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]"><Icon name="x" size={14} /></button>
     </div>
   );
 }

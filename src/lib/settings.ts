@@ -205,6 +205,11 @@ export interface AppSettings {
   /** WhatsApp outreach (refinement item 7, 0043): Sent turns into No reply after noReplyDays with nothing back; after
    *  lostAfterDays with nothing back an active client moves to Lost by themselves each morning. 0 turns the move off. */
   outreach: { noReplyDays: number; lostAfterDays: number };
+  /** Signing in: signed out after this many hours with nobody using Keel; and whether everyone must use a sign-in code.
+   *  requireCode is read by the database too (0047, keel_allowed). */
+  security: { signOutHours: number; requireCode: boolean };
+  /** How long a closed client's details are kept before Keel suggests erasing them, in months. 0: not decided. */
+  privacy: { keepMonths: number };
   /** Keel's credentials for the Mailer's footer and email signatures. Blank ones are left out (placeholders until joined). */
   business: BusinessDetails;
   /** Keel's app in Microsoft Entra, for connecting Outlook (not secrets: the app ID and the organisation's directory ID) */
@@ -420,6 +425,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   wishlistBoroughs: ['Sutton', 'Kingston upon Thames'],
   responses: { replyHours: 4, dayStart: '09:00', dayEnd: '17:30', watchDays: 14 },
   outreach: { noReplyDays: 3, lostAfterDays: 0 },
+  security: { signOutHours: 24, requireCode: false },
+  privacy: { keepMonths: 0 },
   business: DEFAULT_BUSINESS,
   outlook: { clientId: '', tenantId: '' },
   monthlyGoal: { placementsMin: 6, placementsMax: 8, withIncentive: 4 },

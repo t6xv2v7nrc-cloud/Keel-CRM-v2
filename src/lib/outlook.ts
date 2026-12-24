@@ -76,7 +76,7 @@ export async function disconnectOutlook(app: OutlookApp): Promise<void> {
 }
 
 export class OutlookNeedsSignIn extends Error {
-  constructor() { super('Outlook needs you to sign in again: Settings, My settings, Outlook, Connect.'); }
+  constructor() { super('Outlook needs you to sign in again.'); this.name = 'OutlookNeedsSignIn'; }
 }
 
 /** A token for Graph. Asked for by a button (`interactive`), a Microsoft window may open; in the background, never. */

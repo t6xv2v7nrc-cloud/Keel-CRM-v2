@@ -12,8 +12,35 @@
   to = "/.netlify/functions/:splat"
   status = 200
 
+# A piece of code from before the last update is gone, not the home page: Keel then reloads itself (src/main.tsx)
+[[redirects]]
+  from = "/assets/*"
+  to = "/index.html"
+  status = 404
+
 # SPA fallback
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+# ── What a browser may do with Keel ─────────────────────────────────
+# The list of places Keel itself talks to. Anything new it needs (another map, a script) has to be added here, or the
+# browser refuses it. scripts/test-security.ts checks that the theme script's fingerprint still matches index.html.
+#   Supabase: the records. postcodes.io: placing postcodes. OpenStreetMap: the map. Google Fonts: the typefaces.
+#   Microsoft: Outlook. jsDelivr: the reader used on the device when Claude does not read a screenshot.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = """default-src 'self'; script-src 'self' 'sha256-TI0oEEb97fqKyQ+WaAh+Y8kQxf4rKWPKM1SB9EFpQwk=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://wsvapjyscqmzesyikmvy.supabase.co; connect-src 'self' data: blob: https://wsvapjyscqmzesyikmvy.supabase.co wss://wsvapjyscqmzesyikmvy.supabase.co https://api.postcodes.io https://login.microsoftonline.com https://graph.microsoft.com https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src 'self' blob: https://login.microsoftonline.com; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://login.microsoftonline.com; frame-ancestors 'self'; upgrade-insecure-requests"""
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), serial=(), browsing-topics=()"
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
+# Code is named after its contents, so a kept copy is always the right one
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

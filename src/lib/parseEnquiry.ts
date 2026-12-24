@@ -4,6 +4,7 @@ import { readBeds } from './propertyMatch';
 import { readWishes } from './readWishes';
 import { todayIso } from './calls';
 import { toE164 } from './format';
+import { enquiryKind, enquirySummary } from './enquiryKind';
 
 /** Raw key/value pairs from a keellettings.com enquiry (email body or Netlify
  *  form payload). Keys are case-insensitive labels like "First Name". */
@@ -75,6 +76,20 @@ function enquiryToExtraction(fields: EnquiryFields): Extraction {
     /furnish/i.test(message) ? (/part/i.test(message) ? 'furnished or part-furnished' : 'furnished') : null,
   ].filter(Boolean).join('; ') || undefined;
 
+  const kind = enquiryKind(message, fields['Enquiry Type']);
+  if (kind !== 'client') {
+    return {
+      doc_type: kind === 'partner' ? 'partner_enquiry' : 'landlord_offer',
+      transcription: [
+        full_name && `Name: ${full_name}`, fields['Email'] && `Email: ${fields['Email']}`, fields['Phone'] && `Phone: ${fields['Phone']}`,
+        fields['Enquiry Type'] && `Enquiry Type: ${fields['Enquiry Type']}`, message && `Message:\n${message}`,
+      ].filter(Boolean).join('\n'),
+      summary: enquirySummary(kind, full_name || fields['Email']),
+      confidence: 0.9,
+      applicant: { full_name: full_name || undefined, phone: phone || undefined, email: fields['Email'] || undefined, notes: message || undefined },
+      suggested_actions: ['log_note_only'],
+    };
+  }
   return {
     doc_type: 'applicant_referral',
     transcription: [

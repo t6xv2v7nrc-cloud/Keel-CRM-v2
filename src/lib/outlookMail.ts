@@ -91,6 +91,11 @@ export function namesClient(text: string, a: Pick<Applicant, 'full_name'>): bool
   return t.includes(` ${words[0]} `) && t.includes(` ${words[words.length - 1]} `);
 }
 
+/** An automatic reply, by its subject: out of the office, on leave. Nobody wrote it, so it is never a reply about a
+ *  client, never a nomination, and nothing waits on it. */
+const AUTO = /^\s*(?:(?:re|fw|fwd)\s*:\s*)*\[?(?:automatic reply|auto(?:matic)?[- ]?(?:reply|response)|out of (?:the )?office|autoreply|i am (?:currently )?(?:out of (?:the )?office|on (?:annual )?leave)|on annual leave)\b/i;
+export const isAutomatic = (subject: string | null | undefined) => AUTO.test(subject ?? '');
+
 export type Sorted =
   | { kind: 'reply'; applicant: Applicant; from: MailAddress; officer: OfficerRecord | null }
   | { kind: 'nomination'; from: MailAddress; officer: OfficerRecord | null; council: string | null }
@@ -101,7 +106,7 @@ export type Sorted =
 export function sortEmail(m: GraphMessage, ctx: { applicants: Applicant[]; officers: OfficerRecord[]; own?: string[] }): Sorted {
   const from = addressOf(m.from);
   if (!from) return { kind: 'ignore' };
-  if ((ctx.own ?? []).map(clean).includes(from.address)) return { kind: 'ignore' };
+  if ((ctx.own ?? []).map(clean).includes(from.address) || isAutomatic(m.subject)) return { kind: 'ignore' };
   const officer = recordFor({ email: from.address, phone: null }, ctx.officers);
   const theirClients = ctx.applicants.filter((a) => clean(a.officer_email) === from.address);
   const fromOfficer = !!officer || theirClients.length > 0 || isCouncilAddress(from.address, officerDomainsOf(ctx.officers));

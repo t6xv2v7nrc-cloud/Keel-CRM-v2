@@ -14,19 +14,22 @@ export interface StepInput {
   outlookConnected: boolean;
   pushOn: boolean;
   people: number;
+  /** a sign-in code from their phone; null when it cannot be told yet */
+  signInCode: boolean | null;
 }
 
 /** The setting-up steps, in order; `owner` ones are for the owner to do (Team settings). */
 export function gettingStarted(x: StepInput): Step[] {
   return [
     { id: 'name', title: 'Put your name in', why: 'It signs your WhatsApp messages and emails, and shows who did what.', href: '/settings#you', done: !!x.myName?.trim() },
+    ...(x.signInCode === null ? [] : [{ id: 'code', title: 'Turn on your sign-in code', why: 'A code from your phone, so a stolen password opens nothing. About two minutes.', href: '/settings?tab=security#code', done: x.signInCode }]),
     { id: 'lha', title: 'Load the gov.uk LHA rates', why: 'Matching and the Mailer then use the real figures, with their source and date.', href: '/settings?tab=team#lha', done: x.lhaFromGovUk, owner: true },
     { id: 'business', title: 'Add your business details', why: 'Redress, client money protection and the rest print at the foot of every Mailer email.', href: '/settings?tab=team#business', done: x.businessMissing === 0, owner: true },
     { id: 'properties', title: 'Paste your first property list', why: 'Each property then shows the clients it suits, best first.', href: '/properties', done: x.properties > 0 },
     { id: 'officers', title: 'Fill the officer list', why: 'The Mailer only ever emails officers on it who may be emailed.', href: '/councils?tab=officers', done: x.officers > 0 },
     { id: 'outlook', title: 'Connect your Outlook', why: 'Send from Outlook in one click, and officers\' emails come in by themselves.', href: x.outlookSetUp ? '/settings#myoutlook' : '/settings?tab=team#outlook', done: x.outlookConnected },
     { id: 'push', title: 'Turn on notifications on this device', why: 'Hear about a nomination or a viewing even when Keel is closed.', href: '/settings#notifications', done: x.pushOn },
-    { id: 'team', title: 'Bring your co-worker in', why: 'Invite them from the Supabase dashboard; Keel then shows who did what.', href: '/settings?tab=people', done: x.people > 1, owner: true },
+    { id: 'team', title: 'Bring your co-worker in', why: 'Make them an invite link in Keel and send it yourself; Keel then shows who did what.', href: '/settings?tab=people', done: x.people > 1, owner: true },
   ];
 }
 
@@ -34,6 +37,13 @@ export interface NewThing { id: string; date: string; title: string; body: strin
 
 /** Newest first. An id is never reused: what someone has seen is remembered by it. */
 export const WHATS_NEW: NewThing[] = [
+  { id: '2026-12-24-security', date: '2026-12-24', title: 'Only your team can get in', body: 'Keel now opens only for people on your team list, even if someone else manages to make an account. You can add a sign-in code from your phone, sign out by itself after a day away, and see who opened or changed what.', href: '/settings?tab=security', where: 'Settings, Security' },
+  { id: '2026-12-24-team', date: '2026-12-24', title: 'Invite someone and share out clients', body: 'Invite a co-worker with a link you send them yourself, and choose whether they can change things or only look. See the active clients nobody is looking after and hand them out in one go.', href: '/settings?tab=people', where: 'Settings, Team' },
+  { id: '2026-12-24-bin', date: '2026-12-24', title: 'No more doubles from the Bin', body: 'The Bin spots the same enquiry sent twice and people already on your list by phone, email or name. Confirm several at once shows what will be saved and what is held back before anything happens, and an email from an agent or landlord is no longer filed as a client.', href: '/bin', where: 'Bin' },
+  { id: '2026-12-24-recheck', date: '2026-12-24', title: 'Check homes are still available, by supplier', body: 'Homes nobody has confirmed for a week are gathered by supplier. One tap writes the message asking about all of them; tick any that have gone and the rest are confirmed.', href: '/properties', where: 'Properties, Still available?' },
+  { id: '2026-12-24-personal', date: '2026-12-24', title: 'One person\'s details, to send or erase', body: 'If a client asks what you hold on them, make a page of everything in one go. If they ask you to delete it, erase them everywhere. You can also choose how long to keep people you did not house.', href: '/settings?tab=security', where: 'Settings, Security' },
+  { id: '2026-12-24-emails', date: '2026-12-24', title: 'Emails that would not arrive', body: 'Keel says when an address cannot be right and offers the likely one. Any already saved are listed on the Pipeline under Emails to fix. Out of office replies are no longer filed as a reply or a referral.', href: '/pipeline?emails=1', where: 'Pipeline' },
+  { id: '2026-12-24-quieter', date: '2026-12-24', title: 'Quicker to open, with fewer pop-ups', body: 'Keel loads in pieces, so the first page comes sooner. Pop-ups show only what is new since you opened Keel and go by themselves after five seconds.' },
   { id: '2026-12-22-council-map', date: '2026-12-22', title: 'A map of your councils', body: 'Councils opens on a map: every council at its real main office, London boroughs filled in, coloured by how things stand between you. Gold means they wrote last and are waiting. With your Outlook connected it reads who wrote to whom and when over the last year (never the emails themselves), so you can see who is talking, who has gone quiet and who you have never contacted. Tap a council for its emails, contacts, homes and what to do next, or colour the map by emails, clients sent or homes there.', href: '/councils', where: 'Councils, Map' },
   { id: '2026-12-22-mailer', date: '2026-12-22', title: 'A new Mailer', body: 'The Mailer now writes your list in the Keel layout: a table for each area, the rent beside its LHA rate, flats in one building on one row, and your logo and signature. The real email sits beside you as you build it, on a computer or a phone. Bars show your homes by area, a small London map shows which councils get it, and Past mailers shows who wrote back. Send the full list, one borough or one home, to councils or a partner agent.', href: '/councils?tab=mailer', where: 'Councils, Mailer' },
   { id: '2026-12-22-council-mailboxes', date: '2026-12-22', title: 'Council mailboxes found for you', body: 'Keel spots the council lettings and procurement inboxes you already write to in Outlook that are not on your list, and adds them in one go, so your next mailer reaches them.', href: '/councils?tab=mailer', where: 'Councils, Mailer, below the email' },

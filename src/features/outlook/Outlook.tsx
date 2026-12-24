@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import {
   lastOutlookCheck, OUTLOOK_UPDATE, useAddOutlookOfficers, useApplicants, useCouncilMailSync, useFileOutlookMessage, useFindOutlookOfficers, useOfficers, useOutlook,
-  useOutlookMessages, useOutlookSync, useSendFromOutlook,
+  useOutlookMessages, useOutlookState, useOutlookSync, useSendFromOutlook,
 } from '../../lib/hooks';
 import type { OutlookCheck, OutlookMessageRow } from '../../lib/hooks';
 import { redirectUri } from '../../lib/outlook';
@@ -108,11 +108,12 @@ export function OutlookConnectCard() {
   const { configured, account, checking, connect, disconnect } = useOutlook();
   const sync = useOutlookSync();
   const { toast } = useToast();
+  const state = useOutlookState();
   const [check, setCheck] = useState(() => lastOutlookCheck(account?.email));
   useEffect(() => setCheck(lastOutlookCheck(account?.email)), [account?.email, sync.isSuccess, sync.isError]);
   return (
     <Card id="myoutlook" fold="settings.myoutlook" className="scroll-mt-28">
-      <CardHeader icon="mail" title="Your Outlook" sub={account ? `Connected: ${account.email}` : configured ? 'Not connected' : 'Not set up yet'} help="outlook" />
+      <CardHeader icon="mail" title="Your Outlook" sub={account ? `${state?.needsSignIn ? 'Sign in again' : 'Connected'}: ${account.email}` : configured ? 'Not connected' : 'Not set up yet'} help="outlook" />
       <div className="flex flex-col gap-3 p-5 text-[15px]">
         {!configured ? (
           <p className="m-0 text-[var(--ink-muted)]">Outlook is not set up for Keel yet. The owner sets it up once in Team settings, under Outlook; then you can connect here.</p>
@@ -121,6 +122,11 @@ export function OutlookConnectCard() {
             <p className="m-0 text-[var(--ink)]">Connected as <strong>{account.email}</strong> on this device.</p>
             <p className="m-0 text-[13px] text-[var(--ink-muted)]">{checkWords(check)}</p>
             <div className="flex flex-wrap gap-2">
+              {state?.needsSignIn && (
+                <Button variant="primary" busy={connect.isPending} className={small} disabled={connect.isPending} onClick={() => connect.mutate(undefined, {
+                  onSuccess: (a) => { if (a) sync.mutate(undefined); }, onError: (e) => toast((e as Error).message, 'danger'),
+                })}><Icon name="mail" size={14} />Sign in again</Button>
+              )}
               <Button busy={sync.isPending} className={small} disabled={!sync.ready || sync.isPending} onClick={() => sync.mutate(undefined, {
                 onSuccess: (t) => toast(t.replies + t.bin + t.waiting ? 'Outlook checked' : 'Nothing new from officers', 'success'),
                 onError: (e) => toast((e as Error).message, 'danger'),
@@ -183,7 +189,8 @@ export function OutlookInbox() {
   const { pending, ready } = useOutlookMessages();
   const { toast } = useToast();
   const check = useMemo(() => lastOutlookCheck(account?.email), [account?.email, sync.isSuccess, sync.isError]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!configured) return null;
+  // connecting it is asked for in one place, not on every page: nothing here until it is, or emails are waiting
+  if (!configured || (!account && !pending.length)) return null;
   return (
     <Card fold="bin.outlook">
       <CardHeader icon="mail" title="Officer emails from Outlook" help="outlook" sub={pending.length ? `${pending.length} waiting` : account ? 'Nothing waiting' : 'Not connected'}>
@@ -260,7 +267,7 @@ export function OutlookImport() {
   const add = useAddOutlookOfficers();
   const { toast } = useToast();
   const [off, setOff] = useState<Set<string>>(new Set());
-  if (!configured) return null;
+  if (!configured || !account) return null;
   const found = find.data ?? [];
   const chosen = found.filter((f) => !off.has(f.address));
   const pick = (f: FoundAddress, on: boolean) => setOff((s) => { const n = new Set(s); if (on) n.delete(f.address); else n.add(f.address); return n; });

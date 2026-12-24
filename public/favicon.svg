@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <!-- Keel Lettings: the tall tower with its gold cap and the block beside it, from the logo -->
-  <rect width="64" height="64" rx="14" fill="#0B2342"/>
+  <rect width="64" height="64" rx="14" fill="#0A2342"/>
   <g transform="translate(0 2.5)">
     <polygon points="12,30 15,28 29,28 26,30" fill="#CEE3FA"/>
     <rect x="26" y="28" width="3" height="24" fill="#8EBEF4"/>
     <rect x="12" y="30" width="14" height="22" rx="1.5" fill="#FFFFFF"/>
-    <g fill="#0B2342">
+    <g fill="#0A2342">
       <rect x="14.5" y="33.5" width="2.6" height="2.4" rx="0.8"/><rect x="18.7" y="33.5" width="2.6" height="2.4" rx="0.8" fill="#E3B23C"/><rect x="22.1" y="33.5" width="2.2" height="2.4" rx="0.8"/>
       <rect x="14.5" y="38.5" width="2.6" height="2.4" rx="0.8"/><rect x="18.7" y="38.5" width="2.6" height="2.4" rx="0.8"/><rect x="22.1" y="38.5" width="2.2" height="2.4" rx="0.8" fill="#E3B23C"/>
       <rect x="14.5" y="43.5" width="2.6" height="2.4" rx="0.8" fill="#E3B23C"/><rect x="18.7" y="43.5" width="2.6" height="2.4" rx="0.8"/><rect x="22.1" y="43.5" width="2.2" height="2.4" rx="0.8"/>
@@ -13,7 +13,7 @@
     <polygon points="30,14 33,12 45,12 42,14" fill="#CEE3FA"/>
     <rect x="42" y="12" width="3" height="40" fill="#8EBEF4"/>
     <rect x="30" y="14" width="12" height="38" rx="1.5" fill="#FFFFFF"/>
-    <g fill="#0B2342">
+    <g fill="#0A2342">
       <rect x="32" y="17.5" width="8" height="1.8" rx="0.9"/><rect x="32" y="21.5" width="8" height="1.8" rx="0.9"/>
       <rect x="32" y="25.5" width="8" height="1.8" rx="0.9" fill="#E3B23C"/><rect x="32" y="29.5" width="8" height="1.8" rx="0.9"/>
       <rect x="32" y="33.5" width="8" height="1.8" rx="0.9"/><rect x="32" y="37.5" width="8" height="1.8" rx="0.9" fill="#E3B23C"/>

@@ -382,6 +382,8 @@ export function useLogShare() {
         entity_type: 'applicant', entity_id: applicant.id, kind: 'shared',
         body: `Shared ${applicant.full_name.split(' ')[0]}'s details with a landlord or agent (${how})`,
       });
+      // and on the log of who has seen or sent personal details (0048; nothing happens before it is run)
+      await supabase.rpc('keel_note', { p_action: 'shared', p_client: applicant.id, p_note: how }).then(() => {}, () => {});
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['activities'] }),
   });
@@ -667,6 +669,38 @@ export function useConfirmAvailable() {
       await supabase.from('activities').insert({ entity_type: 'property', entity_id: p.id, kind: 'updated', body: `${p.address_line}: confirmed still available` });
     },
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['properties'] });
+      qc.invalidateQueries({ queryKey: ['activities'] });
+    },
+  });
+}
+
+/** A supplier's answer about several homes at once: the ones still free are confirmed today, the ones gone are withdrawn
+ *  (never deleted), each noted on its own history. */
+export function useConfirmHomes() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ free, gone }: { free: Property[]; gone: Property[] }) => {
+      const patch = { availability_confirmed_at: new Date().toISOString() };
+      localProperties.update(free.filter((p) => isLocalProperty(p.id)).map((p) => p.id), patch);
+      localProperties.setStatus(gone.filter((p) => isLocalProperty(p.id)).map((p) => p.id), 'withdrawn');
+      const kept = free.filter((p) => !isLocalProperty(p.id));
+      const off = gone.filter((p) => !isLocalProperty(p.id));
+      for (const part of chunks(kept.map((p) => p.id))) {
+        const { error } = await supabase.from('properties').update(patch).in('id', part);
+        if (error) throw error;
+      }
+      for (const part of chunks(off.map((p) => p.id))) {
+        const { error } = await supabase.from('properties').update({ status: 'withdrawn' }).in('id', part);
+        if (error) throw error;
+      }
+      const lines = [
+        ...kept.map((p) => ({ entity_type: 'property', entity_id: p.id, kind: 'updated', body: `${p.address_line}: confirmed still available` })),
+        ...off.map((p) => ({ entity_type: 'property', entity_id: p.id, kind: 'updated', body: `${p.address_line}: ${PROPERTY_STATUS_LABEL[p.status]} → ${PROPERTY_STATUS_LABEL.withdrawn} (supplier says it has gone)` })),
+      ];
+      if (lines.length) await supabase.from('activities').insert(lines);
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['properties'] });
       qc.invalidateQueries({ queryKey: ['activities'] });
     },
@@ -2166,10 +2200,20 @@ export function useOutlook() {
   const qc = useQueryClient();
   const key = ['outlook', app.clientId, app.tenantId];
   const q = useQuery({ queryKey: key, enabled: configured, staleTime: Infinity, retry: false, queryFn: () => outlookAccount(app) });
-  const connect = useMutation({ mutationFn: () => connectOutlook(app), onSuccess: (acc) => { if (acc) qc.setQueryData(key, acc); } });
+  const connect = useMutation({ mutationFn: () => connectOutlook(app), onSuccess: (acc) => { if (acc) { qc.setQueryData(key, acc); qc.setQueryData(OUTLOOK_STATE, null); } } });
   const disconnect = useMutation({ mutationFn: () => disconnectOutlook(app), onSuccess: () => qc.setQueryData(key, null) });
   return { app, configured, account: configured ? q.data ?? null : null, checking: configured && q.isLoading, error: q.error as Error | null, connect, disconnect };
 }
+
+/** How the last reading of this person's Outlook went on this device, shared by every place that says so. */
+export interface OutlookState { ok: boolean; at: string; needsSignIn: boolean; error: string | null }
+const OUTLOOK_STATE = ['outlook_state'];
+export function useOutlookState() {
+  return useQuery<OutlookState | null>({ queryKey: OUTLOOK_STATE, queryFn: () => null, enabled: false, initialData: null }).data ?? null;
+}
+const outlookState = (err: unknown): OutlookState => ({
+  ok: !err, at: new Date().toISOString(), needsSignIn: err instanceof OutlookNeedsSignIn, error: err ? (err as Error).message || 'Outlook could not be read' : null,
+});
 
 /** Send one email from the connected person's Outlook. */
 export function useSendFromOutlook() {
@@ -2288,6 +2332,7 @@ export function useOutlookSync() {
       return outlookCheck;
     },
     onSettled: (tally, err) => {
+      qc.setQueryData(OUTLOOK_STATE, outlookState(err));
       if (account) {
         const record: OutlookCheck = tally ?? { at: new Date().toISOString(), replies: 0, bin: 0, waiting: 0, error: (err as Error | null)?.message ?? 'Could not check Outlook' };
         try { localStorage.setItem(checkKey(account.email), JSON.stringify(record)); } catch { /* fine */ }
@@ -2381,6 +2426,7 @@ export function useCouncilMailSync() {
       return councilMailCheck;
     },
     onSuccess: (kept) => { if (kept) qc.invalidateQueries({ queryKey: ['council_emails'] }); },
+    onSettled: (_kept, err) => { qc.setQueryData(OUTLOOK_STATE, outlookState(err)); },
   });
   return { ...run, ready: !!account && !loading, account };
 }

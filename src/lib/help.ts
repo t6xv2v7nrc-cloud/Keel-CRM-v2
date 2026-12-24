@@ -601,7 +601,44 @@ export const HELP = {
     title: 'Team',
     body: [
       'Everyone who can sign in to Keel. Names come from each person\'s My settings.',
-      'Only people you invite can sign in. To add someone, open your Supabase project, go to Authentication, then Users, and choose Invite user.',
+      'Only people on the team can open anything. The owner invites someone with Invite a co-worker, and decides whether they can change things or only look.',
+      'Shut out stops someone seeing Keel straight away. What they did stays, and they can be let back in.',
+    ],
+  },
+  signInCode: {
+    title: 'Your sign-in code',
+    body: [
+      'A second lock on your account. After your password, Keel asks for six figures from an app on your phone, which change every 30 seconds.',
+      'The database checks it too, so without the code a password opens nothing at all.',
+    ],
+  },
+  recheck: {
+    title: 'Still available?',
+    body: [
+      'Homes nobody has confirmed for over 7 days, by supplier. Ask on WhatsApp writes one message listing all of theirs, with the rents and nothing about any client.',
+      'When they answer, tick the ones that have gone. Those are withdrawn (never deleted) and the rest are marked as confirmed today.',
+      'A supplier with no WhatsApp number saved still works: WhatsApp asks who to send it to. Add their number in Settings, Providers.',
+    ],
+  },
+  emailsToFix: {
+    title: 'Emails to fix',
+    body: [
+      'Addresses saved on active clients, their officers or the officer list that would not arrive, such as one with a comma or a missing dot.',
+      'Where Keel can tell what was meant it fills it in for you to accept. Nothing changes until you press the button.',
+    ],
+  },
+  auditLog: {
+    title: 'Who did what',
+    body: [
+      'A line each time someone opens a client, or adds, changes or deletes anything. It says which answers changed, never what they said.',
+      'Only the owner sees it. Nobody can change or delete a line, and lines go after two years.',
+    ],
+  },
+  personData: {
+    title: 'One person\'s details',
+    body: [
+      'Save a copy makes one page with everything Keel holds about them, to answer a request.',
+      'Erase removes them everywhere in Keel for good. Fees and incentives stay, without their name, because accounts must be kept.',
     ],
   },
   triage: {

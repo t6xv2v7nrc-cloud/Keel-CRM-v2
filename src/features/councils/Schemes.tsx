@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Card, Icon, UpdateNote, useToast } from '../../components/ui';
 import { copyText } from '../../lib/clipboard';
+import { isEmail } from '../../lib/email';
 import { money, shortDate } from '../../lib/format';
 import { todayIso } from '../../lib/calls';
 import { boroughOf, focusRank } from '../../lib/councils';
@@ -112,7 +113,7 @@ function SchemeEditor({ scheme, council, onDone }: { scheme: CouncilScheme | nul
     last_contact: scheme?.last_contact ?? '', notes: scheme?.notes ?? '',
   });
   const set = (k: keyof typeof f) => (v: string | boolean) => setF((x) => ({ ...x, [k]: v }));
-  const mailboxOk = !f.route_mailbox.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.route_mailbox.trim());
+  const mailboxOk = !f.route_mailbox.trim() || isEmail(f.route_mailbox);
   const go = () => {
     const max = f.max_incentive.trim() === '' ? null : Math.max(0, Number(f.max_incentive.replace(/[£,\s]/g, '')) || 0);
     const patch: Partial<CouncilScheme> = {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useNoteViewed } from '../../lib/securityHooks';
 import { Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSkeleton, StageBadge, TierBadge, UrgentChip, useToast } from '../../components/ui';
 import {
   sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, usePeople, useProperties, useProviders, useRequests,
@@ -52,6 +53,7 @@ export function ApplicantPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: applicant, isLoading } = useApplicant(id);
+  useNoteViewed(applicant?.id); // who opened whose record, for the activity log in Settings
   const { data: activities = [] } = useActivities('applicant', id);
   const { calls, ready: callsReady } = useCalls();
   const deleteApplicant = useDeleteApplicant();

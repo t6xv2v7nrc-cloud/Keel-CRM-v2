@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Card, Empty, Icon, PageHeader, UpdateNote, useToast } from '../../components/ui';
 import { copyText } from '../../lib/clipboard';
+import { isEmail } from '../../lib/email';
 import { shortDate } from '../../lib/format';
 import { todayIso } from '../../lib/calls';
 import { mailerReady, nominationsFrom, sendables } from '../../lib/mailer';
@@ -297,7 +298,7 @@ function OfficerEditor({ officer, onDone }: { officer: OfficerRecord | null; onD
   });
   const [leave, setLeave] = useState(officer?.leave_until ?? '');
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
-  const emailOk = (v: string) => !v.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+  const emailOk = (v: string) => !v.trim() || isEmail(v);
   const valid = (f.name.trim() || f.email.trim() || f.send_to_mailbox.trim()) && emailOk(f.email) && emailOk(f.send_to_mailbox);
   const go = () => {
     const patch: Partial<OfficerRecord> = {

@@ -35,6 +35,7 @@ import { dayWords, money, shortDate } from '../../lib/format';
 import { bedsOfType, TYPE_OPTIONS } from '../../lib/propertyEdit';
 import { EditProperty } from './EditProperty';
 import { FlagChip, PropertyChecks } from './Checks';
+import { RecheckCard } from './Recheck';
 import { checksFor } from '../../lib/propertyChecks';
 import { Tip } from '../guide/Guide';
 
@@ -293,6 +294,8 @@ export function PropertiesPage() {
           }}
         />
       )}
+
+      <RecheckCard properties={properties} providers={providers} />
 
       {properties.length > 0 && (
         <>

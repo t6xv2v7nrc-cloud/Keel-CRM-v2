@@ -134,7 +134,7 @@ const offerElsewhere = prospectFor(mv, pv, prospectContext({ deals: [deal({ appl
 check('an offer already elsewhere lowers it', offerElsewhere.chance < withoutViewing.chance && offerElsewhere.factors.some((f) => /Already has an offer at 5 Hill Road/.test(f.words)));
 
 check('why, in words: where it starts, what moved it, what it is worth', /^Starts from Keel's own rate: 27% of properties sent end in a placement \(20 so far\)\. Up: .*strong fit/.test(whyWords(pBest, ctx))
-  && /Could bring £4,000; at \d+% that is worth about £[\d,]+\.$/.test(whyWords(pBest, ctx)), whyWords(pBest, ctx));
+  && /Could bring .*£.*\. At \d+% likely, that is worth about £[\d,]+\.$/.test(whyWords(pBest, ctx)), whyWords(pBest, ctx));
 check('best bets first: the most money likely', [pShaky!, pBest].sort(byExpected)[0] === pBest);
 
 // ── Old referrals sit lower, unless they are a good match ──

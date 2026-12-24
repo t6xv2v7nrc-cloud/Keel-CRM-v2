@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, CardHeader, Help, Icon, UpdateNote, useToast } from '../../components/ui';
+import { Card, CardHeader, EmailProblem, Help, Icon, UpdateNote, useToast } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import type { HelpTopic } from '../../lib/help';
 import { useMoveStage, usePeople, useProviders, useUpdateTriage } from '../../lib/hooks';
@@ -159,6 +159,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           }} />
           <Box label="Phone" value={a.phone ?? ''} mono placeholder="07..." onSave={text('Phone', 'phone')} />
           <Box label="Email" value={a.email ?? ''} placeholder="name@example.com" onSave={text('Email', 'email')} />
+          <EmailProblem value={a.email} onFix={text('Email', 'email')} />
           <Box label="Date of birth" type="date" value={a.date_of_birth ?? ''} onSave={(v) => {
             const value = v || null;
             if ((a.date_of_birth ?? null) === value) return;
@@ -306,7 +307,10 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
       <Section icon="user" title="Housing officer" last>
         <div className="grid grid-cols-1 gap-x-6 md:grid-cols-3">
           <Box label="Name" value={a.officer_name ?? ''} placeholder="Not given" onSave={text('Officer name', 'officer_name')} />
-          <Box label="Email" value={a.officer_email ?? ''} placeholder="Not given" onSave={text('Officer email', 'officer_email')} />
+          <div className="flex min-w-0 flex-col gap-1">
+            <Box label="Email" value={a.officer_email ?? ''} placeholder="Not given" onSave={text('Officer email', 'officer_email')} />
+            <EmailProblem value={a.officer_email} onFix={text('Officer email', 'officer_email')} />
+          </div>
           <Box label="Phone" value={a.officer_phone ?? ''} placeholder="Not given" mono onSave={text('Officer phone', 'officer_phone')} />
         </div>
       </Section>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, Card, CardHeader, Icon, UpdateNote, useToast } from '../../components/ui';
+import { Button, Card, CardHeader, EmailProblem, Icon, UpdateNote, useToast } from '../../components/ui';
 import { useApplyRentRule, usePeople, useProperties, useProviders, useRequests, useSaveProvider } from '../../lib/hooks';
 import type { ProviderDraft } from '../../lib/hooks';
 import { providerFor, rentRuleChanges, rulesSummary } from '../../lib/requests';
@@ -179,7 +179,7 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
         <Field label="Contact first name"><input value={d.contact_first_name ?? ''} onChange={(e) => set('contact_first_name', e.target.value)} placeholder="Used to start messages: Salam [first name]" className={input} /></Field>
         <Field label="Company"><input value={d.company ?? ''} onChange={(e) => set('company', e.target.value)} className={input} /></Field>
         <Field label="WhatsApp"><input value={d.whatsapp ?? ''} onChange={(e) => set('whatsapp', e.target.value)} placeholder="07700 900123" inputMode="tel" className={`${input} font-mono`} /></Field>
-        <Field label="Email"><input value={d.email ?? ''} onChange={(e) => set('email', e.target.value)} type="email" className={input} /></Field>
+        <Field label="Email"><input value={d.email ?? ''} onChange={(e) => set('email', e.target.value)} type="email" className={input} /><EmailProblem value={d.email} onFix={(v) => set('email', v)} /></Field>
 
         <div className="flex flex-col gap-3 rounded-lg bg-[var(--surface-2)] p-4 sm:col-span-2">
           <div className="text-[15px] font-medium text-[var(--ink)]">What they will take</div>

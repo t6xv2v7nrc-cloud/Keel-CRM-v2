@@ -18,7 +18,9 @@ export async function freshDb({ twice = false, upTo = null } = {}) {
   const db = new PGlite({ extensions: { pg_trgm, ...pgcrypto } });
   await db.exec(`
     create schema if not exists auth;
-    create table auth.users (id uuid primary key, email text);
+    create table auth.users (id uuid primary key, email text, created_at timestamptz default now(), last_sign_in_at timestamptz);
+    create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade, status text);
+    create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('aal', coalesce(nullif(current_setting('request.jwt.aal', true), ''), 'aal1')) $$;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.sub', true), '')::uuid $$;
     do $$ begin create role authenticated; exception when duplicate_object then null; end $$;
     do $$ begin create role anon; exception when duplicate_object then null; end $$;
@@ -375,6 +377,82 @@ let bad46 = 0;
 try { await db.exec(`insert into council_emails (message_id, address, direction, at, kind) values ('<m2>', 'a@council.example', 'sent', now(), 'spam')`); } catch { bad46++; }
 const t46 = (await one(`select (select count(*)::int from council_emails) as n, (select relrowsecurity from pg_class where relname = 'council_emails') as rls`))[0];
 check('0046: council emails kept once each, only the four kinds, RLS on', t46.n === 2 && t46.rls && bad46 === 1, JSON.stringify({ bad46, ...t46 }));
+
+// 0047 to 0049, as each person would meet them: the owner, a co-worker, a viewer, and a stranger who made an account
+{
+  const [OWN, CO, VIEW, OUT] = ['a1', 'b2', 'c3', 'd4'].map((x) => `${x}000000-0000-0000-0000-000000000000`);
+  const d = await freshDb({ upTo: '0046' });
+  await d.exec(`insert into auth.users (id, email) values ('${OWN}', 'owner@example.com'), ('${CO}', 'co@example.com'), ('${VIEW}', 'view@example.com'), ('${OUT}', 'out@example.com');
+    insert into profiles (id, email) values ('${OWN}', 'owner@example.com');
+    insert into applicants (id, full_name, phone, email, stage, notes) values ('${K}', 'Test Client', '+447700900123', 'client@example.com', 'lead', 'On PIP'), ('${G}', 'Other Person', '+447700900999', null, 'placed', 'Moved');`);
+  for (const f of readdirSync(dir).filter((x) => x.slice(0, 4) >= '0047').sort()) for (let i = 0; i < 2; i++) await d.exec(readFileSync(dir + f, 'utf8'));
+  await d.exec(`grant usage on schema auth, public, storage to authenticated; grant select, insert, update, delete on all tables in schema public to authenticated; grant select, insert, delete on storage.objects to authenticated;
+    revoke all on team_members, audit_log from authenticated; grant select on team_members, audit_log to authenticated;
+    do $$ begin create policy t_read on storage.objects for select to authenticated using (bucket_id = 'bin'); exception when duplicate_object then null; end $$;
+    insert into storage.buckets (id, name) values ('bin', 'bin') on conflict do nothing; insert into storage.objects (bucket_id, name) values ('bin', 'shot.jpg');`);
+  const as = async (uid, sql, aal = 'aal1') => {
+    await d.exec(`select set_config('request.jwt.sub', '${uid}', false), set_config('request.jwt.aal', '${aal}', false); set role authenticated;`);
+    try { return { rows: (await d.query(sql)).rows }; } catch (e) { return { error: e.message }; } finally { await d.exec(`reset role; select set_config('request.jwt.sub', '', false)`); }
+  };
+  const n = async (uid, t = 'applicants', aal) => (await as(uid, `select count(*)::int as n from ${t}`, aal)).rows?.[0]?.n;
+  check('0047: the owner opens clients, a stranger with an account opens nothing', (await n(OWN)) === 2 && (await n(OUT)) === 0, JSON.stringify([await n(OWN), await n(OUT)]));
+  const open = [];
+  for (const { relname } of (await d.query(`select relname from pg_class c join pg_namespace x on x.oid = c.relnamespace where x.nspname = 'public' and relkind = 'r'`)).rows) {
+    const g = (await d.query(`select count(*)::int as n from pg_policies where schemaname = 'public' and tablename = '${relname}' and policyname like 'keel_guard_%' and permissive = 'RESTRICTIVE'`)).rows[0].n;
+    if (g !== 4) open.push(relname);
+  }
+  check('0047: every table carries the team rule', !open.length, open.join(', '));
+  check('0047: a stranger cannot write, make a profile, see screenshots or take an invoice number',
+    !!(await as(OUT, `insert into applicants (full_name) values ('x')`)).error && !!(await as(OUT, `insert into profiles (id, email) values ('${OUT}', 'out@example.com')`)).error
+    && (await n(OUT, 'storage.objects')) === 0 && (await n(OWN, 'storage.objects')) === 1 && !!(await as(OUT, `select next_invoice_no(1)`)).error);
+  check('0047: only the owner lets people in', !!(await as(OUT, `select keel_set_access('${OUT}', 'member')`)).error && !(await as(OWN, `select keel_set_access('${CO}', 'member')`)).error
+    && !(await as(OWN, `select keel_set_access('${VIEW}', 'viewer')`)).error && !!(await as(CO, `select * from keel_accounts()`)).error && (await as(OWN, `select * from keel_accounts()`)).rows?.length === 4);
+  await as(CO, `insert into profiles (id, email) values ('${CO}', 'co@example.com')`);
+  const co = await as(CO, `update applicants set notes = 'On PIP and UC', council = 'Brent' where id = '${K}' returning id`);
+  const viewer = [await n(VIEW), (await as(VIEW, `update applicants set notes = 'x' where id = '${K}' returning id`)).rows?.length, (await as(VIEW, `delete from applicants returning id`)).rows?.length,
+    !!(await as(VIEW, `insert into applicants (full_name) values ('x')`)).error, !(await as(VIEW, `insert into settings (key, value) values ('user:${VIEW}', '{}')`)).error];
+  check('0047: a co-worker sees and changes; a viewer sees, keeps their own settings, and changes nothing', co.rows?.length === 1 && JSON.stringify(viewer) === '[2,0,0,true,true]', JSON.stringify({ co, viewer }));
+  check('0047: a co-worker cannot make themselves owner or change access', !!(await as(CO, `update profiles set role = 'owner' where id = '${CO}'`)).error && !!(await as(CO, `update team_members set access = 'member' where user_id = '${VIEW}'`)).error);
+  await as(OWN, `select keel_set_access('${VIEW}', 'none')`);
+  check('0047: let go, and shut out straight away', (await n(VIEW)) === 0);
+  await d.exec(`insert into auth.mfa_factors (user_id, status) values ('${OWN}', 'verified'), ('${CO}', 'unverified')`);
+  const door = async (uid, aal) => (await as(uid, `select keel_door() as j`, aal)).rows[0].j;
+  check('0047: with a code set up, a password alone opens nothing; the code does', (await n(OWN)) === 0 && (await n(OWN, 'applicants', 'aal2')) === 2 && (await n(CO)) === 2
+    && (await door(OWN)).has_code && !(await door(OWN)).allowed && (await door(OWN, 'aal2')).allowed && !(await door(OUT)).team, JSON.stringify([await door(OWN), await door(OUT)]));
+  await as(OWN, `insert into settings (key, value) values ('app', '{"security": {"requireCode": true}}') on conflict (key) do update set value = excluded.value`, 'aal2');
+  check('0047: a code asked of everyone shuts out whoever has none yet', (await n(CO)) === 0 && (await door(CO)).code_required && (await door(CO)).team);
+  await as(OWN, `update settings set value = '{}' where key = 'app'`, 'aal2');
+
+  // 0048
+  for (let i = 0; i < 2; i++) await as(CO, `select keel_note('viewed', '${K}')`);
+  await as(OUT, `select keel_note('viewed', '${K}')`);
+  const log = (await as(OWN, `select action, fields, actor from audit_log where client_id = '${K}' order by id`, 'aal2')).rows;
+  check('0048: changes name the answers, never what they say; a page opened twice is one line; a stranger writes none',
+    log.filter((l) => l.action === 'viewed').length === 1 && log.some((l) => l.action === 'changed' && l.fields.includes('notes') && l.fields.includes('council') && l.actor === CO) && !JSON.stringify(log).includes('PIP'), JSON.stringify(log));
+  check('0048: only the owner reads the log and nobody edits it', (await n(CO, 'audit_log')) === 0 && !!(await as(OWN, `delete from audit_log`, 'aal2')).error);
+
+  // 0049
+  await d.exec(`insert into inbox_items (id, status, raw_text, image_path, extraction) values ('${I}', 'confirmed', 'Test Client wants a studio', 'bin/shot.jpg', '{"applicant": {"phone": "07700 900123"}}');
+    insert into activities (entity_type, entity_id, kind, body) values ('applicant', '${K}', 'note', 'Said they are on PIP'), ('property', '${R}', 'updated', 'Fell through with Test Client');
+    insert into requests (property_address, client_ids, type, message) values ('1 Elm Road', array['${K}', '${G}']::uuid[], 'availability', 'Test, single, PIP');
+    insert into receivables (kind, applicant_id, payer, amount, notes) values ('letting_fee', '${G}', '[Provider]', 300, 'for Other Person');
+    insert into keel_backup.applicants_before_0043 (id, full_name) select id, full_name from applicants where not exists (select 1 from keel_backup.applicants_before_0043 b where b.id = applicants.id);`);
+  check('0049: only the owner exports or erases', !!(await as(CO, `select keel_person_record('${K}')`)).error && !!(await as(CO, `select keel_erase_client('${K}', 'x')`)).error);
+  const rec = (await as(OWN, `select keel_person_record('${K}') as j`, 'aal2')).rows?.[0]?.j;
+  check('0049: the export holds what came in, the timeline and the record', rec?.client.full_name === 'Test Client' && rec.received.length === 1 && rec.timeline.length === 1 && rec.requests.length === 1, JSON.stringify(rec)?.slice(0, 200));
+  const er = await as(OWN, `select keel_erase_client('${K}', 'They asked') as j`, 'aal2');
+  const er2 = await as(OWN, `select keel_erase_client('${G}', 'They asked') as j`, 'aal2');
+  const all = [];
+  for (const { s, t } of (await d.query(`select table_schema as s, table_name as t from information_schema.tables where table_schema in ('public', 'keel_backup') and table_type = 'BASE TABLE'`)).rows) {
+    const hit = (await d.query(`select count(*)::int as n from ${s}.${t} x where x::text ~* 'Test Client|Other Person|7700 ?900(123|999)|client@example|On PIP|single, PIP'`)).rows[0].n;
+    if (hit) all.push(`${s}.${t}`);
+  }
+  check('0049: erased from every table, backups too; the screenshot named for deleting', !all.length && er.rows?.[0].j.images[0] === 'bin/shot.jpg' && er.rows[0].j.kept_money === false, JSON.stringify({ all, er }));
+  const left = (await d.query(`select a.full_name, a.stage, a.phone, r.amount::int as amount from applicants a join receivables r on r.applicant_id = a.id`)).rows;
+  check('0049: a client money is recorded against leaves the money, not the person', er2.rows?.[0].j.kept_money === true && JSON.stringify(left) === JSON.stringify([{ full_name: 'Erased client', stage: 'placed', phone: null, amount: 300 }]), JSON.stringify({ left, er2 }));
+  const last = (await as(OWN, `select action, note from audit_log where action = 'erased' order by id`, 'aal2')).rows;
+  check('0049: the log says it was done and why', last?.length === 2 && last[0].note === 'They asked', JSON.stringify(last));
+}
 
 // The read-only check of a live database against these files
 const liveCheck = readFileSync(new URL('../supabase/checks/live-vs-repo.sql', import.meta.url).pathname, 'utf8');

@@ -10,12 +10,10 @@
 // the server; it never reaches the browser.
 
 import Anthropic from '@anthropic-ai/sdk';
-import { createClient } from '@supabase/supabase-js';
 import { cleanExtraction, EXTRACTION_SCHEMA } from '../../src/types/extraction';
 import { SYSTEM_PROMPT, userPrompt } from './lib/prompt';
+import { caller } from './lib/push';
 
-const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 const MAX_IMAGE_CHARS = 5_000_000; // about 3.7 MB of JPEG; the Bin sends about 300 KB
 
 const json = (body: unknown, status = 200) =>
@@ -27,14 +25,11 @@ const londonToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/L
 export default async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   if (!process.env.ANTHROPIC_API_KEY) return json({ error: 'not_configured' }, 501);
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return json({ error: 'Supabase is not configured for functions' }, 500);
 
-  // Signed in to Keel?
-  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
-  if (!token) return json({ error: 'Sign in first' }, 401);
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
-  const { data: who, error: authError } = await supabase.auth.getUser(token);
-  if (authError || !who.user) return json({ error: 'Sign in first' }, 401);
+  // Signed in to Keel, on the team, and able to change things?
+  const who = await caller(req);
+  if (!who) return json({ error: 'Sign in first' }, 401);
+  if (who.access === 'viewer') return json({ error: 'You can look, but not add to the Bin' }, 403);
 
   let body: { image?: unknown; hint?: unknown };
   try { body = await req.json(); } catch { return json({ error: 'Bad JSON' }, 400); }

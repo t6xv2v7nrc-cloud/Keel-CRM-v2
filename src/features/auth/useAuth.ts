@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
+import { leaveKeel } from './session';
 
 /** Current auth session + sign-out. Safe to call from multiple components. */
 export function useAuth() {
@@ -12,7 +13,8 @@ export function useAuth() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const signOut = () => supabase.auth.signOut();
+  // this device only, and what Keel kept on it goes too
+  const signOut = () => leaveKeel('asked');
 
   const email = session?.user?.email ?? null;
   const displayName = email ? email.split('@')[0] : null;

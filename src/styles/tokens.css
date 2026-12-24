@@ -1,5 +1,5 @@
 /* Keel CRM v2 — design tokens
-   Keel Lettings' own colours, from the logo: navy (#0B2342) for words and the top bar, royal blue (#1D60D9) as the one
+   Keel Lettings' own colours, from the logo: navy (#0A2342) for words and the top bar, royal blue (#1D60D9) as the one
    accent, sky blue (#8EBEF4) for its light side, and gold (#E3B23C) for what is best or most valuable.
    Blue means "act here" or "this is good": primary buttons, focus, the current page, strong matches, placed clients.
    Gold marks the top: Tier 1 and starred things. Cautions use a soft gold. Everything else is a cool grey-blue.
@@ -8,11 +8,11 @@
 
 :root, .keel-panel {
   /* Brand */
-  --navy:      #0B2342;
+  --navy:      #0A2342;
   --royal:     #1D60D9;
   --sky:       #8EBEF4;
   --gold:      #E3B23C;
-  --bar:       #0B2342;   /* the top bar */
+  --bar:       #0A2342;   /* the top bar */
 
   /* Surfaces, darkest to lightest */
   --paper:     #EDF1F6;   /* page */
@@ -21,7 +21,7 @@
   --surface:   #FFFFFF;   /* cards */
 
   /* Text */
-  --ink:       #0B2342;   /* navy, 15.6:1 on surface */
+  --ink:       #0A2342;   /* navy, 15.6:1 on surface */
   --ink-muted: #4B5D78;   /* 6.7:1 on surface */
   --ink-faint: #8A98AE;   /* decoration only, never body text */
 
@@ -35,7 +35,7 @@
   /* Gold: the top tier and the best of things */
   --gold-soft: #FBF0D4;
   --gold-ink:  #7A5A0E;      /* 5.6:1 on gold-soft */
-  --on-gold:   #0B2342;      /* 8:1 on gold */
+  --on-gold:   #0A2342;      /* 8:1 on gold */
 
   /* Older names, mapped onto the palette */
   --hull:       var(--accent);
@@ -77,7 +77,7 @@
   --note-fg: var(--gold-ink);   --note-bg: var(--gold-soft);
 
   /* Urgent: navy, no extra hue */
-  --urgent-fg: #FFFFFF; --urgent-bg: #0B2342;
+  --urgent-fg: #FFFFFF; --urgent-bg: #0A2342;
 
   /* Type */
   --font-display: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
@@ -113,7 +113,7 @@
   --viz-in: #1d60d9;      --viz-late: #d08f12;    --viz-due: #519ced;
   --viz-step-1: #84b9f3;  --viz-step-2: #4f95ea;  --viz-step-3: #2a6fd6;  --viz-step-4: #174a9f;
   --viz-cat-1: #1d60d9;   --viz-cat-2: #f47230;   --viz-cat-3: #00b894;   --viz-cat-4: #6a4ce2;   --viz-cat-5: #ee7fac;
-  --viz-none: #c3ccd8;    --viz-on: #ffffff;      --viz-on-none: #0b2342;
+  --viz-none: #c3ccd8;    --viz-on: #ffffff;      --viz-on-none: #0a2342;
   --viz-grid: #e3e8ef;    --viz-axis: #c2cad6;
 
   /* Elevation: soft, navy-tinted */
@@ -137,7 +137,7 @@
   --accent-strong: #B5D4F8;
   --accent-soft:   rgba(142, 190, 244, 0.16);
   --accent-ink:    #A9CDF7;
-  --on-accent:     #0B2342;
+  --on-accent:     #0A2342;
 
   --gold-soft: rgba(227, 178, 60, 0.16);
   --gold-ink:  #F0CB6E;
@@ -156,7 +156,7 @@
   --tier-3-fg: #C3D0E2;            --tier-3-bg: rgba(234, 241, 251, 0.10);
   --possible-fg: #C3D0E2;          --possible-bg: rgba(234, 241, 251, 0.10);
   --chip-fg: #CCD8E8;              --chip-bg: rgba(234, 241, 251, 0.10);
-  --urgent-fg: #0B2342;            --urgent-bg: #EAF1FB;
+  --urgent-fg: #0A2342;            --urgent-bg: #EAF1FB;
 
   --glow-1: rgba(29, 96, 217, 0.26);
   --glow-2: rgba(227, 178, 60, 0.07);

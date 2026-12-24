@@ -17,13 +17,18 @@ export function admin(): SupabaseClient | null {
   return SUPABASE_URL && SERVICE_ROLE ? createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } }) : null;
 }
 
-/** The signed-in person calling, from their Supabase token, or null. */
-export async function caller(req: Request): Promise<{ id: string } | null> {
+/** The signed-in person calling, from their Supabase token, or null: signed in, on the team, and past their sign-in code
+ *  when they have one (the database says, 0047; a database without it says nothing and being signed in is enough). */
+export async function caller(req: Request): Promise<{ id: string; access: string | null } | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (!token || !SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
   const { data, error } = await supabase.auth.getUser(token);
-  return error || !data.user ? null : { id: data.user.id };
+  if (error || !data.user) return null;
+  const door = await supabase.rpc('keel_door');
+  if (door.error) return door.error.code === 'PGRST202' ? { id: data.user.id, access: null } : null;
+  const said = door.data as { allowed?: boolean; access?: string | null } | null;
+  return said?.allowed ? { id: data.user.id, access: said.access ?? null } : null;
 }
 
 export const NOT_READY = 'Push needs a one-off database update: run 0027_push.sql in the Supabase SQL Editor.';

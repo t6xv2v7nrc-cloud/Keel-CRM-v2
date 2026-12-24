@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, Card, Field, Help, Icon, TierBadge } from '../../components/ui';
+import { Button, Card, EmailField, Field, Help, Icon, TierBadge } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import { useToast } from '../../components/ui';
 import type { ApplicantStage, Extraction } from '../../types/extraction';
@@ -8,11 +8,13 @@ import type { MatchResult } from '../../lib/matching';
 import { signedBinUrl } from './capture';
 import { confirmInboxItem } from './confirm';
 import type { ConfirmChoice } from './confirm';
-import { ageUnanswered, defaultChoice, prepared } from './defaults';
+import { ageUnanswered, defaultChoice, notAClient, prepared } from './defaults';
+import { isLikelyMatch, isSureMatch } from '../../lib/binDuplicates';
+import type { BinTwin } from '../../lib/binDuplicates';
 import type { CardState } from './defaults';
 import { HOUSEHOLD_LABEL, WORK_STATUS_LABEL, URGENCY_LABEL } from '../../lib/tiering';
 import { isoDay, todayIso } from '../../lib/calls';
-import { shortDate, timeAgo } from '../../lib/format';
+import { clockTime, shortDate, shortDay, timeAgo } from '../../lib/format';
 import { receivedWords } from '../../lib/search';
 import { confidenceWords, docTypeWords, matchReasonWords } from '../../lib/binWords';
 import { BinTriage } from '../triage/Triage';
@@ -48,13 +50,15 @@ interface ReviewCardProps {
   onStateChange?: (itemId: string, state: CardState | null) => void;
   /** When the Bin received it: a new client is dated from then, not from when it is confirmed. */
   receivedAt: string;
+  /** Another item waiting here from the same person */
+  twin?: BinTwin;
   /** Where it came from: "Website enquiry", "Pasted text", an officer's email, or the hint typed with a screenshot. */
   sourceHint?: string | null;
 }
 
 /** One thing in the Bin to check (§5.3): what it is and how sure Keel is across the top, what was read on the left
  *  (folded away on a phone), the details and what should happen on the right, Discard and Confirm at the foot. */
-export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onDiscard, onStateChange, receivedAt, sourceHint }: ReviewCardProps) {
+export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onDiscard, onStateChange, receivedAt, sourceHint, twin }: ReviewCardProps) {
   const { toast } = useToast();
   const [imgUrl, setImgUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -63,7 +67,11 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
   const [draft, setDraft] = useState<Extraction>(() => prepared(extraction));
 
   // Match choices: start from the shared default (best match, else create)
-  const [applicantTarget, setApplicantTarget] = useState<string>(() => defaultChoice(draft, matches).applicantTarget);
+  // until someone chooses, it follows what Keel knows now (the client list may still be loading, or one just confirmed)
+  const [chosen, setApplicantTarget] = useState<string | null>(null);
+  const standard = defaultChoice(draft, matches).applicantTarget;
+  const applicantTarget = chosen ?? standard;
+  const notClient = notAClient(draft);
   const [advanceStage, setAdvanceStage] = useState<ApplicantStage | ''>('');
   // a new client is dated from when they got in touch: when the Bin received it, unless changed here
   const [firstContactOn, setFirstContactOn] = useState(() => isoDay(new Date(receivedAt)));
@@ -71,9 +79,9 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
   const [ageNotGiven, setAgeNotGiven] = useState(false);
 
   useEffect(() => {
-    onStateChange?.(itemId, { extraction: draft, choice: { applicantTarget, advanceStage: advanceStage || null, firstContactOn, ageNotGiven } });
+    onStateChange?.(itemId, { extraction: draft, choice: { applicantTarget, advanceStage: advanceStage || null, firstContactOn, ageNotGiven }, chosen: chosen !== null });
     return () => onStateChange?.(itemId, null);
-  }, [itemId, draft, applicantTarget, advanceStage, firstContactOn, ageNotGiven, onStateChange]);
+  }, [itemId, draft, applicantTarget, advanceStage, firstContactOn, ageNotGiven, chosen, onStateChange]);
 
   useEffect(() => {
     if (imagePath) signedBinUrl(imagePath).then(setImgUrl);
@@ -164,6 +172,8 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
         </div>
       </div>
 
+      {twin && <TwinBand twin={twin} busy={busy} onDiscard={onDiscard} />}
+
       <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {/* What was read: beside the details on a wide screen, folded on a phone */}
         <aside className="hidden border-r border-[var(--line)] bg-[var(--surface-2)] p-4 md:block">
@@ -188,8 +198,9 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
             <div className="grid grid-cols-2 gap-3">
               <Field label="Name" value={a.full_name ?? ''} onChange={(e) => setA('full_name', e.target.value)} />
               <Field label="Phone" mono value={a.phone ?? ''} onChange={(e) => setA('phone', e.target.value)} />
-              <Field label="Borough or council" value={a.referring_borough ?? a.council ?? ''} onChange={(e) => setA('referring_borough', e.target.value)} />
-              <Field label="Budget a month (£)" mono inputMode="numeric" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} onChange={(e) => setA('budget_pcm', e.target.value)} />
+              <div className="col-span-2"><EmailField value={a.email ?? ''} onChange={(v) => setA('email', v || undefined)} /></div>
+              {!notClient && <><Field label="Borough or council" value={a.referring_borough ?? a.council ?? ''} onChange={(e) => setA('referring_borough', e.target.value)} />
+              <Field label="Budget a month (£)" mono inputMode="numeric" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} onChange={(e) => setA('budget_pcm', e.target.value)} /></>}
             </div>
 
             {/* Age: required for a new client (it sets the rent they are paid) */}
@@ -222,7 +233,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
 
             {/* The client's own message, saved to their notes so it can be searched */}
             <label className="flex flex-col gap-1">
-              <span className="text-[13px] font-medium text-[var(--ink-muted)]">Notes: what they are looking for</span>
+              <span className="text-[13px] font-medium text-[var(--ink-muted)]">{notClient ? 'What they said' : 'Notes: what they are looking for'}</span>
               <textarea
                 value={a.notes ?? ''}
                 onChange={(e) => setA('notes', e.target.value)}
@@ -268,11 +279,11 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
             {matches?.applicant.map((m) => (
               <Choice key={m.id} name={`app-${itemId}`} checked={applicantTarget === m.id} onChange={() => setApplicantTarget(m.id)} icon="user"
                 title={<>Add to <strong>{m.label}</strong></>}
-                sub={`Looks like the same person: ${matchReasonWords(m.reason)} (${Math.round(m.score * 100)}% sure)`} />
+                sub={`${isSureMatch(m) ? 'Already a client' : isLikelyMatch(m) ? 'May be the same person' : 'Not very alike'}: ${matchReasonWords(m.reason)}${m.sub ? `. ${m.sub}` : ''}`} />
             ))}
             {a.full_name && (
               <Choice name={`app-${itemId}`} checked={creating} onChange={() => setApplicantTarget('create')} icon="plus"
-                title={<>New client: <strong>{a.full_name}</strong></>} sub="Starts a new record with these details" />
+                title={<>New client: <strong>{a.full_name}</strong></>} sub={notClient ? 'Only if they are looking for a home themselves' : matches?.applicant.some(isLikelyMatch) ? 'Only if they are not the person above' : 'Starts a new record with these details'} />
             )}
             <Choice name={`app-${itemId}`} checked={applicantTarget === 'note_only'} onChange={() => setApplicantTarget('note_only')} icon="file"
               title="Just keep it as a note" sub="Changes no client. Kept in full under Notes, lower down this page" />
@@ -314,6 +325,28 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
         </Button>
       </div>
     </Card>
+  );
+}
+
+/** The same person sent another one that is waiting here too: the later one can go, or waits for the first. */
+function TwinBand({ twin, busy, onDiscard }: { twin: BinTwin; busy: boolean; onDiscard: () => void }) {
+  const at = `${isoDay(new Date(twin.otherAt)) === todayIso() ? 'today' : shortDay(twin.otherAt)} at ${clockTime(twin.otherAt)}`;
+  const how = twin.why === 'phone' ? 'the same phone number' : twin.why === 'email' ? 'the same email' : 'the same name';
+  if (!twin.repeat) {
+    return (
+      <p className="m-0 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--surface-2)] px-4 py-2 text-[14px] text-[var(--ink-muted)] sm:px-5">
+        <Icon name="layers" size={15} className="shrink-0 text-[var(--accent)]" />They sent {twin.same ? 'the same thing again' : 'another message'} {at}. It waits here too.
+      </p>
+    );
+  }
+  return (
+    <div role="note" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] px-4 py-3 text-[14px] sm:px-5" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+      <span className="flex min-w-0 flex-1 basis-[240px] items-start gap-2"><Icon name="layers" size={16} className="mt-0.5 shrink-0" />
+        <span>{twin.same ? <><strong>Sent twice.</strong> The very same words came {at}, and that one is waiting here as well.</>
+          : <><strong>Two from one person.</strong> They have {how} as the one that came {at}. Confirm that one first, then this can be added to them.</>}</span>
+      </span>
+      {twin.same && <Button className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy} onClick={onDiscard}>Discard this copy</Button>}
+    </div>
   );
 }
 

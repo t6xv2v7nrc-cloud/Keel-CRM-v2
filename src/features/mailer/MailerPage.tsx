@@ -6,6 +6,7 @@ import { copyFormatted, copyText } from '../../lib/clipboard';
 import { clockTime, money, moneyExact, shortDate } from '../../lib/format';
 import { todayIso } from '../../lib/calls';
 import { saveFile } from '../../lib/files';
+import { emailProblem } from '../../lib/email';
 import { activeSettings } from '../../lib/settings';
 import { missingBusiness } from '../../lib/business';
 import { addressBox, focusRank, recordFor, whyNotSendable } from '../../lib/councils';
@@ -122,7 +123,7 @@ export function MailerView({ list, data }: { list: Sendable[]; data: CouncilData
   const agentEmail = agent.email.trim().toLowerCase();
   const agentRefused = useMemo(() => {
     if (!agentEmail) return null;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(agentEmail)) return 'That does not look like an email address yet';
+    if (emailProblem(agentEmail)) return emailProblem(agentEmail);
     const rec = recordFor({ email: agentEmail, phone: null }, officers);
     if (rec) return whyNotSendable(rec, { nominatedFromClients: fromClients(rec) }) ? `On your officer list and not to be emailed: ${lower(whyNotSendable(rec, { nominatedFromClients: fromClients(rec) })!)}` : 'On your officer list: send to councils instead, so the rules and the record apply';
     if (councilOfEmail(agentEmail) || /\.gov\.uk$/.test(agentEmail)) return 'A council address: add them under Officers first, so opt-outs are kept to';

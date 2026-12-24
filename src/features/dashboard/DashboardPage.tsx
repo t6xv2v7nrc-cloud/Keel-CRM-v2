@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Avatar, Button, Card, CardHeader, Donut, Empty, Help, Icon, Legend, Meter, Sparkline, StatTile, TierBadge, UrgentChip,
+  Avatar, Button, Card, CardHeader, Donut, Empty, Help, Icon, Legend, Meter, PageSkeleton, Sparkline, StatTile, TierBadge, UrgentChip,
 } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import { tierNeeds } from '../../lib/clientProfile';
@@ -30,7 +30,15 @@ const FUNNEL: Array<{ stage: ApplicantStage; label: string }> = [
   { stage: 'offer', label: 'Offer' }, { stage: 'placed', label: 'Placed' },
 ];
 
+/** Home, once the clients and homes have been read: never "0 active clients" while they are on their way. */
 export function DashboardPage() {
+  const clients = useApplicants();
+  const homes = useProperties();
+  if (clients.isPending || homes.isLoading) return <PageSkeleton />;
+  return <Home />;
+}
+
+function Home() {
   const people = usePeople();
   const navigate = useNavigate();
   const { data: applicants = [] } = useApplicants();
