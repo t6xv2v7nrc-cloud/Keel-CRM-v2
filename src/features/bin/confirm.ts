@@ -127,6 +127,9 @@ export async function confirmInboxItem({
         date_of_birth: a.date_of_birth ?? null,
         age_band: a.age_band ?? filled.age_band ?? null,
         bedrooms_needed: a.bedrooms_needed ?? filled.bedrooms_needed ?? null,
+        // answered by hand on the card
+        ...(a.postcode_area?.trim() ? { postcode_area: a.postcode_area.trim().toUpperCase().replace(/\s*,\s*/g, ', ') } : {}),
+        ...(a.benefit_cap ? { benefit_cap: a.benefit_cap } : {}),
         // what the home must be (C2), as read on the card, else from their words
         move_by: a.move_by ?? wishes.move_by ?? null,
         max_top_up: a.max_top_up ?? wishes.max_top_up ?? null,

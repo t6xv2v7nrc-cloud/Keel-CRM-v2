@@ -78,6 +78,9 @@ export interface ExtractedApplicant {
   max_travel_mins?: number;
   female_only?: boolean;
   wants_outdoor?: boolean;       // a garden or balcony
+  // Answered by hand on the Bin card, never read from a screenshot
+  postcode_area?: string;        // where they want to live, as postcode areas or districts
+  benefit_cap?: 'capped' | 'not_capped' | 'exempt';
 }
 
 export interface ExtractedProperty {

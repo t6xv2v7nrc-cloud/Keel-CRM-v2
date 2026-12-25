@@ -6,6 +6,9 @@
 // Pure: no React, no Supabase.
 
 import { signature } from './business';
+import { activeSettings } from './settings';
+import { placeholder } from './template';
+import { signedOff } from './whatsapp';
 import type { ApplicantStage } from '../types/extraction';
 import type { Applicant } from './types';
 
@@ -64,6 +67,27 @@ export function readCloseLine(body: string | null | undefined): { kind: CloseKin
 export function reopenStage(from: ApplicantStage | null, officerReferral: boolean): ApplicantStage {
   if (from === 'lead' || from === 'referred' || from === 'viewing' || from === 'offer') return from;
   return officerReferral ? 'referred' : 'lead';
+}
+
+/** Each reason as the client would be told it, kindly and plainly. */
+const TO_CLIENT: Record<string, string> = {
+  'Outside the areas we cover': 'We do not have homes in the area you need.',
+  'Nothing we have fits their size': 'We do not have a home of the size you need.',
+  'Rents are above what they are paid': 'The homes we have cost more than the help with rent you would get.',
+  'Not eligible for our landlords': 'The homes we have now are not ones you would qualify for.',
+  'Needs supported housing': 'It sounds like you need a home that comes with support, and we do not offer that.',
+};
+
+/** Whether the client is told at all: not when they went elsewhere, nor when Keel already has them from before. */
+export const tellsClient = (kind: CloseKind, reason: string): boolean => kind === 'rejected' && reason !== 'Already referred to us';
+
+/** The message to the client Keel cannot help, in the team's wording. Your own words for "Other" are never put in it:
+ *  they are for the timeline, and can be typed into the message. */
+export function clientRejectText(a: Pick<Applicant, 'full_name'>, reason: string, myName?: string | null, template = activeSettings().rejectMessage): string {
+  return signedOff(template
+    .replace(placeholder('first name'), firstOf(a.full_name) || 'there')
+    .replace(placeholder('reason'), TO_CLIENT[reason] ?? '')
+    .replace(placeholder('my name'), myName?.trim() ?? ''));
 }
 
 /** The email to the referring officer: Keel cannot take this one, why, and to keep sending. First name only. */

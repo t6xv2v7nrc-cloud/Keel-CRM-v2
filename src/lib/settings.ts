@@ -158,6 +158,10 @@ export interface AppSettings {
   requestTemplates: { availability: string; viewing: string; details: string; chase: string; reschedule: string; cancel: string };
   /** What a housed client is asked to forward to friends ({first name}, {keel contact}, {website}, {my name}). */
   whatsappRecommend: string;
+  /** To a client Keel cannot help, on WhatsApp or by email (closeReferral.ts `clientRejectText`) */
+  rejectMessage: string;
+  /** To a client nothing fits yet, so they know they are on the books (whatsapp.ts `waitingMessage`) */
+  waitingMessage: string;
   /** Wording to a client when their viewing moves or is cancelled ({first name}, {address}, {when}, {old when}, {my name}). */
   whatsappViewingMoved: string;
   whatsappViewingCancelled: string;
@@ -379,6 +383,24 @@ export const DEFAULT_VIEWING_CANCELLED = [
   '{my name}, Keel Lettings',
 ].join('\n');
 
+export const DEFAULT_WAITING = [
+  'Hi {first name}, thank you for getting in touch with Keel Lettings. We have your details. Nothing we have today is right for you, so we are looking, and I will message you as soon as something is.',
+  '',
+  'If anything changes on your side, just reply here.',
+  '',
+  '{my name}, Keel Lettings',
+].join('\n');
+
+export const DEFAULT_REJECT = [
+  'Hi {first name}, thank you for getting in touch with Keel Lettings. I am sorry, but we cannot help you with a home at the moment. {reason}',
+  '',
+  "Your council's housing options team can tell you what help you can get. If you are homeless, or about to lose your home, contact them straight away.",
+  '',
+  'If anything changes, message us and we will look again.',
+  '',
+  '{my name}, Keel Lettings',
+].join('\n');
+
 export const DEFAULT_SETTINGS: AppSettings = {
   tierLogic: DEFAULT_TIER_LOGIC,
   membersCanSetTier: true,
@@ -408,6 +430,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   requestTemplates: DEFAULT_REQUEST_TEMPLATES,
   whatsappViewingMoved: DEFAULT_VIEWING_MOVED,
   whatsappRecommend: DEFAULT_RECOMMEND,
+  rejectMessage: DEFAULT_REJECT,
+  waitingMessage: DEFAULT_WAITING,
   whatsappViewingCancelled: DEFAULT_VIEWING_CANCELLED,
   requestFollowUpHours: 24,
   shareWithLandlordsByDefault: false,

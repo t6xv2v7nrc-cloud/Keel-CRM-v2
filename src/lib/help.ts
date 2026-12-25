@@ -15,21 +15,22 @@ export const HELP = {
   bin: {
     title: 'The Bin',
     body: [
-      'Where new information comes in. Paste a screenshot anywhere with Ctrl+V, drop an image on the card, or paste the words of a website enquiry, a referral email or a chat into Or the words.',
-      'Each card says what Keel thinks it is (a referral, a property, an officer\'s message) and how sure it is: Read clearly, Check the details, or Not sure. Fix anything it got wrong before you confirm.',
-      'On an iPhone: take the screenshot, tap it, tap Copy (or share it and choose Copy), then open Keel and tap Paste screenshot here. Tap Paste when the phone asks. From WhatsApp, press and hold a photo and choose Copy.',
-      'Keel reads it, suggests which client it belongs to and waits for you to check. Nothing is saved until you confirm a card.',
-      'A new client is dated from when they got in touch: when the Bin received it, not when you confirm it. If a screenshot or email is older than that, change First got in touch on the card.',
-      'Once an Anthropic key is added in Netlify, Claude reads screenshots: it understands chats and forms far better than reading the letters alone. The screenshot goes to Claude (Anthropic) to be read. Without the key, or if Claude does not answer, it is read on this device as before.',
-      'Referrals from the website form arrive here on their own. Confirm all saves every card exactly as shown, including your edits.',
+      'Where everyone new comes in: screenshots, website enquiries and officers\' emails. Press Start on one and Keel takes you through three steps.',
+      '1. Details. Keel fills in what it read. Tap the answers that are missing: who is moving in, where, age, Universal Credit, PIP or LCWRA, the benefit cap. A gold ring is still to ask. The count of homes that fit changes as you answer.',
+      '2. Homes. The homes they qualify for, by the same rules as everywhere else in Keel, with the best few ticked. Or press Can\'t help them and pick why.',
+      '3. Message. Keel writes it: the homes, that you are looking, or a kind no. Read it, change it, then send it on WhatsApp or by email, or copy it. If an officer sent them, the reply to the officer is there too. Every send is noted on their timeline.',
+      'Close a card at any point and it stays where you left it. The bin button throws one away, and Put it back undoes that.',
+      'To add something yourself: paste a screenshot anywhere with Ctrl+V, drop an image on the card, or paste the words. On an iPhone: take the screenshot, tap it, tap Copy, then open Keel and tap Paste screenshot. Nothing is saved until you save a card.',
+      'A new client is dated from when they got in touch, not when you save them. Change it under the line that starts In touch.',
+      'Save several at once files the new clients who have an age and a name without the steps. They then wait in the Pipeline for their homes.',
     ],
   },
   binChoice: {
-    title: 'What should happen?',
+    title: 'Who is it?',
     body: [
-      'Update: adds this to an existing client Keel thinks is the same person. It shows why, for example a phone number match.',
-      'Create new client: starts a new record with the details on the left.',
-      'Just log a note: changes no client. The note is kept in full under Notes, lower down the Bin page, where you can search it and later make a client from it or add it to one.',
+      'Add to: this is someone Keel already has. It shows why it thinks so, for example the same phone number.',
+      'New client: starts a new record with these details.',
+      'Just keep it as a note: saves the text without changing any client. Notes stay at the foot of the Bin, and can become a client later.',
     ],
   },
   binNotes: {

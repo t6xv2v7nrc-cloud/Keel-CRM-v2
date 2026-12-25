@@ -237,11 +237,23 @@ src/
                            `BIN_STEPS` ticked off while reading; each review card says the kind (`docTypeWords`), how sure
                            (`confidenceWords`, never a bare %), received and from where, why it is the same person
                            (`matchReasonWords`); the source folds away on a phone; scripts/test-bin.ts),
+              binProcess.ts (25 December 2026, his ask: the Bin takes one client at a time through three steps, features/bin:
+                           BinRow.tsx waiting, Start; ReviewCard.tsx Details with Questions.tsx (`questionsOf`: the answers that decide
+                           homes as taps, `matchingGaps` behind them; "N homes fit so far" live); BinSteps.tsx Homes (matchRules, best
+                           few ticked; a home with no size recorded is only a maybe, `sizeKnown`, never counted or ticked) or Reason
+                           (Can't help them: saved, then Lost with why), then Message (applicants/ClientMessage.tsx: homes, `waitingMessage`
+                           or `clientRejectText`, WhatsApp, email or copy, logged like any other send; the officer's reply beside it);
+                           `readOpen`: which one is open is kept on the device, ids only, 12 hours, gone at sign out; one place builds a
+                           client from what was read, `asClient`; scripts/test-bin-process.ts),
+              progressLine.ts (his ask: a progress bar on every Pipeline row and client page, features/triage/ProgressBar.tsx: triage's
+                           stations as pieces, where they are in words, what is next; gold is late, grey is on ice or lost;
+                           scripts/test-progress-line.ts),
               closeReferral.ts (December 2026: Reject referral on a client's page (features/applicants/CloseReferral.tsx,
                            active clients): rejected (Keel cannot help) or lost (went elsewhere), a reason from `CLOSE_REASONS`;
                            stage to lost, `closeLine` on the timeline ("Referral rejected (was referred): why", kind
                            stage_change; no migration), `LostBand` reads it back with Reopen (`reopenStage`); an officer's
-                           referral gets `rejectEmail` (first name only), which answers a first reply still owed;
+                           referral gets `rejectEmail` (first name only), which answers a first reply still owed; the client gets
+                           `clientRejectText` (Team settings `rejectMessage`; a kind sentence per reason, never the note typed);
                            scripts/test-close-referral.ts),
               shareClient.ts (a client described for a landlord or agent: first name, household, benefits, size, areas,
                               budget, council; never surname, phone, email or medical; needs share_with_landlords),
@@ -332,8 +344,8 @@ src/
               the page; the top bar has no separate Mailer)
               triage/ (Triage.tsx: TriageCard at the top of every client page (verdict, the line, Do next with Go to the card
               it is done on, the drafted reply to email, send from Outlook or copy), MachineCard on Home (stations with
-              counts and late, the Do next queue, "Ticked" from machine_ticks), BinTriage on a Bin review card (Keel's
-              first read before confirming), PriorityChip, Conveyor; useTriage.ts has the hooks and `goToCard`;
+              counts and late, the Do next queue, "Ticked" from machine_ticks), ReplyButtons (the
+              drafted reply to the officer, also in the Bin's last step), PriorityChip, Conveyor; useTriage.ts has the hooks and `goToCard`;
               client page cards sit in `#card-<key>` wrappers so Go can scroll to them)
               dashboard/ bin/ pipeline/ (with the Housing officers and Possible duplicates boxes) calls/ applicants/ properties/ settings/ map/ (Leaflet, lazy-loaded;
               December 2026 rework for touch: pins are rent pills coloured by best client, a district's homes gather into a
@@ -378,6 +390,9 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   on something that holds a pop-up or on a scrim behind a sheet (the inner one then blurs nothing, and `fixed` breaks): the
   bar's is on `::before`. Blur only what floats, one or two layers at a time. scripts/test-glass.ts works out the contrast
   at every point of the slider: raise the tint, never lower the bar. On phones and tablets the bar stays solid navy.
+  The navy glass is frosted, not shiny (25 December 2026, his ask: "frosted navy glass instead of plasticky glass"): an even haze
+  (`--frost-rgb`, `--frost-a`), fine grain (`--frost-grain`), a strong blur and a hairline edge; never a top light, gloss or
+  gradient on it. The dock sits `--dock-lift` above the foot of the screen, 24px in the iPhone app so it clears the home line.
   Use the semantic tokens (`--note-*` for cautions, `--chip-*` for tags, `--strong/good/possible-*`, `--tier-N-*`), not stage colours.
 - Rules that change behaviour (tiers, urgency, premium rent, call follow-ups) live in Settings (`lib/settings.ts`), not constants.
   Tiers are data (`tierLogic`: any number of tiers, conditions on client answers); never assume 3 tiers, use `tierNumbers()`/`tierLabel()`.

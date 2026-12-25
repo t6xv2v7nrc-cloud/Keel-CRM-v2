@@ -47,6 +47,9 @@ import type { ClientCard } from '../../lib/clientLayout';
 import { anchorKey, clientAreas, placeKey } from '../../lib/geo';
 import { Tip } from '../guide/Guide';
 import { TriageCard } from '../triage/Triage';
+import { ProgressBar } from '../triage/ProgressBar';
+import { useTriage } from '../triage/useTriage';
+import { progressLineOf } from '../../lib/progressLine';
 
 export function ApplicantPage() {
   const { id } = useParams<{ id: string }>();
@@ -439,6 +442,7 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
   const [icing, setIcing] = useState(false);
   const [closing, setClosing] = useState(false); // stays open after the move, to tell the officer
   const iced = isIced(applicant);
+  const progress = progressLineOf(useTriage(applicant), { iced, lost: applicant.stage === 'lost' });
   return (
     <Card className="overflow-hidden">
       <div className="h-1.5 w-full" style={{ background: tier === 1 ? 'var(--accent)' : tier === 2 ? 'var(--accent-soft)' : 'var(--paper-2)' }} />
@@ -466,6 +470,8 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
               </div>
             </div>
           </div>
+          {/* under their name on a phone, along the foot of the row on wider screens */}
+          <ProgressBar line={progress} big className="basis-full sm:order-last sm:mt-1" />
           <div className="flex flex-wrap items-center gap-2">
             <AssignPicker applicant={applicant} />
             <Button onClick={() => setSharing((v) => !v)} aria-expanded={sharing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="share" size={14} />Share</Button>
@@ -479,6 +485,7 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
               className="min-h-0 px-3 py-2 text-[13px]"><Icon name="pencil" size={14} />Edit details</Button>
           </div>
         </div>
+
 
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Meta icon="users" label="Household" value={household || 'Not known'} />

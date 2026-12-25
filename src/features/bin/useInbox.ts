@@ -56,9 +56,15 @@ export function useFiledLinks() {
   return useQuery({
     queryKey: ['activities', 'inbox-links'],
     queryFn: async (): Promise<Array<{ inbox_item_id: string; entity_type: string; entity_id: string }>> => {
-      const { data, error } = await supabase.from('activities').select('inbox_item_id, entity_type, entity_id').not('inbox_item_id', 'is', null);
-      if (error) throw error;
-      return data as Array<{ inbox_item_id: string; entity_type: string; entity_id: string }>;
+      // the database hands over 1,000 lines at a time: read on until there are no more, or a client filed long ago reads as a note
+      const all: Array<{ inbox_item_id: string; entity_type: string; entity_id: string }> = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase.from('activities').select('inbox_item_id, entity_type, entity_id').not('inbox_item_id', 'is', null)
+          .in('entity_type', ['applicant', 'inbox']).order('created_at').order('id').range(from, from + 999);
+        if (error) throw error;
+        all.push(...(data as typeof all));
+        if (data.length < 1000) return all;
+      }
     },
   });
 }
