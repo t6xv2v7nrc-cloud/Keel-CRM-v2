@@ -4,11 +4,10 @@ import { Link } from 'react-router-dom';
 import { Card, CardHeader, EmailProblem, Help, Icon, UpdateNote, useToast } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import type { HelpTopic } from '../../lib/help';
-import { useMoveStage, usePeople, useProviders, useUpdateTriage } from '../../lib/hooks';
+import { usePeople, useProviders, useUpdateTriage } from '../../lib/hooks';
 import { activeSettings } from '../../lib/settings';
 import { computeTier, HOUSEHOLD_LABEL, tierLabel, tierNumbers, tierReason, tierStyle, URGENCY_LABEL, WORK_STATUS_LABEL } from '../../lib/tiering';
 import { benefitCapOf, effectiveTier } from '../../lib/search';
-import { STAGE_ORDER } from '../../lib/progress';
 import { clientNeeds, selfContainedFrom, withSelfContained } from '../../lib/propertyMatch';
 import { householdCheck, rateOf, SAR_REASON_WORDS, sarSuggestion, tierNeeds } from '../../lib/clientProfile';
 import { bedsWords } from '../../lib/autoFill';
@@ -17,6 +16,8 @@ import { useFold } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
 import { grouped, shortDate } from '../../lib/format';
 import { confidenceWord, readNotes } from '../../lib/readNotes';
+import { useStageChange } from './StageAsk';
+import { stageAgeWords } from '../../lib/stageRules';
 import { SOURCES, sourceGroup, sourceWords } from '../../lib/newClient';
 import type { Evidence, Flag, Suggestion } from '../../lib/readNotes';
 import type { Applicant, SarReason } from '../../lib/types';
@@ -35,7 +36,7 @@ const BEDROOM_CHOICES: Array<[string, string]> = [['0', 'Studio'], ['1', '1 bedr
 export function ClientDetails({ applicant }: { applicant: Applicant }) {
   const triage = useUpdateTriage();
   const fold = useFold(clientFold('details'), false);
-  const moveStage = useMoveStage();
+  const stage = useStageChange();
   const people = usePeople();
   const { toast } = useToast();
   const a = applicant;
@@ -65,16 +66,6 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
     save({ [key]: n } as Partial<Applicant>, n === null ? `${label} cleared` : `${label} set to ${format(n)}`);
   };
 
-  const changeStage = (to: ApplicantStage) => {
-    if (to === a.stage) return;
-    const back = to !== 'lost' && a.stage !== 'lost' && STAGE_ORDER.indexOf(to) < STAGE_ORDER.indexOf(a.stage);
-    if (back && !window.confirm(`Move ${a.full_name} back from ${a.stage.replace('_', ' ')} to ${to}?`)) return;
-    moveStage.mutate({ id: a.id, from: a.stage, to }, {
-      onSuccess: () => toast(`Stage set to ${STAGES.find(([s]) => s === to)?.[1] ?? to}`, 'success'),
-      onError: (e) => toast(`Could not change the stage: ${(e as Error).message}`, 'danger'),
-    });
-  };
-
   const council = a.council || a.referring_borough || '';
   const rate = rateOf(a);
   const needs = tierNeeds(a);
@@ -87,7 +78,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
       <CardHeader icon="user" title="Client details" help="clientDetails" open={fold.open} onToggle={fold.toggle}
         sub={fold.open ? undefined : [council || null, a.household_type ? HOUSEHOLD_LABEL[a.household_type] ?? a.household_type : null, tierLabel(effective)].filter(Boolean).join(' · ')}>
         <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
-          {triage.isPending || moveStage.isPending ? 'Saving…' : <><Icon name="check" size={13} />Saves as you go</>}
+          {triage.isPending || stage.pending ? 'Saving…' : <><Icon name="check" size={13} />Saves as you go</>}
         </span>
       </CardHeader>
       {fold.open && <>
@@ -96,11 +87,12 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
       <div className="grid grid-cols-1 gap-5 border-b border-[var(--line)] p-4 sm:p-5 md:grid-cols-[220px_1fr]">
         <div className="flex flex-col gap-1.5">
           <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">Stage <Help topic="stage" /></span>
-          <select value={a.stage} onChange={(e) => changeStage(e.target.value as ApplicantStage)} disabled={moveStage.isPending} aria-label="Stage"
+          <select value={a.stage} onChange={(e) => stage.change(a, e.target.value as ApplicantStage)} disabled={stage.pending} aria-label="Stage"
             className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
             {STAGES.map(([s, l]) => <option key={s} value={s}>{l}</option>)}
             {!STAGES.some(([s]) => s === a.stage) && <option value={a.stage}>{a.stage.replace('_', ' ')}</option>}
           </select>
+          <span className="text-[13px] text-[var(--ink-muted)]">{stageAgeWords(a)}</span>
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">Tier <Help topic="tiers" /></span>

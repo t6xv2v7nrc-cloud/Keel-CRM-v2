@@ -152,6 +152,13 @@ export function addWorkingHours(from: Date, hours: number, rules: ResponseRules 
   return cur;
 }
 
+/** How long a Bin item has waited, and whether that is past the team's first-reply time (working hours, Team settings). */
+export function binWait(createdAt: string, now = new Date()): { words: string; late: boolean } {
+  const hours = Math.max(0, Math.floor((now.getTime() - Date.parse(createdAt)) / 3_600_000));
+  const words = hours < 1 ? 'Just in' : hours < 48 ? `Waiting ${hours} ${hours === 1 ? 'hour' : 'hours'}` : `Waiting ${Math.floor(hours / 24)} days`;
+  return { words, late: now > addWorkingHours(new Date(createdAt), activeSettings().responses.replyHours) };
+}
+
 /** Working hours between two moments (for how long a reply took). */
 export function workingHoursBetween(from: Date, to: Date, rules: ResponseRules = activeSettings().responses): number {
   if (to <= from) return 0;

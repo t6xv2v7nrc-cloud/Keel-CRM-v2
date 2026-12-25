@@ -6,6 +6,7 @@
 // `uc "north finchley"` finds UC clients whose notes mention North Finchley.
 // Structured filters (tier, client type, benefits, ...) are combined with AND.
 
+import type { LostGroup } from './stageRules';
 import type { Applicant } from './types';
 import { APPLICANT_STAGES } from '../types/extraction';
 import type { ApplicantStage } from '../types/extraction';
@@ -205,11 +206,14 @@ export interface PipelineFilters {
   council: string; // 'any', 'none', or a borough
   starred: boolean; // only the clients this person starred; applied by the Pipeline, which knows who is signed in
   age: 'any' | 'missing'; // missing: single (or not known) with no date of birth and no age band recorded
+  lost: 'any' | LostGroup; // under Lost: why; applied by the Pipeline, which has the timeline lines
+  ice: 'any' | 'review'; // under On ice: no return date for longer than the review time; applied by the Pipeline
+  atStage: 'any' | '7' | '14' | '30' | '60'; // days at this stage, or more
   colour: string; // 'any', or a colour this person gave clients (clientColours.ts); applied by the Pipeline, which has their settings
 }
 
 export const DEFAULT_FILTERS: PipelineFilters = {
-  q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', starred: false, age: 'any', colour: 'any',
+  q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', starred: false, age: 'any', lost: 'any', ice: 'any', atStage: 'any', colour: 'any',
 };
 
 /** Is a client in a stage chip's list? The same rule as the chip's figure (clientCounts), so the two always agree. */
@@ -238,6 +242,7 @@ export function applyFilters(
     if (f.officer !== 'any' && hasOfficer(a) !== (f.officer === 'yes')) return false;
     if (f.council !== 'any' && (f.council === 'none' ? councilOf(a) !== null : councilOf(a) !== f.council)) return false;
     if (f.age === 'missing' && !missingAge(a)) return false;
+    if (f.atStage !== 'any' && Date.now() - Date.parse(a.stage_changed_at ?? a.created_at) < Number(f.atStage) * 86_400_000) return false;
     for (const key of f.benefits) {
       if (!BENEFITS.some((b) => b.key === key && b.has(a))) return false;
     }
@@ -269,6 +274,9 @@ export function filtersFromParams(p: URLSearchParams): PipelineFilters {
     council: p.get('council') || 'any',
     starred: p.get('starred') === '1',
     age: oneOf(p.get('age'), ['any', 'missing'] as const, 'any'),
+    lost: oneOf(p.get('why'), ['any', 'elsewhere', 'quiet', 'cannot', 'changed', 'duplicate', 'other', 'none'] as const, 'any'),
+    ice: oneOf(p.get('ice'), ['any', 'review'] as const, 'any'),
+    atStage: oneOf(p.get('days'), ['any', '7', '14', '30', '60'] as const, 'any'),
     colour: p.get('colour') || 'any',
   };
 }
@@ -291,13 +299,16 @@ export function filtersToParams(f: PipelineFilters, base = new URLSearchParams()
   set('council', f.council, 'any');
   set('starred', f.starred ? '1' : '', '');
   set('age', f.age, 'any');
+  set('why', f.lost, 'any');
+  set('ice', f.ice, 'any');
+  set('days', f.atStage, 'any');
   set('colour', f.colour, 'any');
   return p;
 }
 
 // ── Sorting ─────────────────────────────────────────────────────────
 
-export type SortKey = 'tier' | 'triage' | 'name' | 'household' | 'benefits' | 'area' | 'officer' | 'budget' | 'stage' | 'updated' | 'contacted' | 'received';
+export type SortKey = 'tier' | 'triage' | 'name' | 'household' | 'benefits' | 'area' | 'officer' | 'budget' | 'stage' | 'updated' | 'contacted' | 'received' | 'instage';
 
 const HOUSEHOLD_ORDER: Record<string, number> = { single: 0, couple: 1, family: 2, other: 3 };
 const benefitScore = (a: Applicant) => benefitsOf(a).reduce((s, b) => s + ({ lcwra: 8, pip: 4, uc: 2, hb: 1 })[b.key], 0);
@@ -343,6 +354,7 @@ export function sortApplicants(list: Applicant[], key: SortKey, dir: 1 | -1, las
       }
       case 'budget': return (((a.budget_pcm ?? 0) - (b.budget_pcm ?? 0)) || byName(a, b)) * dir;
       case 'stage': return ((APPLICANT_STAGES.indexOf(a.stage) - APPLICANT_STAGES.indexOf(b.stage)) || byName(a, b)) * dir;
+      case 'instage': return ((time(a.stage_changed_at ?? a.created_at) - time(b.stage_changed_at ?? b.created_at)) || byName(a, b)) * dir;
       case 'updated': return (time(b.updated_at) - time(a.updated_at)) * dir;
       case 'received': return ((time(receivedAt(b)) - time(receivedAt(a))) || byName(a, b)) * dir;
       case 'contacted': {

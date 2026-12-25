@@ -157,7 +157,8 @@ export const HELP = {
     title: 'Stage',
     body: [
       'Where the client is: lead, referred, viewing, offer or placed, or lost.',
-      'Moving a client back a stage asks you to confirm first. Every move goes on the timeline.',
+      'Moving forward happens at once. Moving back, or to Lost, asks why first, and the reason goes on the timeline with who did it and when.',
+      'The days beside it are how long they have been at this stage. Sort the Pipeline by Longest at their stage, or use Filters to see only those there for a while.',
     ],
   },
   progress: {
@@ -301,6 +302,23 @@ export const HELP = {
       'Nobody drops off by themselves. A message older than 14 days (Team settings, responses) with no reply on file moves to No reply recorded, and stays there until someone answers or ticks it off.',
       'Answered is for people you replied to outside Keel. It is noted on their timeline and nothing is sent. Tick several under No reply recorded to clear them together: Keel names them all and asks first. If they message again they come back.',
       'Clients on ice, housed or lost are not listed.',
+    ],
+  },
+  lostReasons: {
+    title: 'Why they were lost',
+    body: [
+      'Every client moved to Lost now needs a reason. Pick one of these to see only those clients: found somewhere else, stopped replying, Keel cannot help, changed their mind, a duplicate, or other.',
+      'No reason recorded is mostly clients closed before Keel asked. Nothing has been guessed for them.',
+      'Reopen, on their page, puts a client back where they were. They are matched, chased and counted again from then.',
+    ],
+  },
+  funnel: {
+    title: 'From referral to moved in',
+    body: [
+      'The clients who came in during the period, and how many of them got as far as each step. A client counts at every step up to the furthest they reached, whatever happened after.',
+      'The percentage is the share of the step before. The days are the middle number of days from coming in: half took less, half took more.',
+      'Where they are now uses the same four groups as the Pipeline: active, on ice, housed and lost.',
+      'Where they came from is set when a client is confirmed from the Bin, and can be put right under Client details.',
     ],
   },
   needsPush: {

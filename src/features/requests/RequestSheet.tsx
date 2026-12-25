@@ -137,7 +137,7 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(42,40,36,0.35)] backdrop-blur-[2px] sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] backdrop-blur-[2px] sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Request for ${property.address_line}`} onClick={(e) => e.stopPropagation()}
         className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-[var(--surface)] shadow-[var(--shadow-pop)] sm:max-w-[560px] sm:rounded-2xl">
         {/* Header */}

@@ -28,10 +28,11 @@ export const CLOSE_REASONS: Record<CloseKind, readonly string[]> = {
     'Other',
   ],
   lost: [
-    'Housed elsewhere',
+    'Found somewhere else',
     'The council placed them',
     'Stopped replying',
     'Changed their mind',
+    'A duplicate of another client',
     'Other',
   ],
 };

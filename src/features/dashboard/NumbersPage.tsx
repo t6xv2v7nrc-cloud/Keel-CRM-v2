@@ -12,6 +12,7 @@ import { goalLines, kpiPeriod, kpisFor, percent, recentWeeks } from '../../lib/k
 import type { Count, KpiData } from '../../lib/kpis';
 import { activeSettings } from '../../lib/settings';
 import { TargetBar } from './Targets';
+import { ClientsLostCard, FunnelCard } from './FunnelCard';
 
 const HEALTH: Array<{ key: HealthKey; label: string; warn: boolean }> = [
   { key: 'sendable', label: 'Can be emailed', warn: false },
@@ -83,6 +84,8 @@ export function NumbersPage() {
           hint={k.outcomes.onTime + k.outcomes.late ? `${k.outcomes.onTime} on time, ${k.outcomes.late} late` : 'No officer viewings recorded'} />
       </div>
 
+      <FunnelCard />
+
       <div className="grid gap-5 lg:grid-cols-2">
         <Card fold="numbers.borough">
           <CardHeader icon="pin" title="Placements by borough" sub={`${k.placements}`} />
@@ -96,6 +99,7 @@ export function NumbersPage() {
           <CardHeader icon="x" title="Why properties were lost" sub={`${k.lostTotal}`} />
           <div className="px-5 py-4"><BarList items={k.lost} empty="Nothing lost in this period." /></div>
         </Card>
+        <ClientsLostCard from={period.from} to={period.to} />
         <Card fold="numbers.listhealth">
           <CardHeader icon="users" title="Officer list health" sub={`${officers.length} on the list`} help="councils" />
           <div className="grid grid-cols-2 gap-2 px-5 py-4 sm:grid-cols-4">

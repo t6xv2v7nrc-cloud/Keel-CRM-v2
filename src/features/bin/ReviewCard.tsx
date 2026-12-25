@@ -15,6 +15,7 @@ import type { CardState } from './defaults';
 import { HOUSEHOLD_LABEL, WORK_STATUS_LABEL, URGENCY_LABEL } from '../../lib/tiering';
 import { isoDay, todayIso } from '../../lib/calls';
 import { clockTime, shortDate, shortDay, timeAgo } from '../../lib/format';
+import { binWait } from '../../lib/viewings';
 import { receivedWords } from '../../lib/search';
 import { confidenceWords, docTypeWords, matchReasonWords } from '../../lib/binWords';
 import { BinTriage } from '../triage/Triage';
@@ -105,6 +106,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
 
   const kind = docTypeWords(draft.doc_type);
   const sure = confidenceWords(draft.confidence);
+  const wait = binWait(receivedAt);
   const received = receivedWords({ created_at: receivedAt, nominated_at: null });
 
   const confirmLabel = useMemo(() => {
@@ -179,6 +181,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
         </div>
         <div className="flex basis-full flex-wrap gap-x-3 text-[13px] text-[var(--ink-muted)] sm:basis-auto sm:flex-col sm:items-end sm:text-right">
           <span title={received}>{received.replace(/ \(.*\)$/, '')}</span>
+          <span className={wait.late ? 'inline-flex items-center gap-1 font-semibold text-[var(--gold-ink)] sm:justify-end' : ''}>{wait.late && <Icon name="clock" size={12} />}{wait.words}{wait.late ? ', late' : ''}</span>
           {sourceHint && <span className="max-w-[220px] truncate" title={sourceHint}>{sourceHint}</span>}
         </div>
       </div>
