@@ -27,7 +27,7 @@ export function FoundMailboxes({ found }: { found: Unlisted[] }) {
   const chosen = boxes.filter((u) => !off.has(u.address));
   if (!boxes.length) return null;
   return (
-    <Card fold="mailer.mailboxes" id="mailboxes" className="scroll-mt-28">
+    <Card fold="mailer.mailboxes" id="mailboxes" className="scroll-mt-[var(--land)]">
       <CardHeader icon="mail" title="Council mailboxes from your Outlook" badge={{ count: boxes.length, what: 'mailboxes to add' }} sub={`${plural(boxes.length, 'team mailbox', 'team mailboxes')} you write to, not on the list yet`} />
       <div className="flex flex-col gap-3 px-5 py-4">
         <p className="m-0 text-[14px] text-[var(--ink-muted)]">These are lettings and procurement inboxes, there for lists like yours. Once added, the Mailer reaches them and the map counts them.</p>

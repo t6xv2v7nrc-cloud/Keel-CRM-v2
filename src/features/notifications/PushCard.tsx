@@ -32,7 +32,7 @@ export function PushCard() {
   };
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   return (
-    <Card id="notifications" fold="settings.notifications" startsFolded className="scroll-mt-28">
+    <Card id="notifications" fold="settings.notifications" startsFolded className="scroll-mt-[var(--land)]">
       <CardHeader icon="bell" title="Notifications on this device" help="notifications" sub={state ? WORDS[state.kind] : 'Checking…'} />
       <div className="flex flex-col gap-3 p-5 text-[15px]">
         <p className="m-0 text-[var(--ink-muted)]">When Keel is closed, a notification tells you when something needs you. The bell at the top shows the same while Keel is open.</p>

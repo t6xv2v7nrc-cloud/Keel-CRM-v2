@@ -81,7 +81,7 @@ export function CouncilsMapView({ data }: { data: CouncilData }) {
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Card className="overflow-hidden scroll-mt-[118px] lg:scroll-mt-[76px]" id="council-map">
+        <Card className="overflow-hidden scroll-mt-[var(--land)]" id="council-map">
           <div className="flex flex-col gap-2 border-b border-[var(--line)] px-3 py-2.5 sm:px-4">
             <div role="group" aria-label="Colour the map by" className="grid grid-cols-2 gap-1 rounded-md border border-[var(--line)] bg-[var(--paper-2)] p-1 sm:flex sm:w-fit">
               {(Object.keys(LENS) as Lens[]).map((l) => (
@@ -253,7 +253,7 @@ function ContactGapsCard({ councils, onPick }: { councils: CouncilActivity[]; on
     { key: 'not_allowed', title: 'Nobody you may email', list: gaps.filter((g) => g.why === 'not_allowed') },
   ].filter((g) => g.list.length);
   return (
-    <div id="council-contacts" className="scroll-mt-28">
+    <div id="council-contacts" className="scroll-mt-[var(--land)]">
       <Card fold="councils.contacts" startsFolded>
         <CardHeader icon="users" title="Homes with nobody to tell" help="councilContacts" badge={{ count: gaps.length, what: 'councils with nobody to send their homes to' }}
           sub={groups.map((g) => `${g.title.toLowerCase()}: ${g.list.length}`).join(', ')} />

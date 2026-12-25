@@ -88,10 +88,10 @@ export function CommandSearch() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-start justify-center bg-[var(--scrim)] pt-[14vh] backdrop-blur-[2px]" onClick={() => setOpen(false)}>
+    <div className="fixed inset-0 z-50 grid place-items-start justify-center bg-[var(--scrim)] pt-[14vh]" onClick={() => setOpen(false)}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex w-[min(600px,94vw)] flex-col overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-pop)]"
+        className="flex w-[min(600px,94vw)] flex-col overflow-hidden keel-glass rounded-xl"
       >
         <div className="flex items-center gap-3 border-b border-[var(--line)] px-4">
         <Icon name="search" size={20} className="text-[var(--ink-muted)]" />
@@ -105,7 +105,8 @@ export function CommandSearch() {
             if (e.key === 'Enter' && hits[active]) go(hits[active]);
           }}
           placeholder="Search clients, properties or a postcode…"
-          className="min-w-0 flex-1 bg-transparent py-3.5 text-[18px] text-[var(--ink)] outline-none"
+          style={{ outline: 'none' }}
+          className="min-w-0 flex-1 bg-transparent py-3.5 text-[18px] text-[var(--ink)]"
         />
         </div>
         <div className="max-h-[60vh] overflow-y-auto py-1">

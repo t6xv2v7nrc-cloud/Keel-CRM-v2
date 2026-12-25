@@ -97,7 +97,7 @@ function useTip() {
   const width = box.current?.clientWidth ?? 0;
   const view = tip ? (
     // the same words are on each mark's label for screen readers; hover, tap and keyboard focus all show this
-    <div aria-hidden className="pointer-events-none absolute z-10 w-max max-w-[220px] -translate-x-1/2 -translate-y-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2 shadow-[var(--shadow-pop)]"
+    <div aria-hidden className="pointer-events-none absolute z-10 w-max max-w-[220px] -translate-x-1/2 -translate-y-full keel-glass rounded-md px-3 py-2 shadow-[var(--shadow-pop)]"
       style={{ left: Math.min(Math.max(tip.x, 100), Math.max(100, width - 100)), top: tip.y - 8 }}>
       <div className="mb-1 text-[12px] text-[var(--ink-muted)]">{tip.title}</div>
       {tip.rows.map((r) => (

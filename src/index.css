@@ -2,6 +2,14 @@
 @import './styles/tokens.css';
 @import 'tailwindcss';
 
+/* Softer corners, nested: buttons 10px inside cards 16px inside sheets 26px */
+@theme {
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.625rem;
+}
+
 html, body, #root { height: 100%; }
 
 /* Phones: the page keeps its shape.
@@ -67,6 +75,105 @@ h1, h2, h3 { font-family: var(--font-display); }
     radial-gradient(80rem 40rem at 50% 112%, var(--glow-3), transparent 64%);
 }
 @media print { .keel-frame::before { display: none; } }
+
+/* ── Glass ───────────────────────────────────────────────────────
+   Tokens and thicknesses are in tokens.css, all worked out from --glass (the slider in My settings). In the components
+   layer, so a colour given to one card still wins. Blur is only on what floats, one or two at a time, never on the long
+   lists: iPhones pay for every blurred layer. */
+@layer components {
+  /* a card lying on the page: tinted and see-through to the glow, no blur (there is nothing sharp behind it) */
+  .keel-pane {
+    background: rgb(var(--pane-rgb) / var(--pane-a));
+    border: 1px solid var(--glass-line);
+    box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow-card);
+  }
+  /* the long, dense lists (the Pipeline above all) stay solid */
+  .keel-plain { --pane-a: 1; }
+  /* what floats over the page: pop-ups, sheets, toasts, the search box */
+  .keel-glass {
+    --ink-muted: var(--glass-ink-muted);
+    background: var(--glass-shine), rgb(var(--pane-rgb) / var(--glass-a));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.7);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.7);
+    border: 1px solid var(--glass-edge);
+    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px rgb(255 255 255 / 0.10), var(--shadow-pop);
+  }
+  /* the main button: a little light along its top edge */
+  .keel-lit { background-image: linear-gradient(180deg, rgb(255 255 255 / 0.17), rgb(255 255 255 / 0) 60%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 1px 2px rgb(10 35 66 / 0.18); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .keel-glass { --glass-a: 1; }
+  .keel-dock { --dock-a: 1; }
+}
+
+/* the slider: a filled track with a glass thumb big enough for a finger */
+.keel-range { appearance: none; -webkit-appearance: none; background: transparent; margin: 0; }
+.keel-range::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--ink-faint), var(--accent)); box-shadow: inset 0 1px 2px rgb(10 35 66 / 0.25); }
+.keel-range::-moz-range-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--ink-faint), var(--accent)); }
+.keel-range::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 26px; margin-top: -9px; border-radius: 999px; background: linear-gradient(180deg, #FFFFFF, #EAF1FB); border: 1px solid rgb(10 35 66 / 0.25); box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 8px rgb(10 35 66 / 0.28); }
+.keel-range::-moz-range-thumb { width: 34px; height: 26px; border-radius: 999px; background: linear-gradient(180deg, #FFFFFF, #EAF1FB); border: 1px solid rgb(10 35 66 / 0.25); box-shadow: 0 3px 8px rgb(10 35 66 / 0.28); }
+
+/* On a phone the pages sit in a navy glass dock at the bottom, by your thumb; the page scrolls behind it. */
+.keel-dock {
+  position: fixed;
+  z-index: 40;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 5px;
+  border-radius: 24px;
+  color: #FFFFFF;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%), rgb(var(--bar-rgb) / var(--dock-a));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.8);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.8);
+  border: 1px solid rgb(4 14 28 / 0.55);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.30), inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 14px 34px -6px rgb(10 35 66 / 0.45);
+}
+/* the lens over the page you are on, which glides to the next one */
+.keel-lens {
+  border-radius: 19px;
+  background: rgb(255 255 255 / 0.15);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.18), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  transition: transform 380ms var(--ease-spring), opacity var(--dur) ease;
+}
+/* what the dock takes up, for the things that stay at the bottom of the screen; and where a card lands under the bar */
+:root { --dock: 0px; --land: 76px; }
+@media (max-width: 63.99rem) {
+  :root:has(.keel-dock) { --dock: 76px; }
+  .keel-frame > main { padding-bottom: var(--dock); }
+}
+.keel-map-full .keel-dock { display: none; }
+
+/* On a computer the navy bar is glass too: its glass is a layer behind it, as a pop-up opened from the bar needs the
+   page, not the bar, behind its own. On phones and tablets it stays solid navy: iOS fills the strip under the clock
+   with its colour. */
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+  header.keel-bar { background: transparent; }
+  header.keel-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0) 70%), rgb(var(--bar-rgb) / var(--bar-a));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.8);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.8);
+    box-shadow: inset 0 -1px 0 rgb(4 14 28 / 0.55), 0 8px 24px -12px rgb(10 35 66 / 0.45);
+  }
+}
+
+/* The sign-in pages: navy, lit by the logo's sky blue and gold, behind the glass card */
+.keel-door {
+  background:
+    radial-gradient(44rem 30rem at 12% 8%, rgba(29, 96, 217, 0.62), transparent 64%),
+    radial-gradient(36rem 26rem at 92% 88%, rgba(227, 178, 60, 0.36), transparent 62%),
+    radial-gradient(40rem 26rem at 20% 104%, rgba(142, 190, 244, 0.28), transparent 62%),
+    var(--bar);
+}
+
+/* white glass over navy goes grey, so the card on it carries more tint */
+.keel-door .keel-glass { --glass-a: calc(1 - var(--glass) * 0.12); }
 
 /* Accessibility floor (§7.4) */
 :focus-visible {

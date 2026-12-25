@@ -304,6 +304,14 @@ export const HELP = {
       'Clients on ice, housed or lost are not listed.',
     ],
   },
+  glass: {
+    title: 'How Keel looks',
+    body: [
+      'Pop-ups, sheets, cards and the bar are tinted glass over whatever is behind them. Drag towards Clearer to see more through them, or towards More tinted for plainer panels. All the way to the left is solid.',
+      'It is kept on this device, so your phone and your laptop can differ. Light or dark is the moon at the top.',
+      'If your phone or computer is set to reduce transparency, Keel keeps everything solid.',
+    ],
+  },
   dataHealth: {
     title: 'Data health',
     body: [

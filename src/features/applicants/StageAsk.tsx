@@ -52,7 +52,7 @@ function StageSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Move ${applicant.full_name} to ${NAME[ask.to]}`} onClick={(e) => e.stopPropagation()}
-        className="keel-rise max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-[var(--surface)] p-4 pt-0 shadow-[var(--shadow-pop)] sm:max-w-[560px] sm:rounded-2xl">
+        className="keel-rise max-h-[92vh] w-full overflow-y-auto keel-glass rounded-t-2xl p-4 pt-0 sm:max-w-[560px] sm:rounded-2xl">
         {ask.to === 'lost' ? <ClosePanel applicant={applicant} onClose={onClose} /> : <BackPanel applicant={applicant} to={ask.to} onClose={onClose} />}
       </div>
     </div>

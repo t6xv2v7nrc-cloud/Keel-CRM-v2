@@ -101,7 +101,7 @@ export function StatTile({ icon, label, value, hint, accent = false, children }:
   icon: IconName; label: string; value: ReactNode; hint?: ReactNode; accent?: boolean; children?: ReactNode;
 }) {
   return (
-    <div className="flex h-full flex-col gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-pop)]">
+    <div className="flex h-full flex-col gap-2 keel-pane rounded-lg p-4 transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-pop)]">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
         <span className={`grid h-8 w-8 place-items-center rounded-lg ${accent ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>

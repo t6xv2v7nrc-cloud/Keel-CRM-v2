@@ -126,10 +126,10 @@ export function Opening() {
 /** Every page before Keel itself: the logo on navy, one card, and where to read how details are looked after. */
 function Doorway({ title, sub, children }: { title: string; sub?: ReactNode; children: ReactNode }) {
   return (
-    <main className="grid min-h-screen place-items-center bg-[var(--bar)] p-4">
+    <main className="keel-door grid min-h-screen place-items-center p-4">
       <div className="flex w-[min(420px,94vw)] flex-col items-center gap-6">
         <img src={logoWhite} alt="Keel Lettings" width={220} height={124} className="keel-rise block h-auto w-[190px] sm:w-[220px]" />
-        <div className="keel-panel w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)] sm:p-8">
+        <div className="keel-panel keel-glass keel-rise w-full rounded-xl p-6 sm:p-8">
           <div className="mb-5">
             <h1 className="m-0 font-[var(--font-display)] text-[22px] font-bold leading-tight text-[var(--ink)]">{title}</h1>
             {sub && <p className="m-0 mt-1.5 text-[14px] text-[var(--ink-muted)]">{sub}</p>}

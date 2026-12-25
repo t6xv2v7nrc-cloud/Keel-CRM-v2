@@ -89,9 +89,9 @@ function ViewingChangeSheet({ dealId, onClose }: { dealId: string; onClose: () =
   const clientNumber = waNumber(applicant.phone);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] backdrop-blur-[2px] sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Change the viewing at ${deal.address}`} onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-[var(--surface)] shadow-[var(--shadow-pop)] sm:max-w-[520px] sm:rounded-2xl">
+        className="flex max-h-[92vh] w-full flex-col overflow-hidden keel-glass rounded-t-2xl sm:max-w-[520px] sm:rounded-2xl">
         <div className="flex items-start gap-3 border-b border-[var(--line)] px-5 py-4">
           <div className="min-w-0 flex-1">
             <div className="text-[18px] font-semibold text-[var(--ink)]">{done ? `Viewing ${word}` : 'Move or cancel the viewing'}</div>

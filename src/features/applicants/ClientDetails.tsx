@@ -75,7 +75,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
   const beds = clientNeeds(a).beds ?? { min: 0, max: 0, asked: false };
 
   return (
-    <Card id="details" className="scroll-mt-28 lg:scroll-mt-20">
+    <Card id="details" className="scroll-mt-[var(--land)] lg:scroll-mt-20">
       <CardHeader icon="user" title="Client details" help="clientDetails" open={fold.open} onToggle={fold.toggle}
         sub={fold.open ? undefined : [council || null, a.household_type ? HOUSEHOLD_LABEL[a.household_type] ?? a.household_type : null, tierLabel(effective)].filter(Boolean).join(' · ')}>
         <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">

@@ -17,7 +17,7 @@ type CardProps = HTMLAttributes<HTMLDivElement> & {
   startsFolded?: boolean;
 };
 
-const cardClass = 'rounded-lg border border-[var(--line)] bg-[var(--surface)] shadow-[var(--shadow-card)]';
+const cardClass = 'keel-pane rounded-lg';
 
 export function Card({ className = '', fold, startsFolded, ...rest }: CardProps) {
   if (fold) return <FoldingCard fold={fold} startsFolded={startsFolded} className={className} {...rest} />;

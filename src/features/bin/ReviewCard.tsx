@@ -191,7 +191,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
       <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {/* What was read: beside the details on a wide screen, folded on a phone */}
         <aside className="hidden border-r border-[var(--line)] bg-[var(--surface-2)] p-4 md:block">
-          <div className="sticky top-[132px] lg:top-[88px]">
+          <div className="sticky top-[76px] lg:top-[88px]">
             <div className="mb-2 text-[13px] font-semibold text-[var(--ink-muted)]">{imagePath ? 'The screenshot' : 'What came in'}</div>
             {source}
           </div>

@@ -110,7 +110,7 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
   const [showWhy, setShowWhy] = useState(false);
   const next = t.next;
   return (
-    <Card fold={clientFold('triage')} startsFolded id="card-triage" className="scroll-mt-28 overflow-hidden lg:scroll-mt-20">
+    <Card fold={clientFold('triage')} startsFolded id="card-triage" className="scroll-mt-[var(--land)] overflow-hidden lg:scroll-mt-20">
       {/* folded, the header still says what to do next */}
       <CardHeader icon="bolt" title="Triage" help="triage"
         sub={[t.priority === 'parked' ? 'Parked' : `${PRIORITY_HINT[t.priority]} · ${t.score}`, next ? `${next.late ? 'late' : 'next'}: ${next.words}` : null].filter(Boolean).join(' · ')}

@@ -107,14 +107,14 @@ export default function Shell() {
 
   return (
     <div className="keel-frame flex min-h-screen flex-col">
-      {/* Below lg the pages sit on a row of their own, so every one is in reach without swiping sideways.
-          The bar's top padding (below the clock) is in index.css. */}
-      <header className="keel-bar sticky top-0 z-30 flex flex-wrap print:hidden items-center gap-x-1 gap-y-1 px-4 pb-1.5 shadow-[0_1px_0_rgba(0,0,0,0.25)] lg:pb-2">
+      {/* Below lg the pages are in the dock at the foot of the screen (Dock). The bar's top padding (below the clock) and
+          its glass on a computer are in index.css. */}
+      <header className="keel-bar sticky top-0 z-30 flex flex-wrap print:hidden items-center gap-x-1 gap-y-1 px-4 pb-1.5 lg:pb-2">
         {/* Clickable home / brand: the Keel Lettings logo, in white for the navy bar */}
-        <Link to="/" aria-label="Keel Lettings: Home" title="Home" className="mr-2 flex shrink-0 items-center rounded-md p-1 transition-opacity hover:opacity-90">
+        <Link to="/" aria-label="Keel Lettings: Home" title="Home" className="flex shrink-0 items-center rounded-md p-1 transition-opacity hover:opacity-90 min-[360px]:mr-2">
           <img src={logoWhite} alt="Keel Lettings" width={64} height={36} className="block h-9 w-auto lg:h-10" />
         </Link>
-        <nav className="order-last flex w-full items-center justify-between overflow-x-auto lg:order-none lg:w-auto lg:justify-start lg:gap-0.5">
+        <nav aria-label="Pages" className="hidden items-center gap-0.5 lg:flex">
           {NAV.map((item) => (
             <NavLink
               key={item.to}
@@ -122,7 +122,7 @@ export default function Shell() {
               end={item.to === '/'}
               title={item.label}
               className={({ isActive }) =>
-                `flex min-w-10 flex-col items-center gap-0.5 rounded-md px-1 py-1 text-[11px] leading-tight transition-colors lg:min-w-0 lg:flex-row lg:gap-2 lg:px-2.5 lg:py-2 lg:text-[15px] lg:leading-normal ${
+                `flex items-center gap-2 rounded-md px-2.5 py-2 text-[15px] transition-colors ${
                   isActive
                     ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)] shadow-[inset_0_-2px_0_var(--gold)]'
                     : 'text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'
@@ -134,7 +134,7 @@ export default function Shell() {
             </NavLink>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-1 min-[360px]:gap-2">
           <button onClick={openSearch} title="Search (Ctrl K)"
             className="flex h-9 items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[13px] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]">
             <Icon name="search" size={16} />
@@ -190,11 +190,33 @@ export default function Shell() {
         </div>
       </main>
 
+      <Dock />
       <CommandSearch />
       <RequestSheetHost />
       <ViewingChangeHost />
       <StageAskHost />
     </div>
+  );
+}
+
+/** The pages on a phone: a navy glass dock by your thumb, with a lens that glides to the page you are on. */
+function Dock() {
+  const { pathname } = useLocation();
+  // a client's own page belongs to the Pipeline
+  const at = NAV.findIndex((n) => (n.to === '/' ? pathname === '/' : pathname.startsWith(n.to) || (n.to === '/pipeline' && pathname.startsWith('/applicants'))));
+  return (
+    <nav aria-label="Pages" className="keel-dock print:hidden lg:hidden">
+      <div className="relative grid" style={{ gridTemplateColumns: `repeat(${NAV.length}, minmax(0, 1fr))` }}>
+        <span aria-hidden className="keel-lens absolute inset-y-0 left-0" style={{ width: `${100 / NAV.length}%`, transform: `translateX(${Math.max(0, at) * 100}%)`, opacity: at < 0 ? 0 : 1 }} />
+        {NAV.map((item, i) => (
+          <NavLink key={item.to} to={item.to} end={item.to === '/'}
+            className={`relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-[19px] text-[9px] leading-none min-[360px]:text-[10.5px] ${i === at ? 'font-semibold text-white' : 'font-medium text-[#DCE6F4]'}`}>
+            <span className={i === at ? 'text-[var(--gold)]' : ''}><Icon name={item.icon} size={20} /></span>
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+      </div>
+    </nav>
   );
 }
 
@@ -233,7 +255,7 @@ function UserMenu({ email, name, onSignOut }: { email: string | null; name: stri
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="keel-panel absolute right-0 top-11 z-50 w-64 overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-pop)]"
+          className="keel-panel absolute right-0 top-11 z-50 w-64 overflow-hidden keel-glass rounded-lg"
         >
           <div className="border-b border-[var(--line)] px-4 py-3">
             <div className="text-[13px] text-[var(--ink-muted)]">Signed in as</div>

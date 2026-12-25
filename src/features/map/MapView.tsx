@@ -124,8 +124,8 @@ export function MapView({ properties, matches, applicants, renderCard }: {
           : here.length ? (c) => <PlaceSheet place={selected!} properties={here} matches={matches} focus={focus} onClose={close} onCard={(id) => showCard(id, c)} />
           : undefined} />
 
-      {picked ? <div id="map-council" className="scroll-mt-28"><CouncilOfficers place={picked} /></div> : here.length > 0 ? (
-        <div className="flex flex-col gap-4">{here.map((p) => <div key={p.id} id={`map-card-${p.id}`} className="scroll-mt-28">{renderCard(p)}</div>)}</div>
+      {picked ? <div id="map-council" className="scroll-mt-[var(--land)]"><CouncilOfficers place={picked} /></div> : here.length > 0 ? (
+        <div className="flex flex-col gap-4">{here.map((p) => <div key={p.id} id={`map-card-${p.id}`} className="scroll-mt-[var(--land)]">{renderCard(p)}</div>)}</div>
       ) : (
         <p className="m-0 text-[13px] text-[var(--ink-muted)]">
           Each pin shows the rent. Tap one for the property and its best clients; double tap the map to zoom in; zoomed out, a bubble gathers a postcode district's homes, tap it to zoom in.

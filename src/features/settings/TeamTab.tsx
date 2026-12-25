@@ -33,7 +33,7 @@ export function TeamTab() {
       {!people.ready && <UpdateNote file="0006_team.sql" title="The team list, names and assigning clients need a one-off database update." />}
       {!ready && <UpdateNote file="0047_members_only.sql" title="Letting people in and out needs a one-off database update." />}
 
-      <Card id="people" fold="settings.signin" className="scroll-mt-28">
+      <Card id="people" fold="settings.signin" className="scroll-mt-[var(--land)]">
         <CardHeader icon="users" title="On the team" sub={String(team.length)} help="team" />
         {isLoading ? <div className="p-5"><div className="keel-skeleton h-12 rounded-md" /></div> : error ? (
           <p className="m-0 p-5 text-[15px] text-[var(--danger)]">Could not read the team: {error.message}</p>
@@ -45,7 +45,7 @@ export function TeamTab() {
       </Card>
 
       {people.isOwner && outside.length > 0 && (
-        <Card id="waiting" fold="settings.waiting" className="scroll-mt-28">
+        <Card id="waiting" fold="settings.waiting" className="scroll-mt-[var(--land)]">
           <CardHeader icon="alert" title="Accounts not on the team" sub="They open nothing in Keel" badge={{ count: outside.length, what: 'accounts to look at' }} />
           <ul className="m-0 list-none p-0">
             {outside.map((m) => <Outsider key={m.user_id} account={m} />)}
@@ -135,7 +135,7 @@ function InviteCard({ ownerName }: { ownerName: string | null }) {
   };
   const words = made ? `Hi, ${ownerName ?? 'Keel Lettings'} has invited you to Keel, our CRM. Open this link to join: ${made.link}\n\nIt works once and runs out, so please open it today.` : '';
   return (
-    <Card id="invite" fold="settings.addperson" startsFolded className="scroll-mt-28">
+    <Card id="invite" fold="settings.addperson" startsFolded className="scroll-mt-[var(--land)]">
       <CardHeader icon="plus" title="Invite a co-worker" sub="Make a link and send it to them" />
       <div className="flex flex-col gap-4 p-5">
         {made ? (
@@ -181,7 +181,7 @@ function Unassigned({ clients }: { clients: ReturnType<typeof useApplicants>['da
     });
   };
   return (
-    <Card id="unassigned" fold="settings.unassigned" className="scroll-mt-28">
+    <Card id="unassigned" fold="settings.unassigned" className="scroll-mt-[var(--land)]">
       <CardHeader icon="user" title="Clients nobody looks after" sub={n ? `${n} active` : 'None: every active client has someone'} />
       {n > 0 && (
         <div className="flex flex-wrap items-center gap-3 p-5">
