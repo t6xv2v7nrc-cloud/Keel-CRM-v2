@@ -12,6 +12,10 @@ import { useInbox, useCreateInboxItem, useUpdateInboxItem } from './useInbox';
 import { BinFiled } from './BinNotes';
 import type { InboxItem } from './useInbox';
 import { ReviewCard } from './ReviewCard';
+import { BinRow } from './BinRow';
+import { AfterSave, useTopOf } from './BinSteps';
+import { readOpen } from '../../lib/binProcess';
+import type { OpenInBin } from '../../lib/binProcess';
 import { confirmInboxItem } from './confirm';
 import { ageUnanswered, defaultChoice, prepared } from './defaults';
 import type { CardState } from './defaults';
@@ -22,6 +26,8 @@ import { useNavigate } from 'react-router-dom';
 import { looksLikeOfficers, PASTE_HANDOFF } from '../../lib/officerPaste';
 
 type Stage = 'idle' | 'staging' | 'processing';
+/** which one is open and how far through; gone at sign out like everything else that starts with keel */
+const OPEN_KEY = 'keel-bin-open';
 
 export function BinPage() {
   const { toast } = useToast();
@@ -34,6 +40,7 @@ export function BinPage() {
   const refreshAfterConfirm = () => {
     qc.invalidateQueries({ queryKey: ['inbox'] });
     qc.invalidateQueries({ queryKey: ['applicants'] });
+    qc.invalidateQueries({ queryKey: ['activities'] });
   };
 
   // ── Confirm all ──
@@ -43,15 +50,40 @@ export function BinPage() {
   const onCardState = useCallback((id: string, state: CardState | null) => {
     if (state) cardStates.current.set(id, state); else cardStates.current.delete(id);
   }, []);
+
+  // ── One client at a time: Start, their details, their homes (or why not), the message ──
+  const [open, setOpen] = useState<OpenInBin | null>(() => { try { return readOpen(localStorage.getItem(OPEN_KEY)); } catch { return null; } });
+  useEffect(() => { try { if (open) localStorage.setItem(OPEN_KEY, JSON.stringify(open)); else localStorage.removeItem(OPEN_KEY); } catch { /* private window: it only means starting again */ } }, [open]);
+  const move = useCallback((patch: Partial<OpenInBin>) => setOpen((o) => (o ? { ...o, ...patch, at: Date.now() } : o)), []);
+  const start = (item: string) => setOpen({ item, client: null, step: 'details', homes: [], reject: null, at: Date.now() });
+  const openRef = useRef<HTMLDivElement>(null);
+  // the last one discarded, to put back: the button sits next to Start
+  const [thrown, setThrown] = useState<{ id: string; name: string } | null>(null);
+  const discard = (item: InboxItem) => {
+    if (open?.item === item.id) setOpen(null);
+    updateItem.mutate({ id: item.id, status: 'discarded' }, { onSuccess: () => setThrown({ id: item.id, name: item.extraction?.applicant?.full_name?.trim() || 'It' }) });
+  };
+  // on a phone the words box waits behind a button while there are people to see to
+  const [wordsOpen, setWordsOpen] = useState(false);
   const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
   const [asking, setAsking] = useState<Plan | null>(null);
 
   // who each one is, against the clients as they are now, and anyone here twice
-  const { data: applicants = [], isSuccess: clientsLoaded } = useApplicants();
+  const { data: applicants = [], isSuccess: clientsLoaded, isFetching: clientsFetching } = useApplicants();
   const assignee = useNewClientRule();
   const reviewItems = useMemo(() => inbox.filter((i) => i.status === 'review' && i.extraction), [inbox]);
   const twins = useMemo(() => binTwins(reviewItems), [reviewItems]);
   const matchesOf = useMemo(() => new Map(reviewItems.map((i) => [i.id, clientMatches(i.extraction, applicants, i.matches)])), [reviewItems, applicants]);
+
+  const openItem = open && !open.client ? reviewItems.find((i) => i.id === open.item) ?? null : null;
+  const openClient = open?.client ? applicants.find((a) => a.id === open.client) ?? null : null;
+  const nameOf = (i: InboxItem) => i.extraction?.applicant?.full_name?.trim().split(/\s+/)[0] || 'the next one';
+  const waiting = reviewItems.filter((i) => i.id !== open?.item);
+  const onward = waiting.find((i) => defaultChoice(prepared(i.extraction!), matchesOf.get(i.id) ?? null).applicantTarget !== 'note_only') ?? null;
+  // each step starts at its top; nothing jumps when the page opens on one left part way
+  const [seen] = useState(open ? `${open.item}${open.step}` : '');
+  const at = open && (openItem || openClient) ? `${open.item}${open.step}` : '';
+  useTopOf(openRef, at === seen ? '' : at);
 
   /** What Confirm all would do: what goes, and what stays for someone to look at, with why. */
   const planOf = (): Plan => {
@@ -221,10 +253,11 @@ export function BinPage() {
   };
 
   const n = reviewItems.length;
+  const busyBin = n > 0 || !!openClient;
 
   return (
     <div className="mx-auto flex max-w-[1000px] flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24">
-      <PageHeader icon="inbox" title="The Bin" help="bin" sub="Everything new lands here: screenshots, enquiries and officers' emails. Check each one, then confirm it.">
+      <PageHeader icon="inbox" title="The Bin" help="bin" sub="Everyone new lands here. Start one, check their details, then send their homes or say why not.">
         {n > 0 && (
           <a href="#bin-review" className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold no-underline"
             style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
@@ -251,12 +284,12 @@ export function BinPage() {
           style={dragOver ? { boxShadow: '0 0 0 2px var(--accent), var(--shadow-card)' } : undefined}>
           {stage === 'idle' && (
             <div className="grid md:grid-cols-2">
-              <div className="flex flex-col items-center justify-center gap-3 border-b border-[var(--line)] p-5 text-center transition-colors md:border-r md:border-b-0 sm:p-6"
+              <div className={`flex flex-col items-center justify-center gap-3 border-b border-[var(--line)] text-center transition-colors md:border-r md:border-b-0 md:p-6 ${busyBin ? 'p-3' : 'p-5'}`}
                 style={{ background: dragOver ? 'var(--accent-soft)' : 'var(--surface-2)' }}>
-                <span className="relative grid h-12 w-12 place-items-center rounded-full bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)]">
+                <span className={`relative h-12 w-12 place-items-center rounded-full bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)] ${busyBin ? 'hidden md:grid' : 'grid'}`}>
                   <Icon name={dragOver ? 'download' : 'inbox'} size={22} />
                 </span>
-                <div>
+                <div className={busyBin ? 'hidden md:block' : ''}>
                   <div className="text-[16px] font-semibold text-[var(--ink)]">{dragOver ? 'Drop it to read it' : 'A screenshot'}</div>
                   <p className="m-0 mt-1 text-[14px] text-[var(--ink-muted)]">
                     A WhatsApp chat, a referral form, an officer's email or a property.
@@ -268,10 +301,11 @@ export function BinPage() {
                 <div className="flex flex-wrap justify-center gap-2">
                   {canReadClipboard && <Button variant="primary" onClick={pasteFromClipboard}><Icon name="inbox" size={16} />Paste screenshot</Button>}
                   <Button variant={canReadClipboard ? 'secondary' : 'primary'} onClick={() => fileRef.current?.click()}><Icon name="plus" size={16} />Choose image</Button>
+                  {busyBin && !wordsOpen && <Button className="md:hidden" onClick={() => setWordsOpen(true)}><Icon name="file" size={16} />Paste words</Button>}
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 p-5 sm:p-6">
+              <div className={`flex-col gap-3 p-5 sm:p-6 ${busyBin && !wordsOpen && !text ? 'hidden md:flex' : 'flex'}`}>
                 <div>
                   <label htmlFor="bin-words" className="text-[16px] font-semibold text-[var(--ink)]">Or the words</label>
                   <p className="m-0 mt-1 text-[14px] text-[var(--ink-muted)]">A website enquiry, a referral email or a chat copied as text.</p>
@@ -356,7 +390,7 @@ export function BinPage() {
       </div>
 
       {/* Review queue */}
-      {n > 0 && (
+      {(n > 0 || openClient) && (
         <section id="bin-review" className="flex scroll-mt-[var(--land)] flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
@@ -364,11 +398,11 @@ export function BinPage() {
                 To review
                 <span className="rounded-full px-2 py-0.5 text-[13px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>{n}</span>
               </h2>
-              <p className="m-0 mt-0.5 text-[14px] text-[var(--ink-muted)]">Check what Keel read, change anything it got wrong, then confirm.</p>
+              <p className="m-0 mt-0.5 text-[14px] text-[var(--ink-muted)]">{n > 0 ? 'Start one: their details, the homes they qualify for or why not, then the message.' : 'That was the last one.'}</p>
             </div>
             {n > 1 && (
-              <Button variant="primary" onClick={() => setAsking(planOf())} busy={bulk !== null} disabled={!clientsLoaded || asking !== null}>
-                {bulk ? `Saving ${bulk.done} of ${bulk.total}…` : 'Confirm several at once'}
+              <Button onClick={() => setAsking(planOf())} busy={bulk !== null} disabled={!clientsLoaded || asking !== null}>
+                {bulk ? `Saving ${bulk.done} of ${bulk.total}…` : 'Save several at once'}
               </Button>
             )}
           </div>
@@ -378,26 +412,48 @@ export function BinPage() {
             </div>
           )}
           {asking && <ConfirmPlan plan={asking} onGo={() => void confirmAll(asking.go)} onCancel={() => setAsking(null)} />}
-          {reviewItems.map((item) => (
-            <ReviewCard
-              key={item.id}
-              itemId={item.id}
-              receivedAt={item.created_at}
-              sourceHint={item.source_hint}
-              imagePath={item.image_path}
-              extraction={item.extraction!}
-              matches={matchesOf.get(item.id) ?? item.matches}
-              twin={twins.get(item.id)}
-              onDone={refreshAfterConfirm}
-              onDiscard={() => updateItem.mutate({ id: item.id, status: 'discarded' })}
-              onStateChange={onCardState}
-            />
+          {thrown && (
+            <div role="status" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-[14px] text-[var(--ink-muted)]">
+              <span className="min-w-0 flex-1 basis-[160px]">{thrown.name} was discarded.</span>
+              <button type="button" className="min-h-[36px] font-medium text-[var(--link)] hover:underline" onClick={() => updateItem.mutate({ id: thrown.id, status: 'review' }, { onSuccess: () => setThrown(null) })}>Put it back</button>
+              <button type="button" aria-label="Close" onClick={() => setThrown(null)} className="grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--surface-2)]"><Icon name="x" size={15} /></button>
+            </div>
+          )}
+          {/* the one open, first; the rest wait under it */}
+          {open && (openItem || open.client) && (
+            <div ref={openRef} className="scroll-mt-[var(--land)] empty:hidden">
+              {openItem ? (
+                <ReviewCard
+                  key={openItem.id}
+                  itemId={openItem.id}
+                  receivedAt={openItem.created_at}
+                  sourceHint={openItem.source_hint}
+                  imagePath={openItem.image_path}
+                  extraction={openItem.extraction!}
+                  matches={matchesOf.get(openItem.id) ?? openItem.matches}
+                  twin={twins.get(openItem.id)}
+                  kept={cardStates.current.get(openItem.id)}
+                  onDone={() => { setOpen(null); refreshAfterConfirm(); }}
+                  onSaved={(client, next) => { move({ client, homes: [], ...next }); refreshAfterConfirm(); }}
+                  onClose={() => setOpen(null)}
+                  onDiscard={() => discard(openItem)}
+                  onStateChange={onCardState}
+                />
+              ) : openClient ? (
+                <AfterSave key={openClient.id} applicant={openClient} open={open} move={move} onClose={() => setOpen(null)}
+                  next={onward ? { name: nameOf(onward), start: () => start(onward.id) } : null} />
+              ) : clientsLoaded && !clientsFetching ? null : <Card><div className="flex items-center gap-2 p-5 text-[15px] text-[var(--ink-muted)]"><Spinner />Opening them…</div></Card>}
+            </div>
+          )}
+          {waiting.map((item) => (
+            <BinRow key={item.id} extraction={item.extraction!} matches={matchesOf.get(item.id) ?? item.matches} receivedAt={item.created_at} sourceHint={item.source_hint} twin={twins.get(item.id)}
+              onStart={() => start(item.id)} onDiscard={() => discard(item)} />
           ))}
         </section>
       )}
 
       {/* Nothing waiting */}
-      {n === 0 && stage === 'idle' && (
+      {n === 0 && !openClient && stage === 'idle' && (
         <Card>
           <Empty icon={inbox.length ? 'check' : 'inbox'} title={inbox.length ? 'All checked' : 'Nothing here yet'}>
             {inbox.length

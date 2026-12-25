@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, Card, EmailField, Field, Help, Icon, TierBadge } from '../../components/ui';
+import { Button, Card, EmailField, Field, Help, Icon } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import { useToast } from '../../components/ui';
 import type { ApplicantStage, Extraction } from '../../types/extraction';
@@ -12,16 +12,26 @@ import { ageUnanswered, defaultChoice, notAClient, prepared } from './defaults';
 import { isLikelyMatch, isSureMatch } from '../../lib/binDuplicates';
 import type { BinTwin } from '../../lib/binDuplicates';
 import type { CardState } from './defaults';
-import { HOUSEHOLD_LABEL, WORK_STATUS_LABEL, URGENCY_LABEL } from '../../lib/tiering';
+import { URGENCY_LABEL } from '../../lib/tiering';
 import { isoDay, todayIso } from '../../lib/calls';
 import { clockTime, shortDate, shortDay, timeAgo } from '../../lib/format';
 import { binWait } from '../../lib/viewings';
 import { receivedWords } from '../../lib/search';
 import { confidenceWords, docTypeWords, matchReasonWords } from '../../lib/binWords';
-import { BinTriage } from '../triage/Triage';
 import { SOURCES, sourceOf } from '../../lib/newClient';
 import type { SourceKey } from '../../lib/newClient';
-import { useNewClientRule } from '../../lib/hooks';
+import { useApplicants, useNewClientRule } from '../../lib/hooks';
+import { asClient, questionsOf } from '../../lib/binProcess';
+import type { OpenInBin } from '../../lib/binProcess';
+import { triageOf } from '../../lib/triage';
+import { stillToHouse } from '../../lib/search';
+import { shortAddress } from '../../lib/progress';
+import { useTriageInputs } from '../triage/useTriage';
+import { supabase } from '../../lib/supabase';
+import type { Applicant } from '../../lib/types';
+import { Questions } from './Questions';
+import type { Answers } from './Questions';
+import { hasMessage, RejectForm, StepFoot, StepsHead, useReject } from './BinSteps';
 
 function Chip({ children }: { children: ReactNode }) {
   return (
@@ -48,8 +58,15 @@ interface ReviewCardProps {
   imagePath: string | null;
   extraction: Extraction;
   matches: MatchResult | null;
+  /** Saved, and nothing more to do with it here: kept as a note, or added to someone no longer being housed */
   onDone: () => void;
+  /** Saved as a client (or added to one): on to their homes, or straight to the message when Keel cannot help */
+  onSaved: (clientId: string, next: Pick<OpenInBin, 'step' | 'reject'>) => void;
+  /** Put it back in the list, keeping what was typed */
+  onClose: () => void;
   onDiscard: () => void;
+  /** what was typed and chosen the last time it was open */
+  kept?: CardState;
   /** Reports the card's current draft and choice, so "Confirm all" saves exactly what the card shows. */
   onStateChange?: (itemId: string, state: CardState | null) => void;
   /** When the Bin received it: a new client is dated from then, not from when it is confirmed. */
@@ -60,37 +77,36 @@ interface ReviewCardProps {
   sourceHint?: string | null;
 }
 
-/** One thing in the Bin to check (§5.3): what it is and how sure Keel is across the top, what was read on the left
- *  (folded away on a phone), the details and what should happen on the right, Discard and Confirm at the foot. */
-export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onDiscard, onStateChange, receivedAt, sourceHint, twin }: ReviewCardProps) {
+/** The first step of a client from the Bin: what came in on the left (folded away on a phone), their details and the
+ *  questions that decide their homes on the right, then save them and see those homes, or say Keel cannot help. */
+export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onSaved, onClose, onDiscard, onStateChange, receivedAt, sourceHint, twin, kept }: ReviewCardProps) {
   const { toast } = useToast();
   const [imgUrl, setImgUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Editable copy of the extraction
-  const [draft, setDraft] = useState<Extraction>(() => prepared(extraction));
+  const [draft, setDraft] = useState<Extraction>(() => kept?.extraction ?? prepared(extraction));
 
   // Match choices: start from the shared default (best match, else create)
   // until someone chooses, it follows what Keel knows now (the client list may still be loading, or one just confirmed)
-  const [chosen, setApplicantTarget] = useState<string | null>(null);
+  const [chosen, setApplicantTarget] = useState<string | null>(kept?.chosen ? kept.choice.applicantTarget : null);
   const standard = defaultChoice(draft, matches).applicantTarget;
   const applicantTarget = chosen ?? standard;
   const notClient = notAClient(draft);
-  const [advanceStage, setAdvanceStage] = useState<ApplicantStage | ''>('');
+  const [advanceStage, setAdvanceStage] = useState<ApplicantStage | ''>(kept?.choice.advanceStage ?? '');
   // a new client is dated from when they got in touch: when the Bin received it, unless changed here
-  const [firstContactOn, setFirstContactOn] = useState(() => isoDay(new Date(receivedAt)));
+  const [firstContactOn, setFirstContactOn] = useState(() => kept?.choice.firstContactOn ?? isoDay(new Date(receivedAt)));
   // age is a required question for a new client (it sets their rate): a date of birth, an age band, or "not given yet"
-  const [ageNotGiven, setAgeNotGiven] = useState(false);
+  const [ageNotGiven, setAgeNotGiven] = useState(!!kept?.choice.ageNotGiven);
   // where they came from: worked out from how it arrived and who sent them, until it is corrected here
-  const [sourceSet, setSourceSet] = useState<SourceKey | null>(null);
+  const [sourceSet, setSourceSet] = useState<SourceKey | null>(kept?.choice.source ?? null);
   const from = sourceSet ?? sourceOf(draft, sourceHint, !!imagePath);
   const assignee = useNewClientRule();
   // making a second record for someone already here is asked about first
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<'save' | 'reject' | null>(null);
 
   useEffect(() => {
     onStateChange?.(itemId, { extraction: draft, choice: { applicantTarget, advanceStage: advanceStage || null, firstContactOn, ageNotGiven, source: sourceSet }, chosen: chosen !== null });
-    return () => onStateChange?.(itemId, null);
   }, [itemId, draft, applicantTarget, advanceStage, firstContactOn, ageNotGiven, sourceSet, chosen, onStateChange]);
 
   useEffect(() => {
@@ -99,33 +115,51 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
 
   const a = draft.applicant ?? {};
   const setA = (k: string, v: string | undefined) => setDraft((d) => ({ ...d, applicant: { ...d.applicant, [k]: v } }));
+  // a cleared answer is one not given
+  const answer = (patch: Answers) => setDraft((d) => ({ ...d, applicant: { ...d.applicant, ...Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, v ?? undefined])) } }));
+  const person = useMemo(() => asClient(draft.applicant ?? {}, receivedAt), [draft.applicant, receivedAt]);
   const choiceNow: ConfirmChoice = { applicantTarget, advanceStage: advanceStage || null, firstContactOn, ageNotGiven, source: sourceSet };
   const needsAge = ageUnanswered(draft, choiceNow);
-  const asksAge = applicantTarget === 'create' && (needsAge || !!a.age_band || !!a.date_of_birth || ageNotGiven);
   const creating = applicantTarget === 'create';
+
+  const asNote = applicantTarget === 'note_only';
+  const questions = useMemo(() => questionsOf(person), [person]);
+  const answered = questions.filter((q) => q.answered || (q.key === 'age' && ageNotGiven)).length;
+  const [rejecting, setRejecting] = useState(false);
+  const reject = useReject();
 
   const kind = docTypeWords(draft.doc_type);
   const sure = confidenceWords(draft.confidence);
   const wait = binWait(receivedAt);
   const received = receivedWords({ created_at: receivedAt, nominated_at: null });
 
-  const confirmLabel = useMemo(() => {
-    if (applicantTarget === 'create' && a.full_name) return `Confirm and create ${a.full_name.split(' ')[0]}`;
-    if (applicantTarget !== 'create' && applicantTarget !== 'note_only') {
-      const m = matches?.applicant.find((x) => x.id === applicantTarget);
-      return `Confirm and update ${m?.label.split(' ')[0] ?? 'record'}`;
-    }
-    return 'Confirm and keep the note';
-  }, [applicantTarget, a.full_name, matches]);
+  const target = !creating && !asNote ? matches?.applicant.find((x) => x.id === applicantTarget)?.label ?? 'them' : null;
+  const confirmLabel = asNote ? 'Keep it as a note' : target ? `Add to ${target.split(' ')[0]}` : 'Save and see their homes';
+  const { data: clients = [] } = useApplicants();
+  // someone already housed or closed is not turned away from here
+  const canClose = creating || clients.some((c) => c.id === applicantTarget && stillToHouse(c));
+  const needsName = creating && !a.full_name?.trim();
+  const first = (target ?? a.full_name ?? '').trim().split(/\s+/)[0] || 'them';
 
   const already = creating ? matches?.applicant.find(isSureMatch) : undefined;
-  const handleConfirm = async (choice: ConfirmChoice = choiceNow, sureNew = false) => {
-    if (already && choice.applicantTarget === 'create' && !sureNew) { setAsking(true); return; }
+  /** Save what is on the card, then go on: to their homes, or (with a reason) close them and write to them. */
+  const save = async (choice: ConfirmChoice = choiceNow, opts: { sureNew?: boolean; cannotHelp?: { reason: string; note: string } } = {}) => {
+    if (already && choice.applicantTarget === 'create' && !opts.sureNew) { setAsking('save'); return; }
     setBusy(true);
     try {
       const out = await confirmInboxItem({ inboxItemId: itemId, extraction: draft, choice, assign: assignee() });
-      toast(out.applicantName ? `Saved: ${out.applicantName}` : 'Saved', 'success');
-      onDone();
+      if (!out.applicantId) { toast('Kept as a note', 'success'); onDone(); return; }
+      const { data, error } = await supabase.from('applicants').select('*').eq('id', out.applicantId).single();
+      if (error) throw error;
+      const client = data as Applicant;
+      if (opts.cannotHelp) {
+        const done = await reject(client, opts.cannotHelp.reason, opts.cannotHelp.note);
+        // saved either way: when closing them failed, the reason is asked for again on the saved client
+        if (!done) onSaved(client.id, { step: 'reject', reject: null });
+        else if (hasMessage(client, done.reason)) onSaved(client.id, { step: 'message', reject: done });
+        else { toast(`${out.applicantName ?? 'Their'} referral closed`, 'success'); onDone(); }
+      } else if (stillToHouse(client)) onSaved(client.id, { step: 'homes', reject: null });
+      else { toast(out.applicantName ? `Saved: ${out.applicantName}` : 'Saved', 'success'); onDone(); }
     } catch (e) {
       toast(`Save failed: ${(e as Error).message}`, 'danger');
     } finally {
@@ -157,34 +191,91 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
     </p>
   );
 
-  const suredStyle = sure.tone === 'sure'
-    ? { background: 'var(--good-bg)', color: 'var(--good-fg)' }
-    : { background: 'var(--note-bg)', color: 'var(--note-fg)' };
+  const title = notClient || asNote ? a.full_name?.trim() || kind.label : a.full_name?.trim() || 'New client';
+  const head = (
+    <StepsHead step={rejecting ? 'reject' : 'details'} rejecting={rejecting} title={title} onClose={onClose} closeWords="Put it back in the list"
+      sub={[kind.label, received.replace(/ \(.*\)$/, ''), wait.late ? `${wait.words}, late` : wait.words, sourceHint, sure.tone === 'sure' ? null : sure.label.toLowerCase()].filter(Boolean).join(' · ')} />
+  );
+
+  // Who it is: first when it may be someone already here, or is not a client; otherwise a new client, with one line to say so
+  const whoFirst = notClient || !a.full_name || !!matches?.applicant.length;
+  const who = (
+    <>
+      {whoFirst || asNote ? (
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+          <legend className="mb-2 flex items-center gap-1.5 p-0 text-[13px] font-semibold text-[var(--ink-muted)]">Who is it? <Help topic="binChoice" /></legend>
+          {matches?.applicant.map((m) => (
+            <Choice key={m.id} name={`app-${itemId}`} checked={applicantTarget === m.id} onChange={() => setApplicantTarget(m.id)} icon="user"
+              title={<>Add to <strong>{m.label}</strong></>}
+              sub={`${isSureMatch(m) ? 'Already a client' : isLikelyMatch(m) ? 'May be the same person' : 'Not very alike'}: ${matchReasonWords(m.reason)}${m.sub ? `. ${m.sub}` : ''}`} />
+          ))}
+          {a.full_name && (
+            <Choice name={`app-${itemId}`} checked={creating} onChange={() => setApplicantTarget('create')} icon="plus"
+              title={<>New client: <strong>{a.full_name}</strong></>} sub={notClient ? 'Only if they are looking for a home themselves' : matches?.applicant.some(isLikelyMatch) ? 'Only if they are not the person above' : 'Starts a new record with these details'} />
+          )}
+          <Choice name={`app-${itemId}`} checked={asNote} onChange={() => setApplicantTarget('note_only')} icon="file"
+            title="Just keep it as a note" sub="Changes no client. Kept in full under Notes, lower down this page" />
+        </fieldset>
+      ) : null}
+      {!asNote && (
+        <details className="group rounded-md border border-[var(--line)]">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3 text-[14px] text-[var(--ink-muted)] [&::-webkit-details-marker]:hidden">
+            <Icon name="chevronRight" size={15} className="shrink-0 transition-transform group-open:rotate-90" />
+            <span className="min-w-0 truncate">{creating ? `In touch ${shortDate(firstContactOn)}, from ${(SOURCES.find((x) => x.key === from)?.label ?? 'elsewhere').toLowerCase()}, starts at ${advanceStage || 'referred'}` : advanceStage ? `Moves on to ${advanceStage}` : 'Stays at the stage they are at'}</span>
+          </summary>
+          <div className="flex flex-col gap-2 border-t border-[var(--line)] px-3 py-2.5">
+            {/* When a new client first got in touch: they are dated from this, not from today */}
+            {creating && (
+              <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
+                <span className="min-w-[128px] text-[var(--ink-muted)]">First got in touch</span>
+                <input type="date" value={firstContactOn} max={todayIso()} onChange={(e) => setFirstContactOn(e.target.value || isoDay(new Date(receivedAt)))}
+                  className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
+                <span className="text-[13px] text-[var(--ink-muted)]">
+                  {firstContactOn === isoDay(new Date(receivedAt)) ? `when the Bin received it, ${timeAgo(receivedAt)}` : 'changed by hand'}
+                </span>
+              </label>
+            )}
+            {creating && (
+              <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
+                <span className="min-w-[128px] text-[var(--ink-muted)]">Came from</span>
+                <select value={from} onChange={(e) => setSourceSet(e.target.value as SourceKey)}
+                  className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+                  {SOURCES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
+              <span className="min-w-[128px] text-[var(--ink-muted)]">{creating ? 'Start them at' : 'Move them on to'}</span>
+              <select value={advanceStage} onChange={(e) => setAdvanceStage(e.target.value as ApplicantStage | '')}
+                className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+                <option value="">{creating ? 'Referred (as standard)' : 'Leave where they are'}</option>
+                {STAGES.filter(([x]) => !(creating && x === 'referred')).map(([x, label]) => (
+                  <option key={x} value={x}>{label}</option>
+                ))}
+              </select>
+            </label>
+            {creating && !whoFirst && (
+              <button type="button" onClick={() => setApplicantTarget('note_only')} className="min-h-[36px] self-start text-[13px] text-[var(--link)] hover:underline">Not a client? Keep it as a note instead</button>
+            )}
+          </div>
+        </details>
+      )}
+    </>
+  );
+
+  if (rejecting) {
+    return (
+      <Card className="keel-rise overflow-clip">
+        {head}
+        <RejectForm first={first} busy={busy} onBack={() => setRejecting(false)}
+          onReject={(reason, note) => void save({ ...choiceNow, applicantTarget: asNote ? 'create' : applicantTarget, ageNotGiven: true }, { sureNew: true, cannotHelp: { reason, note } })} />
+      </Card>
+    );
+  }
 
   return (
     <Card className="keel-rise overflow-clip">
-      {/* What it is, how sure, when it came */}
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-[var(--line)] px-4 py-3 sm:px-5"
-        style={{ background: 'linear-gradient(90deg, color-mix(in srgb, var(--accent-soft) 75%, transparent), transparent 75%)' }}>
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)]">
-          <Icon name={kind.icon} size={19} />
-        </span>
-        <div className="min-w-0 flex-1 basis-[200px]">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-[16px] font-semibold text-[var(--ink)]">{kind.label}</span>
-            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold" style={suredStyle}
-              title={`Keel is ${Math.round((draft.confidence ?? 0) * 100)}% sure of this read`}>
-              <Icon name={sure.tone === 'sure' ? 'check' : 'alert'} size={12} strokeWidth={2.4} />{sure.label}
-            </span>
-          </div>
-          {draft.summary && <p className="m-0 mt-1 text-[14px] text-[var(--ink)]">{draft.summary}</p>}
-        </div>
-        <div className="flex basis-full flex-wrap gap-x-3 text-[13px] text-[var(--ink-muted)] sm:basis-auto sm:flex-col sm:items-end sm:text-right">
-          <span title={received}>{received.replace(/ \(.*\)$/, '')}</span>
-          <span className={wait.late ? 'inline-flex items-center gap-1 font-semibold text-[var(--gold-ink)] sm:justify-end' : ''}>{wait.late && <Icon name="clock" size={12} />}{wait.words}{wait.late ? ', late' : ''}</span>
-          {sourceHint && <span className="max-w-[220px] truncate" title={sourceHint}>{sourceHint}</span>}
-        </div>
-      </div>
+      {head}
 
       {twin && <TwinBand twin={twin} busy={busy} onDiscard={onDiscard} />}
 
@@ -205,8 +296,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
         </details>
 
         <div className="flex min-w-0 flex-col gap-5 p-4 sm:p-5">
-          {/* Keel's first read of a new referral: how hot, what fits, what to do once it is confirmed */}
-          {creating && draft.applicant && <BinTriage applicant={draft.applicant} receivedAt={receivedAt} />}
+          {whoFirst && who}
 
           <Part title="Their details">
             <div className="grid grid-cols-2 gap-3">
@@ -216,34 +306,6 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
               {!notClient && <><Field label="Borough or council" value={a.referring_borough ?? a.council ?? ''} onChange={(e) => setA('referring_borough', e.target.value)} />
               <Field label="Budget a month (£)" mono inputMode="numeric" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} onChange={(e) => setA('budget_pcm', e.target.value)} /></>}
             </div>
-
-            {/* Age: required for a new client (it sets the rent they are paid) */}
-            {asksAge && (
-              <div className="flex flex-col gap-2 rounded-md border px-3 py-2.5"
-                style={{ borderColor: needsAge ? 'var(--note-fg)' : 'var(--line)', background: needsAge ? 'var(--note-bg)' : 'transparent' }}>
-                <span className="text-[13px] font-medium" style={{ color: needsAge ? 'var(--note-fg)' : 'var(--ink-muted)' }}>
-                  Age {needsAge ? '(needed: under 35 they are paid the shared rate, 35 or over the 1 bed rate)' : ''}
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input type="date" value={a.date_of_birth ?? ''} max={todayIso()} aria-label="Date of birth"
-                    onChange={(e) => setA('date_of_birth', e.target.value || undefined)}
-                    className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
-                  <span className="text-[13px] text-[var(--ink-muted)]">or</span>
-                  <select value={a.age_band ?? (ageNotGiven ? 'not_given' : '')} aria-label="Age band"
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setAgeNotGiven(v === 'not_given');
-                      setA('age_band', v === 'under_35' || v === '35_plus' ? v : undefined);
-                    }}
-                    className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
-                    <option value="">Choose…</option>
-                    <option value="under_35">Under 35</option>
-                    <option value="35_plus">35 or over</option>
-                    <option value="not_given">Not given yet: ask them</option>
-                  </select>
-                </div>
-              </div>
-            )}
 
             {/* The client's own message, saved to their notes so it can be searched */}
             <label className="flex flex-col gap-1">
@@ -258,19 +320,19 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
             </label>
           </Part>
 
-          {/* What Keel read from it (read-only; every answer can be changed on the client page) */}
-          {(a.tier != null || a.household_type || a.on_uc != null || a.officer_name || a.bedrooms_needed != null || a.move_by || a.anchor || a.female_only) && (
-            <Part title="What Keel read from it">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {a.tier != null && <TierBadge tier={a.tier} />}
-                {a.household_type && <Chip>{HOUSEHOLD_LABEL[a.household_type] ?? a.household_type}</Chip>}
-                {a.on_uc != null && <Chip>UC: {a.on_uc ? 'Yes' : 'No'}</Chip>}
-                {a.pip != null && <Chip>PIP: {a.pip ? 'Yes' : 'No'}</Chip>}
-                {a.lcwra != null && <Chip>LCWRA: {a.lcwra ? 'Yes' : 'No'}</Chip>}
-                {a.council_registered != null && <Chip>On the council's list: {a.council_registered ? 'Yes' : 'No'}</Chip>}
-                {a.work_status && <Chip>{WORK_STATUS_LABEL[a.work_status] ?? a.work_status}</Chip>}
+          {/* The answers that decide which homes they get */}
+          {creating && !notClient && (
+            <Part title="What decides their homes" help={<span className="ml-auto font-normal">{answered} of {questions.length} answered</span>}>
+              <Questions client={person} live onAnswer={answer} ageNotGiven={ageNotGiven} onAgeNotGiven={setAgeNotGiven} />
+            </Part>
+          )}
+
+          {/* The rest of what Keel read (every answer can be changed on the client's page) */}
+          {(a.officer_name || a.council_registered != null || (a.urgency && a.urgency !== 'none') || a.move_by || a.max_top_up != null || a.anchor || a.female_only || a.wants_outdoor) && (
+            <Part title="Also read from it">
+              <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
                 {a.urgency && a.urgency !== 'none' && <Chip>{URGENCY_LABEL[a.urgency] ?? a.urgency}</Chip>}
-                {a.bedrooms_needed != null && <Chip>{a.bedrooms_needed === 0 ? 'Studio' : `${a.bedrooms_needed} bed`}</Chip>}
+                {a.council_registered != null && <Chip>On the council's list: {a.council_registered ? 'Yes' : 'No'}</Chip>}
                 {a.move_by && <Chip>Move by {shortDate(a.move_by)}</Chip>}
                 {a.max_top_up != null && <Chip>Top-up £{a.max_top_up}</Chip>}
                 {a.anchor && <Chip>Near {a.anchor}{a.max_travel_mins ? `, ${a.max_travel_mins} min` : ''}</Chip>}
@@ -287,56 +349,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
             </Part>
           )}
 
-          {/* What should happen */}
-          <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-            <legend className="mb-2 flex items-center gap-1.5 p-0 text-[13px] font-semibold text-[var(--ink-muted)]">What should happen? <Help topic="binChoice" /></legend>
-            {matches?.applicant.map((m) => (
-              <Choice key={m.id} name={`app-${itemId}`} checked={applicantTarget === m.id} onChange={() => setApplicantTarget(m.id)} icon="user"
-                title={<>Add to <strong>{m.label}</strong></>}
-                sub={`${isSureMatch(m) ? 'Already a client' : isLikelyMatch(m) ? 'May be the same person' : 'Not very alike'}: ${matchReasonWords(m.reason)}${m.sub ? `. ${m.sub}` : ''}`} />
-            ))}
-            {a.full_name && (
-              <Choice name={`app-${itemId}`} checked={creating} onChange={() => setApplicantTarget('create')} icon="plus"
-                title={<>New client: <strong>{a.full_name}</strong></>} sub={notClient ? 'Only if they are looking for a home themselves' : matches?.applicant.some(isLikelyMatch) ? 'Only if they are not the person above' : 'Starts a new record with these details'} />
-            )}
-            <Choice name={`app-${itemId}`} checked={applicantTarget === 'note_only'} onChange={() => setApplicantTarget('note_only')} icon="file"
-              title="Just keep it as a note" sub="Changes no client. Kept in full under Notes, lower down this page" />
-
-            {applicantTarget !== 'note_only' && (
-              <div className="mt-1 flex flex-col gap-2 rounded-md bg-[var(--surface-2)] px-3 py-2.5">
-                {/* When a new client first got in touch: they are dated from this, not from today */}
-                {creating && (
-                  <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
-                    <span className="min-w-[128px] text-[var(--ink-muted)]">First got in touch</span>
-                    <input type="date" value={firstContactOn} max={todayIso()} onChange={(e) => setFirstContactOn(e.target.value || isoDay(new Date(receivedAt)))}
-                      className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
-                    <span className="text-[13px] text-[var(--ink-muted)]">
-                      {firstContactOn === isoDay(new Date(receivedAt)) ? `when the Bin received it, ${timeAgo(receivedAt)}` : 'changed by hand'}
-                    </span>
-                  </label>
-                )}
-                {creating && (
-                  <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
-                    <span className="min-w-[128px] text-[var(--ink-muted)]">Came from</span>
-                    <select value={from} onChange={(e) => setSourceSet(e.target.value as SourceKey)}
-                      className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
-                      {SOURCES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-                    </select>
-                  </label>
-                )}
-                <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
-                  <span className="min-w-[128px] text-[var(--ink-muted)]">{creating ? 'Start them at' : 'Move them on to'}</span>
-                  <select value={advanceStage} onChange={(e) => setAdvanceStage(e.target.value as ApplicantStage | '')}
-                    className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
-                    <option value="">{creating ? 'Referred (as standard)' : 'Leave where they are'}</option>
-                    {STAGES.filter(([s]) => !(creating && s === 'referred')).map(([s, label]) => (
-                      <option key={s} value={s}>{label}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            )}
-          </fieldset>
+          {!whoFirst && who}
         </div>
       </div>
 
@@ -345,19 +358,24 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
         <div role="alertdialog" aria-label="Already a client" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--line)] px-4 py-3 text-[14px] sm:px-5" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
           <span className="min-w-0 flex-1 basis-[240px]"><strong>{already.label} is already a client</strong>, with {matchReasonWords(already.reason).toLowerCase()}{already.sub ? ` (${already.sub})` : ''}. Add this to them, or make a second record?</span>
           <span className="flex flex-wrap gap-2">
-            <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy} onClick={() => { setAsking(false); setApplicantTarget(already.id); void handleConfirm({ ...choiceNow, applicantTarget: already.id }); }}>Add to {already.label.split(' ')[0]}</Button>
-            <Button className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy} onClick={() => { setAsking(false); void handleConfirm(choiceNow, true); }}>Make a second record</Button>
+            <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy} onClick={() => { const next = asking; setAsking(null); setApplicantTarget(already.id); if (next === 'reject') setRejecting(true); else void save({ ...choiceNow, applicantTarget: already.id }); }}>Add to {already.label.split(' ')[0]}</Button>
+            <Button className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy} onClick={() => { const next = asking; setAsking(null); if (next === 'reject') setRejecting(true); else void save(choiceNow, { sureNew: true }); }}>Make a second record</Button>
           </span>
         </div>
       )}
 
-      {/* Discard or confirm */}
-      <div className="flex flex-col-reverse gap-2 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 sm:flex-row sm:items-center sm:px-5">
-        <Button variant="danger" className="w-full sm:w-auto" onClick={onDiscard} disabled={busy}><Icon name="trash" size={15} />Discard</Button>
-        <Button variant="primary" className="w-full sm:ml-auto sm:w-auto" onClick={() => handleConfirm()} busy={busy} disabled={needsAge} title={needsAge ? 'Answer their age first' : undefined}>
-          {busy ? 'Saving…' : needsAge ? 'Answer their age first' : <><Icon name="check" size={16} strokeWidth={2.4} />{confirmLabel}</>}
-        </Button>
-      </div>
+      <StepFoot>
+        <span className="flex items-center justify-between gap-1 sm:justify-start">
+          <Button variant="ghost" className="min-h-[44px] px-2" onClick={onDiscard} disabled={busy}><Icon name="trash" size={15} />Discard</Button>
+          {!asNote && !notClient && canClose && <Button variant="ghost" className="min-h-[44px] px-2" disabled={busy || needsName} onClick={() => (already ? setAsking('reject') : setRejecting(true))}>Can&apos;t help them</Button>}
+        </span>
+        <span className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+          {creating && !notClient && <LiveFit person={person} />}
+          <Button variant="primary" onClick={() => void save()} busy={busy} disabled={needsAge || needsName}>
+            {busy ? 'Saving…' : needsName ? 'Give them a name first' : needsAge ? 'Answer their age first' : <>{confirmLabel}{!asNote && <Icon name="arrowRight" size={16} />}</>}
+          </Button>
+        </span>
+      </StepFoot>
     </Card>
   );
 }
@@ -402,5 +420,17 @@ function Choice({ name, checked, onChange, icon, title, sub }: {
         {sub && <span className="mt-0.5 block text-[13px] text-[var(--ink-muted)]">{sub}</span>}
       </span>
     </label>
+  );
+}
+
+/** What fits so far, changing as the answers do: the same rules as everywhere else in Keel. */
+function LiveFit({ person }: { person: Applicant }) {
+  const x = useTriageInputs();
+  const t = useMemo(() => triageOf(person, { ...x, deals: [] }), [person, x.properties, x.opts, x.ctx, x.myName]); // eslint-disable-line react-hooks/exhaustive-deps
+  const n = t.matches.ready;
+  return (
+    <span aria-live="polite" className="min-w-0 text-center text-[13px] text-[var(--ink-muted)] sm:text-right" title={t.matches.best.map((b) => shortAddress(b.address)).join('\n') || undefined}>
+      {n ? <><strong className="font-semibold text-[var(--ink)]">{n} {n === 1 ? 'home' : 'homes'}</strong> {n === 1 ? 'fits' : 'fit'} so far</> : 'No home fits so far'}
+    </span>
   );
 }

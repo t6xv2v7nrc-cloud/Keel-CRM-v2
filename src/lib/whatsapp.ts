@@ -101,6 +101,17 @@ export function clientMessage(clientName: string, ps: PropertyForMessage[], myNa
     .trim();
 }
 
+/** To a client nothing fits yet: Keel has their details and is looking. From the team's wording in Settings. */
+export function waitingMessage(clientName: string, myName: string | null, template = activeSettings().waitingMessage): string {
+  return signedOff(template.replace(placeholder('first name'), firstName(clientName) || 'there').replace(placeholder('my name'), myName?.trim() ?? ''));
+}
+
+/** Tidied after filling in: no stray comma before "Keel Lettings" when there is no name, no gaps left behind. */
+export const signedOff = (text: string) => text.replace(/^[ ,]+(?=Keel Lettings)/gm, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+
+/** WhatsApp shows *this* in bold; an email shows the stars, so they go. */
+export const withoutStars = (text: string) => text.replace(/\*([^*\n]+)\*/g, '$1');
+
 /** A message to a client about their viewing, from the team's wording in Settings. */
 export function viewingMessage(template: string, v: { clientName: string; address: string; when?: string; oldWhen?: string; myName: string | null }): string {
   return template

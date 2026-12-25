@@ -1,5 +1,5 @@
 // Checks for rejecting a referral or moving a client to Lost (December 2026). Run with: npx tsx scripts/test-close-referral.ts
-import { CLOSE_REASONS, closeLine, readCloseLine, reasonWords, rejectEmail, reopenStage } from '../src/lib/closeReferral';
+import { CLOSE_REASONS, clientRejectText, closeLine, readCloseLine, reasonWords, rejectEmail, reopenStage, tellsClient } from '../src/lib/closeReferral';
 import { DEFAULT_SETTINGS, setActiveSettings } from '../src/lib/settings';
 
 let failed = 0;
@@ -29,6 +29,15 @@ check('other lines are not closing lines', readCloseLine('Stage referred → los
 check('reopen puts them back where they were', reopenStage('viewing', true) === 'viewing' && reopenStage('lead', true) === 'lead');
 check('unknown: referred for an officer referral, else a lead', reopenStage(null, true) === 'referred' && reopenStage(null, false) === 'lead');
 check('never back past an offer', reopenStage('placed', false) === 'lead' && reopenStage('lost', true) === 'referred');
+
+// The message to the client
+for (const r of CLOSE_REASONS.rejected.filter((x) => tellsClient('rejected', x))) {
+  const text = clientRejectText({ full_name: 'First Last' }, r, 'Your Name');
+  check(`to the client, ${r.toLowerCase()}: kind, complete, signed`, text.startsWith('Hi First,') && text.endsWith('Your Name, Keel Lettings') && !/[{}\u2014]|Last|\n{3}| {2}/.test(text), text.split('\n')[0]);
+}
+check('it points them to their council', /council/.test(clientRejectText({ full_name: 'First Last' }, 'Needs supported housing', null)));
+check('someone who went elsewhere is not told Keel cannot help', !tellsClient('lost', 'Housed elsewhere'));
+check('no reason given is still a whole message', !/[{}]/.test(clientRejectText({ full_name: 'First Last' }, 'Other', 'Your Name')));
 
 // The email to the officer
 const a = { full_name: 'Tunde Adebayo Sample', officer_name: 'Grace Okafor' };
