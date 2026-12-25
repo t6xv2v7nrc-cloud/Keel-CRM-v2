@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { tierNeeds } from '../../lib/clientProfile';
-import { useApplicants, useCalls, useDeals, useLastContacts, useLostLines, useMerges, useNotDuplicates, useOfficers, usePeople, useProviders, useRequests, useSettings } from '../../lib/hooks';
+import { gapsOf } from '../../lib/prospects';
+import { useApplicants, useCalls, useDeals, useKeptEmails, useLastContacts, useLostLines, useMerges, useNotDuplicates, useOfficers, usePeople, useProviders, useRequests, useSettings } from '../../lib/hooks';
 import { CHANNEL_LABEL } from '../../lib/contacts';
 import type { LastContact } from '../../lib/contacts';
-import { Button, Card, Help, IceBadge, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useShowMore } from '../../components/ui';
+import { Button, Card, Help, IceBadge, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useLandOn, useShowMore } from '../../components/ui';
 import { HousingOfficersBox } from './Officers';
 import { DuplicatesBox } from './Duplicates';
 import { EmailsToFixBox } from './EmailsToFix';
@@ -170,7 +171,8 @@ export function PipelinePage() {
   const [dupesOpen, setDupesOpen] = useState(() => params.get('duplicates') === '1');
   const [emailsOpen, setEmailsOpen] = useState(() => params.get('emails') === '1');
   const { officers: officerList } = useOfficers();
-  const badEmails = useMemo(() => emailsToFix(applicants, officerList), [applicants, officerList]);
+  const keptEmails = useKeptEmails();
+  const badEmails = useMemo(() => emailsToFix(applicants, officerList, keptEmails), [applicants, officerList, keptEmails]);
   const notSame = useNotDuplicates();
   const dupes = useMemo(() => (notSame.ready ? duplicateGroups(applicants, notSame.pairs) : []), [applicants, notSame.pairs, notSame.ready]);
   const { merges } = useMerges(people.isOwner); // the last 30 days, which the owner can still undo
@@ -243,8 +245,9 @@ export function PipelinePage() {
     };
     const byStar = (a: Applicant) => !filters.starred || starred.has(a.id);
     const byLost = (a: Applicant) => filters.stage !== 'lost' || filters.lost === 'any' || lostWhy.get(a.id)?.group === filters.lost;
+    const byMissing = (a: Applicant) => filters.missing === 'any' || gapsOf(a).length > 0;
     const byIce = (a: Applicant) => filters.stage !== 'iced' || filters.ice === 'any' || iceReview.has(a.id);
-    return applyFilters(applicants, filters, textOf).filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar).filter(byLost).filter(byIce);
+    return applyFilters(applicants, filters, textOf).filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar).filter(byLost).filter(byIce).filter(byMissing);
   }, [applicants, filters, textOf, last, contacts, people.meId, progressOf, starred, lostWhy, iceReview]);
   // the colours in use among them (before the colour filter, so every colour stays tappable)
   const inUse = useMemo(() => coloursInUse(colours, scoped.map((a) => a.id), settings.colourNames), [scoped, colours, settings.colourNames]);
@@ -327,6 +330,8 @@ export function PipelinePage() {
 
   // ── Row actions ──
 
+  useLandOn('client-list', params.get('missing') === '1' || params.get('owner') === 'none', !isLoading);
+  useLandOn('pipeline-box', dupesOpen || emailsOpen, !isLoading);
   if (isLoading) return <PageSkeleton />;
 
   return (
@@ -351,6 +356,7 @@ export function PipelinePage() {
       <AwaitingReply applicants={applicants} contacts={contacts} />
       <OutreachPaste applicants={applicants} />
 
+      {(dupesOpen || emailsOpen) && <div id="pipeline-box" className="-mb-5 scroll-mt-28" />}
       {dupesOpen && <DuplicatesBox groups={dupes} applicants={applicants} onClose={() => setDupesOpen(false)} />}
 
       {emailsOpen && <EmailsToFixBox list={badEmails} onClose={() => setEmailsOpen(false)} />}
@@ -358,7 +364,7 @@ export function PipelinePage() {
       {officersOpen && <HousingOfficersBox applicants={applicants} onClose={() => setOfficersOpen(false)} />}
 
       {/* Search, the stage as chips, and every other filter behind one Filters button */}
-      <div className="flex flex-col gap-3">
+      <div id="client-list" className="flex scroll-mt-28 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-0 flex-1 basis-[200px]">
             <span className="sr-only">Search</span>
@@ -453,6 +459,8 @@ export function PipelinePage() {
                 options={[['any', 'Any'], ['not_working', 'Not working'], ['part_time', 'Part time'], ['full_time', 'Full time']]} />
               <FilterSelect label="Council" value={filters.council} onChange={(v) => update({ council: v })}
                 options={[['any', 'Any'], ...councils.map((c): [string, string] => [c, `${c} (${councilCount.get(c)})`]), ['none', 'Not given']]} />
+              <FilterSelect label="Answers matching needs" value={filters.missing} onChange={(v) => update({ missing: v as PipelineFilters['missing'] })}
+                options={[['any', 'Any'], ['1', 'Something missing']]} />
               <FilterSelect label="Age" value={filters.age} onChange={(v) => update({ age: v as PipelineFilters['age'] })}
                 options={[['any', 'Any'], ['missing', `Missing age (${missingAgeCount})`]]} />
               <FilterSelect label="Council-registered" value={filters.councilReg} onChange={(v) => update({ councilReg: v as PipelineFilters['councilReg'] })}

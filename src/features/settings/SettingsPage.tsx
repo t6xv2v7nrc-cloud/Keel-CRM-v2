@@ -323,6 +323,12 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           <Row icon="clock" title="Look again at clients on ice after" text="Someone on ice with no return date for this long is listed under On ice on the Pipeline, for you to set a date or close them (0 means never).">
             <NumberField label="Days" value={draft.iceReviewDays} min={0} onChange={(v) => set('iceReviewDays', v)} />
           </Row>
+          <Row icon="building" title="A home is unconfirmed too long after" text="Nobody has confirmed with the supplier that it is still free for this long. Still available? on Properties shows it in gold (0 means never).">
+            <NumberField label="Days" value={draft.availability.longDays} min={0} onChange={(v) => set('availability', { ...draft.availability, longDays: v })} />
+          </Row>
+          <Row icon="send" title="Leave those homes out of council lists" text="Off: they still go out, marked to check. On: the Mailer holds them back and says why, until someone confirms them. The website already leaves out homes not confirmed for 30 days, whichever you choose.">
+            <Toggle on={draft.availability.holdBack} onChange={(v) => set('availability', { ...draft.availability, holdBack: v })} label="Hold back" />
+          </Row>
           <Row icon="chat" title="WhatsApp outreach: no reply after" text="A client messaged on WhatsApp with nothing back for this long shows No reply on the Pipeline and their page.">
             <NumberField label="Days" value={draft.outreach.noReplyDays} min={0} onChange={(v) => set('outreach', { ...draft.outreach, noReplyDays: v })} />
           </Row>

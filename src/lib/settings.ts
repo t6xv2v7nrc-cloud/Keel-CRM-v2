@@ -135,6 +135,8 @@ export interface AppSettings {
   coldAfterDays: number;
   /** On ice with no return date for this many days: listed for someone to look at (0 = never). */
   iceReviewDays: number;
+  /** A home nobody has confirmed for `longDays` is past the limit; with `holdBack` it is left out of council lists too. */
+  availability: { longDays: number; holdBack: boolean };
   /** What to tick off for every move-in, in order. */
   moveInChecklist: string[];
   /** Saved property lists older than this can be purged in one click. */
@@ -394,6 +396,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   stuckAfterDays: { lead: 3, referred: 7, viewing: 7, offer: 10 },
   coldAfterDays: 30,
   iceReviewDays: 30,
+  availability: { longDays: 30, holdBack: false },
   moveInChecklist: DEFAULT_MOVE_IN_CHECKLIST,
   purgeAfterDays: 14,
   staleReferralDays: 60,

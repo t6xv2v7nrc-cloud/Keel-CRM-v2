@@ -248,6 +248,14 @@ function nextStep(x: { state: CouncilState; inbound: CouncilMailRow[]; outbound:
   return null;
 }
 
+/** A council with homes to send and nobody to send them to (COU-1): no contact at all, or contacts but none who may be
+ *  emailed (nobody opted in, sent a client or gave a team mailbox). `box` is a mailbox there Keel has written to before. */
+export interface ContactGap { council: CouncilActivity; why: 'none' | 'not_allowed'; box: Unlisted | null }
+export const contactGaps = (councils: CouncilActivity[]): ContactGap[] => councils
+  .filter((c) => c.homes.length > 0 && c.sendable.length === 0)
+  .map((c): ContactGap => ({ council: c, why: c.officers.length ? 'not_allowed' : 'none', box: c.unlisted.find((u) => u.mailbox) ?? null }))
+  .sort((a, b) => b.council.homes.length - a.council.homes.length || a.council.council.name.localeCompare(b.council.council.name));
+
 /** Whether a council belongs on the map by default: every London one, and any other Keel has dealings or homes with. */
 export const onMapByDefault = (a: CouncilActivity) => a.council.county === null || a.state !== 'none' || a.homes.length > 0 || a.officers.length > 0;
 

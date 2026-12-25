@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Card, CardHeader, Empty, Help, Icon, PageHeader } from '../../components/ui';
+import { Button, Card, CardHeader, Empty, Help, Icon, PageHeader, useLandOn } from '../../components/ui';
 import { useApplicants, useDeals, usePlacements, useProperties, useProviders, useReceivables } from '../../lib/hooks';
 import { placementsFrom, placementToDo } from '../../lib/placements';
 import { PlacementPanel } from './Placement';
@@ -129,7 +129,7 @@ export function MoneyPage() {
 
           <Tip id="finances" />
 
-          <div role="tablist" aria-label="Finances" className="grid w-full grid-cols-3 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper-2)] p-1 sm:flex sm:w-fit">
+          <div role="tablist" id="finance-list" aria-label="Finances" className="grid scroll-mt-28 w-full grid-cols-3 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper-2)] p-1 sm:flex sm:w-fit">
             {VIEWS.map((v) => {
               const count = counts[v.key];
               return (
@@ -157,7 +157,7 @@ export function MoneyPage() {
             </div>
           )}
           {view === 'placements' && <PlacementsList views={placed} splits={splits} full={placementsFull} providers={providers} nameOf={(id) => byId.get(id)?.full_name ?? 'Client'}
-            openDeal={openDeal} startFlagged={params.get('flagged') === '1'}
+            openDeal={openDeal} startFlagged={params.get('flagged') === '1'} startUnfinished={params.get('flagged') === 'signup'} startGuide={params.get('splits') === '1'}
             councilOf={(id) => { const c = byId.get(id); return c ? councilOf(c) : null; }}
             providerOf={(v) => { const x = placementOf(v.deal.applicant_id, deals, properties, providers); return x.placed?.id === v.deal.id ? x.provider?.id ?? null : null; }}
             officerClient={(id) => { const c = byId.get(id); return c ? fromHousingOfficer(c) : false; }} />}
@@ -367,12 +367,14 @@ function AccountantExport({ receivables, nameOf }: { receivables: Receivable[]; 
 
 /** Every placement, newest move-in first: who invoices, the split in writing, Keel's share; the flagged ones are counted.
  *  `openDeal` (from Do next) opens that one's sign-up and scrolls to it. */
-function PlacementsList({ views, splits, full, providers, nameOf, councilOf, providerOf, officerClient, openDeal, startFlagged }: {
+function PlacementsList({ views, splits, full, providers, nameOf, councilOf, providerOf, officerClient, openDeal, startFlagged, startUnfinished, startGuide }: {
   views: ReturnType<typeof placementsFrom>; splits: ReturnType<typeof splitsToRecord>; full: boolean; providers: Provider[]; nameOf: (id: string) => string; councilOf: (id: string) => string | null;
-  providerOf: (v: ReturnType<typeof placementsFrom>[number]) => string | null; officerClient: (id: string) => boolean; openDeal: string | null; startFlagged: boolean;
+  providerOf: (v: ReturnType<typeof placementsFrom>[number]) => string | null; officerClient: (id: string) => boolean; openDeal: string | null; startFlagged: boolean; startUnfinished: boolean; startGuide: boolean;
 }) {
   const [onlyFlagged, setOnlyFlagged] = useState(startFlagged);
-  const [guide, setGuide] = useState(false);
+  const [justSignUps, setJustSignUps] = useState(startUnfinished);
+  const [guide, setGuide] = useState(startGuide);
+  useLandOn('finance-list', startGuide || startUnfinished);
   const [later, setLater] = useState<string[]>([]);
   useEffect(() => {
     if (!openDeal) return;
@@ -381,7 +383,7 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
   }, [openDeal, views.length]);
   const red = views.filter((v) => v.flags.some((f) => f.tone === 'red'));
   const unfinished = full ? views.filter((v) => placementToDo(v).length > 0) : [];
-  const shown = onlyFlagged ? views.filter((v) => v.flags.some((f) => f.tone !== 'grey') || unfinished.includes(v)) : views;
+  const shown = justSignUps ? unfinished : onlyFlagged ? views.filter((v) => v.flags.some((f) => f.tone !== 'grey') || unfinished.includes(v)) : views;
   if (!views.length) return <Card><Empty icon="check" title="No placements yet">When a client is marked as moved in on their Progress, their placement shows here.</Empty></Card>;
   const panel = (v: (typeof views)[number], open: boolean, onSaved?: () => void) => (
     <PlacementPanel view={v} full={full} providers={providers} clientName={nameOf(v.deal.applicant_id)} council={councilOf(v.deal.applicant_id)}
@@ -418,7 +420,7 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
         {red.length > 0 && <span className="font-semibold" style={{ color: 'var(--danger)' }}>{red.length} with an incentive and no split in writing</span>}
         {unfinished.length > 0 && <span style={{ color: 'var(--note-fg)' }}>{unfinished.length} {unfinished.length === 1 ? 'sign-up' : 'sign-ups'} to finish</span>}
         <label className="ml-auto flex items-center gap-2 text-[var(--ink)]">
-          <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+          <input type="checkbox" checked={onlyFlagged || justSignUps} onChange={(e) => { setOnlyFlagged(e.target.checked); setJustSignUps(false); }} className="h-4 w-4 accent-[var(--accent)]" />
           Only those needing something
         </label>
       </div>

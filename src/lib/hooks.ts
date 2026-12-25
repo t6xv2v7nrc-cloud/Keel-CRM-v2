@@ -33,6 +33,7 @@ import type { Placement } from './placements';
 import type { CouncilScheme, OfficerRecord, OfficerSend, OfficerStatus, SendKind } from './councils';
 import type { LhaRateRow, LhaTable } from './lha';
 import { MOVED_IN_ELSEWHERE, outcomeForMove, reasonCode } from './viewings';
+import type { InboxItem } from '../features/bin/useInbox';
 import type { ViewingOutcome } from './types';
 import type { RuleOptions } from './matchRules';
 import type { ApplicantStage } from '../types/extraction';
@@ -1039,6 +1040,46 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function officerActivity(o: Pick<OfficerRecord, 'id'> | null, body: string, kind = 'updated') {
   const id = o && UUID.test(String(o.id)) ? String(o.id) : await currentUserId();
   if (id) await supabase.from('activities').insert({ entity_type: 'officer', entity_id: id, kind, body });
+}
+/** How many Bin items nobody has confirmed or discarded yet: the bell's own reading of the Bin, not another one. */
+export function useBinWaiting(): number {
+  const { data = [] } = useQuery({
+    queryKey: ['inbox'],
+    queryFn: async () => {
+      const { data: rows, error } = await supabase.from('inbox_items').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      return rows as InboxItem[];
+    },
+  });
+  return data.filter((i) => i.status === 'review').length;
+}
+
+/** Addresses that look wrong but someone has said are right as typed: read from the timeline, so the whole team sees it. */
+export function useKeptEmails(): ReadonlySet<string> {
+  const { data } = useQuery({
+    queryKey: ['activities', 'kept-emails'], staleTime: 60_000,
+    queryFn: async () => {
+      const { data: rows, error } = await supabase.from('activities').select('body').eq('kind', 'email_kept').limit(1000);
+      if (error) throw error;
+      return (rows ?? []).map((r) => /: (\S+)$/.exec((r.body as string) ?? '')?.[1]?.toLowerCase() ?? '').filter(Boolean);
+    },
+  });
+  return useMemo(() => new Set(data ?? []), [data]);
+}
+
+/** Says an odd-looking address is right as it is: a line on the client's or officer's timeline, and it is not asked again. */
+export function useKeepEmail() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ applicantId, officer, email }: { applicantId?: string | null; officer?: OfficerRecord | null; email: string }) => {
+      const body = `Email checked and kept as typed: ${email.trim().toLowerCase()}`;
+      if (applicantId) {
+        const { error } = await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: applicantId, kind: 'email_kept', body });
+        if (error) throw error;
+      } else await officerActivity(officer ?? null, body, 'email_kept');
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['activities'] }); },
+  });
 }
 const who = (o: Pick<OfficerRecord, 'name' | 'email'>) => o.name?.trim() || o.email || 'an officer';
 

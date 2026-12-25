@@ -37,6 +37,7 @@ const BinPage = page(() => import('./features/bin/BinPage'), 'BinPage');
 const MoneyPage = page(() => import('./features/money/MoneyPage'), 'MoneyPage');
 const CouncilsPage = page(() => import('./features/councils/CouncilsPage'), 'CouncilsPage');
 const SettingsPage = page(() => import('./features/settings/SettingsPage'), 'SettingsPage');
+const DataHealthPage = page(() => import('./features/dashboard/DataHealthPage'), 'DataHealthPage');
 const NumbersPage = page(() => import('./features/dashboard/NumbersPage'), 'NumbersPage');
 const InvoicePage = page(() => import('./features/money/InvoicePage'), 'InvoicePage');
 const CallsPage = page(() => import('./features/calls/CallsPage'), 'CallsPage');
@@ -176,6 +177,7 @@ export default function Shell() {
           <Route path="/councils" element={<CouncilsPage />} />
           <Route path="/mailer" element={<MailerLands />} />
           <Route path="/numbers" element={<NumbersPage />} />
+          <Route path="/data-health" element={<DataHealthPage />} />
           <Route path="/whats-new" element={<WhatsNewPage />} />
           <Route path="/finances/invoice/:id" element={<InvoicePage />} />
           {/* The page's earlier addresses; old links and bookmarks still land */}
@@ -272,6 +274,10 @@ function UserMenu({ email, name, onSignOut }: { email: string | null; name: stri
           <Link to="/settings" onClick={() => setOpen(false)}
             className="block w-full border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
             My settings
+          </Link>
+          <Link to="/data-health" onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
+            <Icon name="check" size={16} className="text-[var(--accent)]" />Data health
           </Link>
           <Link to="/whats-new" onClick={() => setOpen(false)}
             className="flex w-full items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">

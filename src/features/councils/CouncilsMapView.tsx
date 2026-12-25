@@ -1,10 +1,11 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { openCard } from '../../lib/collapse';
 import { TasksFor } from '../tasks/Tasks';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, CardHeader, Empty, Icon, UpdateNote, useToast } from '../../components/ui';
 import { clockTime, shortDate } from '../../lib/format';
-import { STATE_HINT, STATE_WORDS, STATES, agoWords, onMapByDefault, WINDOW_DAYS } from '../../lib/councilActivity';
+import { contactGaps, STATE_HINT, STATE_WORDS, STATES, agoWords, onMapByDefault, WINDOW_DAYS } from '../../lib/councilActivity';
 import type { CouncilActivity, CouncilState, FeedItem, NextStep } from '../../lib/councilActivity';
 import { STATUS_WORDS, statusOf, whyNotSendable } from '../../lib/councils';
 import { nominationsFrom } from '../../lib/mailer';
@@ -57,16 +58,23 @@ export function CouncilsMapView({ data }: { data: CouncilData }) {
   const picked = selected ? councils.find((c) => c.council.name === selected) ?? null : null;
   const hidden = councils.length - councils.filter(onMapByDefault).length;
 
+  // with Outlook not connected (or not readable), who wrote last is only as good as the newest email Keel has seen
+  const { account, checking } = useOutlook();
+  const reading = useOutlookState();
+  const newest = useMemo(() => data.mail.reduce((m, r) => (r.at > m ? r.at : m), ''), [data.mail]);
+  const old = ready && !checking && (!account || (!!reading && !reading.ok)) && Date.now() - Date.parse(newest || '2000-01-01') > 2 * 86_400_000;
+  const asOf = old ? newest || 'never' : null;
+
   return (
     <div className="flex flex-col gap-4">
-      <OutlookLine ready={ready} />
+      <OutlookLine ready={ready} asOf={asOf} />
 
       {/* how many councils stand where: the key to the map, and its filter */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {STATES.map((s) => (
           <button key={s} type="button" aria-pressed={only === s} title={STATE_HINT[s]} onClick={() => setOnly((v) => (v === s ? null : s))}
             className={`flex min-w-0 flex-col items-start gap-1 rounded-lg border bg-[var(--surface)] p-3 text-left shadow-[var(--shadow-card)] last:col-span-2 sm:last:col-span-1 ${only === s ? 'border-[var(--accent)] ring-2 ring-[var(--accent-soft)]' : 'border-[var(--line)] hover:border-[var(--accent)]'}`}>
-            <span className="text-[22px] font-semibold leading-none tabular-nums text-[var(--ink)]">{counts[s]}</span>
+            <span className={`text-[22px] font-semibold leading-none tabular-nums ${asOf && s !== 'none' ? 'text-[var(--ink-muted)]' : 'text-[var(--ink)]'}`}>{counts[s]}</span>
             <span className="flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]"><StateMark state={s} />{STATE_WORDS[s]}</span>
           </button>
         ))}
@@ -93,7 +101,7 @@ export function CouncilsMapView({ data }: { data: CouncilData }) {
           </div>
           <Suspense fallback={<div className="grid place-items-center text-[14px] text-[var(--ink-muted)]" style={{ height: '62vh', minHeight: 380 }}>Drawing the map…</div>}>
             <CouncilMap councils={onMap} lens={lens} selected={selected} onSelect={setSelected}
-              sheet={picked ? <CouncilSheet key={picked.council.name} c={picked} onClose={() => setSelected(null)} /> : undefined} />
+              sheet={picked ? <CouncilSheet key={picked.council.name} c={picked} asOf={asOf} onClose={() => setSelected(null)} /> : undefined} />
           </Suspense>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--line)] px-4 py-2.5 text-[12px] text-[var(--ink-muted)]">
             <span>Each pin is the council's main office. Tap one, or its borough, for the emails, officers and homes.</span>
@@ -138,6 +146,7 @@ export function CouncilsMapView({ data }: { data: CouncilData }) {
         </Card>
       </div>
 
+      <ContactGapsCard councils={councils} onPick={pick} />
       <LatestCard councils={councils} onPick={pick} />
       {others.length > 0 && (
         <p className="m-0 text-[13px] text-[var(--ink-muted)]">
@@ -172,20 +181,21 @@ function WeekBars({ c, width = 74, height = 30, label = false }: { c: CouncilAct
 }
 
 /** Whether Outlook is feeding the map, and what to do when it is not. */
-function OutlookLine({ ready }: { ready: boolean }) {
+function OutlookLine({ ready, asOf }: { ready: boolean; asOf: string | null }) {
   const { configured, account, checking, connect } = useOutlook();
   const sync = useCouncilMailSync();
   const { toast } = useToast();
   const state = useOutlookState();
   if (!ready) return <UpdateNote title="Council activity from Outlook needs a one-off database update." file="0046_council_emails.sql">Until then the map shows what Keel already holds: clients, officers, homes and emails brought into the Bin.</UpdateNote>;
   const strip = 'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-[13px] text-[var(--ink-muted)] shadow-[var(--shadow-card)]';
+  const since = !asOf ? null : asOf === 'never' ? ' No council emails have been read yet, so who wrote last is not known.' : ` Until then, who wrote last is as it was on ${shortDate(asOf)}.`;
   if (!account) {
     return (
       <div className={strip} style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
         <Icon name="mail" size={16} className="shrink-0" />
         <span className="min-w-0 flex-1 basis-[220px]">{configured
           ? 'Connect your Outlook on this device and the map keeps itself up to date: who each council last heard from, who answered, who has gone quiet.'
-          : 'Outlook is not set up for Keel yet. The owner sets it up once in Team settings, under Outlook.'}</span>
+          : 'Outlook is not set up for Keel yet. The owner sets it up once in Team settings, under Outlook.'}{since}</span>
         {configured ? (
           <Button variant="primary" className={small} busy={connect.isPending} disabled={checking || connect.isPending} onClick={() => connect.mutate(undefined, {
             onSuccess: (a) => { if (a) { toast(`Outlook connected: ${a.email}`, 'success'); } },
@@ -206,7 +216,7 @@ function OutlookLine({ ready }: { ready: boolean }) {
         <Icon name="alert" size={16} className="shrink-0" />
         <span className="min-w-0 flex-1 basis-[220px]">{state.needsSignIn
           ? <>Microsoft has signed you out of <strong className="break-all font-semibold">{account.email}</strong>, so council emails have stopped coming in.</>
-          : <>Outlook could not be read at {clockTime(state.at)}. {state.error}</>}</span>
+          : <>Outlook could not be read at {clockTime(state.at)}. {state.error}</>}{since}</span>
         {state.needsSignIn ? (
           <Button variant="primary" className={small} busy={connect.isPending || sync.isPending} disabled={connect.isPending || sync.isPending}
             onClick={() => connect.mutate(undefined, { onSuccess: (a) => { if (a) read(); }, onError: (e) => toast((e as Error).message, 'danger') })}>Sign in again</Button>
@@ -225,6 +235,54 @@ function OutlookLine({ ready }: { ready: boolean }) {
   );
 }
 
+/** Councils with homes and nobody to tell, in two groups, each with the next thing to do (COU-1). */
+function ContactGapsCard({ councils, onPick }: { councils: CouncilActivity[]; onPick: (name: string) => void }) {
+  const gaps = useMemo(() => contactGaps(councils), [councils]);
+  const asked = useMemo(() => new URLSearchParams(window.location.search).get('show') === 'contacts', []);
+  useEffect(() => {
+    if (!asked) return;
+    openCard('councils.contacts');
+    const t = window.setTimeout(() => document.getElementById('council-contacts')?.scrollIntoView({ block: 'start' }), 400);
+    return () => window.clearTimeout(t);
+  }, [asked]);
+  const add = useAddCouncilMailboxes();
+  const { toast } = useToast();
+  if (!gaps.length) return null;
+  const groups = [
+    { key: 'none', title: 'No contact yet', list: gaps.filter((g) => g.why === 'none') },
+    { key: 'not_allowed', title: 'Nobody you may email', list: gaps.filter((g) => g.why === 'not_allowed') },
+  ].filter((g) => g.list.length);
+  return (
+    <div id="council-contacts" className="scroll-mt-28">
+      <Card fold="councils.contacts" startsFolded>
+        <CardHeader icon="users" title="Homes with nobody to tell" help="councilContacts" badge={{ count: gaps.length, what: 'councils with nobody to send their homes to' }}
+          sub={groups.map((g) => `${g.title.toLowerCase()}: ${g.list.length}`).join(', ')} />
+        <div className="flex flex-col gap-4 py-4">
+          {groups.map((g) => (
+            <div key={g.key}>
+              <h4 className="m-0 px-4 pb-1 text-[13px] font-semibold text-[var(--ink-muted)] sm:px-5">{g.title} ({g.list.length})</h4>
+              <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
+                {g.list.map(({ council: c, why, box }) => (
+                  <li key={c.council.name} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-5">
+                    <span className="min-w-0 flex-1 basis-[200px]">
+                      <button type="button" onClick={() => onPick(c.council.name)} className="block text-left text-[14px] font-semibold text-[var(--ink)] hover:underline">{c.council.name}</button>
+                      <span className="block text-[13px] text-[var(--ink-muted)]">{plural(c.homes.length, 'home')} there. {box ? 'You have written to a mailbox there before: add it.' : why === 'none' ? 'Add an officer or their lettings mailbox.' : `Ask ${plural(c.officers.length, 'officer')} if they would like the lists, or add their lettings mailbox.`}</span>
+                    </span>
+                    {box ? (
+                      <Button className={`${small} max-w-full`} busy={add.isPending && add.variables?.[0]?.address === box.address} disabled={add.isPending} onClick={() => add.mutate([box], { onSuccess: () => toast(`Added ${box.address}: it can be sent lists now`, 'success'), onError: (e) => toast((e as Error).message, 'danger') })}>
+                        <Icon name="plus" size={14} /><span className="min-w-0 break-all text-left">Add {box.address}</span></Button>
+                    ) : <Link to={`/councils?tab=officers&council=${encodeURIComponent(c.council.name)}`} className={quiet}>{why === 'none' ? 'Add a contact' : 'See who is listed'}</Link>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 // ── One council ────────────────────────────────────────────────────
 
 const FEED: Record<FeedItem['kind'], { icon: 'mail' | 'send' | 'user' | 'clock' | 'alert' | 'list'; words: string }> = {
@@ -233,7 +291,7 @@ const FEED: Record<FeedItem['kind'], { icon: 'mail' | 'send' | 'user' | 'clock' 
 };
 const feedLead = (f: FeedItem) => (f.kind === 'in' || f.kind === 'client' ? `${f.who} ${FEED[f.kind].words}` : `${FEED[f.kind].words} ${f.who}`);
 
-function CouncilSheet({ c, onClose }: { c: CouncilActivity; onClose: () => void }) {
+function CouncilSheet({ c, asOf, onClose }: { c: CouncilActivity; asOf: string | null; onClose: () => void }) {
   const { data: applicants = [] } = useApplicants();
   const setStatus = useSetOfficerStatus();
   const { toast } = useToast();
@@ -251,7 +309,7 @@ function CouncilSheet({ c, onClose }: { c: CouncilActivity; onClose: () => void 
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h3 className="m-0 text-[17px] font-semibold text-[var(--ink)]">{c.focus === 0 && <span title="Focus borough" className="text-[var(--gold-ink)]">★ </span>}{c.council.name}{c.council.county ? <span className="font-normal text-[var(--ink-muted)]">, {c.council.county}</span> : null}</h3>
-          <p className="m-0 mt-0.5 text-[13px] text-[var(--ink)]"><StateMark state={c.state} /> <strong className="font-semibold">{STATE_WORDS[c.state]}</strong> <span className="text-[var(--ink-muted)]">· {c.words}</span></p>
+          <p className="m-0 mt-0.5 text-[13px] text-[var(--ink)]"><StateMark state={c.state} /> <strong className="font-semibold">{STATE_WORDS[c.state]}</strong> <span className="text-[var(--ink-muted)]">· {c.words}{asOf && asOf !== 'never' && c.state !== 'none' ? ` (emails up to ${shortDate(asOf)})` : ''}</span></p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]"><Icon name="x" size={18} /></button>
       </div>

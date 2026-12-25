@@ -3,6 +3,7 @@ export { IceBadge, NewBadge, StageBadge } from './Badge';
 export { Card, CardHeader } from './Card';
 export type { CardBadge } from './Card';
 export { useShowMore } from './showMore';
+export { useLandOn } from './landOn';
 export { Field } from './Field';
 export { EmailField, EmailProblem } from './EmailField';
 export { ToastProvider, useToast } from './Toast';
