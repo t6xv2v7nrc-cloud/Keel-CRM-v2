@@ -6,6 +6,7 @@ import {
   useDeals, useLocated, useMatchOptions, useProspectContext, useProviders, useRequests, useSentOnWhatsApp, useSetPropertyProvider, useSetPropertyStatus,
 } from '../../lib/hooks';
 import { tierNeeds } from '../../lib/clientProfile';
+import { TasksFor } from '../tasks/Tasks';
 import { anchorKey, placeKey } from '../../lib/geo';
 import { isLocalProperty, localProperties } from '../../lib/localProperties';
 import type { NewProperty, SavedProperty, SentOnWhatsApp } from '../../lib/hooks';
@@ -957,6 +958,7 @@ function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, openReques
           <div className="min-w-0">
             <InPlay deals={deals} names={names} />
             <ProviderPicker property={p} />
+            {!isLocalProperty(p.id) && <TasksFor about={{ property_id: p.id }} className="mt-1" />}
           </div>
         </div>
       )}

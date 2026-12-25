@@ -45,6 +45,7 @@ import type { Unlisted } from './councilActivity';
 import { binText, officerAddresses, officerDomainsOf, officerRowFor, snippetOf, sortEmail, timelineWords } from './outlookMail';
 import type { FoundAddress, GraphMessage, MailAddress } from './outlookMail';
 import { assigneeFor } from './newClient';
+import type { Task } from './tasks';
 import { mailboxKind, pastedRow } from './officerPaste';
 import { keptProspectContext } from './prospects';
 import type { ProspectContext } from './prospects';
@@ -453,6 +454,77 @@ export function useLogShare() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['activities'] }),
   });
 }
+
+/** "Already answered": they were replied to outside Keel. Dated from their message, as when it happened is not known, so
+ *  "last contact" never claims today; a plain line on the timeline says who said so. */
+export function useAlreadyAnswered() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (who: Array<{ id: string; since: string }>): Promise<number> => {
+      for (const w of who) {
+        const { error } = await supabase.from('applicants').update({ last_contact_at: w.since }).eq('id', w.id);
+        if (error) throw error;
+      }
+      for (const part of chunks(who, 200)) {
+        await supabase.from('activities').insert(part.map((w) => ({ entity_type: 'applicant', entity_id: w.id, kind: 'updated', body: `Marked as already answered (their message of ${shortDate(w.since)})` })));
+      }
+      return who.length;
+    },
+    onSettled: () => { void qc.invalidateQueries({ queryKey: ['applicants'] }); void qc.invalidateQueries({ queryKey: ['activities'] }); },
+  });
+}
+
+// ── Tasks (0053) ────────────────────────────────────────────────────
+
+/** Every task still open, and the ones done in the last 60 days. `ready` is false until 0053 is run. */
+export function useTasks() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['tasks'], staleTime: 30_000,
+    queryFn: async (): Promise<Task[] | null> => {
+      const since = new Date(Date.now() - 60 * 86_400_000).toISOString();
+      const { data, error } = await supabase.from('tasks').select('*').or(`done_at.is.null,done_at.gte.${since}`).order('due_on').limit(2000);
+      if (error) { if (missingTable(error)) return null; throw error; }
+      return data as Task[];
+    },
+  });
+  const after = { onSuccess: () => { void qc.invalidateQueries({ queryKey: ['tasks'] }); void qc.invalidateQueries({ queryKey: ['activities'] }); } };
+  // on the timeline of what it is about, else its own
+  const note = async (t: Pick<Task, 'id' | 'title' | 'applicant_id' | 'property_id' | 'provider_id'>, what: string) => {
+    const [entity_type, entity_id] = t.applicant_id ? ['applicant', t.applicant_id] : t.property_id ? ['property', t.property_id] : t.provider_id ? ['provider', t.provider_id] : ['task', t.id];
+    await supabase.from('activities').insert({ entity_type, entity_id, kind: 'task', body: `Task ${what}: ${t.title}` });
+  };
+  const save = useMutation({
+    mutationFn: async ({ id, was, row }: { id?: string; was?: Task; row: Partial<Task> }) => {
+      if (id && was) {
+        const { error } = await supabase.from('tasks').update({ ...row, updated_at: new Date().toISOString() }).eq('id', id);
+        if (error) throw error;
+        await note({ ...was, ...row, id }, row.due_on && row.due_on !== was.due_on ? `moved to ${shortDate(row.due_on)}` : 'changed');
+        return;
+      }
+      const { data, error } = await supabase.from('tasks').insert(row).select('*').single();
+      if (error) throw error;
+      await note(data as Task, `added for ${shortDate((data as Task).due_on)}`);
+    }, ...after,
+  });
+  const finish = useMutation({
+    mutationFn: async ({ task, done }: { task: Task; done: boolean }) => {
+      const me = (await supabase.auth.getSession()).data.session?.user.id ?? null;
+      const { error } = await supabase.from('tasks').update({ done_at: done ? new Date().toISOString() : null, done_by: done ? me : null, updated_at: new Date().toISOString() }).eq('id', task.id);
+      if (error) throw error;
+      await note(task, done ? 'done' : 'put back');
+    }, ...after,
+  });
+  const remove = useMutation({
+    mutationFn: async (task: Task) => {
+      const { error } = await supabase.from('tasks').delete().eq('id', task.id);
+      if (error) throw error;
+      await note(task, 'deleted');
+    }, ...after,
+  });
+  return { tasks: q.data ?? NO_TASKS, ready: Array.isArray(q.data), save, finish, remove };
+}
+const NO_TASKS: Task[] = [];
 
 /** When every client was last contacted (notes, calls, WhatsApp sends), for the Pipeline. */
 export function useLastContacts() {

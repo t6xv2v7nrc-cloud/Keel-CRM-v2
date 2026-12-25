@@ -108,7 +108,7 @@ export const HELP = {
     title: 'Next step',
     body: [
       'What to do next for this client and when: Call, Chase documents, Book a viewing. Leave it blank to mean a call.',
-      'On the day, they appear in Next steps due on Home for both of you, with the step written next to their name.',
+      'On the day, it appears in To do on Home for both of you, with the step written next to their name.',
       'Keel sets it for you as things move: logging a call sets the follow-up, booking a viewing sets the viewing day, an offer sets a chase two days later. It only replaces your own step if its date is sooner.',
     ],
   },
@@ -298,7 +298,28 @@ export const HELP = {
       'Everyone who messaged Keel, or was handed over by the WhatsApp AI, and has not heard back. A message counts from when it arrived in the Bin (a screenshot, a pasted message or a website enquiry).',
       'Waiting 24 hours or more shows in red: people who hear nothing for a day go elsewhere.',
       'Replying takes them off: Reply opens WhatsApp with them and notes it on their timeline. A note of contact, a call or a property sent on WhatsApp counts too. A plain note does not.',
-      'Messages more than 14 days old (Team settings, responses), clients on ice, housed or lost are not listed.',
+      'Nobody drops off by themselves. A message older than 14 days (Team settings, responses) with no reply on file moves to No reply recorded, and stays there until someone answers or ticks it off.',
+      'Answered is for people you replied to outside Keel. It is noted on their timeline and nothing is sent. Tick several under No reply recorded to clear them together: Keel names them all and asks first. If they message again they come back.',
+      'Clients on ice, housed or lost are not listed.',
+    ],
+  },
+  needsPush: {
+    title: 'Needs a push',
+    body: [
+      'Every client still being housed who needs someone, once each, with all the reasons and the one thing to do first. Tap a row to go straight to where it is done.',
+      'The order: an officer waiting on you, a client waiting over 24 hours, a next step that is late, never contacted, stuck, then gone cold. The longest waits come first. A gold dot means someone is waiting on Keel or a date has passed.',
+      'Stuck and gone cold use the number of days in Team settings. The buttons show one reason at a time, and the list can show only one person\'s clients.',
+      'Missing answers are the questions matching needs. They have a button of their own, as nobody has to be chased for them today.',
+      'Under Gone cold you can move the ones left to Lost together. Keel names them and asks first.',
+    ],
+  },
+  tasks: {
+    title: 'To do',
+    body: [
+      'Tasks due today or late, with your clients\' next steps, in one list. Late ones stay until they are done or moved to another day.',
+      'Add a task here, or on a client, a property, a council or a provider, and it says what it is about. Give it to someone and it shows on their Home; leave it with Anyone and it shows for everybody.',
+      'Tick a task when it is done: Keel keeps who did it and when. Tap its words to change the day, hand it over or delete it.',
+      'With notifications on, each person hears once in the morning that they have tasks due. The message says how many, never what they are.',
     ],
   },
   propertyMatchDetails: {

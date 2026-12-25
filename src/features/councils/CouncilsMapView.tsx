@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
+import { TasksFor } from '../tasks/Tasks';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, CardHeader, Empty, Icon, UpdateNote, useToast } from '../../components/ui';
@@ -32,7 +33,7 @@ export function CouncilsMapView({ data }: { data: CouncilData }) {
   const { councils, ready, others } = data;
   const [lens, setLens] = useState<Lens>('activity');
   const [only, setOnly] = useState<CouncilState | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => new URLSearchParams(window.location.search).get('council'));
   // a council picked from a list opens over the map, so bring the map into view when it is not (a phone, or further down)
   const pick = (name: string) => {
     setSelected(name);
@@ -321,6 +322,8 @@ function CouncilSheet({ c, onClose }: { c: CouncilActivity; onClose: () => void 
           </ul>
         )}
       </div>
+
+      <TasksFor about={{ council: c.council.name }} />
 
       <div className="flex flex-wrap gap-2 border-t border-[var(--line)] pt-3">
         {!c.next && c.homes.length > 0 && c.sendable.length > 0 && <Link to={send} className={quiet}><Icon name="send" size={14} />Send them the list</Link>}

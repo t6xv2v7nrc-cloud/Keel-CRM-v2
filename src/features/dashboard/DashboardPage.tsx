@@ -2,17 +2,16 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Avatar, Button, Card, CardHeader, Donut, Empty, Help, Icon, Legend, Meter, PageSkeleton, Sparkline, StatTile, TierBadge, UrgentChip,
+  Button, Card, CardHeader, Donut, Empty, Help, Icon, Legend, Meter, PageSkeleton, Sparkline, StatTile, UrgentChip,
 } from '../../components/ui';
 import type { IconName } from '../../components/ui';
-import { tierNeeds } from '../../lib/clientProfile';
 import { useApplicants, useCalls, useDeals, useMatchOptions, usePeople, useProperties, useProviders, useReceivables, useRecentActivity } from '../../lib/hooks';
 import { longDay, money, timeAgo } from '../../lib/format';
 import { ghostTotal, potentials, totals as moneyTotals } from '../../lib/money';
 import { effectiveTier, isActive, isUrgent } from '../../lib/search';
 import { matchesForProperty } from '../../lib/matchRules';
-import { addDays, callQueue, isoDay, lastCallMap, queueLabel } from '../../lib/calls';
-import { tierColor, tierCount, tierLabel, tierNumbers, URGENCY_LABEL } from '../../lib/tiering';
+import { addDays, callQueue, isoDay, lastCallMap } from '../../lib/calls';
+import { tierColor, tierCount, tierLabel, tierNumbers } from '../../lib/tiering';
 import { clientCounts } from '../../lib/counts';
 import type { StageFilter } from '../../lib/search';
 import type { Activity } from '../../lib/types';
@@ -24,6 +23,8 @@ import { AwaitingProviders } from '../requests/AwaitingProviders';
 import { MoneyOwedSummary } from '../money/Money';
 import { GettingStarted, WhatsNewCard } from '../guide/Guide';
 import { MachineCard } from '../triage/Triage';
+import { NeedsPush } from './NeedsPush';
+import { ToDoCard } from '../tasks/Tasks';
 
 const FUNNEL: Array<{ stage: StageFilter; label: string }> = [
   { stage: 'lead', label: 'Lead' }, { stage: 'referred', label: 'Referred' }, { stage: 'viewing', label: 'Viewing' },
@@ -75,7 +76,6 @@ function Home() {
   const last = useMemo(() => lastCallMap(calls), [calls]);
   const queue = useMemo(() => callQueue(applicants, last), [applicants, last]);
   const stepsDue = queue.filter((q) => q.state.kind === 'due');
-  const stepsOverdue = stepsDue.filter((q) => q.state.kind === 'due' && q.state.overdue).length;
 
   // Finances at a glance
   const { receivables, ready: moneyReady } = useReceivables();
@@ -148,37 +148,9 @@ function Home() {
         <MorningSummary applicants={applicants} />
         <WaitingOnUs applicants={applicants} />
         <MachineCard />
+        <NeedsPush applicants={applicants} />
+        <ToDoCard steps={stepsDue} />
         <ThisWeek applicants={applicants} />
-        {/* Next steps due: from a client's page or their progress (a viewing to book, an answer to chase) */}
-        {stepsDue.length > 0 && (
-          <Card fold="home.v2.nextsteps" startsFolded>
-            <CardHeader icon="calendar" title="Next steps due" help="nextCall"
-              sub={stepsOverdue ? `${stepsOverdue} overdue` : 'today'}
-              badge={{ count: stepsDue.length, late: stepsOverdue > 0, what: stepsOverdue ? `due, ${stepsOverdue} overdue` : 'due today' }} />
-            <ul className="m-0 grid list-none gap-x-6 p-2 md:grid-cols-2">
-              {stepsDue.slice(0, 8).map(({ a, state }) => (
-                <li key={a.id} className="min-w-0">
-                  <Link to={`/applicants/${a.id}`} className="flex items-center gap-3 rounded-md px-3 py-2.5 hover:bg-[var(--surface-2)]">
-                    <Avatar name={a.full_name} size={32} accent={effectiveTier(a) === 1} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-[15px] font-medium text-[var(--ink)]">{a.full_name}</span>
-                        <TierBadge tier={effectiveTier(a)} needs={tierNeeds(a)} />
-                        {isUrgent(a) && <UrgentChip reason={URGENCY_LABEL[a.urgency ?? '']} />}
-                      </div>
-                      <div className="truncate text-[13px] text-[var(--ink-muted)]">{queueLabel(state, a.next_step)}</div>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {stepsDue.length > 8 && (
-              <div className="border-t border-[var(--line)] px-5 py-2.5 text-[13px]">
-                <Link to="/pipeline?calls=due" className="text-[var(--link)] hover:underline">See all {stepsDue.length}</Link>
-              </div>
-            )}
-          </Card>
-        )}
         <AwaitingProviders applicants={applicants} />
       </Section>
 
