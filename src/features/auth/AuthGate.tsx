@@ -38,10 +38,27 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const recheck = useCallback(async () => {
     if (!me) return;
     const answer = await askDoor();
-    setLookOnly(answer?.access === 'viewer');
+    setLookOnly(answer?.access === 'viewer' || answer?.access === 'limited');
     setDoor({ for: me, answer });
   }, [me]);
   useEffect(() => { void recheck(); }, [recheck]);
+
+  // the owner may open more to them, or shut them out, while Keel is on their screen: start afresh when that happens
+  const said = door?.answer ?? null;
+  useEffect(() => {
+    if (!said) return;
+    let last = Date.now();
+    const again = async () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 60_000) return;
+      last = Date.now();
+      const now = await askDoor();
+      if (now && (now.access !== said.access || now.allowed !== said.allowed)) window.location.reload();
+    };
+    const t = setInterval(() => void again(), 120_000);
+    const seen = () => void again();
+    document.addEventListener('visibilitychange', seen);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', seen); };
+  }, [said]);
 
   if (joining) return <Join join={joining} onIn={() => { setChoosePassword(joining.kind === 'invite'); setJoining(null); }} onLeave={() => setJoining(null)} />;
   if (loading) return <Opening />;

@@ -3,12 +3,13 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import type { AuditRow, PersonRecord } from './privacy';
+import type { Access } from './security';
 import type { Applicant } from './types';
 
 /** The function or table is not in the database yet. */
 const notYet = (e: { code?: string; message?: string }) => ['PGRST202', 'PGRST205', '42P01', '42883'].includes(e.code ?? '') || /schema cache|does not exist/i.test(e.message ?? '');
 
-export interface Account { user_id: string; email: string | null; created_at: string; last_sign_in_at: string | null; access: 'owner' | 'member' | 'viewer' | null; active: boolean; has_code: boolean }
+export interface Account { user_id: string; email: string | null; created_at: string; last_sign_in_at: string | null; access: Access | 'owner' | null; active: boolean; has_code: boolean }
 
 /** Every account that exists, for the owner to let in or shut out. */
 export function useAccounts(on: boolean) {
@@ -26,7 +27,7 @@ export function useAccounts(on: boolean) {
 export function useSetAccess() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ userId, access }: { userId: string; access: 'member' | 'viewer' | 'none' }) => {
+    mutationFn: async ({ userId, access }: { userId: string; access: Access | 'none' }) => {
       const { error } = await supabase.rpc('keel_set_access', { p_user: userId, p_access: access });
       if (error) throw error;
     },
@@ -38,9 +39,9 @@ export function useSetAccess() {
 export function useInvite() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ email, access }: { email: string; access: 'member' | 'viewer' }): Promise<{ link: string }> => {
+    mutationFn: async ({ email }: { email: string }): Promise<{ link: string }> => {
       const token = (await supabase.auth.getSession()).data.session?.access_token;
-      const res = await fetch('/api/invite', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token ?? ''}` }, body: JSON.stringify({ email, access }) });
+      const res = await fetch('/api/invite', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token ?? ''}` }, body: JSON.stringify({ email }) });
       const out = (await res.json().catch(() => ({}))) as { link?: string; error?: string };
       if (!res.ok || !out.link) throw new Error(out.error ?? 'Keel could not make the link. Try again in a minute.');
       return { link: out.link };

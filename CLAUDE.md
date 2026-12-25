@@ -447,7 +447,11 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
 - Two people use Keel: Ridwan (owner) and a co-worker. Ridwan invites people from Settings, Team (a link he sends
   himself); an account made any other way opens nothing until he lets it in there. Claude never creates accounts, makes
   invite links or enters passwords.
-- Access (24 December 2026, from an outside evaluation he asked to be built): owner, member (sees and changes) or viewer (sees only),
+- New people see no clients and no figures (25 December 2026, Ridwan's ask): everyone invited or let in starts on "Homes only"
+  (`limited`, 0050), and only he opens more, in Settings, Team. They get features/auth/HomesOnly.tsx (App.tsx `Inside`) instead
+  of Shell, reading `keel_homes()` alone; every table refuses them. Never make another level the start, never give that page
+  client counts, supplier, notes, LHA or money, and give anything new for them its own safe function, never a table.
+- Access (24 December 2026, from an outside evaluation he asked to be built): owner, member (sees and changes), viewer (sees only) or limited (homes only),
   kept in `team_members`. Opening a client, changing, deleting, sharing and exporting are logged; only the owner reads
   the log. Never put a client's answers in the log or in a function's logs.
 - A page that needs a new outside address (map, font, script, API) must have it added to the Content-Security-Policy in
@@ -523,7 +527,7 @@ incentives (Step 4, done: 0021), viewings (Step 5, done: 0022), matching (Step 6
   tiers (re-tiered, each change on the timeline) and AmPm's Rent follows the LHA (max £1,070), with backups in
   keel_backup (settings_before_2026_12_13, providers_before_2026_12_13). Still one migration file per change, applied
   after it passes check-migrations. 0046 was applied the same way on 22 December 2026, and 0047 to 0049
-  on 24 December. Live also has `website_available_homes()`, a function made outside this repo for
+  on 24 December, 0050 on 25 December. Live also has `website_available_homes()`, a function made outside this repo for
   keellettings.com (safe property columns only, callable signed-out), and the triggers `keel_free_property` and `keel_close_expected_incentive`, also made outside
   this repo: leave them alone.
   Live also has tables from HELM (the old name and version of Keel CRM): `leads`, `officers` (108 rows: temp, score,
@@ -619,7 +623,9 @@ Never commit `.env.local`. Never expose the service role key or Anthropic key to
   subject of emails with councils for the map and Past mailers; a new table only, RLS on, signed-in only).
   Then 0047 (team_members and the rule on every table that only the team may open it: restrictive `keel_guard_*` policies
   beside the old ones; `keel_door`, `keel_accounts`, `keel_set_access`), 0048 (audit_log, `keel_note`) and 0049
-  (`keel_person_record`, `keel_erase_client`, owner only). **A later migration that makes a table must end with
+  (`keel_person_record`, `keel_erase_client`, owner only), then 0050 (the limited level, where
+  everyone new starts: `keel_on_team`, `keel_homes`; it replaces 0047's `keel_allowed`, `keel_door` and `keel_set_access`, so never
+  run 0047 again without 0050 after it). **A later migration that makes a table must end with
   `select keel_guard();`**, or anyone signed in could open it.
 - Check every migration runs, twice, on a scratch Postgres before committing one:
   `npm i --no-save @electric-sql/pglite && node scripts/check-migrations.mjs` (it also tests the merge and invoice numbers).
@@ -634,7 +640,7 @@ it answers every Supabase request from sample rows in memory.
    fake session with `access_token: 'harness'`, then renders `<App />`. No `.env.local` is needed: without one the
    app uses `placeholder.supabase.co`, which the stub answers.) Extra query options: `&missing=receivables` makes a
    table look missing, `&nocols=1` makes the 0013 and 0015 columns look missing, `&theme=dark`, `&out=1` signed out, `&door=code|setup|out` the other sign-in steps, `&view=1`
-   look only, `&slow=2500` slow data, `&outlook=0`.
+   look only, `&homes=1` homes only, `&slow=2500` slow data, `&outlook=0`.
 2. Start the preview (`keel-v2` in `.claude/launch.json`) and open `http://localhost:5173/harness.html?path=/pipeline`
    (any route after `path=`). A plain reload loads the real app, so always go back through `harness.html`.
 3. New table or column? Add sample rows to `db` in the harness copy, and save the improved copy back to `.harness/`.

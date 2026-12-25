@@ -17,8 +17,9 @@ export function admin(): SupabaseClient | null {
   return SUPABASE_URL && SERVICE_ROLE ? createClient(SUPABASE_URL, SERVICE_ROLE, { auth: { persistSession: false } }) : null;
 }
 
-/** The signed-in person calling, from their Supabase token, or null: signed in, on the team, and past their sign-in code
- *  when they have one (the database says, 0047; a database without it says nothing and being signed in is enough). */
+/** The signed-in person calling, from their Supabase token, or null: signed in, on the team, past their sign-in code
+ *  when they have one, and trusted with clients (not on homes only, 0050). The database says (0047); a database without
+ *  it says nothing and being signed in is enough. */
 export async function caller(req: Request): Promise<{ id: string; access: string | null } | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (!token || !SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
@@ -28,7 +29,7 @@ export async function caller(req: Request): Promise<{ id: string; access: string
   const door = await supabase.rpc('keel_door');
   if (door.error) return door.error.code === 'PGRST202' ? { id: data.user.id, access: null } : null;
   const said = door.data as { allowed?: boolean; access?: string | null } | null;
-  return said?.allowed ? { id: data.user.id, access: said.access ?? null } : null;
+  return said?.allowed && said.access !== 'limited' ? { id: data.user.id, access: said.access ?? null } : null;
 }
 
 export const NOT_READY = 'Push needs a one-off database update: run 0027_push.sql in the Supabase SQL Editor.';

@@ -378,7 +378,7 @@ try { await db.exec(`insert into council_emails (message_id, address, direction,
 const t46 = (await one(`select (select count(*)::int from council_emails) as n, (select relrowsecurity from pg_class where relname = 'council_emails') as rls`))[0];
 check('0046: council emails kept once each, only the four kinds, RLS on', t46.n === 2 && t46.rls && bad46 === 1, JSON.stringify({ bad46, ...t46 }));
 
-// 0047 to 0049, as each person would meet them: the owner, a co-worker, a viewer, and a stranger who made an account
+// 0047 to 0050, as each person would meet them: the owner, a co-worker, a viewer, and a stranger who made an account
 {
   const [OWN, CO, VIEW, OUT] = ['a1', 'b2', 'c3', 'd4'].map((x) => `${x}000000-0000-0000-0000-000000000000`);
   const d = await freshDb({ upTo: '0046' });
@@ -415,6 +415,31 @@ check('0046: council emails kept once each, only the four kinds, RLS on', t46.n 
   check('0047: a co-worker cannot make themselves owner or change access', !!(await as(CO, `update profiles set role = 'owner' where id = '${CO}'`)).error && !!(await as(CO, `update team_members set access = 'member' where user_id = '${VIEW}'`)).error);
   await as(OWN, `select keel_set_access('${VIEW}', 'none')`);
   check('0047: let go, and shut out straight away', (await n(VIEW)) === 0);
+  // 0050: a new person starts on homes only, and opens no table at all
+  const NEW = 'e5000000-0000-0000-0000-000000000000';
+  await d.exec(`insert into auth.users (id, email) values ('${NEW}', 'new@example.com');
+    insert into team_members (user_id, email) values ('${NEW}', 'new@example.com');
+    insert into settings (key, value) values ('app', '{"targets": {"week": 2}}') on conflict (key) do nothing;
+    insert into properties (address_line, status, notes, rent_pcm, not_ready_at) values ('Flat 1', 'void', 'Keys with the caretaker', 1200, null), ('Flat 2', 'let', null, 1000, null),
+      ('Flat 3', 'void', 'CONFIDENTIAL address', 900, null), ('Flat 4', 'void', null, 900, now()), ('Flat 5', 'void', 'Safeguarding: do not place', 900, null);`);
+  const names = (await d.query(`select relname from pg_class c join pg_namespace x on x.oid = c.relnamespace where x.nspname = 'public' and relkind in ('r', 'v')`)).rows.map((r) => r.relname);
+  const opened = [];
+  for (const t of names) if ((await n(NEW, t)) > 0) opened.push(t);
+  const homes = (await as(NEW, `select * from keel_homes()`)).rows ?? [];
+  const doorNew = (await as(NEW, `select keel_door() as j`)).rows[0].j;
+  check('0050: a new person opens no table and no screenshot, and changes nothing', names.length > 25 && !opened.length && (await n(NEW, 'storage.objects')) === 0
+    && !!(await as(NEW, `insert into applicants (full_name) values ('x')`)).error && !!(await as(NEW, `select next_invoice_no(1)`)).error && !!(await as(NEW, `select keel_person_record('${K}')`)).error
+    && !!(await as(NEW, `select keel_set_access('${NEW}', 'member')`)).error, JSON.stringify({ tables: names.length, opened }));
+  check('0050: they see available homes only, without notes, supplier or private addresses; a stranger sees none', homes.length === 1 && homes[0].address === 'Flat 1' && !JSON.stringify(homes).includes('caretaker')
+    && !('notes' in homes[0]) && !('provider_id' in homes[0]) && ((await as(OUT, `select * from keel_homes()`)).rows ?? []).length === 0 && doorNew.allowed && doorNew.access === 'limited', JSON.stringify({ homes, doorNew }));
+  await as(OWN, `select keel_set_access('${NEW}', 'viewer')`);
+  const raised = await n(NEW);
+  await as(OWN, `select keel_set_access('${NEW}', 'limited')`);
+  check('0050: the owner opens clients to them, and closes them again', raised === 2 && (await n(NEW)) === 0);
+  await as(OWN, `select keel_set_access('${NEW}', 'none')`);
+  check('0050: shut out sees no homes either; an account let go comes back without clients', ((await as(NEW, `select * from keel_homes()`)).rows ?? []).length === 0
+    && (await d.query(`select access from team_members where user_id = '${NEW}'`)).rows[0].access === 'limited');
+
   await d.exec(`insert into auth.mfa_factors (user_id, status) values ('${OWN}', 'verified'), ('${CO}', 'unverified')`);
   const door = async (uid, aal) => (await as(uid, `select keel_door() as j`, aal)).rows[0].j;
   check('0047: with a code set up, a password alone opens nothing; the code does', (await n(OWN)) === 0 && (await n(OWN, 'applicants', 'aal2')) === 2 && (await n(CO)) === 2

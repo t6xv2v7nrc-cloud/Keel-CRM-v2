@@ -24,8 +24,8 @@ const rows = async <T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promi
 export default async (): Promise<Response> => {
   const db = admin();
   if (!db) return new Response('Push is not set up (no Supabase service key)');
-  // only the team's devices: someone let go is told nothing more (0047; before it, everyone who signed in is the team)
-  const members = await db.from('team_members').select('user_id').eq('active', true);
+  // only the devices of people who may see clients: someone let go, or on homes only, is told nothing (0047, 0050; before it, everyone who signed in is the team)
+  const members = await db.from('team_members').select('user_id').eq('active', true).in('access', ['member', 'viewer']);
   const owners = await rows<{ id: string }>(db.from('profiles').select('id').eq('role', 'owner'));
   const onTeam = members.error ? null : new Set([...((members.data ?? []) as Array<{ user_id: string }>).map((m) => m.user_id), ...owners.map((o) => o.id)]);
   const subs = (await rows<Sub>(db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth'))).filter((s) => !onTeam || onTeam.has(s.user_id));

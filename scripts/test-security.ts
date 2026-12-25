@@ -3,7 +3,7 @@
 // Run with: npx tsx scripts/test-security.ts
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { awayTooLong, doorStep, forgetsOnSignOut, isWrite, passwordProblem, readCode, SIGN_OUT_CHOICES, signOutWords } from '../src/lib/security';
+import { ACCESS_WORDS, awayTooLong, doorStep, forgetsOnSignOut, isWrite, opensClients, passwordProblem, readCode, SIGN_OUT_CHOICES, signOutWords } from '../src/lib/security';
 import type { Door } from '../src/lib/security';
 import { DEFAULT_SETTINGS } from '../src/lib/settings';
 
@@ -21,6 +21,16 @@ check('not on the team stops', doorStep(door({ team: false, allowed: false, acce
 check('a code set up is asked for', doorStep(door({ allowed: false, has_code: true })) === 'code');
 check('a code required and not set up yet', doorStep(door({ allowed: false, code_required: true })) === 'set_up_code');
 check('no answer leaves it to the database', doorStep(null) === 'in');
+
+// ── homes only, how everyone new starts (0050) ────────────────────
+check('homes only goes in, and opens no clients', doorStep(door({ access: 'limited' })) === 'in' && !opensClients('limited') && opensClients('viewer') && opensClients('member'));
+check('every level has its words', ACCESS_WORDS.limited === 'Homes only' && new Set(Object.values(ACCESS_WORDS)).size === 4);
+{
+  const app = read('src/App.tsx'), page = read('src/features/auth/HomesOnly.tsx'), invite = read('netlify/functions/invite.ts'), push = read('netlify/functions/push-send.ts'), lib = read('netlify/functions/lib/push.ts');
+  check('homes only never draws the rest of Keel', /homesOnly \? <HomesOnly \/> : <Shell \/>/.test(app) && !/lib\/hooks|useApplicants|from\('/.test(page) && /rpc\('keel_homes'\)/.test(page));
+  check('an invite always starts on homes only', /access: 'limited'/.test(invite) && !/'member'|'viewer'|body\.access/.test(invite));
+  check('no notifications and no server functions for homes only', /in\('access', \['member', 'viewer'\]\)/.test(push) && /said\.access !== 'limited'/.test(lib));
+}
 
 // ── away ──────────────────────────────────────────────────────────
 const now = Date.parse('2026-12-24T12:00:00Z'), H = 3_600_000;
