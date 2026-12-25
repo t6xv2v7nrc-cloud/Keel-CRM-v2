@@ -37,6 +37,7 @@ export interface NewThing { id: string; date: string; title: string; body: strin
 
 /** Newest first. An id is never reused: what someone has seen is remembered by it. */
 export const WHATS_NEW: NewThing[] = [
+  { id: '2026-12-25-nothing-fits', date: '2026-12-25', title: 'Homes for clients who had none', body: 'Clients who cannot do stairs now see homes whose floor nobody recorded, marked to ask first. A budget counts for clients with PIP, LCWRA or work, and every area typed in the council box is read. When nothing fits, Keel shows what comes close and what to ask.', href: '/pipeline', where: 'A client\'s page, Suitable properties' },
   { id: '2026-12-25-bin-steps', date: '2026-12-25', title: 'The Bin takes you through each client', body: 'Press Start on anyone in the Bin. Fill in what is missing with a tap and watch how many homes fit, pick the homes to send or say why Keel cannot help, then send the message Keel writes for you. The reply to their officer is there too. You can change the wording in Team settings, under WhatsApp message.', href: '/bin' },
   { id: '2026-12-25-progress-bar', date: '2026-12-25', title: 'A progress bar on every client', body: 'Each client on the Pipeline shows how far they have got, from received to housed, and what happens next. Gold is late. The same bar is at the top of their page.', href: '/pipeline' },
   { id: '2026-12-25-frosted', date: '2026-12-25', title: 'Frosted navy', body: 'The navy bars are now frosted glass: matte and calm, with no shine. On an iPhone the bar at the bottom sits above the home line.' },

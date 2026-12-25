@@ -13,7 +13,7 @@ import type { Applicant, Property } from '../../lib/types';
 const button = 'inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--line-strong)] px-3 text-[13px] font-medium text-[var(--accent-ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]';
 const iconButton = 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--line)] px-2 text-[13px] font-medium text-[var(--accent-ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]';
 const off = 'cursor-not-allowed opacity-40';
-const first = (name: string) => name.trim().split(/\s+/)[0];
+const first = (name: string) => (name === 'the officer' ? name : name.trim().split(/\s+/)[0]);
 
 /** On a client's Suitable properties: the properties shown, to the housing officer who referred them, on WhatsApp.
  *  Anything marked not ready is left out. The send is noted and the properties tracked as sent. */

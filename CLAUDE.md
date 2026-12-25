@@ -78,13 +78,16 @@ src/
                            `hiddenForApplicant` counts what the rules hid; UI bits in features/properties/MatchBits.tsx;
                            the matching brief (0028 to 0036): a single or couple who asked for a bedroom never gets a studio or
                            room (`wants_1bed`); two or more adults moving in (`rateOf(...).adults`: recorded above the standard 1, a couple, else
-                           read from their words) never get a studio or room, whatever they asked (`one_room`); step-free clients never see a floor or lift not known (`access_unknown`); over
-                           LHA is fine within `max_top_up` ("£50 over LHA, within their £200 top-up"); `too_far` from their
+                           read from their words) never get a studio or room, whatever they asked (`one_room`); step-free clients never see an upper floor with no lift recorded, and a floor nobody
+                           recorded shows with an amber "ask first" (`accessOf`, `floorOf` reads the notes and address; `askTheFloor` puts it in the message); over
+                           LHA is fine within `max_top_up` ("£50 over LHA, within their £200 top-up") or, with PIP, LCWRA or work, their budget (`budgetReach`); `too_far` from their
                            anchor (geo.ts `minutesToAnchor`: district only, 10 min + 3.5 a km); `female_only`;
                            `landlord_criteria` (`landlordFit`); red `staleAvailability` after 7 days (Confirmed available on
                            the card, 0031); amber no photos or video (`hasMedia`); a client's list in `placeOrder`
                            (self-contained, en-suite, room; exempt housing association first for PIP/ESA; nearest; photos;
-                           most room under LHA); a client's page suggests the best 1 to 3 (`bestFew(..., 3)`)),
+                           most room under LHA); a client's page suggests the best 1 to 3 (`bestForClient`, used by the client page, Bin and triage: made up to 3 for
+                           `outOfArea` clients); `closeMatches`: when nothing fits, homes with one thing in the way and what to ask, never
+                           counted or recommended; page switches `showStudios`, `showElsewhere`; scripts/test-nothing-fits.ts),
               buildings.ts (`buildingOf`, `sameBuilding`: flats at one address are one building; `turnedDown`: said no
                       at the viewing, or fell through over the place, landlord or money; not let to someone else, landlord
                       pulled out, client quiet or housed elsewhere); matchRules hides every unit in a building the client
@@ -447,6 +450,12 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   leaver under 25, domestic abuse, MAPPA, PIP, other), set on Client details; exempt is paid the 1 bed rate (`rateOf`).
   Keel suggests it (hostel, or notes naming an exemption, `sarSuggestion`) and never sets it by itself; marked not exempt,
   notes never override it.
+- Nobody sees nothing without being told why (25 December 2026, Ridwan: "nothing is recommended ... it's costing me sign ups").
+  Missing facts about a home (its floor) are a check to make, never a reason to hide it: hardly any are recorded. A budget
+  over the LHA counts as what they can add for PIP, LCWRA or work (`budgetOverLha`, Team settings, on as standard; a recorded
+  top-up wins; never on UC alone). The council box is read for every place in it (`placesInCouncilBox` in london.ts), as the
+  website form fills it with lists; one council on its own stays their council. A home with no size recorded is only ever
+  Possible to someone who asked for a size.
 - Clients in temporary accommodation or homeless tonight (`outOfArea` in propertyMatch.ts) see places outside their
   areas, marked "(shown as they are ...)", unless they said only there. Every client's list is affordable first
   (`placeOrder`'s first key), then the matching brief's order.

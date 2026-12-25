@@ -14,12 +14,12 @@
 // here writes anything.
 
 import type { Applicant, Deal } from './types';
-import { matchesForApplicant, overTheirLha } from './matchRules';
+import { bestForClient, matchesForApplicant, overTheirLha } from './matchRules';
 import type { RuleOptions, RuleProperty, RuledPropertyMatch } from './matchRules';
 import { prospectFor } from './prospects';
 import type { Prospect, ProspectContext } from './prospects';
 import { matchingGaps, rateOf } from './clientProfile';
-import { bestFew, clientNeeds } from './propertyMatch';
+import { clientNeeds } from './propertyMatch';
 import { replyState, outcomeBack, dueWords } from './viewings';
 import { coldDays, isLive, shortAddress, viewingShort } from './progress';
 import { benefitsOf, councilOf, isActive, stillToHouse, isHoused, isIced, isUrgent, isFresh, receivedAt, referralAgeDays } from './search';
@@ -173,7 +173,7 @@ function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
   const ruled: RuledPropertyMatch<RuleProperty>[] = active && !iced ? matchesForApplicant(a, x.properties, x.opts ?? {}).filter((m) => !overTheirLha(m.match)) : [];
   const ready = ruled.filter((m) => !m.property.not_ready_at);
   const count = (k: 'strong' | 'good' | 'possible') => ruled.filter((m) => m.match.strength === k).length;
-  const bestRows = bestFew(ready, (m) => m.match.strength, 3);
+  const bestRows = bestForClient(a, ready);
   const best = bestRows.map((m) => ({
     id: m.property.id ?? null, address: m.property.address_line, rent: m.property.rent_pcm ?? null, strength: m.match.strength, line: m.match.line,
     prospect: x.ctx ? prospectFor(m.match, m.property, x.ctx) : null,

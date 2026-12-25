@@ -65,13 +65,13 @@ check('2 adults: hidden studios are counted under the list', hiddenWords({ total
 // ── B2: step-free and floor or lift not known ──
 const stepFree = client({ notes: 'Harrow, needs ground floor, uses a wheelchair' });
 const r2 = ruledMatch(property({ floor: null, lift: null }), stepFree, { today });
-check('B2: floor not known: hidden for someone who needs step-free', r2.hidden === 'access_unknown' && /Floor or lift not known/.test(r2.why ?? ''), JSON.stringify(r2));
-check('B2: floor 3, lift not known: hidden', ruledMatch(property({ floor: 3, lift: null }), stepFree, { today }).hidden === 'access_unknown');
+check('B2: floor not known: offered to someone who needs step-free, with a check first', r2.hidden === null && !!r2.match?.warnings.some((w) => w.tone === 'amber' && /^Floor not known: ask first/.test(w.words)), JSON.stringify(r2));
+check('B2: floor 3, no lift recorded: hidden', ruledMatch(property({ floor: 3, lift: null }), stepFree, { today }).hidden === 'stairs');
 check('B2: ground floor: offered', !!ruledMatch(property({ floor: 0 }), stepFree, { today }).match);
 check('B2: notes saying "step-free" count as known', !!ruledMatch(property({ floor: null, notes: 'Step-free access' }), stepFree, { today }).match);
 check('B2: "no lift" in the notes is not a lift', accessOf(property({ floor: 2, notes: 'Second floor, no lift' })) === 'stairs');
 check('B2: someone who does not need step-free still sees it', !!ruledMatch(property({ floor: null }), client({}), { today }).match);
-check('B2: counted under the list', hiddenWords(hiddenForApplicant(stepFree, [property({ floor: null })], { today })) === '1 floor or lift not known');
+check('B2: counted under the list', hiddenWords(hiddenForApplicant(stepFree, [property({ floor: 2 })], { today })) === '1 upstairs with no lift');
 
 // ── B3: top-up ──
 const fifty = property({ rent_pcm: Math.ceil(nwl1 + 50) });
@@ -152,7 +152,7 @@ check('B10: exempt housing association places first for PIP clients', matchesFor
 check('B10: not for others', matchesForApplicant(client({}), [exempt, ordinary], { today })[0]?.property === ordinary);
 const more = property({ rent_pcm: Math.floor(nwl1 - 200) }), less = property({ rent_pcm: Math.floor(nwl1 - 20) });
 check('B10: most room under the LHA last breaks the tie', matchesForApplicant(client({}), [less, more], { today })[0]?.property === more);
-check('B10: the order is kept on the match (affordable, near, kind, exempt, photos, LHA room)', JSON.stringify(placeOrder(sc, plain, ['Asked for Harrow'], null, null)) === JSON.stringify([0, 20, 0, 0, 1, 0]), JSON.stringify(placeOrder(sc, plain, ['Asked for Harrow'], null, null)));
+check('B10: the order is kept on the match (affordable, size known, way in, near, kind, exempt, photos, LHA room)', JSON.stringify(placeOrder(sc, plain, ['Asked for Harrow'], null, null)) === JSON.stringify([0, 0, 0, 20, 0, 0, 1, 0]), JSON.stringify(placeOrder(sc, plain, ['Asked for Harrow'], null, null)));
 
 // ── B11: the best 1 to 3 ──
 const five = Array.from({ length: 6 }, () => ({ s: 'strong' as const }));

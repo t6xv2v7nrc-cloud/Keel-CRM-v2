@@ -279,6 +279,10 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           <div className="flex flex-wrap gap-2 pl-12">
             <Toggle on={draft.ucOnlyCapFollowsLha} label="Follow their LHA where the property is" onChange={(v) => set('ucOnlyCapFollowsLha', v)} />
           </div>
+          <Row icon="pound" title="Budgets over the LHA"
+            text="A client with PIP, LCWRA or work is offered homes over their LHA, up to the budget on their details, marked to check they can pay the rest. A top-up on their details counts instead when there is one. Off, only a top-up counts. Never for clients on UC alone.">
+            <Switch on={draft.budgetOverLha} onChange={(v) => set('budgetOverLha', v)} label="Count their budget" />
+          </Row>
           <Row icon="clock" title="Old referrals" text="On each property's list, a client referred longer ago than this sits below newer ones, unless they are a Good or Strong match. 0 turns it off.">
             <NumberField label="Days" value={draft.staleReferralDays} min={0} onChange={(v) => set('staleReferralDays', v)} />
           </Row>

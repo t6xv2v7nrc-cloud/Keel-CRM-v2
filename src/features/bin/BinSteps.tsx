@@ -7,8 +7,7 @@ import { Button, Card, Icon, useToast } from '../../components/ui';
 import { useAddDeals, useAddNote, useCloseReferral, useLogWhatsApp, useMatchOptions, usePeople, useProperties, useSentOnWhatsApp, useUpdateTriage, sentKey } from '../../lib/hooks';
 import { sizeKnown, stepsOf } from '../../lib/binProcess';
 import type { BinStep, OpenInBin } from '../../lib/binProcess';
-import { bestFew } from '../../lib/propertyMatch';
-import { hiddenForApplicant, hiddenWords, lhaFitOf, matchesForApplicant, overTheirLha } from '../../lib/matchRules';
+import { askTheFloor, bestForClient, closeMatches, hiddenForApplicant, hiddenWords, lhaFitOf, matchesForApplicant, overTheirLha } from '../../lib/matchRules';
 import { matchingGaps } from '../../lib/clientProfile';
 import { activeSettings } from '../../lib/settings';
 import { clientMessage, waitingMessage } from '../../lib/whatsapp';
@@ -17,7 +16,7 @@ import { shortAddress } from '../../lib/progress';
 import { fromHousingOfficer } from '../../lib/money';
 import { closeLine, tellsClient } from '../../lib/closeReferral';
 import { replyState } from '../../lib/viewings';
-import { FitBadge, RuleWarnings } from '../properties/MatchBits';
+import { CloseList, FitBadge, RuleWarnings } from '../properties/MatchBits';
 import { SentTag } from '../properties/WhatsApp';
 import { ClientMessage } from '../applicants/ClientMessage';
 import type { SentBy } from '../applicants/ClientMessage';
@@ -117,7 +116,9 @@ function HomesStep({ applicant, picked, move }: { applicant: Applicant; picked: 
   const fits = useMemo(() => matchesForApplicant(applicant, available, opts).filter((x) => !x.property.not_ready_at && !overTheirLha(x.match)), [applicant, available, opts]);
   const hidden = useMemo(() => hiddenForApplicant(applicant, available, opts), [applicant, available, opts]);
   const sure = fits.filter((x) => sizeKnown(x.match)), maybe = fits.length - sure.length;
-  const best = bestFew(sure.length ? sure : fits, (x) => x.match.strength, 3);
+  const best = bestForClient(applicant, sure.length ? sure : fits);
+  // nothing fits: what comes close, and what to ask
+  const close = useMemo(() => (fits.length ? [] : closeMatches(applicant, available, opts)), [applicant, available, opts, fits.length]);
   const [all, setAll] = useState(false);
   const wasSent = (address: string) => sent.get(sentKey(applicant.id, address));
   // the best few not sent before, until someone ticks for themselves
@@ -172,6 +173,8 @@ function HomesStep({ applicant, picked, move }: { applicant: Applicant; picked: 
           <button type="button" onClick={() => setAll(true)} className="min-h-[40px] self-start text-[14px] font-medium text-[var(--link)] hover:underline">Show {fits.length - shown.length} more</button>
         )}
 
+        {isSuccess && close.length > 0 && <CloseList items={close} />}
+
         {gaps.length > 0 && (
           <div className="rounded-lg border border-[var(--line)] px-3 pt-3 sm:px-4">
             <p className="m-0 text-[14px] font-medium text-[var(--ink)]">Still to ask {first}</p>
@@ -204,7 +207,7 @@ function TellHomes({ applicant, homes }: { applicant: Applicant; homes: string[]
   // kept once it was owed when this opened, so the box does not vanish the moment it is answered
   const [owed] = useState(() => fromHousingOfficer(applicant) && !!replyState(applicant)?.waiting);
   const still = !!replyState(applicant)?.waiting;
-  const draft = picked.length ? clientMessage(applicant.full_name, picked, myName, undefined, (p) => lhaFitOf(p, applicant)) : waitingMessage(applicant.full_name, myName);
+  const draft = picked.length ? clientMessage(applicant.full_name, picked, myName, undefined, (p) => lhaFitOf(p, applicant), (p) => askTheFloor(p, applicant)) : waitingMessage(applicant.full_name, myName);
   const onSent = (by: SentBy) => {
     if (!picked.length) { note.mutate({ applicantId: applicant.id, channel: by, text: 'Told them Keel is looking for a home for them' }); return; }
     // the same record as a WhatsApp send anywhere else in Keel: a line for each home, and each one tracked on Progress

@@ -17,19 +17,21 @@
 //             outside London" switch shows it with an amber warning.
 //   turned down  once a client has turned a place down, nothing else in that building is offered to them ("Flat 2" at
 //             the same address as the "Flat 1" they said no to), unless they are already going for it.
-//   stairs    a client who needs ground floor or step-free is never offered an upper floor with no lift, nor a place
-//             whose floor or lift is not known (`access_unknown`).
+//   stairs    a client who needs ground floor or step-free is never offered an upper floor with no lift recorded. One
+//             whose floor nobody has said is offered with an amber "ask first" (never as Strong).
 //   1 bed     a single person or couple who asked for a 1 bed (not "studio or 1 bed") is never offered a studio or room.
 //   2 adults  two or more adults moving in (a couple, or an adult with a grown-up son) are never offered a studio or a
 //             room, whatever they asked for (the owner's rule, December 2026).
-//   top-up    over their LHA is hidden only when it is more than they said they can top up (applicants.max_top_up, 0030).
+//   top-up    over their LHA is hidden only when it is more than they said they can top up (applicants.max_top_up, 0030)
+//             or, with PIP, LCWRA or work, more than their budget reaches (Team settings `budgetOverLha`).
 //   too far   a client who must live near someone or something (anchor, 0033) is never offered a place further than the
 //             journey they said they can make; the rest are ranked by how near they are.
 //   women     a client who needs a women-only place is only offered one (female_only, 0034).
 //   landlord  a landlord's own rules (landlord_criteria, 0035: ages, benefits they take) are kept to.
 // Warnings that do not hide: red when the property has not been confirmed available for over 7 days (0031), amber when
 // there are no photos or video to send (0032).
-// A client's list is ranked: self-contained, then en-suite, then rooms; exempt housing association places first for
+// When nothing fits, `closeMatches` says which homes have one thing in the way, and what to ask.
+// A client's list is ranked: known size and way in, then self-contained, then en-suite, then rooms; exempt housing association places first for
 // PIP and ESA clients; nearest to their anchor (else their areas); with photos; the most room under their LHA.
 // Every match then carries one line saying why it fits, and what Keel could expect from it: the letting fee from the
 // provider's usual terms, and the council incentive (on Finances already, else the most the council's scheme pays, else
@@ -38,7 +40,7 @@
 import type { Applicant, Deal, Property, Provider, Receivable } from './types';
 import type { CouncilScheme } from './councils';
 import { boroughOf } from './councils';
-import { accessOf, brief, clientNeeds, placeFacts, scoreMatch } from './propertyMatch';
+import { accessOf, bestFew, brief, clientNeeds, floorOf, placeFacts, scoreMatch } from './propertyMatch';
 import type { Match, PropertyLike, Strength } from './propertyMatch';
 import { rateOf } from './clientProfile';
 import { accommodationOf, inGreaterLondon } from './propertyChecks';
@@ -48,7 +50,9 @@ import { feeFrom, fromHousingOfficer, rentOf, usualFee } from './money';
 import { providerFor } from './requests';
 import { benefitCapOf, benefitsOf, councilOf, effectiveTier, isStaleReferral, isWorking, sharedRateExempt } from './search';
 import { geoVersion, minutesToAnchor } from './geo';
-import { areNeighbours, BOROUGHS, LONDON_BOROUGHS } from './london';
+import { areNeighbours, BOROUGHS, LONDON_BOROUGHS, placesInCouncilBox } from './london';
+import { councilByName, councilOfProperty } from './councilPlaces';
+import type { Council } from '../data/councils';
 import { activeSettings } from './settings';
 import { money } from './format';
 import { todayIso } from './calls';
@@ -65,10 +69,10 @@ export type RuleProperty = PropertyLike & {
 } & Partial<Pick<Property, 'created_at' | 'availability_confirmed_at' | 'has_media' | 'media_url' | 'photo_urls' | 'photo_count' | 'female_only'
   | 'landlord_criteria' | 'bills_status' | 'bills' | 'bills_included' | 'not_ready_at' | 'not_ready_note'>>;
 
-export type Hidden = 'turned_down' | 'stairs' | 'access_unknown' | 'wants_1bed' | 'one_room' | 'household' | 'size' | 'kind' | 'suits' | 'female_only' | 'landlord_criteria'
+export type Hidden = 'turned_down' | 'stairs' | 'wants_1bed' | 'one_room' | 'household' | 'size' | 'kind' | 'suits' | 'female_only' | 'landlord_criteria'
   | 'area' | 'outside_london' | 'too_far' | 'over_lha';
 export const HIDDEN_WORDS: Record<Hidden, string> = {
-  turned_down: 'in a building they turned down', stairs: 'upstairs with no lift', access_unknown: 'floor or lift not known',
+  turned_down: 'in a building they turned down', stairs: 'upstairs with no lift',
   wants_1bed: 'a studio or room, they asked for a bedroom', one_room: 'a studio or room, two or more adults',
   household: 'who is moving in not recorded', size: 'too small', kind: 'shared, not for their household',
   suits: 'marked for other clients', female_only: 'not women only', landlord_criteria: "outside the landlord's rules",
@@ -85,6 +89,12 @@ export interface RuleOptions {
   providers?: Provider[];
   schemes?: CouncilScheme[];
   receivables?: Array<Pick<Receivable, 'applicant_id' | 'kind' | 'status' | 'amount'>>;
+  /** show studios and rooms to a single or couple who asked for a bedroom, with an amber warning (asked for on their page) */
+  showStudios?: boolean;
+  /** show areas they did not ask for (asked for on their page) */
+  showElsewhere?: boolean;
+  /** offer 2 bedrooms or more although who is moving in is not recorded: only to say what asking could open (`closeMatches`) */
+  anyHousehold?: boolean;
   /** every client's deals: a building they turned down is not offered again */
   deals?: RuleDeal[];
   today?: string;
@@ -103,6 +113,8 @@ export interface LhaFit {
   /** the most they said they can add each month (0030), and whether the gap is within it */
   topUp: number;
   withinTopUp: boolean;
+  /** when what they can add comes from the budget they gave, not a recorded top-up: that budget */
+  budget: number | null;
 }
 
 export interface RuleResult {
@@ -116,29 +128,45 @@ export interface RuleResult {
 interface Targets { brmas: Set<string> | null; how: 'asked' | 'london' | 'council' | null }
 const targetCache = new WeakMap<Applicant, { table: LhaTable; targets: Targets }>();
 
+/** A council's LHA areas and those next door. */
+function nearCouncil(council: string): Set<string> {
+  const near = new Set<string>(brmasOfBorough(council));
+  for (const b of BOROUGHS) if (areNeighbours(council, b)) for (const x of brmasOfBorough(b)) near.add(x);
+  return near;
+}
+
 /** The LHA areas a client can be placed in, or null when they are not held to any. */
 export function targetsOf(a: Applicant): Targets {
   const table = lhaTable();
   const hit = targetCache.get(a);
   if (hit && hit.table === table) return hit.targets;
   const need = clientNeeds(a);
-  const text = [a.notes, a.requirements, a.postcode_area].filter(Boolean).join('\n');
+  const box = placesInCouncilBox(a.council || a.referring_borough);
+  const text = [a.notes, a.requirements, a.postcode_area, box].filter(Boolean).join('\n');
   let targets: Targets = { brmas: null, how: null };
   if (!need.flexible && !need.openToOthers && !need.outOfArea) {
     const asked = new Set<string>();
     for (const d of need.wantedDistricts) { const b = brmaOfDistrict(d); if (b) asked.add(b); }
     for (const b of need.wantedBoroughs.keys()) for (const x of brmasOfBorough(b)) asked.add(x);
-    if (asked.size) targets = { brmas: asked, how: 'asked' };
+    if (asked.size) {
+      // places written in the council box: their council and next door still count, as they did
+      if (need.boxed && need.councilBorough) for (const x of nearCouncil(need.councilBorough)) asked.add(x);
+      targets = { brmas: asked, how: 'asked' };
+    }
     else if (/\blondon\b/i.test(text)) targets = { brmas: new Set(londonBrmas()), how: 'london' };
     else if (need.councilBorough) {
-      const near = new Set<string>(brmasOfBorough(need.councilBorough));
-      for (const b of BOROUGHS) if (areNeighbours(need.councilBorough, b)) for (const x of brmasOfBorough(b)) near.add(x);
-      targets = { brmas: near, how: 'council' };
+      targets = { brmas: nearCouncil(need.councilBorough), how: 'council' };
     }
   }
   targetCache.set(a, { table, targets });
   return targets;
 }
+
+/** Whether a client is only offered some areas (what they asked for, or their council's), so there are others to show. */
+export const heldToAreas = (a: Applicant) => {
+  const need = clientNeeds(a);
+  return !need.flexible && !need.outOfArea && !need.openToOthers && (targetsOf(a).brmas !== null || need.wantedBoroughs.size > 0);
+};
 
 // each client's deals, worked out once per list of deals
 const dealsCache = new WeakMap<RuleDeal[], Map<string, RuleDeal[]>>();
@@ -189,7 +217,9 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
   const place = placeFacts(p);
   const household = facts.household.value;
   if (household !== 'family' && need.beds?.asked && need.beds.min >= 1 && (place.kind === 'room' || place.kind === 'studio' || place.beds === 0)) {
-    return hide('wants_1bed', `${place.kind === 'room' ? 'A room' : 'A studio'}: they asked for a ${need.beds.min} bed`);
+    const words = `${place.kind === 'room' ? 'A room' : 'A studio'}: they asked for a ${need.beds.min} bed`;
+    if (!opts.showStudios) return hide('wants_1bed', words);
+    warnings.push({ tone: 'amber', words });
   }
   // two or more adults moving in: never a studio or a room, whatever they asked for
   const adults = facts.adults.value;
@@ -198,7 +228,7 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
   }
 
   // a family home (2 bedrooms or more) needs a household that fits it: not known, ask before offering it
-  if (household === null && (place.beds ?? 0) >= 2) {
+  if (household === null && (place.beds ?? 0) >= 2 && !opts.anyHousehold) {
     return hide('household', `${place.beds} bed: who is moving in is not recorded, so it is not known they qualify`);
   }
   // size: a family is never offered fewer bedrooms than they asked for (or, not asked, than their household needs);
@@ -224,11 +254,12 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
   const theirTags: string[] = rt === 'sar_exempt' && sharedRateExempt(a) && !facts.ageBand.value ? ['sar_exempt', 'uc_35_plus'] : rt ? [rt] : [];
   if (suits.length && theirTags.length && !theirTags.some((x) => suits.includes(x))) return hide('suits', 'Marked as suiting other clients');
 
-  // stairs: an upper floor with no lift is no good to someone who needs step-free, and nor is a place nobody has checked
+  // stairs: an upper floor with no lift recorded is no good to someone who needs step-free. A place whose floor nobody has
+  // said is offered with a check to make first: hiding those left them with nothing, as hardly any have it recorded
   if (need.needsStepFree) {
     const access = accessOf(p);
-    if (access === 'stairs') return hide('stairs', `${p.floor != null ? floorWords(p.floor, p.lift) : 'Upstairs with no lift'}: they need ground floor or step-free`);
-    if (access === 'unknown') return hide('access_unknown', 'Floor or lift not known: they need ground floor or step-free');
+    if (access === 'stairs') return hide('stairs', `${floorWords(floorOf(p), p.lift)}${p.lift === false ? '' : ', no lift recorded'}: they need ground floor or step-free`);
+    if (access === 'unknown') warnings.push({ tone: 'amber', words: 'Floor not known: ask first, they need ground floor or a lift' });
   }
 
   // women only: a client who needs it is only offered a women-only place
@@ -243,7 +274,7 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
   // area
   const check = lhaCheck(p);
   const t = targetsOf(a);
-  if (t.brmas && check && !t.brmas.has(check.area.brma)) return hide('area', `In ${check.area.brma}, not an area they want`);
+  if (t.brmas && check && !t.brmas.has(check.area.brma) && !opts.showElsewhere) return hide('area', `In ${check.area.brma}, not an area they want`);
   if (t.brmas && !check) warnings.push({ tone: 'amber', words: 'LHA area not known: check it is where they want' });
 
   // out of London for a London officer's client
@@ -271,6 +302,8 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
       if (need.capFollowsLha) return hide('over_lha', `${words}, on UC alone`, lha);
       if (!showOverLha) return hide('over_lha', words, lha);
       warnings.unshift({ tone: 'red', words });
+    } else if (lha.withinTopUp && lha.budget !== null) {
+      warnings.push({ tone: 'amber', words: `Check they can pay ${money(lha.gap)} a month on top of their LHA` });
     }
     if (!lha.theirs && (facts.household.value === 'single' || facts.household.value === 'other') && !facts.ageBand.value) {
       warnings.push({ tone: 'amber', words: 'Age not known: ask it, it sets their LHA' });
@@ -298,9 +331,12 @@ export function lhaFitOf(p: PropertyForLha, a: Applicant, facts = rateOf(a)): Lh
   const theirs = facts.size.value ? rateFor(check.area.brma, facts.size.value) : null;
   const size = theirs !== null ? facts.size.value! : check.size;
   const rate = theirs ?? check.rate;
-  const topUp = Math.max(0, a.max_top_up ?? 0);
+  // what they can add: the top-up they said, else what their budget leaves over the LHA when they have more than UC
+  const reach = clientNeeds(a).budgetReach;
+  const topUp = Math.max(0, a.max_top_up ?? (reach !== null ? round2(reach - rate) : 0));
   const gap = round2(check.rent - rate);
-  return { brma: check.area.brma, size, rate, rent: check.rent, gap, theirs: theirs !== null, topUp, withinTopUp: overLha(gap) && gap <= topUp };
+  const withinTopUp = overLha(gap) && gap <= topUp;
+  return { brma: check.area.brma, size, rate, rent: check.rent, gap, theirs: theirs !== null, topUp, withinTopUp, budget: withinTopUp ? reach : null };
 }
 
 const daysBetween = (from: string, to: string) =>
@@ -432,7 +468,7 @@ function lineFor(m: Match, lha: LhaFit | null, near: string | null): string {
   const size = m.reasons.find((x) => / suits /.test(x));
   const whose = lha?.theirs ? 'their' : 'the';
   // over the LHA is said by its red warning, not here; within their top-up it is said here
-  const money_ = lha ? (lha.withinTopUp ? `${money(lha.gap)} over LHA, within their ${money(lha.topUp)} top-up`
+  const money_ = lha ? (lha.withinTopUp ? `${money(lha.gap)} over LHA, within their ${lha.budget !== null ? `${money(lha.budget)} budget` : `${money(lha.topUp)} top-up`}`
     : overLha(lha.gap) ? null : Math.abs(lha.gap) < 1 ? `at ${whose} ${sizeWords(lha.size)} LHA`
     : `${money(-lha.gap)} under ${whose} ${sizeWords(lha.size)} LHA`) : m.reasons.find((x) => /within|limit|rent, on benefits|open to/.test(x));
   const parts = [area, near, size].filter(Boolean).map((x) => brief(x!));
@@ -450,19 +486,48 @@ const areaRank = (reasons: string[]) => {
   return 4;
 };
 
+// Somewhere they did not ask for (temporary accommodation, open to other areas): how far its council is from the nearest
+// one they want, or their own, in steps of 4 km. So a client who wants Newham sees Lewisham before Enfield or Luton.
+const wantedPlaces = new WeakMap<object, Council[]>();
+const councilSpots = new WeakMap<RuleProperty, Council | null>();
+function elsewhereRank(p: RuleProperty, a: Applicant): number {
+  const need = clientNeeds(a);
+  let from = wantedPlaces.get(need);
+  if (!from) {
+    from = [...need.wantedBoroughs.keys(), ...(need.councilBorough ? [need.councilBorough] : [])].map(councilByName).filter((c): c is Council => c !== null);
+    wantedPlaces.set(need, from);
+  }
+  if (!from.length) return 0;
+  let to = councilSpots.get(p);
+  if (to === undefined) { to = councilOfProperty({ borough: p.borough, postcode: p.postcode, address_line: p.address_line, area: p.area }); councilSpots.set(p, to); }
+  if (!to) return 9;
+  const at = to;
+  const km = Math.min(...from.map((c) => Math.hypot((c.lat - at.lat) * 111.2, (c.lng - at.lng) * 69.3)));
+  return Math.min(9, Math.floor(km / 4));
+}
+
+/** More than this over their LHA is a lot to find each month, whatever budget they gave: last among what they can pay, and
+ *  never "comes close". */
+const STRETCH = 400;
+
 /** Where a property sits on a client's list, compared key by key (refinement item 2, then B10): affordable first
- *  (within the LHA they are paid there, or their top-up); nearest to who or what they must live near (in 10-minute
- *  steps), else the most direct area (asked for, their borough, their council, next door, elsewhere); self-contained,
+ *  (within the LHA they are paid there, their top-up or their budget, a stretch after the rest); a known size, when they asked for one; for step-free clients, a
+ *  known way in; nearest to who or what they must live near (in 10-minute steps), else the most direct area (asked for, their borough, their council,
+ *  next door, then elsewhere, nearest first); self-contained,
  *  then en-suite, then a room; for PIP and ESA clients, exempt housing association places first; photos or video in
  *  hand; then the most room under their LHA. */
 export function placeOrder(p: RuleProperty, a: Applicant, reasons: string[], lha: LhaFit | null, travel: number | null): number[] {
   const f = placeFacts(p);
-  const afford = lha && overLha(lha.gap) && !lha.withinTopUp ? 1 : 0;
+  const afford = !lha || !overLha(lha.gap) ? 0 : !lha.withinTopUp ? 2 : lha.budget !== null && lha.gap > STRETCH ? 1 : 0;
   const kind = f.ensuite ? 1 : f.kind === 'room' || f.shared ? 2 : 0;
   const pipOrEsa = clientIncomes(a).some((x) => x === 'pip' || x === 'esa');
   const exempt = pipOrEsa && !isExemptHa(p) ? 1 : 0;
-  const near = travel !== null ? Math.floor(travel / 10) : 20 + areaRank(reasons);
-  return [afford, near, kind, exempt, hasMedia(p) ? 0 : 1, lha ? lha.gap : 0];
+  const area = areaRank(reasons);
+  const near = travel !== null ? Math.floor(travel / 10) : 20 + area + (area === 4 ? elsewhereRank(p, a) : 0);
+  const need = clientNeeds(a);
+  const size = need.beds?.asked && f.beds == null ? 1 : 0;
+  const wayIn = need.needsStepFree && accessOf(p) !== 'step_free' ? 1 : 0;
+  return [afford, size, wayIn, near, kind, exempt, hasMedia(p) ? 0 : 1, lha ? lha.gap : 0];
 }
 
 const byOrder = (x: number[], y: number[]) => {
@@ -477,7 +542,7 @@ type Ruled = { match: RuledMatch | null; hidden: Hidden | null; why: string | nu
 // So moving between pages, or opening a property again, does not work every match out afresh.
 const pairCache = new WeakMap<RuleProperty, WeakMap<Applicant, { sig: unknown[]; result: Ruled }>>();
 const signature = (opts: RuleOptions): unknown[] => [
-  opts.deals, opts.providers, opts.schemes, opts.receivables, opts.showOverLha, opts.showOutsideLondon, opts.today ?? todayIso(),
+  opts.deals, opts.providers, opts.schemes, opts.receivables, opts.showOverLha, opts.showOutsideLondon, opts.showStudios, opts.showElsewhere, opts.anyHousehold, opts.today ?? todayIso(),
   activeSettings(), lhaTable(), lhaVersion(), geoVersion(),
 ];
 const sameSig = (x: unknown[], y: unknown[]) => x.length === y.length && x.every((v, i) => v === y[i]);
@@ -495,14 +560,16 @@ export function ruledMatch(p: RuleProperty, a: Applicant, opts: RuleOptions = {}
 }
 
 function ruledMatchNow(p: RuleProperty, a: Applicant, opts: RuleOptions): Ruled {
-  const m = scoreMatch(p, a);
+  const m = scoreMatch(p, a, opts.showElsewhere);
   if (!m) return { match: null, hidden: null, why: null };
   const r = rulesFor(p, a, opts);
   if (r.hidden) return { match: null, hidden: r.hidden, why: r.why };
   const income = incomeFor(p, a, opts);
   const near = r.travel !== null ? `about ${r.travel} min from ${anchorWords(a)}` : null;
+  // never Strong while nobody knows whether they can get in
+  const strength = m.strength === 'strong' && clientNeeds(a).needsStepFree && accessOf(p) === 'unknown' ? 'good' : m.strength;
   const match: RuledMatch = {
-    ...m,
+    ...m, strength,
     // the LHA is judged here, at the rate they are actually paid
     reasons: m.reasons.filter((x) => !LHA_TALK.test(x)),
     cautions: m.cautions.filter((x) => !LHA_TALK.test(x) && !/^Needs (?:ground floor|step-free)/.test(x)),
@@ -533,6 +600,57 @@ export function matchesForApplicant<P extends RuleProperty>(a: Applicant, proper
     .filter((x): x is RuledPropertyMatch<P> => x.match !== null && shown(x.match))
     .sort((x, y) => Number(overTheirLha(x.match)) - Number(overTheirLha(y.match)) || sink(x.match) - sink(y.match) || byOrder(x.match.order, y.match.order) || RANK[x.match.strength] - RANK[y.match.strength]
       || (y.match.income.total ?? 0) - (x.match.income.total ?? 0) || y.match.score - x.match.score);
+}
+
+/** What to recommend a client: the best few of their list (`bestFew`, 3 at most), never one marked not ready or over their
+ *  LHA. Someone in temporary accommodation or homeless tonight takes a home where there is one, so theirs is made up to
+ *  three in the order of the list: affordable, right size, nearest. */
+export function bestForClient<P extends RuleProperty>(a: Applicant, list: RuledPropertyMatch<P>[], most = 3): RuledPropertyMatch<P>[] {
+  const ready = list.filter((x) => !x.property.not_ready_at && !overTheirLha(x.match));
+  const best = bestFew(ready, (x) => x.match.strength, most);
+  if (best.length >= most || !clientNeeds(a).outOfArea) return best;
+  return [...best, ...ready.filter((x) => !best.includes(x) && !x.match.cautions.includes('Size not stated')).slice(0, most - best.length)];
+}
+
+/** Whether a home needs its floor asked about before this client counts on it. */
+export const askTheFloor = (p: Partial<PropertyLike> & Pick<PropertyLike, 'address_line'>, a: Applicant) => clientNeeds(a).needsStepFree
+  && accessOf({ postcode: null, area: null, borough: null, property_type: null, bedrooms: null, rent_pcm: null, rent_text: null, furnished: null, notes: null, ...p }) === 'unknown';
+
+// the one rule let go for each, to see whether it is the only thing in the way
+const LET_GO: Partial<Record<Hidden, RuleOptions>> = {
+  household: { anyHousehold: true }, over_lha: { showOverLha: true }, wants_1bed: { showStudios: true }, area: { showElsewhere: true },
+};
+
+export interface CloseMatch<P extends RuleProperty> { property: P; match: RuledMatch; hidden: Hidden; ask: string }
+
+/** When nothing fits: the few homes with one thing in the way that a question could settle, each with what to ask. Who is
+ *  moving in first, then the least over their LHA, then a studio of their own, then another area. Never one over the LHA
+ *  of someone on UC alone. These are not matches: they are never recommended, counted or sent in one go. */
+export function closeMatches<P extends RuleProperty>(a: Applicant, properties: P[], opts: RuleOptions = {}, most = 4): CloseMatch<P>[] {
+  const need = clientNeeds(a);
+  const order: Hidden[] = ['household', 'over_lha', 'wants_1bed', 'area'];
+  const found: CloseMatch<P>[] = [];
+  for (const property of properties) {
+    if (property.not_ready_at) continue;
+    const now = ruledMatch(property, a, opts);
+    if (now.match) continue;
+    const hidden = now.hidden ?? 'area'; // not hidden by a rule: too far from where they asked for the scores to offer it
+    if (!order.includes(hidden)) continue;
+    const place = placeFacts(property);
+    if (hidden === 'wants_1bed' && (place.kind === 'room' || place.ensuite || place.shared)) continue;
+    const { match } = ruledMatchNow(property, a, { ...opts, ...LET_GO[hidden] });
+    if (!match || (hidden === 'over_lha' && match.lha && match.lha.gap > STRETCH)) continue;
+    const rent = match.lha?.rent ?? property.rent_pcm ?? null;
+    const ask = hidden === 'household' ? `${place.beds ?? 2} bed: ask who is moving in`
+      : hidden === 'over_lha' ? `${money(match.lha!.gap)} over ${match.lha!.theirs ? 'their' : 'the'} LHA${need.budget && rent !== null && rent <= need.budget
+        ? `, within their ${money(need.budget)} budget: ask if they have PIP, LCWRA or work` : ': ask what they can add each month'}`
+      : hidden === 'wants_1bed' ? `A studio: ask if it would do instead of a ${need.beds?.min ?? 1} bed`
+      : `In ${match.lha?.brma ?? 'another area'}: ask if they would live there`;
+    found.push({ property, hidden, ask, match: { ...match, warnings: match.warnings.filter((w) => w.tone === 'red' && !/LHA/.test(w.words)) } });
+  }
+  found.sort((x, y) => order.indexOf(x.hidden) - order.indexOf(y.hidden) || (x.hidden === 'over_lha' ? (x.match.lha?.gap ?? 0) - (y.match.lha?.gap ?? 0) : 0) || byOrder(x.match.order, y.match.order));
+  // no more than two for the same reason, so one question does not crowd out the rest
+  return found.filter((x) => found.filter((y) => y.hidden === x.hidden).indexOf(x) < 2).slice(0, most);
 }
 
 /** The clients a property can go to: over their LHA last (shown only with the switch), looser fits next, and among
