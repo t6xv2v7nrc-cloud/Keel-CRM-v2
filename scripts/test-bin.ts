@@ -8,6 +8,7 @@ import { binTwins, clientMatches, holdBack, isSureMatch } from '../src/lib/binDu
 import type { BinLike } from '../src/lib/binDuplicates';
 import { enquiryKind, enquirySummary } from '../src/lib/enquiryKind';
 import type { Applicant } from '../src/lib/types';
+import { assigneeFor, sourceGroup, sourceOf, sourceWords } from '../src/lib/newClient';
 import type { Extraction } from '../src/types/extraction';
 
 let failed = 0;
@@ -74,6 +75,8 @@ check('the same full name is only a maybe', nameHit[0]?.id === 'y' && !isSureMat
 const hold = (p: Partial<Parameters<typeof holdBack>[0]>) => holdBack({ twin: undefined, matches: null, target: 'create', chosen: false, needsAge: false, needsName: false, ...p });
 check('a new client with nobody like them goes', hold({}) === null);
 check('a repeat waits', /sent twice/.test(hold({ twin: twins.get('b') }) ?? ''));
+const sureHit = [{ id: 'c1', label: 'First Last', score: 0.97, reason: 'phone match' }];
+check('a second record for someone sure to be a client is never made by Confirm several, even when chosen', !!hold({ matches: { applicant: sureHit, property: [] }, chosen: true }) && hold({ matches: { applicant: sureHit, property: [] }, chosen: true, target: 'c1' }) === null);
 check('someone who may be a client already waits, until someone says', !!hold({ matches: { applicant: nameHit, property: [] } }) && hold({ matches: { applicant: nameHit, property: [] }, chosen: true }) === null);
 check('no name or no age waits; a note does not', !!hold({ needsName: true }) && !!hold({ needsAge: true }) && hold({ target: 'note_only', needsName: true }) === null);
 
@@ -84,6 +87,17 @@ check('a support worker writing for one person', enquiryKind('I am a support wor
 check('a landlord', enquiryKind('I am a landlord with a flat in Ealing') === 'landlord');
 check('nothing said is a client', enquiryKind('') === 'client' && enquiryKind(null) === 'client');
 check('the card says it is not a client', enquirySummary('partner', 'Example Lead', 'Brent') === 'Partnership enquiry from Example Lead (Brent). Not a client.');
+
+// where a new client came from (BIN-3), and who they go to (TEAM-1)
+const ex = (o: Record<string, unknown> = {}) => ({ doc_type: 'applicant_referral', transcription: 'Hello, looking for a studio', applicant: { full_name: 'First Last' }, ...o }) as Parameters<typeof sourceOf>[0];
+check('from: a website form', sourceOf(ex(), 'Website referral (auto)', false) === 'website');
+check('from: an officer wins over how it arrived', sourceOf(ex({ applicant: { full_name: 'First Last', officer_email: 'officer@example.gov.uk' } }), 'Outlook: email from an officer', false) === 'officer');
+check('from: an email, WhatsApp, a phone call', sourceOf(ex(), 'Outlook: email from someone', false) === 'email' && sourceOf(ex({ transcription: 'WhatsApp chat with First' }), null, true) === 'whatsapp' && sourceOf(ex(), 'phone call', false) === 'phone');
+check('from: a screenshot or pasted words when nothing says more', sourceOf(ex(), null, true) === 'screenshot' && sourceOf(ex(), 'Pasted text', false) === 'pasted');
+check('older free text is kept as typed and counted as something else', sourceWords('A partner agency') === 'A partner agency' && sourceGroup('A partner agency') === 'other' && sourceGroup(null) === null && sourceWords('website') === 'Website form');
+const load = [{ assigned_to: 'o', stage: 'referred' }, { assigned_to: 'o', stage: 'lead' }, { assigned_to: 'm', stage: 'referred' }, { assigned_to: 'm', stage: 'lost' }] as Applicant[];
+const who = (r: Parameters<typeof assigneeFor>[0]) => assigneeFor(r, { ownerId: 'o', meId: 'm', team: ['o', 'm'], applicants: load });
+check('new clients: the owner, whoever confirms, whoever has fewest, nobody', who('owner') === 'o' && who('confirmer') === 'm' && who('fewest') === 'm' && who('nobody') === null);
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

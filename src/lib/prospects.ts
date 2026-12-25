@@ -112,7 +112,7 @@ const STEP_WORDS: Partial<Record<Deal['status'], string>> = {
 // kept per match (matches themselves are kept, see ruledMatch) until the context changes
 const prospectCache = new WeakMap<RuledMatch, { p: unknown; ctx: ProspectContext; prospect: Prospect }>();
 const gapsCache = new WeakMap<Applicant, string[]>();
-const gapsOf = (a: Applicant) => { let g = gapsCache.get(a); if (!g) { g = matchingGaps(a); gapsCache.set(a, g); } return g; };
+export const gapsOf = (a: Applicant) => { let g = gapsCache.get(a); if (!g) { g = matchingGaps(a); gapsCache.set(a, g); } return g; };
 
 /** How likely sending this property to this client is to end in a placement, and what that is worth. */
 export function prospectFor(m: RuledMatch, p: RuleProperty & Partial<Pick<Property, 'available_from' | 'status'>>, ctx: ProspectContext): Prospect {

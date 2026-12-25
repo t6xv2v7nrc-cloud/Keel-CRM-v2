@@ -17,6 +17,7 @@ import { useFold } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
 import { grouped, shortDate } from '../../lib/format';
 import { confidenceWord, readNotes } from '../../lib/readNotes';
+import { SOURCES, sourceGroup, sourceWords } from '../../lib/newClient';
 import type { Evidence, Flag, Suggestion } from '../../lib/readNotes';
 import type { Applicant, SarReason } from '../../lib/types';
 import type { ApplicantStage } from '../../types/extraction';
@@ -256,6 +257,11 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
               onChange={(v) => save({ urgency: v || null }, `Urgency set to ${v ? URGENCY_LABEL[v].toLowerCase() : 'not known'}`)} />
           </Row>
           <Box label="Situation" value={a.housing_situation ?? ''} placeholder="e.g. sofa surfing" onSave={text('Situation', 'housing_situation')} />
+          <Row label="Came from">
+            <Choice value={sourceGroup(a.source) === 'other' ? a.source! : sourceGroup(a.source) ?? ''}
+              options={[...(a.source ? [] : [['', 'Not recorded'] as [string, string]]), ...(sourceGroup(a.source) === 'other' ? [[a.source!, a.source!] as [string, string]] : []), ...SOURCES.map((s) => [s.key, s.label] as [string, string])]}
+              onChange={(v) => save({ source: v || null }, `Came from set to ${sourceWords(v)}`)} />
+          </Row>
           <Row label="Consent to share">
             <YesNo value={a.consent} onChange={(v) => save({ consent: v }, `Consent set to ${yesNoWord(v)}`)} />
           </Row>

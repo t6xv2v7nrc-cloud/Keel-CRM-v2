@@ -9,6 +9,7 @@
 // the signed-in person's own), which the app shell keeps up to date.
 
 import type { DueRule } from './types';
+import type { AssignRule } from './newClient';
 
 // ── Tier logic ─────────────────────────────────────────────────────
 // Any number of tiers, checked in order; a client gets the first tier whose
@@ -210,6 +211,8 @@ export interface AppSettings {
   security: { signOutHours: number; requireCode: boolean };
   /** How long a closed client's details are kept before Keel suggests erasing them, in months. 0: not decided. */
   privacy: { keepMonths: number };
+  /** Who a client new from the Bin goes to (newClient.ts). */
+  newClients: { assign: AssignRule };
   /** Keel's credentials for the Mailer's footer and email signatures. Blank ones are left out (placeholders until joined). */
   business: BusinessDetails;
   /** Keel's app in Microsoft Entra, for connecting Outlook (not secrets: the app ID and the organisation's directory ID) */
@@ -427,6 +430,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   outreach: { noReplyDays: 3, lostAfterDays: 0 },
   security: { signOutHours: 24, requireCode: false },
   privacy: { keepMonths: 0 },
+  newClients: { assign: 'owner' },
   business: DEFAULT_BUSINESS,
   outlook: { clientId: '', tenantId: '' },
   monthlyGoal: { placementsMin: 6, placementsMax: 8, withIncentive: 4 },

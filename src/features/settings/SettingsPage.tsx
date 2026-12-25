@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Card, CardHeader, Icon, PageHeader, UpdateNote, useToast } from '../../components/ui';
+import { ASSIGN_WORDS } from '../../lib/newClient';
+import type { AssignRule } from '../../lib/newClient';
 import type { IconName } from '../../components/ui';
 import {
   useApplicants, useBulkShare, usePeople, useProviders, useReceivables, useSaveProfile, useSaveSettings, useSettings,
@@ -325,6 +327,12 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
             ? `Each morning, an active client with no reply to Keel's WhatsApp for ${draft.outreach.lostAfterDays} days moves to Lost, with a line on their timeline. Never one on ice, with a viewing booked or further, or with a note, call or message since. 0 turns it off.`
             : 'Off. Set the days and, each morning, an active client with no reply to Keel\'s WhatsApp for that long moves to Lost, with a line on their timeline. Never one on ice, with a viewing booked or further, or with a note, call or message since.'}>
             <NumberField label="Days" value={draft.outreach.lostAfterDays} min={0} onChange={(v) => set('outreach', { ...draft.outreach, lostAfterDays: Math.round(v) })} />
+          </Row>
+          <Row icon="user" title="New clients go to" text="Who looks after a client once they are confirmed from the Bin. Everyone on the team still sees them, and you can give them to someone else on their page.">
+            <select value={draft.newClients.assign} aria-label="New clients go to" onChange={(e) => set('newClients', { assign: e.target.value as AssignRule })}
+              className="h-10 max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+              {(Object.keys(ASSIGN_WORDS) as AssignRule[]).map((r) => <option key={r} value={r}>{ASSIGN_WORDS[r]}</option>)}
+            </select>
           </Row>
           <Row icon="mail" title="First reply to a housing officer" text="When an officer sends a client, the first reply is due within this many working hours. The viewing's outcome is due back to them the same day. Both show on Home under Waiting on us.">
             <NumberField label="Hours" value={draft.responses.replyHours} min={0} step={0.5} onChange={(v) => set('responses', { ...draft.responses, replyHours: v })} />

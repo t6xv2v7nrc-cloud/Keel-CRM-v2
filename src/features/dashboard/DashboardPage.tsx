@@ -115,7 +115,8 @@ function Home() {
             {[`${active.length} active ${active.length === 1 ? 'client' : 'clients'}`,
               urgent ? `${urgent} urgent` : null,
               stepsDue.length ? `${stepsDue.length} ${stepsDue.length === 1 ? 'next step' : 'next steps'} due` : null,
-              available.length ? `${available.length} properties available` : null].filter(Boolean).join(' · ')}
+              available.length ? `${available.length} properties available` : null].filter(Boolean).join(' · ')}{' '}
+            <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -277,7 +278,7 @@ function activityIcon(a: Activity): IconName {
   if (a.kind === 'money') return 'pound';
   if (a.kind === 'stage_change') return 'arrowRight';
   if (a.entity_type === 'property') return 'building';
-  if (a.kind === 'created') return a.body.includes('screenshot') ? 'inbox' : 'plus';
+  if (a.kind === 'created') return a.inbox_item_id || a.body.includes('screenshot') ? 'inbox' : 'plus';
   return 'pencil';
 }
 

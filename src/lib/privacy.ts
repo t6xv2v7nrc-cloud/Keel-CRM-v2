@@ -12,7 +12,7 @@ export interface AuditRow { id: number; at: string; actor: string | null; action
 const THINGS: Record<string, string> = {
   applicants: 'client', calls: 'call', deals: 'home put forward', receivables: 'fee or incentive', placements: 'sign-up record', properties: 'property',
   providers: 'provider', officers: 'housing officer', requests: 'request to a provider', inbox_items: 'Bin item', council_schemes: 'council scheme',
-  settings: 'team settings', team_members: 'who is on the team',
+  settings: 'team settings', team_members: 'who is on the team', not_duplicates: 'note that two clients are different people', client_merges: 'merge', tasks: 'task',
 };
 const FIELD_WORDS: Record<string, string> = {
   full_name: 'name', on_uc: 'UC', pip: 'PIP', lcwra: 'LCWRA', sar_exempt: 'shared rate exemption', sar_exempt_reason: 'exemption reason', budget_pcm: 'budget',
@@ -50,7 +50,7 @@ export function auditLines(rows: AuditRow[], nameOf: (client: string) => string 
       if (last.words !== words) {
         const t = thingWords(r.table_name);
         last.words = r.action === 'viewed' ? `opened ${last.times} clients` : r.table_name === 'settings' || r.table_name === 'team_members' ? `${r.action} ${t}`
-          : `${r.action} ${last.times} ${t === 'property' ? 'properties' : t === 'home put forward' ? 'homes put forward' : t === 'fee or incentive' ? 'fees or incentives' : t === 'request to a provider' ? 'requests to providers' : `${t}s`}`;
+          : `${r.action} ${last.times} ${t === 'property' ? 'properties' : t === 'home put forward' ? 'homes put forward' : t === 'fee or incentive' ? 'fees or incentives' : t === 'request to a provider' ? 'requests to providers' : t.startsWith('note that') ? 'notes that two clients are different people' : `${t}s`}`;
         if (last.client_id !== r.client_id) last.client_id = null;
       }
       continue;
@@ -82,6 +82,8 @@ export interface PersonRecord {
   client: Record<string, unknown>;
   timeline: Array<Record<string, unknown>>; calls: Array<Record<string, unknown>>; homes: Array<Record<string, unknown>>;
   received: Array<Record<string, unknown>>; emails: Array<Record<string, unknown>>; requests: Array<Record<string, unknown>>;
+  /** since 0053 */
+  tasks?: Array<Record<string, unknown>>;
 }
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const when = (v: unknown) => { const d = new Date(String(v)); return Number.isNaN(d.getTime()) ? String(v ?? '') : `${fullDate(d.toISOString())}, ${clockTime(d)}`; };
@@ -104,6 +106,7 @@ ${part('Emails about them', r.emails, (x) => `<strong>${esc(x.from)}</strong>${x
 ${part('Timeline and notes', r.timeline, (x) => words(x.words))}
 ${part('Calls', r.calls, (x) => `${esc(cap(String(x.direction ?? '')))}, ${esc(String(x.outcome ?? '').replace(/_/g, ' '))}${x.notes ? `<br>${words(x.notes)}` : ''}`)}
 ${part('Homes they were put forward for', r.homes, (x) => `<strong>${esc(x.address)}</strong><br>${esc(cap(String(x.status ?? '').replace(/_/g, ' ')))}${x.viewing_at ? `, viewing ${esc(when(x.viewing_at))}` : ''}${x.why_ended ? `, ${esc(x.why_ended)}` : ''}${x.notes ? `<br>${words(x.notes)}` : ''}`)}
+${part('Tasks about them', r.tasks ?? [], (x) => `${words(x.words)}${x.done_at ? `<br>Done ${esc(when(x.done_at))}` : ''}`)}
 ${part('Messages to providers about them', r.requests, (x) => `<strong>${esc(x.address)}</strong><br>${words(x.words)}`)}
 </body></html>`;
 }
