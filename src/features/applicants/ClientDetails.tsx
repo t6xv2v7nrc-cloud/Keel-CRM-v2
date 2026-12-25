@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { emailProblem } from '../../lib/email';
 import { Card, CardHeader, EmailProblem, Help, Icon, UpdateNote, useToast } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import type { HelpTopic } from '../../lib/help';
-import { usePeople, useProviders, useUpdateTriage } from '../../lib/hooks';
+import { useKeepEmail, useKeptEmails, usePeople, useProviders, useUpdateTriage } from '../../lib/hooks';
 import { activeSettings } from '../../lib/settings';
 import { computeTier, HOUSEHOLD_LABEL, tierLabel, tierNumbers, tierReason, tierStyle, URGENCY_LABEL, WORK_STATUS_LABEL } from '../../lib/tiering';
 import { benefitCapOf, effectiveTier } from '../../lib/search';
@@ -151,8 +152,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
             if (v.trim() !== a.full_name) save({ full_name: v.trim() }, `Name changed to ${v.trim()}`);
           }} />
           <Box label="Phone" value={a.phone ?? ''} mono placeholder="07..." onSave={text('Phone', 'phone')} />
-          <Box label="Email" value={a.email ?? ''} placeholder="name@example.com" onSave={text('Email', 'email')} />
-          <EmailProblem value={a.email} onFix={text('Email', 'email')} />
+          <EmailBox applicantId={a.id} value={a.email ?? ''} placeholder="name@example.com" onSave={text('Email', 'email')} />
           <Box label="Date of birth" type="date" value={a.date_of_birth ?? ''} onSave={(v) => {
             const value = v || null;
             if ((a.date_of_birth ?? null) === value) return;
@@ -306,8 +306,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
         <div className="grid grid-cols-1 gap-x-6 md:grid-cols-3">
           <Box label="Name" value={a.officer_name ?? ''} placeholder="Not given" onSave={text('Officer name', 'officer_name')} />
           <div className="flex min-w-0 flex-col gap-1">
-            <Box label="Email" value={a.officer_email ?? ''} placeholder="Not given" onSave={text('Officer email', 'officer_email')} />
-            <EmailProblem value={a.officer_email} onFix={text('Officer email', 'officer_email')} />
+            <EmailBox applicantId={a.id} value={a.officer_email ?? ''} placeholder="Not given" onSave={text('Officer email', 'officer_email')} />
           </div>
           <Box label="Phone" value={a.officer_phone ?? ''} placeholder="Not given" mono onSave={text('Officer phone', 'officer_phone')} />
         </div>
@@ -513,6 +512,23 @@ function Box({ label, value, onSave, placeholder, mono = false, type = 'text', p
           className={`h-9 w-full min-w-0 bg-transparent px-2.5 text-[15px] text-[var(--ink)] outline-none ${mono ? 'font-mono' : ''}`} />
       </span>
     </label>
+  );
+}
+
+/** An email that would not arrive is not saved until it is put right or kept as typed on purpose. */
+function EmailBox({ applicantId, value, placeholder, onSave }: { applicantId: string; value: string; placeholder: string; onSave: (v: string) => void }) {
+  const kept = useKeptEmails();
+  const keep = useKeepEmail();
+  const [held, setHeld] = useState<string | null>(null);
+  const shown = held ?? value;
+  const odd = !!emailProblem(shown) && !kept.has(shown.trim().toLowerCase());
+  const save = (v: string) => { setHeld(null); onSave(v); };
+  return (
+    <>
+      <Box label="Email" value={shown} placeholder={placeholder} onSave={(v) => (emailProblem(v) && !kept.has(v.trim().toLowerCase()) ? setHeld(v) : save(v))} />
+      {odd && <EmailProblem value={shown} onFix={save} onKeep={() => { keep.mutate({ applicantId, email: shown }); if (held !== null) save(held); }} />}
+      {held !== null && <span className="text-[13px] text-[var(--ink-muted)]">Not saved yet{value ? `: still ${value}` : ''}. <button type="button" onClick={() => setHeld(null)} className="font-medium text-[var(--link)] hover:underline">Undo</button></span>}
+    </>
   );
 }
 

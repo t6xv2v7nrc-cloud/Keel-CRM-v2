@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, Help, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useShowMore, useToast } from '../../components/ui';
+import { Button, Card, Help, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useLandOn, useShowMore, useToast } from '../../components/ui';
 import {
   NeedsDatabaseUpdate, PROPERTY_STATUS_LABEL, sentKey, useAddProperties, useApplicants, useDeleteProperties, useProperties,
   useDeals, useLocated, useMatchOptions, useProspectContext, useProviders, useRequests, useSentOnWhatsApp, useSetPropertyProvider, useSetPropertyStatus,
@@ -37,6 +37,8 @@ import { bedsOfType, TYPE_OPTIONS } from '../../lib/propertyEdit';
 import { EditProperty } from './EditProperty';
 import { FlagChip, PropertyChecks } from './Checks';
 import { RecheckCard } from './Recheck';
+import { homesToFix, PROPERTY_FIXES } from '../../lib/propertyHealth';
+import type { PropertyFix } from '../../lib/propertyHealth';
 import { propertyCounts } from '../../lib/counts';
 import { OnWebsiteCard } from './OnWebsite';
 import { checksFor } from '../../lib/propertyChecks';
@@ -106,11 +108,13 @@ export function PropertiesPage() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [listsOpen, setListsOpen] = useState(false);
   const [justAdded, setJustAdded] = useState<Set<string>>(new Set());
-  const [status, setStatusFilter] = useState<'available' | Property['status'] | 'all'>('available');
+  const [status, setStatusFilter] = useState<'available' | Property['status'] | 'all'>(() => (new URLSearchParams(window.location.search).get('fix') === 'status' ? 'all' : 'available'));
   // on a phone the filters sit behind one button, so the list starts on the first screen
   const [filtersOpen, setFiltersOpen] = useState(false);
   // a list opened from elsewhere on the page (homes not on the website, say): only these
   const [only, setOnly] = useState<{ label: string; ids: Set<string> } | null>(null);
+  // Data health opens the homes with one problem (?fix=provider): worked out live, so one put right leaves the list
+  const [fix, setFix] = useState<PropertyFix | null>(() => { const k = new URLSearchParams(window.location.search).get('fix'); return PROPERTY_FIXES.find((x) => x.key === k)?.key ?? null; });
   const [borough, setBorough] = useState('all');
   // the Councils map links here with ?q=Harrow
   const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
@@ -176,10 +180,11 @@ export function PropertiesPage() {
     return c;
   }, [inStatus]);
 
+  const toFix = useMemo(() => (fix ? new Set(homesToFix(fix, properties, { providers, deals }).map((p) => p.id)) : null), [fix, properties, providers, deals]);
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return inStatus
-      .filter((p) => !only || only.ids.has(p.id))
+      .filter((p) => (toFix ? toFix.has(p.id) : !only || only.ids.has(p.id)))
       .filter((p) => types.size === 0 || types.has(typeOf(p)))
       .filter((p) => borough === 'all' || p.borough === borough)
       .filter((p) => {
@@ -200,7 +205,7 @@ export function PropertiesPage() {
         || (order === 'money' ? (bestBet(b.id)?.expected ?? 0) - (bestBet(a.id)?.expected ?? 0) || (bestBet(b.id)?.chance ?? 0) - (bestBet(a.id)?.chance ?? 0) : 0)
         || (order !== 'newest' ? (matches.get(b.id)?.length ?? 0) - (matches.get(a.id)?.length ?? 0) : 0)
         || b.created_at.localeCompare(a.created_at));
-  }, [inStatus, only, types, borough, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inStatus, only, toFix, types, borough, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the filters behind the Filters button (what to show has its own chips)
   const activeFilters = [borough !== 'all', lhaFilter !== 'any', providerFilter !== 'any'].filter(Boolean).length;
@@ -224,6 +229,7 @@ export function PropertiesPage() {
     setSelected(new Set());
   };
 
+  useLandOn('property-list', fix !== null, !isLoading);
   if (isLoading) return <PageSkeleton />;
 
   const showPaste = pasteOpen || properties.length === 0;
@@ -301,7 +307,7 @@ export function PropertiesPage() {
 
       <RecheckCard properties={properties} providers={providers} />
       <OnWebsiteCard properties={properties} onShow={(reason, homes) => {
-        setStatusFilter('available'); setTypes(new Set()); setOnly({ label: reason, ids: new Set(homes.map((p) => p.id)) });
+        setFix(null); setStatusFilter('available'); setTypes(new Set()); setOnly({ label: reason, ids: new Set(homes.map((p) => p.id)) });
         window.setTimeout(() => document.getElementById('property-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
       }} />
 
@@ -474,7 +480,15 @@ export function PropertiesPage() {
           )}
 
           <div id="property-list" className="-mt-2 scroll-mt-28" />
-          {only && (
+          {fix && (
+            <div className="flex">
+              <button type="button" onClick={() => { setFix(null); setStatusFilter('available'); }}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-[13px] font-medium text-[var(--accent-ink)]">
+                {PROPERTY_FIXES.find((x) => x.key === fix)?.label} ({toFix?.size ?? 0}) <Icon name="x" size={12} />
+              </button>
+            </div>
+          )}
+          {only && !fix && (
             <div className="flex">
               <button type="button" onClick={() => setOnly(null)}
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-[13px] font-medium text-[var(--accent-ink)]">
@@ -498,7 +512,7 @@ export function PropertiesPage() {
                   No properties in this view.{' '}
                   {(types.size > 0 || activeFilters > 0 || q.trim() || only) && (
                     <button type="button" className="font-medium text-[var(--link)] hover:underline"
-                      onClick={() => { setTypes(new Set()); setBorough('all'); setLhaFilter('any'); setProviderFilter('any'); setQ(''); setOnly(null); }}>
+                      onClick={() => { setTypes(new Set()); setBorough('all'); setLhaFilter('any'); setProviderFilter('any'); setQ(''); setOnly(null); setFix(null); }}>
                       Clear the search, type and filters
                     </button>
                   )}

@@ -19,7 +19,7 @@ export function EmailField({ value, onChange, label = 'Email', hint, ...rest }: 
 }
 
 /** What is wrong with an address, with the likely right one a tap away. Nothing when it is fine or blank. */
-export function EmailProblem({ value, onFix }: { value: string | null | undefined; onFix?: (v: string) => void }) {
+export function EmailProblem({ value, onFix, onKeep }: { value: string | null | undefined; onFix?: (v: string) => void; /** saves it as it is, on purpose */ onKeep?: () => void }) {
   const wrong = emailProblem(value);
   if (!wrong) return null;
   const meant = meantEmail(value);
@@ -29,6 +29,7 @@ export function EmailProblem({ value, onFix }: { value: string | null | undefine
       {meant && onFix && (
         <button type="button" onClick={() => onFix(meant)} className="min-h-[32px] rounded font-semibold text-[var(--link)] underline underline-offset-4">Use it</button>
       )}
+      {onKeep && <button type="button" onClick={onKeep} className="min-h-[32px] rounded font-semibold text-[var(--link)] underline underline-offset-4">Keep as typed</button>}
     </span>
   );
 }

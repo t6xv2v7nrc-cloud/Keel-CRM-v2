@@ -1,5 +1,5 @@
 // Email addresses already saved that would not arrive (December 2026): on clients still being housed, their officers and
-// the officer list. Shown on the Pipeline as Emails to fix; nothing is changed until someone presses the button.
+// the officer list. Ones someone has said are right as they are (`useKeptEmails`) are left out. Shown on the Pipeline as Emails to fix; nothing is changed until someone presses the button.
 
 import type { Applicant } from './types';
 import { statusOf } from './councils';
@@ -20,11 +20,11 @@ export interface BadEmail {
   officer: OfficerRecord | null;
 }
 
-export function emailsToFix(applicants: Applicant[], officers: OfficerRecord[]): BadEmail[] {
+export function emailsToFix(applicants: Applicant[], officers: OfficerRecord[], kept: ReadonlySet<string> = new Set()): BadEmail[] {
   const out: BadEmail[] = [];
   const check = (x: Omit<BadEmail, 'wrong' | 'meant' | 'value'> & { value: string | null | undefined }) => {
     const wrong = emailProblem(x.value);
-    if (wrong && x.value) out.push({ ...x, value: x.value, wrong, meant: meantEmail(x.value) });
+    if (wrong && x.value && !kept.has(x.value.trim().toLowerCase())) out.push({ ...x, value: x.value, wrong, meant: meantEmail(x.value) });
   };
   for (const a of applicants) {
     if (!stillToHouse(a)) continue;

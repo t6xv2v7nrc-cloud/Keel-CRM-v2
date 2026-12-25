@@ -209,11 +209,12 @@ export interface PipelineFilters {
   lost: 'any' | LostGroup; // under Lost: why; applied by the Pipeline, which has the timeline lines
   ice: 'any' | 'review'; // under On ice: no return date for longer than the review time; applied by the Pipeline
   atStage: 'any' | '7' | '14' | '30' | '60'; // days at this stage, or more
+  missing: 'any' | '1'; // answers matching needs are missing; applied by the Pipeline
   colour: string; // 'any', or a colour this person gave clients (clientColours.ts); applied by the Pipeline, which has their settings
 }
 
 export const DEFAULT_FILTERS: PipelineFilters = {
-  q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', starred: false, age: 'any', lost: 'any', ice: 'any', atStage: 'any', colour: 'any',
+  q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', starred: false, age: 'any', lost: 'any', ice: 'any', atStage: 'any', missing: 'any', colour: 'any',
 };
 
 /** Is a client in a stage chip's list? The same rule as the chip's figure (clientCounts), so the two always agree. */
@@ -276,6 +277,7 @@ export function filtersFromParams(p: URLSearchParams): PipelineFilters {
     age: oneOf(p.get('age'), ['any', 'missing'] as const, 'any'),
     lost: oneOf(p.get('why'), ['any', 'elsewhere', 'quiet', 'cannot', 'changed', 'duplicate', 'other', 'none'] as const, 'any'),
     ice: oneOf(p.get('ice'), ['any', 'review'] as const, 'any'),
+    missing: oneOf(p.get('missing'), ['any', '1'] as const, 'any'),
     atStage: oneOf(p.get('days'), ['any', '7', '14', '30', '60'] as const, 'any'),
     colour: p.get('colour') || 'any',
   };
@@ -302,6 +304,7 @@ export function filtersToParams(f: PipelineFilters, base = new URLSearchParams()
   set('why', f.lost, 'any');
   set('ice', f.ice, 'any');
   set('days', f.atStage, 'any');
+  set('missing', f.missing, 'any');
   set('colour', f.colour, 'any');
   return p;
 }

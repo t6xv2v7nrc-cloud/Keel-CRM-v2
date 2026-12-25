@@ -22,6 +22,8 @@ import { boroughOf, bulkSendsIn30, focusRank, mailingList, recordFor } from './c
 import { checksFor, floorWords, sendBlockers } from './propertyChecks';
 import type { Checks } from './propertyChecks';
 import { lhaAreaFor, lhaSizeOf, lhaVerified, overLha } from './lha';
+import { activeSettings } from './settings';
+import { availabilityOf, daysSinceConfirmed } from './recheck';
 import { againstWords, mailAddress, mailBills, mailRate, mailType } from './mailerFormat';
 import { councilOfOfficer, councilOfProperty, isLondonCouncil } from './councilPlaces';
 import type { RuledMatch } from './matchRules';
@@ -74,6 +76,7 @@ export function sendables(properties: Property[], today = todayIso()): Sendable[
     if (private_) blockers.push(`Its notes say "${private_.trim()}": not for advertising`);
     if (!checks.lha) blockers.push(!lhaSizeOf(property) ? NO_TYPE : lhaAreaFor(property) ? 'No LHA rate for its size: check its bedrooms' : 'LHA area not known: set its LHA area on the property');
     else if (checks.lha.rent === null) blockers.push('Rent not known as a monthly figure');
+    if (activeSettings().availability.holdBack && availabilityOf(property, today) === 'long') blockers.push(`Not confirmed as available for ${daysSinceConfirmed(property, today)} days: ask the supplier`);
     const borough = boroughOfProperty(property);
     const place = borough ?? (property.area && !/^london$/i.test(property.area) ? property.area : null) ?? canonicalBorough(property.borough) ?? checks.lha?.area.brma ?? 'Outside London';
     return { property, checks, blockers, borough, place, over: overLha(mailRate(property, checks)?.gap ?? null), lhaGuess: /\bTBC\b/i.test(property.lha_area ?? '') };

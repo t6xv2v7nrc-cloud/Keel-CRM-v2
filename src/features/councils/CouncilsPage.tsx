@@ -103,7 +103,8 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
   const logSends = useLogOfficerSends();
   const { toast } = useToast();
   const [q, setQ] = useState('');
-  const [council, setCouncil] = useState('any');
+  // ?council=Harrow opens the list on that council, when anyone is on it; else on everyone
+  const [council, setCouncil] = useState(() => new URLSearchParams(window.location.search).get('council') ?? 'any');
   const [health, setHealth] = useState<HealthKey | 'all'>('all');
   const [adding, setAdding] = useState(false);
   const today = todayIso();
@@ -118,6 +119,7 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
     for (const o of sorted) { const b = boroughOf(o) ?? o.council?.trim() ?? ''; names.set(b, (names.get(b) ?? 0) + 1); }
     return [...names.entries()];
   }, [sorted]);
+  useEffect(() => { if (council !== 'any' && !loading && !councils.some(([c]) => c === council)) setCouncil('any'); }, [council, councils, loading]);
   const terms = q.trim().toLowerCase();
   const inHealth = health === 'all' ? null : new Set(h[health].map((o) => String(o.id)));
   const shown = sorted.filter((o) => (council === 'any' || (boroughOf(o) ?? o.council?.trim() ?? '') === council)

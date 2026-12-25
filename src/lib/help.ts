@@ -304,6 +304,29 @@ export const HELP = {
       'Clients on ice, housed or lost are not listed.',
     ],
   },
+  dataHealth: {
+    title: 'Data health',
+    body: [
+      'What is missing or wrong in Keel\'s records, in one place. Tap a line and it opens the very list it counts, so once you put something right the number drops.',
+      'Homes whose status does not fit its clients can be put right here: an accepted offer means under offer, a move-in means let. Keel never changes one by itself.',
+      'Splits to record goes through each incentive whose split nobody has written down. Keel never guesses one.',
+    ],
+  },
+  workload: {
+    title: 'Who has what',
+    body: [
+      'Each person\'s active clients, how many of those have something overdue (an officer or client waiting, or a next step past its day) and their tasks due by today. With Nobody yet, the figures add up to every active client.',
+      'Tap a name to see their clients. Someone who has left keeps a line until their clients are given to someone else, in Settings, Team.',
+    ],
+  },
+  councilContacts: {
+    title: 'Homes with nobody to tell',
+    body: [
+      'Councils where Keel has homes available but nobody on the officer list who may be sent them.',
+      'No contact yet: nobody from there is on the list. Add an officer or, better, the team\'s lettings mailbox.',
+      'Nobody you may email: officers are listed, but none has opted in, sent a client or given a team mailbox. Ask one if they would like the lists, or add the team\'s mailbox. Property emails are never sent to anyone who has not agreed.',
+    ],
+  },
   lostReasons: {
     title: 'Why they were lost',
     body: [

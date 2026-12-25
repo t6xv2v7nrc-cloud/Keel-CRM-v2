@@ -68,7 +68,8 @@ export function useSignUpsOpen(on: boolean) {
 /** The newest lines of the log of who did what. The owner only. */
 export function useAudit(on: boolean, who: string | null, limit: number) {
   const q = useQuery({
-    queryKey: ['audit', who, limit], enabled: on,
+    // Show earlier asks for more of the same: the lines already there stay until the longer list is in
+    queryKey: ['audit', who, limit], enabled: on, placeholderData: (before, asked) => (asked?.queryKey[1] === who ? before : undefined),
     queryFn: async (): Promise<{ rows: AuditRow[]; ready: boolean }> => {
       let ask = supabase.from('audit_log').select('*').order('id', { ascending: false }).limit(limit);
       if (who === 'people') ask = ask.not('actor', 'is', null);
