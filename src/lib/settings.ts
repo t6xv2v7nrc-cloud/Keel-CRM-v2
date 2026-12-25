@@ -133,6 +133,8 @@ export interface AppSettings {
   stuckAfterDays: { lead: number; referred: number; viewing: number; offer: number };
   /** A lead or referral with nothing moving for this many days has gone cold, and can be moved to Lost in one go (0 = never). */
   coldAfterDays: number;
+  /** On ice with no return date for this many days: listed for someone to look at (0 = never). */
+  iceReviewDays: number;
   /** What to tick off for every move-in, in order. */
   moveInChecklist: string[];
   /** Saved property lists older than this can be purged in one click. */
@@ -391,6 +393,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   firstCallWithinDays: 1,
   stuckAfterDays: { lead: 3, referred: 7, viewing: 7, offer: 10 },
   coldAfterDays: 30,
+  iceReviewDays: 30,
   moveInChecklist: DEFAULT_MOVE_IN_CHECKLIST,
   purgeAfterDays: 14,
   staleReferralDays: 60,

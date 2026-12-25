@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { tierNeeds } from '../../lib/clientProfile';
-import { useApplicants, useCalls, useDeals, useLastContacts, useMerges, useMoveStage, useNotDuplicates, useOfficers, usePeople, useProviders, useRequests, useSettings } from '../../lib/hooks';
+import { useApplicants, useCalls, useDeals, useLastContacts, useLostLines, useMerges, useNotDuplicates, useOfficers, usePeople, useProviders, useRequests, useSettings } from '../../lib/hooks';
 import { CHANNEL_LABEL } from '../../lib/contacts';
 import type { LastContact } from '../../lib/contacts';
-import { Button, Card, Help, IceBadge, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useShowMore, useToast } from '../../components/ui';
+import { Button, Card, Help, IceBadge, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useShowMore } from '../../components/ui';
 import { HousingOfficersBox } from './Officers';
 import { DuplicatesBox } from './Duplicates';
 import { EmailsToFixBox } from './EmailsToFix';
@@ -13,6 +13,8 @@ import { StarButton } from './Star';
 import { ColourAvatar, ColourLegend, ShadeSelect } from './Colour';
 import { colourHex, colourKey, colourName, coloursInUse, shadingOf, washCss, washOf } from '../../lib/clientColours';
 import { AwaitingReply } from './AwaitingReply';
+import { useStageChange } from '../applicants/StageAsk';
+import { iceToReview, lostCounts, lostReasons, LOST_GROUPS, stageAgeWords } from '../../lib/stageRules';
 import { OutreachChip, OutreachPaste } from './Outreach';
 import { outreachOf } from '../../lib/outreach';
 import { activeSettings } from '../../lib/settings';
@@ -56,7 +58,7 @@ const stageWords = (s: StageFilter) => (s === 'active' ? 'Active' : s === 'iced'
 
 const SORT_OPTIONS: Array<[SortKey, string]> = [
   ['tier', 'Tier'], ['triage', 'Hottest first'], ['name', 'Name'], ['officer', 'Housing officer first'], ['household', 'Client type'], ['benefits', 'Benefits'],
-  ['area', 'Area'], ['budget', 'Budget'], ['stage', 'Stage'], ['received', 'Recently received'], ['contacted', 'Recently contacted'], ['updated', 'Recently updated'],
+  ['area', 'Area'], ['budget', 'Budget'], ['stage', 'Stage'], ['received', 'Recently received'], ['contacted', 'Recently contacted'], ['updated', 'Recently updated'], ['instage', 'Longest at their stage'],
 ];
 
 const PROGRESS_LABEL: Record<PipelineFilters['progress'], string> = {
@@ -147,14 +149,13 @@ export function PipelinePage() {
       return n;
     };
   }, [applicants]);
-  const moveStage = useMoveStage();
+  const stageChange = useStageChange();
   const { settings } = useSettings();
   // this person's stars: pinned to the top
   const starred = useMemo(() => new Set(settings.starredClients), [settings.starredClients]);
   // this person's colours, and how the rows are shaded
   const colours = settings.clientColours;
   const shading = shadingOf(settings.pipelineShading);
-  const { toast } = useToast();
 
   // ── Filters + sort ──
   // React state is the source of truth (so rapid changes never overwrite each
@@ -215,6 +216,10 @@ export function PipelinePage() {
     };
   }, [applicants]);
   const terms = useMemo(() => parseQuery(filters.q), [filters.q]);
+  // under Lost, why each was lost (from their timeline); under On ice, who has been there a while with no date
+  const lostLines = useLostLines(filters.stage === 'lost');
+  const lostWhy = useMemo(() => (filters.stage === 'lost' ? lostReasons(applicants, lostLines) : new Map<string, never>() as ReturnType<typeof lostReasons>), [applicants, lostLines, filters.stage]);
+  const iceReview = useMemo(() => new Set(iceToReview(applicants, settings.iceReviewDays).map((a) => a.id)), [applicants, settings.iceReviewDays]);
   const scoped = useMemo(() => {
     const today = todayIso();
     const byCalls = (a: Applicant) => {
@@ -237,8 +242,10 @@ export function PipelinePage() {
       return pr.lead?.status === 'offered' || pr.lead?.status === 'accepted';
     };
     const byStar = (a: Applicant) => !filters.starred || starred.has(a.id);
-    return applyFilters(applicants, filters, textOf).filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar);
-  }, [applicants, filters, textOf, last, contacts, people.meId, progressOf, starred]);
+    const byLost = (a: Applicant) => filters.stage !== 'lost' || filters.lost === 'any' || lostWhy.get(a.id)?.group === filters.lost;
+    const byIce = (a: Applicant) => filters.stage !== 'iced' || filters.ice === 'any' || iceReview.has(a.id);
+    return applyFilters(applicants, filters, textOf).filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar).filter(byLost).filter(byIce);
+  }, [applicants, filters, textOf, last, contacts, people.meId, progressOf, starred, lostWhy, iceReview]);
   // the colours in use among them (before the colour filter, so every colour stays tappable)
   const inUse = useMemo(() => coloursInUse(colours, scoped.map((a) => a.id), settings.colourNames), [scoped, colours, settings.colourNames]);
   const rows = useMemo(() => {
@@ -292,6 +299,9 @@ export function PipelinePage() {
   if (filters.progress !== 'any') pills.push({ label: PROGRESS_LABEL[filters.progress], remove: (f) => ({ ...f, progress: 'any' }) });
   if (filters.officer !== 'any') pills.push({ label: filters.officer === 'yes' ? 'Has a housing officer' : 'No housing officer', remove: (f) => ({ ...f, officer: 'any' }) });
   if (filters.council !== 'any') pills.push({ label: filters.council === 'none' ? 'Council not given' : `${filters.council} council`, remove: (f) => ({ ...f, council: 'any' }) });
+  if (filters.stage === 'lost' && filters.lost !== 'any') pills.push({ label: LOST_GROUPS.find((g) => g.key === filters.lost)!.label, remove: (f) => ({ ...f, lost: 'any' }) });
+  if (filters.stage === 'iced' && filters.ice !== 'any') pills.push({ label: 'No return date', remove: (f) => ({ ...f, ice: 'any' }) });
+  if (filters.atStage !== 'any') pills.push({ label: `${filters.atStage} days or more at their stage`, remove: (f) => ({ ...f, atStage: 'any' }) });
   if (filters.age === 'missing') pills.push({ label: 'Missing age', remove: (f) => ({ ...f, age: 'any' }) });
   for (const b of filters.benefits) {
     pills.push({ label: BENEFITS.find((x) => x.key === b)?.label ?? b, remove: (f) => ({ ...f, benefits: f.benefits.filter((x) => x !== b) }) });
@@ -299,7 +309,7 @@ export function PipelinePage() {
 
   // The everyday filters stay in view; the rest open with More filters (already open if one is in use)
   const extraInUse = [filters.household !== 'any', filters.work !== 'any', filters.councilReg !== 'any', filters.urgency !== 'any', filters.benefits.length > 0,
-    filters.council !== 'any', filters.age !== 'any']
+    filters.council !== 'any', filters.age !== 'any', filters.atStage !== 'any']
     .filter(Boolean).length;
   const showMore = moreOpen;
   // how many filters behind the Filters button are in use (the stage has its own chips)
@@ -316,13 +326,6 @@ export function PipelinePage() {
     setFilters((f) => ({ ...f, benefits: f.benefits.includes(key) ? f.benefits.filter((b) => b !== key) : [...f.benefits, key] }));
 
   // ── Row actions ──
-  const changeStage = (a: Applicant, to: ApplicantStage) => {
-    if (to === a.stage) return;
-    moveStage.mutate(
-      { id: a.id, from: a.stage, to },
-      { onSuccess: () => toast(`${a.full_name.split(' ')[0]} → ${STAGE_LABEL[to]}`, 'success') },
-    );
-  };
 
   if (isLoading) return <PageSkeleton />;
 
@@ -409,6 +412,21 @@ export function PipelinePage() {
           </div>
         )}
 
+        {filters.stage === 'lost' && lostWhy.size > 0 && (
+          <div role="group" aria-label="Why they were lost" className="keel-rise flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+            Why <Help topic="lostReasons" />
+            {lostCounts(lostWhy.values()).map((g) => (
+              <SmallChip key={g.key} on={filters.lost === g.key} n={g.n} onClick={() => update({ lost: filters.lost === g.key ? 'any' : g.key })}>{g.label}</SmallChip>
+            ))}
+          </div>
+        )}
+        {filters.stage === 'iced' && (iceReview.size > 0 || filters.ice === 'review') && (
+          <div className="keel-rise flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+            <SmallChip on={filters.ice === 'review'} n={iceReview.size} onClick={() => update({ ice: filters.ice === 'review' ? 'any' : 'review' })}>No return date for {settings.iceReviewDays} days</SmallChip>
+            Set a date on their page, or close them.
+          </div>
+        )}
+
         {showMore && (
           <Card className="keel-rise flex flex-col gap-4 p-4">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
@@ -425,6 +443,8 @@ export function PipelinePage() {
                 <FilterSelect label="Progress" value={filters.progress} onChange={(v) => update({ progress: v as PipelineFilters['progress'] })}
                   options={Object.entries(PROGRESS_LABEL) as Array<[string, string]>} />
               )}
+              <FilterSelect label="At their stage for" value={filters.atStage} onChange={(v) => update({ atStage: v as PipelineFilters['atStage'] })}
+                options={[['any', 'Any time'], ['7', '7 days or more'], ['14', '14 days or more'], ['30', '30 days or more'], ['60', '60 days or more']]} />
               <FilterSelect label={`Housing officer (${withOfficer})`} value={filters.officer} onChange={(v) => update({ officer: v as PipelineFilters['officer'] })}
                 options={[['any', 'Any'], ['yes', 'Has one'], ['no', 'None given']]} />
               <FilterSelect label="Client type" value={filters.household} onChange={(v) => update({ household: v as PipelineFilters['household'] })}
@@ -649,7 +669,7 @@ export function PipelinePage() {
                 <div className="pl-[46px] md:col-span-2 xl:col-span-1 xl:pl-0">
                   <select
                     value={a.stage}
-                    onChange={(e) => changeStage(a, e.target.value as ApplicantStage)}
+                    onChange={(e) => stageChange.change(a, e.target.value as ApplicantStage)}
                     aria-label={`Stage for ${a.full_name}`}
                     className="min-h-[36px] w-full max-w-[220px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--ink)] xl:max-w-none"
                   >
@@ -657,6 +677,9 @@ export function PipelinePage() {
                       <option key={s} value={s}>{STAGE_LABEL[s]}</option>
                     ))}
                   </select>
+                  <div className="mt-1 text-[12px] text-[var(--ink-muted)]">
+                    {a.stage === 'lost' ? lostWhy.get(a.id)?.words ?? stageAgeWords(a) : stageAgeWords(a)}
+                  </div>
                 </div>
               </li>
               </Fragment>
@@ -696,6 +719,15 @@ function FilterSelect({ label, value, onChange, options }: {
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
     </label>
+  );
+}
+
+function SmallChip({ on, n, onClick, children }: { on: boolean; n: number; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium"
+      style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
+      {children}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{n}</span>
+    </button>
   );
 }
 

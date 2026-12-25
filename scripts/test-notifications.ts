@@ -37,7 +37,7 @@ const list = noticesFor({
 const kinds = list.map((x) => x.kind);
 const of = (k: string) => list.find((x) => x.kind === k);
 
-check('the Bin: one line for everything waiting, newest named', of('bin')?.title === '2 in the Bin to review' && of('bin')?.detail === 'Newest: Outlook: email from Ade New' && of('bin')?.id === 'bin:i2', JSON.stringify(of('bin')));
+check('the Bin: one line for everything waiting, newest named, late ones counted', of('bin')?.title === '2 in the Bin to review' && of('bin')?.detail === '1 late. Newest: Outlook: email from Ade New' && of('bin')?.urgent === true && of('bin')?.id === 'bin:i2', JSON.stringify(of('bin')));
 check('a new item in the Bin makes it unread again (its id changes)', noticesFor({ applicants: [], deals: [], receivables: [], stepsDue: 0, officerEmails: [], emails: [], now,
   inbox: [{ id: 'i9', status: 'review', source_hint: null, created_at: iso(0) }] })[0].id === 'bin:i9');
 check('a nomination waiting on a first reply, overdue, is urgent', of('reply')?.urgent === true && of('reply')?.title === 'Reply to Jo about Priya' && /Overdue/.test(of('reply')?.detail ?? ''), JSON.stringify(of('reply')));

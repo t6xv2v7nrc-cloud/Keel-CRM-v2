@@ -46,6 +46,7 @@ import { binText, officerAddresses, officerDomainsOf, officerRowFor, snippetOf, 
 import type { FoundAddress, GraphMessage, MailAddress } from './outlookMail';
 import { assigneeFor } from './newClient';
 import type { Task } from './tasks';
+import { moveLine } from './stageRules';
 import { mailboxKind, pastedRow } from './officerPaste';
 import { keptProspectContext } from './prospects';
 import type { ProspectContext } from './prospects';
@@ -194,13 +195,14 @@ export function useDeleteApplicant() {
 export function useMoveStage() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, from, to }: { id: string; from: ApplicantStage; to: ApplicantStage }) => {
+    mutationFn: async ({ id, from, to, reason }: { id: string; from: ApplicantStage; to: ApplicantStage; reason?: string }) => {
+      const body = moveLine(from, to, reason); // refuses a move back, or to Lost, that does not say why
       await updateApplicant(id, { stage: to, stage_changed_at: new Date().toISOString() });
       await supabase.from('activities').insert({
         entity_type: 'applicant',
         entity_id: id,
         kind: 'stage_change',
-        body: `Stage ${from} → ${to}`,
+        body,
       });
     },
     onSuccess: (_d, vars) => {
@@ -228,6 +230,21 @@ export function useCloseReferral() {
     },
   });
 }
+
+/** The timeline lines that moved clients to Lost, for why (stageRules.ts). Only asked for where they are shown. */
+export function useLostLines(on: boolean) {
+  const q = useQuery({
+    queryKey: ['activities', 'lost'], enabled: on, staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('activities').select('entity_id, body, created_at, actor').eq('kind', 'stage_change')
+        .or('body.ilike.*lost*,body.ilike.Referral rejected*').order('created_at', { ascending: false }).limit(5000);
+      if (error) throw error;
+      return data as Array<Pick<Activity, 'entity_id' | 'body' | 'created_at' | 'actor'>>;
+    },
+  });
+  return q.data ?? NO_LINES;
+}
+const NO_LINES: Array<Pick<Activity, 'entity_id' | 'body' | 'created_at' | 'actor'>> = [];
 
 /** Move clients who have gone cold to Lost in one go, each with a line on their timeline saying why. */
 export function useMarkCold() {

@@ -6,7 +6,7 @@
 // Words: first names and short addresses only, as these can show on a locked phone (push.ts sends the same).
 
 import type { Activity, Applicant, Deal, Receivable } from './types';
-import { responsesDue, dueWords } from './viewings';
+import { binWait, responsesDue, dueWords } from './viewings';
 import { clockTime, money } from './format';
 import { shortAddress } from './progress';
 import { isOpen, overdueDays, awaitingSignUp } from './money';
@@ -62,10 +62,11 @@ export function noticesFor(x: NoticeInput): Notice[] {
   // the Bin: one line for all waiting, unread again when another arrives
   const review = x.inbox.filter((i) => i.status === 'review').sort((a, b) => b.created_at.localeCompare(a.created_at));
   if (review.length) {
+    const late = review.filter((i) => binWait(i.created_at, now).late).length;
     out.push({
-      id: `bin:${review[0].id}`, kind: 'bin', href: '/bin', at: review[0].created_at, urgent: false,
+      id: `bin:${review[0].id}`, kind: 'bin', href: '/bin', at: review[0].created_at, urgent: late > 0,
       title: review.length === 1 ? 'New in the Bin to review' : `${review.length} in the Bin to review`,
-      detail: review[0].source_hint ? `Newest: ${review[0].source_hint}` : null,
+      detail: [late ? `${late} late` : null, review[0].source_hint ? `Newest: ${review[0].source_hint}` : null].filter(Boolean).join('. ') || null,
     });
   }
 

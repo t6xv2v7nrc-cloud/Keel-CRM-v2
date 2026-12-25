@@ -88,7 +88,7 @@ export function CommandSearch() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-start justify-center bg-[rgba(42,40,36,0.35)] pt-[14vh] backdrop-blur-[2px]" onClick={() => setOpen(false)}>
+    <div className="fixed inset-0 z-50 grid place-items-start justify-center bg-[var(--scrim)] pt-[14vh] backdrop-blur-[2px]" onClick={() => setOpen(false)}>
       <div
         onClick={(e) => e.stopPropagation()}
         className="flex w-[min(600px,94vw)] flex-col overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-pop)]"

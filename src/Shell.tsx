@@ -9,6 +9,7 @@ import { Icon, PageSkeleton } from './components/ui';
 import type { IconName } from './components/ui';
 import { CommandSearch, openSearch } from './features/search/CommandSearch';
 import { RequestSheetHost } from './features/requests/RequestSheet';
+import { StageAskHost } from './features/applicants/StageAsk';
 import { ViewingChangeHost } from './features/progress/ViewingChange';
 import { useCouncilSchemes, useEnsureProfile, useLhaDatabase, usePeople, useSettings } from './lib/hooks';
 import { setIncentiveCouncils } from './lib/tiering';
@@ -190,6 +191,7 @@ export default function Shell() {
       <CommandSearch />
       <RequestSheetHost />
       <ViewingChangeHost />
+      <StageAskHost />
     </div>
   );
 }
