@@ -11,7 +11,7 @@ import type { InboxItem } from './useInbox';
  * become a client or be added to one. Items filed to a client link to them.
  */
 export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
-  const { data: links, isSuccess } = useFiledLinks();
+  const { data: links, isSuccess, isFetching } = useFiledLinks();
   const update = useUpdateInboxItem();
   const { toast } = useToast();
   const [q, setQ] = useState('');
@@ -23,10 +23,12 @@ export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
     for (const l of links ?? []) if (l.entity_type === 'applicant' && !m.has(l.inbox_item_id)) m.set(l.inbox_item_id, l.entity_id);
     return m;
   }, [links]);
+  const noted = useMemo(() => new Set((links ?? []).filter((l) => l.entity_type === 'inbox').map((l) => l.inbox_item_id)), [links]);
   if (!isSuccess) return null;
 
   const confirmed = inbox.filter((i) => i.status === 'confirmed');
-  const notes = confirmed.filter((i) => !clientOf.has(i.id));
+  // one just saved is a note only once the trail has caught up: until then it may be a client
+  const notes = confirmed.filter((i) => !clientOf.has(i.id) && (!isFetching || noted.has(i.id)));
   const toClients = confirmed.filter((i) => clientOf.has(i.id)).slice(0, 8);
   const needle = q.trim().toLowerCase();
   const found = needle ? notes.filter((i) => `${i.extraction?.summary ?? ''} ${i.raw_text ?? ''}`.toLowerCase().includes(needle)) : notes;

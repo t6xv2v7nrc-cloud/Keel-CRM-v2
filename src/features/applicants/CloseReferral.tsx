@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Button, Help, Icon, useToast } from '../../components/ui';
 import { useAddNote, useCloseReferral, useOfficerReply, useOfficers, usePeople } from '../../lib/hooks';
-import { CLOSE_KINDS, CLOSE_REASONS, closeLine, readCloseLine, rejectEmail, reopenStage } from '../../lib/closeReferral';
+import { CLOSE_KINDS, CLOSE_REASONS, clientRejectText, closeLine, readCloseLine, rejectEmail, reopenStage, tellsClient } from '../../lib/closeReferral';
 import type { CloseKind } from '../../lib/closeReferral';
 import { fromHousingOfficer } from '../../lib/money';
 import { caseworkAddress, mailtoLink, replyState } from '../../lib/viewings';
@@ -9,6 +9,7 @@ import { copyText } from '../../lib/clipboard';
 import { shortDate } from '../../lib/format';
 import { OutlookSendButton } from '../outlook/Outlook';
 import type { Activity, Applicant } from '../../lib/types';
+import { ClientMessage } from './ClientMessage';
 
 const chip = (on: boolean) => `inline-flex min-h-[36px] items-center rounded-full border px-3 text-[13px] font-medium ${on
   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
@@ -32,12 +33,19 @@ export function ClosePanel({ applicant, onClose }: { applicant: Applicant; onClo
   const go = () => close.mutate({ applicant, to: 'lost', body: closeLine(kind, applicant.stage, reason, note) }, {
     onSuccess: () => {
       toast(kind === 'rejected' ? `${first}'s referral rejected` : `${first} moved to Lost`, 'success');
-      if (officerReferral) setDone({ kind, reason }); else onClose();
+      if (officerReferral || tellsClient(kind, reason)) setDone({ kind, reason }); else onClose();
     },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
 
-  if (done) return <TellOfficer applicant={applicant} kind={done.kind} reason={done.reason} owed={owed} onDone={onClose} />;
+  if (done) {
+    return (
+      <div className="keel-rise mt-5 flex flex-col gap-5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4">
+        <TellThem applicant={applicant} kind={done.kind} reason={done.reason} owed={owed} />
+        <div><Button onClick={onClose}>Finish</Button></div>
+      </div>
+    );
+  }
 
   return (
     <div className="keel-rise mt-5 flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4">
@@ -63,23 +71,11 @@ export function ClosePanel({ applicant, onClose }: { applicant: Applicant; onClo
         })}
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-[var(--ink-muted)]">Why</span>
-        <div className="flex flex-wrap gap-1.5">
-          {CLOSE_REASONS[kind].map((r) => (
-            <button key={r} type="button" aria-pressed={reason === r} className={chip(reason === r)} onClick={() => setReason(reason === r ? '' : r)}>{r}</button>
-          ))}
-        </div>
-      </div>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-[var(--ink-muted)]">{reason === 'Other' ? 'Say why' : 'Anything to add (optional, kept on their timeline)'}</span>
-        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200}
-          placeholder={kind === 'rejected' ? 'e.g. family of 6, nothing over 3 bed' : 'e.g. moved in with family in Luton'}
-          className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
-      </label>
+      <ReasonPicker kind={kind} reason={reason} note={note} onReason={setReason} onNote={setNote} />
       <p className="m-0 text-[13px] text-[var(--ink-muted)]">
         {first} moves to Lost: no longer matched, chased or counted as active. The reason goes on their timeline, and Reopen brings them back.
-        {officerReferral ? ` Next, Keel drafts a short email telling ${applicant.officer_name?.trim() || 'the officer'}.` : ''}
+        {[tellsClient(kind, reason) ? first : null, officerReferral ? applicant.officer_name?.trim() || 'the officer' : null].filter(Boolean).length
+          ? ` Next, Keel drafts a message to ${[tellsClient(kind, reason) ? first : null, officerReferral ? applicant.officer_name?.trim() || 'the officer' : null].filter(Boolean).join(' and one to ')}.` : ''}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button busy={close.isPending} variant="primary" disabled={close.isPending || !reason || needsWords} onClick={go}>
@@ -92,28 +88,68 @@ export function ClosePanel({ applicant, onClose }: { applicant: Applicant; onClo
   );
 }
 
-/** After closing an officer's referral: the drafted email, to send, copy or skip. Sending it answers a first reply still owed. */
-function TellOfficer({ applicant, kind, reason, owed, onDone }: { applicant: Applicant; kind: CloseKind; reason: string; owed: boolean; onDone: () => void }) {
+/** Why, from the list, with anything to add in their own words (needed for Other). */
+export function ReasonPicker({ kind, reason, note, onReason, onNote }: { kind: CloseKind; reason: string; note: string; onReason: (v: string) => void; onNote: (v: string) => void }) {
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-medium text-[var(--ink-muted)]">Why</span>
+        <div className="flex flex-wrap gap-1.5">
+          {CLOSE_REASONS[kind].map((r) => (
+            <button key={r} type="button" aria-pressed={reason === r} className={chip(reason === r)} onClick={() => onReason(reason === r ? '' : r)}>{r}</button>
+          ))}
+        </div>
+      </div>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-medium text-[var(--ink-muted)]">{reason === 'Other' ? 'Say why' : 'Anything to add (optional, kept on their timeline)'}</span>
+        <input value={note} onChange={(e) => onNote(e.target.value)} maxLength={200}
+          placeholder={kind === 'rejected' ? 'e.g. family of 6, nothing over 3 bed' : 'e.g. moved in with family in Luton'}
+          className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+      </label>
+    </>
+  );
+}
+
+/** After closing: the drafted message to the client (only when Keel cannot help them), and the one to their officer. */
+export function TellThem({ applicant, kind, reason, owed }: { applicant: Applicant; kind: CloseKind; reason: string; owed: boolean }) {
+  const { myName } = usePeople();
+  const addNote = useAddNote();
+  const first = applicant.full_name.split(' ')[0];
+  return (
+    <>
+      {tellsClient(kind, reason) && (
+        <section className="flex flex-col gap-2">
+          <h4 className="m-0 text-[15px] font-semibold text-[var(--ink)]">Tell {first}</h4>
+          <ClientMessage applicant={applicant} draft={clientRejectText(applicant, reason, myName)} subject="Your enquiry with Keel Lettings" what="the message"
+            onSent={(by) => addNote.mutate({ applicantId: applicant.id, channel: by, text: 'Told them Keel cannot help at the moment' })} />
+        </section>
+      )}
+      {fromHousingOfficer(applicant) && <TellOfficer applicant={applicant} kind={kind} reason={reason} owed={owed} />}
+    </>
+  );
+}
+
+/** The drafted email to the officer who sent them, to send or copy. Sending it answers a first reply still owed. */
+function TellOfficer({ applicant, kind, reason, owed }: { applicant: Applicant; kind: CloseKind; reason: string; owed: boolean }) {
   const { officers } = useOfficers();
   const { myName } = usePeople();
   const reply = useOfficerReply();
   const addNote = useAddNote();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
   const officer = applicant.officer_name?.trim() || 'the officer';
   const to = caseworkAddress(applicant, officers);
   const draft = rejectEmail(applicant, kind, reason, myName);
   const told = () => {
+    if (done) return;
+    setDone(true);
     if (owed) reply.mutate({ applicant, patch: { officer_replied_at: new Date().toISOString() }, officer });
     else addNote.mutate({ applicantId: applicant.id, channel: 'note', text: `Told ${officer} by email that the referral is closed` });
-    onDone();
   };
   return (
-    <div className="keel-rise mt-5 flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Icon name="check" size={16} className="text-[var(--accent-ink)]" />
-        <span className="text-[15px] font-semibold text-[var(--ink)]">Done. Tell {officer}?</span>
-      </div>
+    <section className="flex flex-col gap-2">
+      <h4 className="m-0 text-[15px] font-semibold text-[var(--ink)]">Tell {officer}</h4>
       <div className="flex flex-wrap items-center gap-2">
         {to.address && (
           <a href={mailtoLink(to.address, draft)} onClick={told}
@@ -123,15 +159,15 @@ function TellOfficer({ applicant, kind, reason, owed, onDone }: { applicant: App
         )}
         {to.address && <OutlookSendButton to={[to.address]} subject={draft.subject} body={draft.body} what={`the email to ${officer}`} onSent={told} />}
         <Button className={small} onClick={async () => { if (await copyText(draft.body)) toast('Email copied', 'success'); }}><Icon name="file" size={14} />Copy</Button>
-        <Button className={small} onClick={onDone}>Not now</Button>
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="text-[13px] text-[var(--link)] hover:underline">
           {open ? 'Hide the email' : 'See the email'}
         </button>
       </div>
       {to.note && <span className="text-[12px] text-[var(--ink-muted)]">{to.note}</span>}
       {!to.address && !to.note && <span className="text-[12px] text-[var(--ink-muted)]">No email saved for {officer}: copy it into a message instead.</span>}
+      {done && <span className="keel-rise inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent-ink)]"><Icon name="check" size={14} strokeWidth={2.6} />Noted on their timeline</span>}
       {open && <pre className="keel-rise m-0 whitespace-pre-wrap break-words rounded-md border border-[var(--line)] bg-[var(--surface)] p-3 font-sans text-[13px] text-[var(--ink)]">{draft.body}</pre>}
-    </div>
+    </section>
   );
 }
 

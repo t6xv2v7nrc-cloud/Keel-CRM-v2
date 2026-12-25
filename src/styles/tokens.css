@@ -129,13 +129,19 @@
   --glass-a:  calc(1 - var(--glass) * 0.30);
   --bar-rgb:  10 35 66;
   --bar-a:    calc(1 - var(--glass) * 0.14);   /* the bar on a computer, always properly navy */
-  --dock-a:   calc(1 - var(--glass) * 0.28);
+  --dock-a:   calc(1 - var(--glass) * 0.24);
+  /* the frost on the navy: an even pale haze (never a shine from the top), and how far it scatters what is behind */
+  --frost-rgb: 130 170 232;
+  --frost-a:   calc(var(--glass) * 0.10);
+  --frost-blur: calc(22px + var(--glass) * 22px);
+  --frost-line: rgb(190 212 244 / 0.20);
   --glass-blur: calc(16px + var(--glass) * 18px);
+  --track:    #D5DEEA;                      /* the part of a progress line still to come */
   --glass-ink-muted: #374862;               /* the quiet words, a step darker on glass */
   --glass-edge: rgba(10, 35, 66, 0.17);     /* the darker rim */
   --glass-line: rgba(10, 35, 66, 0.12);
   --glass-hi:   rgba(255, 255, 255, 0.95);  /* the light along the top edge */
-  --glass-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 72px);
+  --glass-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0) 72px);
 
   /* Elevation: soft, navy-tinted */
   --shadow-card: 0 1px 2px rgba(11, 35, 66, 0.05), 0 6px 20px -8px rgba(11, 35, 66, 0.14);
@@ -195,7 +201,9 @@
 
   --pane-rgb: 15 36 64;
   --glass-a:  calc(1 - var(--glass) * 0.24);
-  --bar-rgb:  5 15 29;
+  --bar-rgb:  10 28 54;                     /* a lighter navy than the page, or the glass would read as black */
+  --frost-line: rgb(190 212 244 / 0.16);
+  --track:    #2A3D59;
   --glass-ink-muted: #C3D0E4;
   --glass-edge: rgba(0, 0, 0, 0.55);
   --glass-line: rgba(234, 241, 251, 0.13);

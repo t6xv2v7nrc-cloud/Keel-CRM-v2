@@ -61,6 +61,8 @@ export interface TriageAction {
 
 export interface TriageMatches {
   strong: number; good: number; possible: number; total: number;
+  /** of those, the ones that can be sent: not marked not ready, and their size recorded */
+  ready: number;
   /** the best 1 to 3, ready to send (not marked not ready) */
   best: Array<{ id: string | null; address: string; rent: number | null; strength: 'strong' | 'good' | 'possible'; line: string; prospect: Prospect | null }>;
 }
@@ -176,7 +178,7 @@ function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
     id: m.property.id ?? null, address: m.property.address_line, rent: m.property.rent_pcm ?? null, strength: m.match.strength, line: m.match.line,
     prospect: x.ctx ? prospectFor(m.match, m.property, x.ctx) : null,
   }));
-  const matches: TriageMatches = { strong: count('strong'), good: count('good'), possible: count('possible'), total: ruled.length, best };
+  const matches: TriageMatches = { strong: count('strong'), good: count('good'), possible: count('possible'), total: ruled.length, ready: ready.filter((x) => !x.match.cautions.includes('Size not stated')).length, best };
   const expected = best.reduce<number | null>((top, b) => (b.prospect?.expected != null && (top === null || b.prospect.expected > top) ? b.prospect.expected : top), null);
 
   // ── stations ──

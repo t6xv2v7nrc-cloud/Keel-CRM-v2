@@ -8,16 +8,13 @@ import { Avatar, Button, Card, CardHeader, Icon, useToast } from '../../componen
 import type { IconName } from '../../components/ui';
 import { useApplicants, useMachineTicks, useOfficerReply, useOfficers } from '../../lib/hooks';
 import { goToCard, useTriage, useTriageInputs } from './useTriage';
-import { activeSettings } from '../../lib/settings';
-import { byUrgency, machineOf, PRIORITY_HINT, PRIORITY_WORDS, triageOf } from '../../lib/triage';
+import { byUrgency, machineOf, PRIORITY_HINT, PRIORITY_WORDS } from '../../lib/triage';
 import type { Priority, Station, StationKey, Triage, TriageAction } from '../../lib/triage';
 import { caseworkAddress, dueWords, mailtoLink } from '../../lib/viewings';
 import { clientFold } from '../../lib/clientLayout';
 import { copyText } from '../../lib/clipboard';
-import { shortAddress } from '../../lib/progress';
 import { money, timeAgo } from '../../lib/format';
 import type { Applicant } from '../../lib/types';
-import type { ExtractedApplicant } from '../../types/extraction';
 import { OutlookSendButton } from '../outlook/Outlook';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
@@ -175,7 +172,7 @@ const goWords = (a: TriageAction) => ({
 }[a.kind]);
 
 /** The drafted first reply: email it, send it from Outlook, copy it, then mark it done. */
-function ReplyButtons({ applicant, triage }: { applicant: Applicant; triage: Triage }) {
+export function ReplyButtons({ applicant, triage }: { applicant: Applicant; triage: Triage }) {
   const { officers } = useOfficers();
   const reply = useOfficerReply();
   const { toast } = useToast();
@@ -287,49 +284,5 @@ export function MachineCard() {
         )}
       </div>
     </Card>
-  );
-}
-
-// ── The Bin: a referral read before it is confirmed ────────────────
-
-/** A referral still in the Bin, as a client would be once confirmed: what the extraction says, nothing else. */
-function provisional(x: ExtractedApplicant, receivedAt: string): Applicant {
-  const officer = !!(x.officer_name?.trim() || x.officer_email?.trim() || x.officer_phone?.trim());
-  return {
-    id: 'bin-preview', full_name: x.full_name?.trim() || 'New client', phone: x.phone ?? null, email: x.email ?? null, date_of_birth: x.date_of_birth ?? null,
-    adults: x.adults ?? null, children: x.children ?? null, benefit_type: x.benefit_type ?? null, referring_borough: x.referring_borough ?? null,
-    source: officer ? 'officer' : null, referred_by: null, stage: 'referred', budget_pcm: x.budget_pcm ?? null, lha_band: null, requirements: x.requirements ?? null,
-    notes: x.notes ?? null, on_uc: x.on_uc ?? null, pip: x.pip ?? null, lcwra: x.lcwra ?? null, council_registered: x.council_registered ?? null,
-    work_status: x.work_status ?? null, household_type: x.household_type ?? null, urgency: x.urgency ?? null, council: x.council ?? null,
-    officer_name: x.officer_name ?? null, officer_email: x.officer_email ?? null, officer_phone: x.officer_phone ?? null, housing_situation: x.housing_situation ?? null,
-    consent: x.consent ?? null, tier: x.tier ?? null, created_at: receivedAt, updated_at: receivedAt, stage_changed_at: receivedAt,
-    nominated_at: officer ? receivedAt : null, officer_replied_at: null, age_band: x.age_band ?? null, bedrooms_needed: x.bedrooms_needed ?? null,
-    move_by: x.move_by ?? null, max_top_up: x.max_top_up ?? null, anchor: x.anchor ?? null, anchor_postcode: x.anchor_postcode ?? null,
-    max_travel_mins: x.max_travel_mins ?? null, female_only: x.female_only ?? null, wants_outdoor: x.wants_outdoor ?? null,
-  } as Applicant;
-}
-
-/** On a Bin review card: how hot this referral is and what fits, before anyone confirms it. Changes as the fields do. */
-export function BinTriage({ applicant, receivedAt }: { applicant: ExtractedApplicant; receivedAt: string }) {
-  const x = useTriageInputs();
-  const a = useMemo(() => provisional(applicant, receivedAt), [applicant, receivedAt]);
-  const t = useMemo(() => triageOf(a, { ...x, deals: [] }), [a, x.properties, x.opts, x.ctx, x.myName]); // eslint-disable-line react-hooks/exhaustive-deps
-  const after = t.actions.find((y) => y.kind !== 'reply');
-  return (
-    <div className="keel-rise flex flex-col gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-2.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <Icon name="bolt" size={14} className="text-[var(--accent)]" />
-        <span className="text-[13px] font-semibold text-[var(--ink)]">Keel's first read</span>
-        <PriorityChip priority={t.priority} score={t.score} />
-      </div>
-      <p className="m-0 text-[14px] text-[var(--ink)]">{t.verdict}</p>
-      {t.matches.best.length > 0 && (
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]">Best now: {t.matches.best.map((b) => shortAddress(b.address)).join('; ')}</p>
-      )}
-      <p className="m-0 text-[13px] text-[var(--ink-muted)]">
-        {t.reply ? `Once confirmed: reply to ${applicant.officer_name?.trim().split(/\s+/)[0] || 'the officer'} within ${activeSettings().responses.replyHours} working hours${after ? `, then ${after.words.charAt(0).toLowerCase()}${after.words.slice(1)}` : ''}.`
-          : after ? `Once confirmed: ${after.words.charAt(0).toLowerCase()}${after.words.slice(1)}.` : 'Once confirmed, Keel will say what to do next.'}
-      </p>
-    </div>
   );
 }
