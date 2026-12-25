@@ -30,6 +30,7 @@ export function auditWords(r: AuditRow, client: string | null): string {
   if (r.action === 'exported') return `took out ${whom ?? 'a client'}'s details${r.note ? `: ${r.note.toLowerCase()}` : ''}`;
   if (r.action === 'shared') return `shared ${whom ?? 'a client'}'s details${r.note ? ` (${r.note})` : ''}`;
   if (r.action === 'erased') return `erased a client${r.note ? `: ${r.note}` : ''}`;
+  if (r.table_name === 'client_merges') return `${/undid/i.test(r.note ?? '') ? 'undid a merge of' : 'merged a duplicate into'} ${whom ?? 'a client'}`;
   const thing = r.table_name === 'applicants' ? whom! : r.table_name === 'settings' || r.table_name === 'team_members' ? thingWords(r.table_name)
     : `a ${thingWords(r.table_name)}${whom ? ` for ${whom}` : ''}`;
   const fields = (r.fields ?? []).map(fieldWords);

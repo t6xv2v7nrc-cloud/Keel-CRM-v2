@@ -12,7 +12,7 @@ import { shortAddress } from './progress';
 import { isOpen, overdueDays, awaitingSignUp } from './money';
 import { isActive, isIced } from './search';
 
-export type NoticeKind = 'bin' | 'reply' | 'record' | 'outcome' | 'viewing' | 'steps' | 'overdue' | 'officer_email' | 'email' | 'ice' | 'hot';
+export type NoticeKind = 'bin' | 'reply' | 'record' | 'outcome' | 'viewing' | 'steps' | 'overdue' | 'officer_email' | 'email' | 'ice' | 'hot' | 'task';
 
 export interface Notice {
   id: string;
@@ -38,6 +38,8 @@ export interface NoticeInput {
   stepsDue: number;
   /** each client's triage as the server kept it (0045, machine-tick): a client who turned hot is said once */
   triage?: Array<{ applicant_id: string; priority: string; next_kind: string | null; next_words: string | null; changed_at: string }>;
+  /** tasks due for whoever is looking (0053) */
+  tasksDue?: Array<{ id: string; title: string; due_on: string }>;
   now?: Date;
 }
 
@@ -97,7 +99,15 @@ export function noticesFor(x: NoticeInput): Notice[] {
   // next steps due: one line, unread again when there are more
   if (x.stepsDue > 0) {
     out.push({ id: `steps:${today}:${x.stepsDue}`, kind: 'steps', href: '/', at: `${today}T08:00:00`, urgent: false,
-      title: `${x.stepsDue} ${x.stepsDue === 1 ? 'next step' : 'next steps'} due`, detail: 'On Home, under Next steps due' });
+      title: `${x.stepsDue} ${x.stepsDue === 1 ? 'next step' : 'next steps'} due`, detail: 'On Home, under To do' });
+  }
+
+  // tasks due: one line too. Their words stay in Keel, as a title can name a client
+  const tasks = x.tasksDue ?? [];
+  if (tasks.length) {
+    const late = tasks.filter((t) => t.due_on < today).length;
+    out.push({ id: `task:${today}:${tasks.length}`, kind: 'task', href: '/', at: `${today}T08:00:00`, urgent: false,
+      title: `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} due`, detail: late ? `${late} late. On Home, under To do` : 'On Home, under To do' });
   }
 
   // money owed and overdue

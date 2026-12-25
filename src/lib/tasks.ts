@@ -35,10 +35,13 @@ export const about = (t: Task, x: TaskAbout) => (x.applicant_id ? t.applicant_id
 /** What a task is about, in words, and where to open it. Null when it is about nothing in particular. */
 export function aboutWords(t: Task, x: { applicants: Applicant[]; properties: Property[]; providers: Provider[] }): { words: string; href: string } | null {
   if (t.applicant_id) { const a = x.applicants.find((c) => c.id === t.applicant_id); return a ? { words: a.full_name, href: `/applicants/${a.id}` } : null; }
-  if (t.property_id) { const p = x.properties.find((c) => c.id === t.property_id); return p ? { words: shortAddress(p.address_line), href: `/properties?property=${p.id}` } : null; }
-  if (t.provider_id) { const p = x.providers.find((c) => c.id === t.provider_id); return p ? { words: p.name || p.tag, href: '/settings#providers' } : null; }
+  if (t.property_id) { const p = x.properties.find((c) => c.id === t.property_id); return p ? { words: shortAddress(p.address_line), href: `/properties?q=${encodeURIComponent(shortAddress(p.address_line))}` } : null; }
+  if (t.provider_id) { const p = x.providers.find((c) => c.id === t.provider_id); return p ? { words: p.name || p.tag, href: '/settings?tab=providers' } : null; }
   return t.council ? { words: t.council, href: `/councils?council=${encodeURIComponent(t.council)}` } : null;
 }
+
+/** For the bell: this person's tasks due, as one line (unread again when there are more). */
+export const tasksDueFor = (tasks: Task[], me: string | null, now = new Date()) => tasks.filter((t) => isMine(t, me) && isDue(t, isoDay(now)));
 
 /** For phones: each person's tasks due, once a morning on any day they have some (server time is London time). */
 export function taskPushes(tasks: Task[], people: string[], sent: ReadonlySet<string>, now: Date): Array<{ user: string; key: string; title: string; body: string }> {

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useNoteViewed } from '../../lib/securityHooks';
 import { Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSkeleton, StageBadge, TierBadge, UrgentChip, useToast } from '../../components/ui';
-import { sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useRequests, useSaveSettings, useSentOnWhatsApp, useSettings } from '../../lib/hooks';
+import { sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useRequests, useSaveSettings, useSentOnWhatsApp, useSettings, useTasks } from '../../lib/hooks';
 import { tierNeeds } from '../../lib/clientProfile';
 import { bestFew, brief } from '../../lib/propertyMatch';
 import { hiddenForApplicant, matchesForApplicant, overTheirLha } from '../../lib/matchRules';
@@ -40,6 +40,8 @@ import { MoneyCard } from '../money/Money';
 import { stuckDays } from '../../lib/progress';
 import { duplicateGroups } from '../../lib/duplicates';
 import { openCard, useFold } from '../../lib/collapse';
+import { TasksFor } from '../tasks/Tasks';
+import { isDue, isLate } from '../../lib/tasks';
 import { CLIENT_CARDS, cardOrder, clientFold, isStandardOrder, moveCard } from '../../lib/clientLayout';
 import type { ClientCard } from '../../lib/clientLayout';
 import { anchorKey, clientAreas, placeKey } from '../../lib/geo';
@@ -61,11 +63,12 @@ export function ApplicantPage() {
   const [order, setOrder] = useState<ClientCard[] | null>(null); // while arranging, ahead of the saved setting
   const { hash } = useLocation();
   const loaded = !!applicant;
-  // Arriving from "found in notes" in the Pipeline: open the details and go straight to them
   useEffect(() => {
-    if (!loaded || hash !== '#details') return;
-    openCard(clientFold('details'));
-    setTimeout(() => document.getElementById('details')?.scrollIntoView({ block: 'start' }), 50);
+    // "/applicants/x#notes" opens that card: how Home's lists land on the thing to do
+    const key = hash.slice(1) as ClientCard;
+    if (!loaded || !CLIENT_CARDS.some((c) => c.key === key)) return;
+    openCard(clientFold(key));
+    setTimeout(() => document.getElementById(`card-${key}`)?.scrollIntoView({ block: 'start' }), 80);
   }, [loaded, hash]);
 
   if (isLoading) return <PageSkeleton />;
@@ -257,15 +260,21 @@ function NextStepCard({ applicant, ready }: { applicant: Applicant; ready: boole
   const next = applicant.next_call_at;
   const state = callState(applicant, undefined); // due today or before (never while on ice)
   const due = state.kind === 'due' ? state : null;
-  const summary = !fold.open ? (next ? `${applicant.next_step ? `${applicant.next_step}, ` : ''}${dayWord(next)}` : 'Not set') : undefined;
+  const { tasks } = useTasks();
+  const theirs = tasks.filter((t) => t.applicant_id === applicant.id && !t.done_at);
+  const dueTasks = theirs.filter((t) => isDue(t));
+  const late = !!due?.overdue || dueTasks.some((t) => isLate(t));
+  const n = (due ? 1 : 0) + dueTasks.length;
+  const summary = !fold.open ? [next ? `${applicant.next_step ? `${applicant.next_step}, ` : ''}${dayWord(next)}` : 'Not set', theirs.length ? `${theirs.length} ${theirs.length === 1 ? 'task' : 'tasks'}` : null].filter(Boolean).join(' · ') : undefined;
   return (
     <Card>
-      <CardHeader icon="calendar" title="Next step" sub={summary} help="nextCall" open={fold.open} onToggle={fold.toggle}
-        badge={{ count: due ? 1 : 0, late: due?.overdue, what: due?.overdue ? 'next step overdue' : 'next step due today' }} />
+      <CardHeader icon="calendar" title="Next step and tasks" sub={summary} help="nextCall" open={fold.open} onToggle={fold.toggle}
+        badge={{ count: n, late, what: late ? 'due, some of it late' : 'due today' }} />
       {fold.open && (
         <div className="flex flex-col gap-4 p-5">
           {!ready && <CallsNeedUpdate />}
           {ready && <NextStepRow key={`${applicant.next_step ?? ''}|${applicant.next_call_at ?? ''}`} applicant={applicant} />}
+          <TasksFor about={{ applicant_id: applicant.id }} className="border-t border-[var(--line)] pt-3" />
         </div>
       )}
     </Card>

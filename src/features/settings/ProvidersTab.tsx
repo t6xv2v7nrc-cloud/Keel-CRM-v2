@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TasksFor } from '../tasks/Tasks';
 import type { ReactNode } from 'react';
 import { Button, Card, CardHeader, EmailProblem, Icon, UpdateNote, useToast } from '../../components/ui';
 import { useApplyRentRule, usePeople, useProperties, useProviders, useRequests, useSaveProvider } from '../../lib/hooks';
@@ -72,6 +73,7 @@ export function ProvidersTab() {
                     {p.rules.fee_due?.from === 'first_rent' ? ' after the first month\'s rent' : ''}
                     {p.fee_terms ? ` · Fee: ${p.fee_terms}` : ''}
                   </div>
+                  <TasksFor about={{ provider_id: p.id }} className="mt-1" />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {canEdit && <RentRuleButton provider={p} />}

@@ -8,7 +8,7 @@ export const CLIENT_CARDS = [
   { key: 'finances', label: 'Finances' },
   { key: 'suitable', label: 'Suitable properties' },
   { key: 'details', label: 'Client details' },
-  { key: 'nextstep', label: 'Next step' },
+  { key: 'nextstep', label: 'Next step and tasks' },
   { key: 'timeline', label: 'Timeline' },
 ] as const;
 export type ClientCard = (typeof CLIENT_CARDS)[number]['key'];
