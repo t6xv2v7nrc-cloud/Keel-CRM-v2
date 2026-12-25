@@ -17,8 +17,8 @@ import { bestFew, brief, PROPERTY_TYPES, typeOf } from '../../lib/propertyMatch'
 import type { PropertyTypeKey, Strength } from '../../lib/propertyMatch';
 import { hiddenForProperty, hiddenWords, matchesForProperty, overTheirLha } from '../../lib/matchRules';
 import type { RuledMatch } from '../../lib/matchRules';
-import { FitBadge, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from './MatchBits';
-import { chanceWords, prospectFor, ranked } from '../../lib/prospects';
+import { FitBadge, GapsNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from './MatchBits';
+import { chanceWords, gapsOf, prospectFor, ranked } from '../../lib/prospects';
 import type { Prospect, ProspectContext } from '../../lib/prospects';
 import { LandlordShareLink } from './ShareLinks';
 import { BOROUGHS } from '../../lib/london';
@@ -1093,7 +1093,7 @@ function MatchRow({ m, p, sent, deal, prospect, ctx }: { m: RuledMatch; p: Prope
             </span>
           )}
           {isUrgent(a) && <UrgentChip reason={urgentWhy?.replace(/^Urgent:\s*/, '')} />}
-          <IncomeTag income={m.income} />
+          <IncomeTag income={m.income} prospect={prospect} />
           {prospect && <ProspectTag prospect={prospect} open={why} onToggle={() => setWhy((v) => !v)} />}
           {deal && deal.status !== 'sent' ? <DealChip deal={deal} /> : <SentTag sent={sent} />}
         </div>
@@ -1101,7 +1101,7 @@ function MatchRow({ m, p, sent, deal, prospect, ctx }: { m: RuledMatch; p: Prope
           {reasons.join(' · ')}
           {!m.warnings.length && m.cautions[0] && <span className="text-[var(--note-fg)]">{reasons.length ? ' · ' : ''}{brief(m.cautions[0])}</span>}
         </div>
-        {m.warnings.length > 0 && <div className="mt-1 flex flex-wrap gap-1"><RuleWarnings warnings={m.warnings} /></div>}
+        {(m.warnings.length > 0 || gapsOf(a).length > 0) && <div className="mt-1 flex flex-wrap gap-1"><RuleWarnings warnings={gapsOf(a).includes('Age band') ? m.warnings.filter((w) => !w.words.startsWith('Age not known')) : m.warnings} /><GapsNote gaps={gapsOf(a)} id={a.id} /></div>}
         {why && prospect && <ProspectWhy prospect={prospect} ctx={ctx} />}
       </div>
       <div className="flex shrink-0 items-center gap-2">

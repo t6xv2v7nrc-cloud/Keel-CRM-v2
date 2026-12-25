@@ -36,6 +36,10 @@ export interface Prospect {
   /** what the value is made of, so two clients for one home can differ plainly: an incentive as well, or the fee alone */
   brings: 'incentive' | 'fee' | null;
   valueWords: string | null;
+  /** part of the value is Keel's typical incentive, not one recorded for this client or their council's scheme */
+  estimated: boolean;
+  /** "£120 fee + about £2,500 incentive (estimated)"; an unknown fee says so */
+  worthWords: string;
   ease: Ease;
   /** "Easy money" (likely, and worth it) or "Hard work" (unlikely) */
   label: 'Easy money' | 'Hard work' | null;
@@ -195,13 +199,18 @@ function prospectNow(m: RuledMatch, p: RuleProperty & Partial<Pick<Property, 'av
   const value = i.fee !== null || incentive !== null ? (i.fee ?? 0) + (incentive ?? 0) : null;
   const expected = value !== null ? Math.round((value * shownChance) / 50) * 50 : null;
   const brings = value === null ? null : incentive !== null ? 'incentive' as const : 'fee' as const;
+  const estimated = i.incentive === null && incentive !== null;
+  const worthWords = [
+    i.fee !== null ? `${money(i.fee)} fee` : 'Fee not known',
+    incentive !== null ? `${estimated ? 'about ' : i.upTo ? 'up to ' : ''}${money(incentive)} incentive${estimated ? ' (estimated)' : ''}` : i.likely ? 'incentive likely' : null,
+  ].filter(Boolean).join(' + ');
   const valueWords = value === null ? null : [
-    incentive !== null ? `${i.upTo ? 'up to ' : ''}${money(incentive)} council incentive${i.incentive === null ? ' (likely, going by what Keel usually gets)' : ''}` : null,
-    i.fee !== null ? `${money(i.fee)} letting fee${incentive === null ? ' only, as no council incentive is expected' : ''}` : null,
+    incentive !== null ? `${i.upTo ? 'up to ' : ''}${money(incentive)} council incentive${i.incentive === null ? ' (estimated: likely, going by what Keel usually gets)' : ''}` : null,
+    i.fee !== null ? `${money(i.fee)} letting fee${incentive === null ? ' only, as no council incentive is expected' : ''}` : 'a letting fee that is not known yet',
   ].filter(Boolean).join(' and ');
   const ease: Ease = shownChance >= 0.55 ? 'easy' : shownChance >= 0.35 ? 'fair' : shownChance >= 0.15 ? 'hard' : 'long_shot';
   const label = shownChance >= 0.55 && (value ?? 0) >= 1000 ? 'Easy money' : shownChance < 0.2 ? 'Hard work' : null;
-  return { fit: fitOf(m), chance: shownChance, value, expected, brings, valueWords, ease, label, factors: factors.sort((x, y) => Math.abs(y.weight) - Math.abs(x.weight)) };
+  return { fit: fitOf(m), chance: shownChance, value, expected, brings, valueWords, estimated, worthWords, ease, label, factors: factors.sort((x, y) => Math.abs(y.weight) - Math.abs(x.weight)) };
 }
 
 /** "45%" */

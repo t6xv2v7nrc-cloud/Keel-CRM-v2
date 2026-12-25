@@ -9,7 +9,7 @@ import { money, moneyFee, shortDay } from '../../lib/format';
 import { awaitingSignUp, financesCsv, fromHousingOfficer, ghostTotal, incentiveFor, isOpen, KIND_LABEL, lettingFeeFor, owed, periodDay, periods, placementOf, POTENTIAL_STEPS, potentials, potentialTotals, totals } from '../../lib/money';
 import { saveFile } from '../../lib/files';
 import type { ReceivableDraft } from '../../lib/money';
-import { financeTasks, keelMoney } from '../../lib/financesToDo';
+import { financeTasks, keelKeepsWords, keelMoney, splitsToRecord } from '../../lib/financesToDo';
 import type { FinanceTask, KeelMoney } from '../../lib/financesToDo';
 import { councilOf, isActive } from '../../lib/search';
 import type { Applicant, Provider, Receivable, ReceivableKind } from '../../lib/types';
@@ -56,6 +56,7 @@ export function MoneyPage() {
   const ghost = ghostTotal(receivables, pots);
   const keel = useMemo(() => keelMoney(receivables, partOf), [receivables, partOf]);
   const placed = useMemo(() => placementsFrom(deals, placements, receivables, providers), [deals, placements, receivables, providers]);
+  const splits = useMemo(() => (placementsFull ? splitsToRecord(placed) : { views: [], amount: 0 }), [placed, placementsFull]);
   const tasks = useMemo(() => financeTasks(receivables, placed, partnerInvoices, { full: placementsFull }), [receivables, placed, partnerInvoices, placementsFull]);
   // active clients with no viewing booked yet: they have no fee to count
   const noViewing = applicants.filter((a) => isActive(a) && !deals.some((d) => d.applicant_id === a.id && POTENTIAL_STEPS.includes(d.status))).length;
@@ -155,7 +156,7 @@ export function MoneyPage() {
               <PotentialList pots={pots} byId={byId} totals={pt} />
             </div>
           )}
-          {view === 'placements' && <PlacementsList views={placed} full={placementsFull} providers={providers} nameOf={(id) => byId.get(id)?.full_name ?? 'Client'}
+          {view === 'placements' && <PlacementsList views={placed} splits={splits} full={placementsFull} providers={providers} nameOf={(id) => byId.get(id)?.full_name ?? 'Client'}
             openDeal={openDeal} startFlagged={params.get('flagged') === '1'}
             councilOf={(id) => { const c = byId.get(id); return c ? councilOf(c) : null; }}
             providerOf={(v) => { const x = placementOf(v.deal.applicant_id, deals, properties, providers); return x.placed?.id === v.deal.id ? x.provider?.id ?? null : null; }}
@@ -230,7 +231,7 @@ function KeelSummary({ k, t, potential, potentialCount, ghost, ghostUnknown, noV
   const coming = potential + k.signing;
   const owedSub = [
     t.overdueCount ? `${money(t.overdue)} overdue` : t.owedCount ? `${t.owedCount} ${t.owedCount === 1 ? 'item' : 'items'}, nothing overdue` : 'Nothing owed',
-    Math.round(k.owedKeel) !== Math.round(k.owed) ? `Keel keeps ${money(k.owedKeel)}` : null,
+    keelKeepsWords(k.owed, k.owedKeel, k.owedUnrecorded),
   ].filter(Boolean).join(' · ');
   return (
     <Card className="overflow-hidden">
@@ -240,7 +241,7 @@ function KeelSummary({ k, t, potential, potentialCount, ghost, ghostUnknown, noV
           sub={[waitingCount ? `${waitingCount} on ${waitingCount === 1 ? 'an offer' : 'offers'}, waiting for sign up` : null,
             potentialCount ? `fees from ${potentialCount} ${potentialCount === 1 ? 'client' : 'clients'} at a viewing or offer` : null].filter(Boolean).join(' · ') || 'No viewings or offers yet'} />
         <Figure label="Came in this month" value={money(k.paidMonth)} onClick={() => onView('paid')}
-          sub={[Math.round(k.paidMonthKeel) !== Math.round(k.paidMonth) ? `Keel kept ${money(k.paidMonthKeel)}` : null,
+          sub={[keelKeepsWords(k.paidMonth, k.paidMonthKeel, k.paidMonthUnrecorded, true),
             `${money(k.paidYear)} since 6 April`].filter(Boolean).join(' · ')} />
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-2.5 text-[13px] text-[var(--ink-muted)] sm:px-5">
@@ -366,11 +367,13 @@ function AccountantExport({ receivables, nameOf }: { receivables: Receivable[]; 
 
 /** Every placement, newest move-in first: who invoices, the split in writing, Keel's share; the flagged ones are counted.
  *  `openDeal` (from Do next) opens that one's sign-up and scrolls to it. */
-function PlacementsList({ views, full, providers, nameOf, councilOf, providerOf, officerClient, openDeal, startFlagged }: {
-  views: ReturnType<typeof placementsFrom>; full: boolean; providers: Provider[]; nameOf: (id: string) => string; councilOf: (id: string) => string | null;
+function PlacementsList({ views, splits, full, providers, nameOf, councilOf, providerOf, officerClient, openDeal, startFlagged }: {
+  views: ReturnType<typeof placementsFrom>; splits: ReturnType<typeof splitsToRecord>; full: boolean; providers: Provider[]; nameOf: (id: string) => string; councilOf: (id: string) => string | null;
   providerOf: (v: ReturnType<typeof placementsFrom>[number]) => string | null; officerClient: (id: string) => boolean; openDeal: string | null; startFlagged: boolean;
 }) {
   const [onlyFlagged, setOnlyFlagged] = useState(startFlagged);
+  const [guide, setGuide] = useState(false);
+  const [later, setLater] = useState<string[]>([]);
   useEffect(() => {
     if (!openDeal) return;
     const t = window.setTimeout(() => document.getElementById(`placement-${openDeal}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
@@ -380,8 +383,36 @@ function PlacementsList({ views, full, providers, nameOf, councilOf, providerOf,
   const unfinished = full ? views.filter((v) => placementToDo(v).length > 0) : [];
   const shown = onlyFlagged ? views.filter((v) => v.flags.some((f) => f.tone !== 'grey') || unfinished.includes(v)) : views;
   if (!views.length) return <Card><Empty icon="check" title="No placements yet">When a client is marked as moved in on their Progress, their placement shows here.</Empty></Card>;
+  const panel = (v: (typeof views)[number], open: boolean, onSaved?: () => void) => (
+    <PlacementPanel view={v} full={full} providers={providers} clientName={nameOf(v.deal.applicant_id)} council={councilOf(v.deal.applicant_id)}
+      defaultProviderId={providerOf(v)} defaultRoute={officerClient(v.deal.applicant_id) ? 'officer' : null} startOpen={open} onSaved={onSaved} />
+  );
+  // the guided list: one split at a time, the next opening once this one is saved or left for later
+  const left = splits.views.filter((v) => !later.includes(v.deal.id));
+  const now = guide ? left[0] ?? null : null;
+  if (now) {
+    return (
+      <Card>
+        <CardHeader icon="pound" title="Splits to record" sub={`${left.length} left · ${money(left.reduce((s, v) => s + (v.incentive?.amount ?? 0), 0))}`}>
+          <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setGuide(false)}>Stop here</Button>
+        </CardHeader>
+        <div className="flex flex-col gap-3 p-4">
+          <p className="m-0 text-[13px] text-[var(--ink-muted)]">Who gets what of this incentive? Keel never guesses a split: it counts whole in Keel&apos;s part until you record it.</p>
+          <div key={now.deal.id}>{panel(now, true)}</div>
+          <button type="button" onClick={() => setLater((x) => [...x, now.deal.id])} className="w-fit text-[13px] font-medium text-[var(--link)] hover:underline">I don&apos;t know this one yet, show the next</button>
+        </div>
+      </Card>
+    );
+  }
   return (
     <div className="flex flex-col gap-3">
+      {splits.views.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-3 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          <Icon name="alert" size={16} className="shrink-0" />
+          <span className="min-w-0 flex-1 basis-[220px]">{splits.views.length} {splits.views.length === 1 ? 'incentive has' : 'incentives have'} no split recorded, {money(splits.amount)} in all. Until they do, Keel&apos;s part is shown as &quot;up to&quot;.</span>
+          <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => { setLater([]); setGuide(true); }}>Record {splits.views.length === 1 ? 'it' : 'them one by one'}</Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3 text-[14px]">
         <span className="text-[var(--ink-muted)]">{views.length} {views.length === 1 ? 'placement' : 'placements'}</span>
         {red.length > 0 && <span className="font-semibold" style={{ color: 'var(--danger)' }}>{red.length} with an incentive and no split in writing</span>}
@@ -393,8 +424,7 @@ function PlacementsList({ views, full, providers, nameOf, councilOf, providerOf,
       </div>
       {shown.map((v) => (
         <div key={v.deal.id} id={`placement-${v.deal.id}`} className="scroll-mt-28">
-          <PlacementPanel view={v} full={full} providers={providers} clientName={nameOf(v.deal.applicant_id)} council={councilOf(v.deal.applicant_id)}
-            defaultProviderId={providerOf(v)} defaultRoute={officerClient(v.deal.applicant_id) ? 'officer' : null} startOpen={v.deal.id === openDeal} />
+          {panel(v, v.deal.id === openDeal)}
         </div>
       ))}
     </div>

@@ -1,9 +1,9 @@
 // Checks for the Finances rework (December 2026): each fee's next step, Keel's part of a split incentive, the Do next
 // list and the figures at the top. Run with: npx tsx scripts/test-finances.ts
 import { moneyStep } from '../src/lib/money';
-import { keelPartOf, keelPartWords, placementForReceivable, placementView } from '../src/lib/placements';
+import { keelPartOf, keelPartWords, placementForReceivable, placementToDo, placementView, usualSplit } from '../src/lib/placements';
 import type { Placement } from '../src/lib/placements';
-import { financeTasks, keelMoney } from '../src/lib/financesToDo';
+import { financeTasks, keelKeepsWords, keelMoney, splitsToRecord } from '../src/lib/financesToDo';
 import { keelByMonth, moneyStages, owedByPayer, splitSince, taxYearStart } from '../src/lib/financeCharts';
 import type { Potential } from '../src/lib/money';
 import type { Deal, Receivable } from '../src/lib/types';
@@ -76,6 +76,22 @@ const k = keelMoney([
 check('owed now and Keel\'s part of it', k.owed === 5230.77 && k.owedKeel === 2430.77 && k.overdue === 5000, JSON.stringify(k));
 check('waiting for sign up is kept apart', k.signing === 2475);
 check('came in this month and since 6 April, with Keel\'s part', k.paidMonth === 2000 && k.paidMonthKeel === 2000 && k.paidYear === 10000 && k.paidYearKeel === 4200, JSON.stringify(k));
+
+// ── "up to", until a split is recorded (FIN-1) ─────────────────────
+check('an incentive with no split recorded is counted apart', k.paidMonthUnrecorded === 2000 && k.owedUnrecorded === 0);
+check('"up to", with the unrecorded amount beside it', keelKeepsWords(5981, 5808, 3902) === 'Keel keeps up to £5,808 (£3,902 has no split recorded)', String(keelKeepsWords(5981, 5808, 3902)));
+check('all recorded: a plain figure, and nothing when it is all Keel\'s', keelKeepsWords(5000, 2200, 0) === 'Keel keeps £2,200' && keelKeepsWords(500, 500, 0) === null);
+{
+  const mk = (n: string, amount: number, p: Placement | null) => placementView(deal({ id: `dd${n}`, applicant_id: `aa${n}` }), p && { ...p, deal_id: `dd${n}`, applicant_id: `aa${n}` }, [rec({ id: `rr${n}`, applicant_id: `aa${n}`, deal_id: `dd${n}`, amount })], []);
+  const before = [mk('1', 1000, pl({ keel_share_pct: null })), mk('2', 2902, null), mk('3', 5000, pl({}))];
+  const s = splitsToRecord(before);
+  check('the guided list: only the unrecorded ones, biggest first, with their total', s.views.map((v) => v.deal.id).join() === 'dd2,dd1' && s.amount === 3902, JSON.stringify(s.amount));
+  const after = splitsToRecord([mk('1', 1000, pl({ keel_share_pct: 40 })), before[1], before[2]]);
+  check('recording one takes it off the list', after.views.map((v) => v.deal.id).join() === 'dd2');
+  const whole = mk('1', 1000, pl({ keel_share_pct: 100, split_agreed_in_writing: false, fee_splits: [] }));
+  check('all Keel\'s: no split in writing is asked for', !whole.flags.some((f) => f.key === 'no_written_split') && !placementToDo(whole).includes('the split in writing') && whole.keelShare === 1000);
+}
+check('a partner\'s usual split is offered; none set, none offered', JSON.stringify(usualSplit({ name: 'Partner One', rules: { split_pct: 44 } })) === '{"pct":44,"with":"Partner One"}' && usualSplit({ name: 'Partner One', rules: {} }) === null && usualSplit(null) === null);
 
 // ── the charts (At a glance) ──────────────────────────────────────
 check('the tax year starts on 6 April', taxYearStart('2026-12-20') === '2026-04-06' && taxYearStart('2026-04-05') === '2025-04-06' && taxYearStart('2026-04-06') === '2026-04-06');

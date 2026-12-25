@@ -142,6 +142,7 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
       ...(d.rules.furnished ? { furnished: d.rules.furnished } : {}),
       ...(feeBasis === 'fixed' && d.rules.fee_amount ? { fee_amount: d.rules.fee_amount } : {}),
       ...(feeBasis !== 'fixed' && d.rules.fee_rate ? { fee_basis: feeBasis, fee_rate: d.rules.fee_rate } : {}),
+      ...(d.rules.split_pct != null ? { split_pct: d.rules.split_pct, ...(d.rules.split_with?.trim() ? { split_with: d.rules.split_with.trim() } : {}) } : {}),
       ...(d.rules.fee_due && (d.rules.fee_due.n > 0 || d.rules.fee_due.from === 'first_rent') ? { fee_due: d.rules.fee_due } : {}),
     };
     const switchingOff = !isNew && initial.active && !active;
@@ -265,6 +266,18 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
               When a client moves in to one of their properties, the fee goes on Finances worked out from the rent, with its due date. If they only pay once the
               client&apos;s first month&apos;s rent is in, the fee waits for it and the date it is expected goes on the calendar. Leave blank to use the team standard.
             </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h4 className="m-0 text-[14px] font-semibold text-[var(--ink)]">Usual split of a council incentive</h4>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Keel's share (%)">
+              <input type="number" min={0} max={100} step={1} value={d.rules.split_pct ?? ''} placeholder="Not set"
+                onChange={(e) => rule('split_pct', e.target.value === '' ? null : Math.min(100, Math.max(0, Number(e.target.value))))} className={`${input} font-mono`} />
+            </Field>
+            <Field label="Who has the rest"><input value={d.rules.split_with ?? ''} onChange={(e) => rule('split_with', e.target.value || null)} placeholder="This partner" className={input} /></Field>
+            <p className="m-0 text-[13px] text-[var(--ink-muted)] sm:col-span-2">Offered on a placement with them, and saved only when someone presses Save there. Blank means Keel asks each time. Placements already recorded do not change.</p>
           </div>
         </div>
 

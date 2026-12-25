@@ -4,10 +4,11 @@
 // month's rent to check, and recent placements whose sign-up details are missing. Older placements still missing
 // details are one line that opens the Placements tab, so the list stays short.
 // `keelMoney` adds up what came in, what is owed and what is coming, with Keel's own part of each (an incentive split
-// with a partner counts Keel's share; one with no share set counts whole, as Keel invoiced it).
+// with a partner counts Keel's share; one with no split recorded counts whole, so the figure says "up to" and by how much).
 
 import type { Receivable } from './types';
 import { todayIso } from './calls';
+import { money } from './format';
 import { awaitingSignUp, firstRentLate, isOpen, moneyStep, overdueDays } from './money';
 import type { MoneyStep } from './money';
 import { placementToDo } from './placements';
@@ -72,8 +73,8 @@ export interface KeelMoney {
   signing: number;
   /** paid this calendar month, and since 6 April (this tax year) */
   paidMonth: number; paidMonthKeel: number; paidYear: number; paidYearKeel: number;
-  /** owed or paid with a split whose Keel share is not set */
-  shareUnknown: number;
+  /** of those, incentives with no split recorded: they count whole in Keel's part until it is, so Keel's part is "up to" */
+  owedUnrecorded: number; paidMonthUnrecorded: number;
 }
 
 /** Keel's money: what came in this month and tax year, what is owed now, and Keel's part of each. */
@@ -81,25 +82,40 @@ export function keelMoney(receivables: Receivable[], partOf: (r: Receivable) => 
   const [y, m, d] = today.split('-').map(Number);
   const taxStart = `${m > 4 || (m === 4 && d >= 6) ? y : y - 1}-04-06`;
   const month = today.slice(0, 7);
-  const t: KeelMoney = { owed: 0, owedKeel: 0, overdue: 0, signing: 0, paidMonth: 0, paidMonthKeel: 0, paidYear: 0, paidYearKeel: 0, shareUnknown: 0 };
+  const t: KeelMoney = { owed: 0, owedKeel: 0, overdue: 0, signing: 0, paidMonth: 0, paidMonthKeel: 0, paidYear: 0, paidYearKeel: 0, owedUnrecorded: 0, paidMonthUnrecorded: 0 };
   for (const r of receivables) {
     const amount = r.amount ?? 0;
     const part = partOf(r);
     const keel = part.keel ?? amount;
-    const unknownShare = r.kind === 'incentive' && part.keel === null && part.partners.length > 0;
+    const unrecorded = part.keel === null ? amount : 0;
     if (r.status === 'paid') {
       const on = r.paid_on ?? '';
-      if (on >= taxStart && on <= today) { t.paidYear += amount; t.paidYearKeel += keel; if (unknownShare) t.shareUnknown += 1; }
-      if (on.slice(0, 7) === month) { t.paidMonth += amount; t.paidMonthKeel += keel; }
+      if (on >= taxStart && on <= today) { t.paidYear += amount; t.paidYearKeel += keel; }
+      if (on.slice(0, 7) === month) { t.paidMonth += amount; t.paidMonthKeel += keel; t.paidMonthUnrecorded += unrecorded; }
       continue;
     }
     if (!isOpen(r)) continue;
     if (awaitingSignUp(r, today)) { t.signing += amount; continue; }
     t.owed += amount; t.owedKeel += keel;
-    if (unknownShare) t.shareUnknown += 1;
+    t.owedUnrecorded += unrecorded;
     if (overdueDays(r, today) !== null) t.overdue += amount;
   }
   const p = (n: number) => Math.round(n * 100) / 100;
   return { ...t, owed: p(t.owed), owedKeel: p(t.owedKeel), overdue: p(t.overdue), signing: p(t.signing), paidMonth: p(t.paidMonth),
+    owedUnrecorded: p(t.owedUnrecorded), paidMonthUnrecorded: p(t.paidMonthUnrecorded),
     paidMonthKeel: p(t.paidMonthKeel), paidYear: p(t.paidYear), paidYearKeel: p(t.paidYearKeel) };
+}
+
+/** "Keel keeps £1,906", or "Keel keeps up to £4,000 (£3,902 has no split recorded)" while a split is still to record. */
+export function keelKeepsWords(all: number, keel: number, unrecorded: number, paid = false): string | null {
+  const keeps = paid ? 'Keel kept' : 'Keel keeps';
+  if (unrecorded > 0.5) return `${keeps} up to ${money(keel)} (${money(unrecorded)} has no split recorded)`;
+  return Math.round(keel) !== Math.round(all) ? `${keeps} ${money(keel)}` : null;
+}
+
+/** Placements whose incentive has no split recorded: the guided list on Finances, biggest first. */
+export function splitsToRecord(views: PlacementView[]): { views: PlacementView[]; amount: number } {
+  const list = views.filter((v) => v.incentive && v.placement?.keel_share_pct == null)
+    .sort((a, b) => (b.incentive?.amount ?? 0) - (a.incentive?.amount ?? 0));
+  return { views: list, amount: list.reduce((s, v) => s + (v.incentive?.amount ?? 0), 0) };
 }
