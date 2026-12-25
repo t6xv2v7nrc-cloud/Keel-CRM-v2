@@ -7,8 +7,8 @@ import { sentKey, useActivities, useApplicant, useApplicants, useAssign, useCall
 import { tierNeeds } from '../../lib/clientProfile';
 import { bestFew, brief } from '../../lib/propertyMatch';
 import { hiddenForApplicant, matchesForApplicant, overTheirLha } from '../../lib/matchRules';
-import { FitBadge, HiddenNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from '../properties/MatchBits';
-import { prospectFor } from '../../lib/prospects';
+import { FitBadge, GapsNote, HiddenNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from '../properties/MatchBits';
+import { gapsOf, prospectFor } from '../../lib/prospects';
 import { billsWords } from '../../lib/whatsapp';
 import type { Prospect, ProspectContext } from '../../lib/prospects';
 import type { RuledPropertyMatch } from '../../lib/matchRules';
@@ -365,6 +365,9 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
         </>
       ) : (
         <div className="px-5 pb-3 pt-1">
+          {gapsOf(applicant).length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-2 text-[13px] text-[var(--ink-muted)]"><GapsNote gaps={gapsOf(applicant)} id={applicant.id} />These are a best guess until {first}&apos;s answers are filled in.</div>
+          )}
           <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
             {matches.map((x) => <SuitableRow key={x.property.id} x={x} applicant={applicant} prospect={prospectOf.get(x.property.id) ?? null} ctx={pctx}
               sent={sent.get(sentKey(applicant.id, x.property.address_line))} />)}
@@ -396,7 +399,7 @@ function SuitableRow({ x, applicant, prospect, ctx, sent }: {
           <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>
           <span className="text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
           <LhaChip property={p} />
-          <IncomeTag income={m.income} />
+          <IncomeTag income={m.income} prospect={prospect} />
           {prospect && <ProspectTag prospect={prospect} open={why} onToggle={() => setWhy((v) => !v)} />}
           <SentTag sent={sent} />
         </div>

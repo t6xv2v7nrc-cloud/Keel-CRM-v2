@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui';
 import { money } from '../../lib/format';
 import { hiddenWords } from '../../lib/matchRules';
@@ -22,16 +23,17 @@ export function RuleWarnings({ warnings, first = false }: { warnings: Warning[];
   );
 }
 
-/** What Keel could expect from a match: "£4,250" (an incentive marks it), the parts on hover. */
-export function IncomeTag({ income }: { income: Income }) {
-  if (!income.words) return null;
+/** What Keel could expect from a match, fee and incentive apart: "£120 fee + about £2,500 incentive (estimated)", "fee
+ *  not known". The same words on the property card and the client's page. */
+export function IncomeTag({ income, prospect = null }: { income: Income; prospect?: Prospect | null }) {
+  if (!income.words && !prospect) return null;
   const strong = income.incentive !== null || income.likely;
-  const label = income.total !== null ? `${income.upTo ? 'up to ' : ''}${money(income.total)}` : 'Incentive likely';
+  const label = prospect?.worthWords ?? income.words;
   return (
-    <span title={`Keel could expect: ${income.words}`}
-      className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold"
+    <span title="What Keel could expect"
+      className="inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
       style={strong ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' } : { background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
-      <Icon name="pound" size={11} />{label}
+      <Icon name="pound" size={11} className="shrink-0" />{label}
     </span>
   );
 }
@@ -96,8 +98,19 @@ export function ProspectTag({ prospect, open, onToggle }: { prospect: Prospect; 
     <button type="button" onClick={onToggle} aria-expanded={open} title="Chance this ends in a placement: tap for why"
       className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: s.bg, color: s.fg }}>
       <Icon name="trend" size={11} />{words}
-      {prospect.expected !== null && prospect.expected > 0 && <span className="font-medium opacity-90">· ≈{money(prospect.expected)}{prospect.brings === 'incentive' ? ' with incentive' : ' fee only'}</span>}
+      {prospect.expected !== null && prospect.expected > 0 && <span className="font-medium opacity-90">· ≈{money(prospect.expected)}{prospect.estimated ? ' estimated' : prospect.brings === 'incentive' ? ' with incentive' : ' fee only'}</span>}
     </button>
+  );
+}
+
+/** The answers matching still needs from a client (MAT-3), on every match: tap to fill them in on their page. */
+export function GapsNote({ gaps, id }: { gaps: string[]; id: string }) {
+  if (!gaps.length) return null;
+  return (
+    <Link to={`/applicants/${id}#details`} title="A best guess until these are answered: tap to fill them in"
+      className="inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold hover:underline" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+      <Icon name="pencil" size={12} className="mt-[2px] shrink-0" />Missing: {gaps.map((g) => (/^(UC|PIP)/.test(g) ? g : g.toLowerCase())).join(', ')}
+    </Link>
   );
 }
 

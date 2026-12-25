@@ -5,7 +5,7 @@ import { Button, Icon, UpdateNote, useToast } from '../../components/ui';
 import { useSavePlacement } from '../../lib/hooks';
 import { money, shortDate } from '../../lib/format';
 import { shortAddress } from '../../lib/progress';
-import { FEE_TYPE_WORDS, feeTypeFrom, INVOICER_WORDS, moneyLine, placementToDo, ROUTE_WORDS } from '../../lib/placements';
+import { FEE_TYPE_WORDS, feeTypeFrom, INVOICER_WORDS, moneyLine, placementToDo, ROUTE_WORDS, usualSplit } from '../../lib/placements';
 import type { FeeType, Invoicer, Placement, PlacementFlag, PlacementRoute, PlacementView } from '../../lib/placements';
 import type { Provider } from '../../lib/types';
 
@@ -33,7 +33,7 @@ export function PlacementFlags({ flags }: { flags: PlacementFlag[] }) {
 /** One placement: who pays whom, the split, Keel's share, and the money as Finances holds it. Edit fills in the details.
  *  Until the sign-up details are all there it says what is missing, and on the client's page a recent move-in opens the
  *  sign-up step by itself (`startOpen`). */
-export function PlacementPanel({ view, full, providers, clientName, council, defaultProviderId = null, defaultRoute = null, onAddIncentive, startOpen = false }: {
+export function PlacementPanel({ view, full, providers, clientName, council, defaultProviderId = null, defaultRoute = null, onAddIncentive, startOpen = false, onSaved }: {
   view: PlacementView; full: boolean; providers: Provider[]; clientName?: string; council?: string | null;
   /** "Housing officer" for a client an officer referred */
   defaultRoute?: PlacementRoute | null;
@@ -42,6 +42,7 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
   /** adds the incentive on Finances (the client's card); without it the step only points there */
   onAddIncentive?: () => void;
   startOpen?: boolean;
+  onSaved?: () => void;
 }) {
   const toDo = full ? placementToDo(view) : [];
   // null until someone opens or closes it: until then a recent move-in with something missing opens by itself, once the
@@ -90,7 +91,7 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
         {view.keelIncome != null && <span className="text-[var(--ink)]"> · Keel's income {money(view.keelIncome)}</span>}
       </div>
       {!full && <UpdateNote title="Who invoices and the split need a one-off database update." file="0021_placements.sql" />}
-      {editing && <PlacementEditor view={view} providers={providers} council={council ?? null} defaultProviderId={defaultProviderId} defaultRoute={defaultRoute} onAddIncentive={onAddIncentive} onDone={() => setEditing(false)} />}
+      {editing && <PlacementEditor view={view} providers={providers} council={council ?? null} defaultProviderId={defaultProviderId} defaultRoute={defaultRoute} onAddIncentive={onAddIncentive} onSaved={onSaved} onDone={() => setEditing(false)} />}
     </div>
   );
 }
@@ -102,9 +103,9 @@ function Row({ k, children }: { k: string; children: ReactNode }) {
   return <div className="flex min-w-0 gap-1.5"><dt className="shrink-0 text-[var(--ink-muted)]">{k}:</dt><dd className="m-0 min-w-0 break-words text-[var(--ink)]">{children}</dd></div>;
 }
 
-function PlacementEditor({ view, providers, council, defaultProviderId, defaultRoute, onAddIncentive, onDone }: {
+function PlacementEditor({ view, providers, council, defaultProviderId, defaultRoute, onAddIncentive, onSaved, onDone }: {
   view: PlacementView; providers: Provider[]; council: string | null; defaultProviderId: string | null; defaultRoute: PlacementRoute | null;
-  onAddIncentive?: () => void; onDone: () => void;
+  onAddIncentive?: () => void; onSaved?: () => void; onDone: () => void;
 }) {
   const save = useSavePlacement();
   const { toast } = useToast();
@@ -126,6 +127,9 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
   const partnerName = f.split_with.trim();
   const theirPct = pct !== null && pctOk ? Math.round((100 - pct) * 100) / 100 : null;
   const amount = view.incentive?.amount ?? null;
+  // the split this partner usually has (Settings, Providers): offered, never filled in or saved by itself
+  const partner = providers.find((x) => x.id === f.provider_id) ?? null;
+  const usual = f.keel_share_pct.trim() === '' ? usualSplit(partner) : null;
   const go = () => {
     const patch: Partial<Placement> = {
       route: f.route || null, provider_id: f.provider_id || null, fee_type: f.fee_type || null, invoiced_by: f.invoiced_by || null,
@@ -139,7 +143,7 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
     if (p) for (const k of Object.keys(patch) as Array<keyof Placement>) if (same(p[k], patch[k])) delete patch[k];
     if (p && Object.keys(patch).length === 0) { onDone(); return; }
     save.mutate({ deal: view.deal, before: p, patch }, {
-      onSuccess: () => { toast('Placement saved', 'success'); onDone(); },
+      onSuccess: () => { toast('Placement saved', 'success'); onDone(); onSaved?.(); },
       onError: (e) => toast((e as Error).message, 'danger'),
     });
   };
@@ -178,6 +182,16 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
             {(Object.keys(INVOICER_WORDS) as Invoicer[]).map((r) => <option key={r} value={r}>{INVOICER_WORDS[r]}</option>)}
           </select>
         </Field>
+        {f.keel_share_pct.trim() === '' && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--ink)] sm:col-span-2">
+            <span className="min-w-0 flex-1 basis-[220px]">
+              {usual ? `The usual split with ${partner?.name}: Keel ${usual.pct}%${usual.with ? `, ${usual.with} ${Math.round((100 - usual.pct) * 100) / 100}%` : ''}. Nothing is saved until you press Save.`
+                : 'No split recorded: type it below, or say it is all Keel\'s.'}
+            </span>
+            {usual && <Button className={small} onClick={() => setF((x) => ({ ...x, keel_share_pct: String(usual.pct), split_with: usual.with }))}>Use the usual split</Button>}
+            <Button className={small} onClick={() => setF((x) => ({ ...x, keel_share_pct: '100', split_with: '' }))}>All Keel&apos;s</Button>
+          </div>
+        )}
         <Field label="Split with" hint="Who gets the rest of the incentive, if anyone">
           <input value={f.split_with} onChange={(e) => set('split_with', e.target.value)} placeholder="Partner's name" className={box} />
         </Field>

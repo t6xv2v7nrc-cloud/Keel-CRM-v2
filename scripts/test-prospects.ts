@@ -162,5 +162,18 @@ setActiveSettings({ ...DEFAULT_SETTINGS, showPossibleMatches: true, staleReferra
 check('0 days in Team settings turns it off', !isStaleReferral(oldOne, now) && sinkOf(mOld, now) === 1);
 setActiveSettings({ ...DEFAULT_SETTINGS, showPossibleMatches: true });
 
+// ── money: what is known and what is estimated (MAT-2) ──
+{
+  const officerClient = client({ officer_name: 'Officer One', officer_email: 'officer.one@example.gov.uk' });
+  const m = ruledMatch(flat2, officerClient, { today }).match!;
+  const est = prospectFor(m, flat2, prospectContext({ deals: [], receivables: [{ kind: 'incentive', amount: 2500, status: 'paid' }], now }));
+  check('a typical incentive says estimated, and a fee not known says so', est.estimated && est.worthWords === 'Fee not known + about £2,500 incentive (estimated)', est.worthWords);
+  const own = { ...m, income: { ...m.income, incentive: 4000, likely: false, upTo: false, fee: 120, total: 4120 } };
+  const real = prospectFor(own, flat2, prospectContext({ deals: [], now }));
+  check('one recorded for them does not, and the fee is apart', !real.estimated && real.worthWords === '£120 fee + £4,000 incentive', real.worthWords);
+  const scheme = prospectFor({ ...own, income: { ...own.income, upTo: true } }, flat2, prospectContext({ deals: [], now }));
+  check('a council scheme\'s most says "up to"', !scheme.estimated && scheme.worthWords === '£120 fee + up to £4,000 incentive', scheme.worthWords);
+}
+
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nAll prospect checks pass');

@@ -290,7 +290,7 @@ function SplitBar({ split }: { split: SplitChart }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="m-0 text-[13px] text-[var(--ink)]">
-        {money(split.total)} signed up{keel ? <>; Keel keeps <strong className="font-semibold">{money(keel.amount)}</strong> ({keel.share}%)</> : null}
+        {money(split.total)} signed up{keel ? <>; Keel keeps <strong className="font-semibold">{money(keel.amount)}</strong> ({keel.share}%){split.parts.some((x) => x.kind === 'unknown') ? ' so far, until every split is recorded' : ''}</> : null}
       </p>
       <div ref={t.box} className="relative">
         <div className="flex h-[28px] w-full gap-[2px]" role="img" aria-label={parts.map((p) => `${p.name} ${money(p.amount)} (${p.share}%)`).join(', ')}>

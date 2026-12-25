@@ -79,7 +79,9 @@ export function placementView(d: Deal, placement: Placement | null, receivables:
 
   const flags: PlacementFlag[] = [];
   const hasIncentive = !!incentive || placement?.fee_type === 'incentive' || placement?.fee_type === 'mixed';
-  if (hasIncentive && !placement?.split_agreed_in_writing) flags.push({ tone: 'red', key: 'no_written_split', words: 'Incentive with no split agreed in writing' });
+  // all of it Keel's: there is no split to agree
+  const whole = pct !== null && Number(pct) >= 100;
+  if (hasIncentive && !whole && !placement?.split_agreed_in_writing) flags.push({ tone: 'red', key: 'no_written_split', words: 'Incentive with no split agreed in writing' });
   if (hasIncentive && !placement?.invoiced_by) flags.push({ tone: 'amber', key: 'who_invoices', words: 'Who invoices the council is not set' });
   if (placement?.split_agreed_in_writing && !placement.split_document_url?.trim()) flags.push({ tone: 'amber', key: 'no_document', words: 'Split agreed, but no link to the agreement' });
   if (placement?.fee_type === 'mixed' && (!partner || pct === null)) flags.push({ tone: 'amber', key: 'share_not_set', words: 'Both fee and incentive: set the partner and Keel\'s share' });
@@ -98,7 +100,7 @@ export function placementToDo(v: PlacementView): string[] {
   if (hasIncentive) {
     if (p?.keel_share_pct == null) out.push("who it is split with and Keel's share");
     if (!p?.invoiced_by) out.push('who invoices the council');
-    if (!p?.split_agreed_in_writing) out.push('the split in writing');
+    if (!p?.split_agreed_in_writing && !(p?.keel_share_pct != null && Number(p.keel_share_pct) >= 100)) out.push('the split in writing');
   }
   return out;
 }
@@ -106,6 +108,13 @@ export function placementToDo(v: PlacementView): string[] {
 /** How Keel is paid, from what Finances holds: a fee and an incentive is both, else whichever there is. */
 export function feeTypeFrom(v: Pick<PlacementView, 'fee' | 'incentive'>): FeeType | null {
   return v.fee && v.incentive ? 'mixed' : v.incentive ? 'incentive' : v.fee ? 'week_rent' : null;
+}
+
+/** The split a partner usually has with Keel (Settings, Providers), to suggest on a placement; null when none is set. */
+export function usualSplit(provider: Pick<Provider, 'name' | 'rules'> | null | undefined): { pct: number; with: string } | null {
+  const pct = provider?.rules?.split_pct;
+  if (pct == null || !Number.isFinite(Number(pct)) || Number(pct) < 0 || Number(pct) > 100) return null;
+  return { pct: Number(pct), with: Number(pct) >= 100 ? '' : provider?.rules?.split_with?.trim() || provider?.name || '' };
 }
 
 /** Every moved-in deal as a placement, newest move-in first. */

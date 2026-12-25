@@ -194,6 +194,10 @@ export interface ProviderRules {
   /** Rent follows the LHA (refinement item 3): each property is let at the lower of max_rent and its own LHA rate for
    *  its size in its LHA area (AmPm: the lower of £1,070 and the 1 bed LHA). Set on pasted lists, and by Set rents. */
   rent_follows_lha?: boolean | null;
+  /** How a council incentive is usually split with them (FIN-2): Keel's share, and who has the rest. Only ever suggested
+   *  on a new placement; nothing is saved until someone presses Save there. */
+  split_pct?: number | null;
+  split_with?: string | null;
 }
 
 /** How a fee is worked out: a set amount, a percentage of the monthly rent, or a number of weeks' rent. */
