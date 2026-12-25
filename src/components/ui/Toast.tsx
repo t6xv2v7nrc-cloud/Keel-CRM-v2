@@ -47,7 +47,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed bottom-4 left-1/2 z-[1000] flex w-[min(420px,92vw)] -translate-x-1/2 flex-col gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed bottom-[calc(var(--dock)+env(safe-area-inset-bottom)+16px)] left-1/2 z-[1000] flex w-[min(420px,92vw)] -translate-x-1/2 flex-col gap-2">
         {toasts.map((t) => <ToastCard key={t.id} toast={t} onGone={dismiss} />)}
       </div>
     </ToastContext.Provider>
@@ -68,7 +68,7 @@ function ToastCard({ toast: t, onGone }: { toast: Toast; onGone: (id: number) =>
   const k = TONE[t.tone];
   return (
     <div role={t.tone === 'danger' ? 'alert' : 'status'} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHeld(true); }} onPointerLeave={() => setHeld(false)}
-      className="pointer-events-auto relative flex items-start gap-3 overflow-hidden rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] py-3 pl-3 pr-2 text-[15px] shadow-[var(--shadow-pop)]"
+      className="pointer-events-auto relative flex items-start gap-3 overflow-hidden keel-glass rounded-lg py-3 pl-3 pr-2 text-[15px]"
       style={{ color: k.fg, animation: t.leaving ? `keel-toast-out ${LEAVE_MS}ms ease-in both` : 'keel-toast-in var(--dur-slow) var(--ease-spring) both' }}>
       <span className="mt-px grid h-6 w-6 shrink-0 place-items-center rounded-full" style={{ background: k.mark, color: k.markFg }}>
         <Icon name={k.icon} size={14} strokeWidth={2.4} />

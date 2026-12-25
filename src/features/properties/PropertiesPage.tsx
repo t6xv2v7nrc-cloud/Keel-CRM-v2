@@ -332,7 +332,7 @@ export function PropertiesPage() {
                 <div className="flex min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="View">
                   {([['list', 'list', 'List'], ['map', 'pin', 'Map']] as const).map(([v, icon, label]) => (
                     <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
-                      className={`inline-flex items-center gap-1.5 rounded px-3 text-[13px] font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium transition-colors ${
                         view === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                       <Icon name={icon} size={14} />{label}
                     </button>
@@ -344,7 +344,7 @@ export function PropertiesPage() {
                   <div className="flex min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="Cards">
                     {([[false, 'Open'], [true, 'Folded']] as const).map(([v, label]) => (
                       <button key={label} type="button" onClick={() => setFoldAll(v)} aria-pressed={foldAll === v}
-                        className={`inline-flex items-center gap-1.5 rounded px-3 text-[13px] font-medium transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium transition-colors ${
                           foldAll === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                         {label}
                       </button>
@@ -479,7 +479,7 @@ export function PropertiesPage() {
             </div>
           )}
 
-          <div id="property-list" className="-mt-2 scroll-mt-28" />
+          <div id="property-list" className="-mt-2 scroll-mt-[var(--land)]" />
           {fix && (
             <div className="flex">
               <button type="button" onClick={() => { setFix(null); setStatusFilter('available'); }}
@@ -843,7 +843,7 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
           </div>
 
           {/* Stays on screen while scrolling a long list, so Save is always in reach */}
-          <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-[var(--line)] bg-[var(--surface)] px-5 py-3 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]">
+          <div className="sticky bottom-[var(--dock)] z-10 -mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-[var(--line)] bg-[var(--surface)] px-5 py-3 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]">
             <span className="mr-auto text-[15px] text-[var(--ink)]">
               {blocked ? <span className="text-[var(--danger)]">Cannot sync yet: see the note at the top of the page.</span>
                 : <><strong>{chosen.length}</strong> of {plural(drafts.length, 'property', 'properties')} ticked</>}

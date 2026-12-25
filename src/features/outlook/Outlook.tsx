@@ -60,7 +60,7 @@ export function OutlookTeamCard({ draft, set }: { draft: AppSettings; set: <K ex
   const ok = !!o.clientId.trim() && !!o.tenantId.trim();
   const uri = redirectUri();
   return (
-    <Card id="outlook" fold="settings.outlook" startsFolded className="scroll-mt-28">
+    <Card id="outlook" fold="settings.outlook" startsFolded className="scroll-mt-[var(--land)]">
       <CardHeader icon="mail" title="Outlook" sub={ok ? 'Set up' : 'Not set up'} help="outlook" />
       <div className="flex flex-col gap-4 p-5">
         <p className="m-0 text-[15px] text-[var(--ink-muted)]">
@@ -112,7 +112,7 @@ export function OutlookConnectCard() {
   const [check, setCheck] = useState(() => lastOutlookCheck(account?.email));
   useEffect(() => setCheck(lastOutlookCheck(account?.email)), [account?.email, sync.isSuccess, sync.isError]);
   return (
-    <Card id="myoutlook" fold="settings.myoutlook" className="scroll-mt-28">
+    <Card id="myoutlook" fold="settings.myoutlook" className="scroll-mt-[var(--land)]">
       <CardHeader icon="mail" title="Your Outlook" sub={account ? `${state?.needsSignIn ? 'Sign in again' : 'Connected'}: ${account.email}` : configured ? 'Not connected' : 'Not set up yet'} help="outlook" />
       <div className="flex flex-col gap-3 p-5 text-[15px]">
         {!configured ? (

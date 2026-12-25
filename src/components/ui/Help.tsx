@@ -70,7 +70,7 @@ export function Help({ topic, title, children }: { topic?: HelpTopic; title?: st
           role="dialog"
           aria-label={heading}
           style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: WIDTH }}
-          className="fixed z-[60] max-w-[calc(100vw-16px)] rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] p-4 text-left shadow-[var(--shadow-pop)]"
+          className="fixed z-[60] max-w-[calc(100vw-16px)] keel-glass rounded-lg p-4 text-left"
         >
           <div className="mb-1.5 flex items-start justify-between gap-3">
             <span className="text-[15px] font-semibold text-[var(--ink)]">{heading}</span>

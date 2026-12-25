@@ -57,7 +57,7 @@ function CodeCard({ codes, onChange }: { codes: Array<{ id: string; name: string
     toast('Removed', 'success'); onChange();
   };
   return (
-    <Card id="code" fold="settings.code" className="scroll-mt-28">
+    <Card id="code" fold="settings.code" className="scroll-mt-[var(--land)]">
       <CardHeader icon="smartphone" title="Your sign-in code" sub={codes === null ? 'Checking…' : on ? 'On' : 'Off'} help="signInCode"
         badge={codes !== null && !on ? { count: 1, late: true, what: 'thing to do: turn on your sign-in code' } : undefined} />
       <div className="flex flex-col gap-4 p-5">
@@ -109,7 +109,7 @@ function DevicesCard({ isOwner, iHaveCode }: { isOwner: boolean; iHaveCode: bool
     toast(error ? error.message : 'Signed out everywhere else. Other devices ask for your password within the hour.', error ? 'danger' : 'success');
   };
   return (
-    <Card id="devices" fold="settings.devices" startsFolded className="scroll-mt-28">
+    <Card id="devices" fold="settings.devices" startsFolded className="scroll-mt-[var(--land)]">
       <CardHeader icon="clock" title="Signing out" sub={`After ${signOutWords(settings.security.signOutHours)} with nobody there`} />
       <div className="flex flex-col gap-5 p-5">
         <Row icon="clock" title="Sign out after" text="When nobody has used Keel on a device for this long, it signs out and forgets what it kept there, your Outlook sign-in included.">
@@ -137,7 +137,7 @@ function SignUpsCard() {
   const open = useSignUpsOpen(true);
   if (open !== true) return null;
   return (
-    <Card id="signups" className="scroll-mt-28">
+    <Card id="signups" className="scroll-mt-[var(--land)]">
       <CardHeader icon="alert" title="Strangers can still make an account" sub="They open nothing, but turn it off" />
       <div className="flex flex-col gap-3 p-5 text-[15px] text-[var(--ink)]">
         <p className="m-0">Only people on your team can see anything in Keel. Supabase still lets anyone make an account though, and only you can turn that off:</p>
@@ -164,7 +164,7 @@ function LogCard() {
   const lines = useMemo(() => auditLines(rows, (id) => names.get(id) ?? null), [rows, names]);
   let day = '';
   return (
-    <Card id="log" fold="settings.log" startsFolded className="scroll-mt-28">
+    <Card id="log" fold="settings.log" startsFolded className="scroll-mt-[var(--land)]">
       <CardHeader icon="list" title="Who did what" sub="Opened, changed, deleted" help="auditLog">
         <select value={who} onChange={(e) => { setWho(e.target.value); setLimit(150); }} aria-label="Whose actions to show" className={pick}>
           <option value="people">Everyone</option>
@@ -224,7 +224,7 @@ function PersonCard() {
     } catch (e) { toast((e as Error).message, 'danger'); }
   };
   return (
-    <Card id="person" fold="settings.person" startsFolded className="scroll-mt-28">
+    <Card id="person" fold="settings.person" startsFolded className="scroll-mt-[var(--land)]">
       <CardHeader icon="user" title="One person's details" sub="A copy, or erase them" help="personData" />
       <div className="flex flex-col gap-4 p-5">
         <p className="m-0 text-[15px] text-[var(--ink)]">Clients can ask for a copy of what you hold about them, or ask you to delete it. You have a month to answer.</p>
@@ -310,7 +310,7 @@ function KeepCard() {
   const months = settings.privacy.keepMonths;
   const past = useMemo(() => pastKeeping(applicants, months, new Date()), [applicants, months]);
   return (
-    <Card id="keep" fold="settings.keep" startsFolded className="scroll-mt-28">
+    <Card id="keep" fold="settings.keep" startsFolded className="scroll-mt-[var(--land)]">
       <CardHeader icon="calendar" title="How long details are kept" sub={KEEP_CHOICES.find(([m]) => m === months)?.[1] ?? `${months} months`} badge={{ count: past.length, what: 'clients kept longer than that' }} />
       <div className="flex flex-col gap-4 p-5">
         <Row icon="calendar" title="Keep closed clients for" text="Lost clients with nothing happening for this long are listed here for you to erase. Keel never erases anyone by itself.">
@@ -344,7 +344,7 @@ function NoticeCard() {
   const { toast } = useToast();
   const words = PROCESSOR_WORDS(true);
   return (
-    <Card id="notice" fold="settings.notice" startsFolded className="scroll-mt-28">
+    <Card id="notice" fold="settings.notice" startsFolded className="scroll-mt-[var(--land)]">
       <CardHeader icon="file" title="Words for your privacy notice" sub="Who handles details for you" />
       <div className="flex flex-col gap-3 p-5">
         <p className="m-0 text-[15px] text-[var(--ink)]">keellettings.com/privacy names Netlify and Supabase. Keel also uses Microsoft for email, and Anthropic when Claude reads your screenshots. Here is wording that covers all four, to check and paste in. It is not legal advice.</p>

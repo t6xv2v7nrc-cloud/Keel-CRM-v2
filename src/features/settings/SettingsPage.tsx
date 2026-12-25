@@ -24,6 +24,7 @@ import { TeamTab } from './TeamTab';
 import { SecurityTab } from './SecurityTab';
 import { RequestTemplates } from './RequestTemplates';
 import { OutlookConnectCard, OutlookTeamCard } from '../outlook/Outlook';
+import { GlassCard } from './GlassCard';
 import { PushCard } from '../notifications/PushCard';
 import { isActive } from '../../lib/search';
 import { money } from '../../lib/format';
@@ -144,9 +145,10 @@ function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
   return (
     <>
       <WhoNote icon="user">These only change Keel for you. Your co-worker has their own.</WhoNote>
+      <GlassCard />
       <PushCard />
       <OutlookConnectCard />
-      <Card id="you" fold="settings.you" startsFolded className="scroll-mt-28">
+      <Card id="you" fold="settings.you" startsFolded className="scroll-mt-[var(--land)]">
         <CardHeader icon="user" title="You" help="mySettings" />
         <div className="flex flex-col gap-5 p-5">
           <Row icon="pencil" title="Your name" text={`Shown to your co-worker next to calls and changes you make${email ? ` (signed in as ${email})` : ''}.`}>
@@ -436,7 +438,7 @@ function TargetsSettings({ draft, set }: { draft: AppSettings; set: <K extends k
   const put = (k: keyof Targets, field: keyof Target, v: number) => set('targets', { ...draft.targets, [k]: { ...draft.targets[k], [field]: v } });
   const clashes = targetClashes(draft.targets, draft.monthlyGoal);
   return (
-    <Card fold="settings.targets" startsFolded id="targets" className="scroll-mt-28">
+    <Card fold="settings.targets" startsFolded id="targets" className="scroll-mt-[var(--land)]">
       <CardHeader icon="flag" title="Targets" help="targets" />
       <div className="flex flex-col gap-3 p-5">
         <p className="m-0 text-[15px] text-[var(--ink-muted)]">
@@ -651,7 +653,7 @@ function SaveBar({ dirty, who, saving, disabled, onUndo, onStandard, standardLab
   standardLabel: string; isStandard: boolean; onSave: () => void; saveLabel: string;
 }) {
   return (
-    <div className={`${dirty ? 'sticky bottom-4 z-10 shadow-[var(--shadow-pop)]' : 'shadow-[var(--shadow-card)]'} flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-5 py-3`}>
+    <div className={`${dirty ? 'keel-glass sticky bottom-[calc(var(--dock)+16px)] z-10' : 'keel-pane'} flex flex-wrap items-center justify-between gap-3 rounded-lg px-5 py-3`}>
       <span className="text-[15px] text-[var(--ink-muted)]">{dirty ? `Unsaved changes. Saving affects ${who}.` : 'All changes saved.'}</span>
       <div className="flex flex-wrap gap-2">
         <Button onClick={onStandard} disabled={isStandard}>{standardLabel}</Button>

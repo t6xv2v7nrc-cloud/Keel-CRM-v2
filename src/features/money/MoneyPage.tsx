@@ -129,7 +129,7 @@ export function MoneyPage() {
 
           <Tip id="finances" />
 
-          <div role="tablist" id="finance-list" aria-label="Finances" className="grid scroll-mt-28 w-full grid-cols-3 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper-2)] p-1 sm:flex sm:w-fit">
+          <div role="tablist" id="finance-list" aria-label="Finances" className="grid scroll-mt-[var(--land)] w-full grid-cols-3 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper-2)] p-1 sm:flex sm:w-fit">
             {VIEWS.map((v) => {
               const count = counts[v.key];
               return (
@@ -425,7 +425,7 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
         </label>
       </div>
       {shown.map((v) => (
-        <div key={v.deal.id} id={`placement-${v.deal.id}`} className="scroll-mt-28">
+        <div key={v.deal.id} id={`placement-${v.deal.id}`} className="scroll-mt-[var(--land)]">
           {panel(v, v.deal.id === openDeal)}
         </div>
       ))}

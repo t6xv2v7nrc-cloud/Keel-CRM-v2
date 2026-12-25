@@ -356,7 +356,7 @@ export function PipelinePage() {
       <AwaitingReply applicants={applicants} contacts={contacts} />
       <OutreachPaste applicants={applicants} />
 
-      {(dupesOpen || emailsOpen) && <div id="pipeline-box" className="-mb-5 scroll-mt-28" />}
+      {(dupesOpen || emailsOpen) && <div id="pipeline-box" className="-mb-5 scroll-mt-[var(--land)]" />}
       {dupesOpen && <DuplicatesBox groups={dupes} applicants={applicants} onClose={() => setDupesOpen(false)} />}
 
       {emailsOpen && <EmailsToFixBox list={badEmails} onClose={() => setEmailsOpen(false)} />}
@@ -364,7 +364,7 @@ export function PipelinePage() {
       {officersOpen && <HousingOfficersBox applicants={applicants} onClose={() => setOfficersOpen(false)} />}
 
       {/* Search, the stage as chips, and every other filter behind one Filters button */}
-      <div id="client-list" className="flex scroll-mt-28 flex-col gap-3">
+      <div id="client-list" className="flex scroll-mt-[var(--land)] flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-0 flex-1 basis-[200px]">
             <span className="sr-only">Search</span>
@@ -549,7 +549,8 @@ export function PipelinePage() {
 
       <ColourLegend colours={inUse} active={filters.colour} onPick={(colour) => update({ colour })} />
 
-      <Card className="overflow-hidden">
+      {/* solid, not glass: a long list has to stay easy to read */}
+      <Card className="keel-plain overflow-hidden">
         {/* Column names on wide screens; the blocks stack on narrower ones, so there is never any sideways scrolling */}
         <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] gap-x-5 bg-[var(--surface-2)] px-5 py-2 text-[13px] text-[var(--ink-muted)] xl:grid">
           <SortLabel k="name" sortKey={sortKey} dir={dir} onSort={toggleSort}>Client</SortLabel>

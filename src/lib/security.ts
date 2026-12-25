@@ -18,7 +18,7 @@ export function awayTooLong(lastActive: number | null, now: number, hours: numbe
 
 /** Kept on the device after signing out: how it looks, and choices that name nobody. Lists still waiting to be saved
  *  to the account stay too, or they would be lost. */
-const KEPT = ['keel-theme', 'keel-properties-', 'keel-map-', 'keel.folded', 'keel.unfolded', 'keel.guide', 'keel.tips', 'keel.whatsnew',
+const KEPT = ['keel-theme', 'keel-glass', 'keel-properties-', 'keel-map-', 'keel.folded', 'keel.unfolded', 'keel.guide', 'keel.tips', 'keel.whatsnew',
   'keel.notDuplicates', 'keel.noteChannel', 'keel.claudeRead', 'keel.properties.v1', 'keel.signOutHours'];
 /** Whether a thing kept on the device goes when someone signs out: Keel's own copies and the Outlook sign-in. */
 export const forgetsOnSignOut = (key: string): boolean =>

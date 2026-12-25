@@ -331,7 +331,7 @@ export default function PropertyMap({ properties, focus = null, bestStrength, se
           </div>
         )}
         {shown && (
-          <div className="keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] max-h-[62%] overflow-y-auto overscroll-contain rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-pop)] sm:bottom-2.5 sm:left-2.5 sm:right-auto sm:w-[380px] sm:max-h-[calc(100%-6.5rem)]">
+          <div className="keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] max-h-[62%] overflow-y-auto overscroll-contain keel-glass rounded-xl sm:bottom-2.5 sm:left-2.5 sm:right-auto sm:w-[380px] sm:max-h-[calc(100%-6.5rem)]">
             {shown}
           </div>
         )}

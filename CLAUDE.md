@@ -281,12 +281,27 @@ src/
               privacy.ts (the log in words from `audit_log`, how long details are kept (it lists, never deletes by itself), one
                         person's details as a page to save, the privacy notice wording),
               email.ts (`isEmail`, `meantEmail` the likely right address, `emailProblem`: use these for every email typed or read;
-                        EmailField.tsx), emailsToFix.ts (Emails to fix on the Pipeline, `?emails=1`),
+                        EmailField.tsx), emailsToFix.ts (Emails to fix on the Pipeline, `?emails=1`; Keep as typed is an activity of kind "email_kept", read by `useKeptEmails`; a client's email that looks wrong is not saved until fixed or kept),
               enquiryKind.ts (client, partner or landlord, from a website message's words; also used by intake.ts),
               binDuplicates.ts (`binTwins`: the same words or the same person waiting twice; `clientMatches` against the clients
                         as they are now; `holdBack`: why Confirm several at once leaves one out),
+              (25 December 2026, his feature list, built before the next publish:)
+              counts.ts (one meaning of active, on ice, housed and lost, adding up to everyone: `clientCounts`, `countWords`; `websiteReason`:
+                        why an available home is not on the website; 30 days unconfirmed takes it off), OnWebsite on Properties,
+              newClient.ts (where a client came from, `source`, and who new ones go to, `sourceOf`, `assigneeFor`),
+              workQueue.ts (Needs a push on Home: each active client once with every reason and one action; `PRESSING`),
+              tasks.ts (0053 `tasks`, features/tasks: about a client, home, council or provider, for one person, by a day),
+              stageRules.ts (which moves ask why: back a stage, and to Lost; features/applicants/StageAsk.tsx, `useStageChange`; `needsReason`, `lostReasons`),
+              funnel.ts (Weekly numbers: how far clients get by source, why clients were lost, FunnelCard.tsx),
+              propertyHealth.ts (`statusClashes`: a status that does not fit the home's deals, never changed by itself; `homesToFix`,
+                        opened as /properties?fix=provider|type|rent|area|stale|long|status),
+              dataHealth.ts, workload.ts (Data health at /data-health, in the account menu: every count is worked out by the same
+                        function as the list it opens, keep it so; Who has what: each person's clients, overdue, tasks due),
+              glass.ts (the see-through slider, per device: `--glass` 0 to 1, features/settings/GlassCard.tsx; see Styling),
               recheck.ts (Still available? on Properties: homes not confirmed for a week by supplier, one WhatsApp message
-                        each, then tick the ones gone; features/properties/Recheck.tsx, `useConfirmHomes`),
+                        each, then tick the ones gone; `availabilityOf`: confirmed within 7 days, due a check, or too long (Team settings
+                        `availability.longDays`, 30); `freshWords` per supplier; No answer adds a task; `availability.holdBack`, off as
+                        standard, keeps too-long ones out of the Mailer; features/properties/Recheck.tsx, `useConfirmHomes`),
               Speed: matching is kept, not redone: `clientNeeds` per client, `propertyFacts` and `lhaCheck` per property,
               `ruledMatch` per pair (kept until the property, client, deals, providers, schemes, receivables, switches,
               day, settings or LHA rates change: `lhaVersion`), `prospectFor` per match, `readNotes` per client, and
@@ -357,6 +372,12 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   to get the page tokens back. The logo is src/assets/brand (keel-lettings.webp navy, -white.webp on navy); icons in
   public/ were made from it (favicon.svg is a simplified mark). Bump `?v=` on the icon links and `CACHE` in sw.js when
   they change.
+  Glass (25 December 2026, after iOS 27, in navy and gold): `.keel-pane` for cards (tint, no blur: `Card` does it), `.keel-glass`
+  for what floats (pop-ups, sheets, toasts, search), `.keel-dock` for the phone's pages, and the bar on a computer; all from
+  `--glass` (tokens.css). `.keel-plain` keeps the long lists solid: always on the Pipeline list. Never put `backdrop-filter`
+  on something that holds a pop-up or on a scrim behind a sheet (the inner one then blurs nothing, and `fixed` breaks): the
+  bar's is on `::before`. Blur only what floats, one or two layers at a time. scripts/test-glass.ts works out the contrast
+  at every point of the slider: raise the tint, never lower the bar. On phones and tablets the bar stays solid navy.
   Use the semantic tokens (`--note-*` for cautions, `--chip-*` for tags, `--strong/good/possible-*`, `--tier-N-*`), not stage colours.
 - Rules that change behaviour (tiers, urgency, premium rent, call follow-ups) live in Settings (`lib/settings.ts`), not constants.
   Tiers are data (`tierLogic`: any number of tiers, conditions on client answers); never assume 3 tiers, use `tierNumbers()`/`tierLabel()`.
@@ -364,6 +385,7 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   london.ts BOROUGH_KEYS needs the same change in a new migration; `scripts/test-tier-sql.ts` checks the two agree.
   Only the owner (`profiles.role`, migration 0007) can change team settings; RLS enforces it.
   Team settings are shared (key `app`); personal ones (`PERSONAL_KEYS`) are per person (key `user:<id>`).
+- What's new (`WHATS_NEW`) never says "incentive": it can be shown to anyone.
 - Two or more people use Keel: show who did things (`calls.created_by`, `activities.actor`, `usePeople().whoOf`),
   and give new features a `<Help topic=... />` with its words in `lib/help.ts`.
 - Buttons say what they do ("Confirm and update [client]", not "Submit"). Sentence case everywhere.
@@ -580,6 +602,7 @@ Never commit `.env.local`. Never expose the service role key or Anthropic key to
 ## Commands
 
 - `npm run dev` — local dev server
+- `npx tsc -b --noEmit` — type-check alone (plain `tsc -p .` checks nothing here)
 - `npm run build` — type-check + production build (must pass before any commit)
 - `npx tsx scripts/test-<name>.ts` — checks for the pure logic in `src/lib` (one script per area; run them all before a commit)
 
@@ -621,7 +644,8 @@ Never commit `.env.local`. Never expose the service role key or Anthropic key to
   match_applicants and match_contacts signed-in only; data only) and 0045 (client_triage and machine_ticks for the
   machine; new tables only, RLS on, read by signed-in people, written by the server only). Then 0046 (council_emails: who, when and the
   subject of emails with councils for the map and Past mailers; a new table only, RLS on, signed-in only).
-  Then 0047 (team_members and the rule on every table that only the team may open it: restrictive `keel_guard_*` policies
+  Then 0051 to 0053 (applied by Claude 25 December 2026): 0051 merges undone for 30 days (`client_merges`), 0052
+  `not_duplicates` for the whole team, 0053 `tasks`. Before those, 0047 (team_members and the rule on every table that only the team may open it: restrictive `keel_guard_*` policies
   beside the old ones; `keel_door`, `keel_accounts`, `keel_set_access`), 0048 (audit_log, `keel_note`) and 0049
   (`keel_person_record`, `keel_erase_client`, owner only), then 0050 (the limited level, where
   everyone new starts: `keel_on_team`, `keel_homes`; it replaces 0047's `keel_allowed`, `keel_door` and `keel_set_access`, so never
@@ -640,7 +664,7 @@ it answers every Supabase request from sample rows in memory.
    fake session with `access_token: 'harness'`, then renders `<App />`. No `.env.local` is needed: without one the
    app uses `placeholder.supabase.co`, which the stub answers.) Extra query options: `&missing=receivables` makes a
    table look missing, `&nocols=1` makes the 0013 and 0015 columns look missing, `&theme=dark`, `&out=1` signed out, `&door=code|setup|out` the other sign-in steps, `&view=1`
-   look only, `&homes=1` homes only, `&slow=2500` slow data, `&outlook=0`.
+   look only, `&homes=1` homes only, `&glass=0` to `100`, `&slow=2500` slow data, `&outlook=0`.
 2. Start the preview (`keel-v2` in `.claude/launch.json`) and open `http://localhost:5173/harness.html?path=/pipeline`
    (any route after `path=`). A plain reload loads the real app, so always go back through `harness.html`.
 3. New table or column? Add sample rows to `db` in the harness copy, and save the improved copy back to `.harness/`.
@@ -648,8 +672,8 @@ it answers every Supabase request from sample rows in memory.
    copies. `npm run build` type-checks everything in `src/`, so a left-over harness can fail the build.
 5. Never commit the harness: its sample rows may look like real clients.
 
-Check pages at phone width (375px) as well as desktop. Nothing may scroll sideways: below `lg` the page links sit on
-their own row under the top bar, and the Pipeline is a row list, not a wide table. `&big=1` loads a busy account (about
+Check pages at phone width (375px) as well as desktop. Nothing may scroll sideways: below `lg` the page links sit in
+a dock at the foot of the screen (`Dock` in Shell.tsx; `--dock` is its height, for anything else fixed at the bottom), and the Pipeline is a row list, not a wide table. `&big=1` loads a busy account (about
 255 clients, long names) for layout checks; Google Fonts cannot load here, so measure with local copies of the real fonts.
 
 Phones (index.css): the page clips sideways overflow, never rubber-bands sideways, and every typing box is 16px on touch

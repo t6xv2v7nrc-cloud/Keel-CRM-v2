@@ -277,8 +277,8 @@ export function filtersFromParams(p: URLSearchParams): PipelineFilters {
     age: oneOf(p.get('age'), ['any', 'missing'] as const, 'any'),
     lost: oneOf(p.get('why'), ['any', 'elsewhere', 'quiet', 'cannot', 'changed', 'duplicate', 'other', 'none'] as const, 'any'),
     ice: oneOf(p.get('ice'), ['any', 'review'] as const, 'any'),
-    missing: oneOf(p.get('missing'), ['any', '1'] as const, 'any'),
     atStage: oneOf(p.get('days'), ['any', '7', '14', '30', '60'] as const, 'any'),
+    missing: oneOf(p.get('missing'), ['any', '1'] as const, 'any'),
     colour: p.get('colour') || 'any',
   };
 }

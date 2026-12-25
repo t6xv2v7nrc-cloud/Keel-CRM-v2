@@ -357,7 +357,7 @@ export function BinPage() {
 
       {/* Review queue */}
       {n > 0 && (
-        <section id="bin-review" className="flex scroll-mt-28 flex-col gap-4">
+        <section id="bin-review" className="flex scroll-mt-[var(--land)] flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
               <h2 className="m-0 flex items-center gap-2 text-[20px] font-semibold text-[var(--ink)]">
@@ -433,7 +433,7 @@ function ConfirmPlan({ plan, onGo, onCancel }: { plan: Plan; onGo: () => void; o
   );
   return (
     <Card className="keel-rise overflow-clip">
-      <div ref={box} tabIndex={-1} role="group" aria-label="Check before you confirm" className="scroll-mt-28 outline-none">
+      <div ref={box} tabIndex={-1} role="group" aria-label="Check before you confirm" className="scroll-mt-[var(--land)] outline-none">
         <div className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-2 sm:p-6">
           <section>
             <h3 className="m-0 mb-1 text-[17px] font-semibold text-[var(--ink)]">{plan.go.length ? `These ${plan.go.length === 1 ? 'one' : plan.go.length} will be saved` : 'Nothing is ready to save'}</h3>

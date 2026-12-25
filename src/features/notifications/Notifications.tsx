@@ -128,7 +128,7 @@ export function Notifications() {
 
       {open && (
         <div role="dialog" aria-label="Notifications"
-          className="keel-panel keel-pop fixed left-2 right-2 top-14 z-[900] flex max-h-[min(70vh,560px)] flex-col overflow-hidden rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-pop)] sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[380px]">
+          className="keel-panel keel-pop fixed left-2 right-2 top-14 z-[900] flex max-h-[min(70vh,560px)] flex-col overflow-hidden keel-glass rounded-xl sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[380px]">
           <div className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3">
             <span className="text-[15px] font-semibold text-[var(--ink)]">Notifications</span>
             {unread.length > 0 && <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[12px] font-semibold text-[var(--accent-ink)]">{unread.length} new</span>}
@@ -185,7 +185,7 @@ export function Notifications() {
 function Pop({ notice: n, onOpen, onGone }: { notice: Notice; onOpen: () => void; onGone: (id: string) => void }) {
   useEffect(() => { const t = setTimeout(() => onGone(n.id), 5000); return () => clearTimeout(t); }, [n.id, onGone]);
   return (
-    <div className="keel-panel pointer-events-auto flex items-start gap-3 rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-3 shadow-[var(--shadow-pop)]"
+    <div className="keel-panel pointer-events-auto flex items-start gap-3 keel-glass rounded-xl p-3"
       style={{ animation: 'keel-slide-in var(--dur-slow) var(--ease-spring) both' }}>
       <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${n.urgent ? 'bg-[var(--note-bg)] text-[var(--note-fg)]' : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'}`}>
         <Icon name={ICON[n.kind]} size={15} />

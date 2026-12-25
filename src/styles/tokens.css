@@ -6,6 +6,10 @@
    Brick red is kept only for delete and error.
    .keel-panel repeats the page's tokens so a pop-up opened from the navy top bar reads like the page, not the bar. */
 
+/* How see-through the glass is, 0 (solid) to 1 (clearest): the slider in My settings (lib/glass.ts, index.html). */
+:root { --glass: 0.6; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), print { :root { --glass: 0 !important; } }
+
 :root, .keel-panel {
   /* Brand */
   --navy:      #0A2342;
@@ -99,10 +103,10 @@
   --dur-slow: 320ms;
 
   /* The page's soft glow (December 2026): sky top left, a breath of gold top right, royal blue low down.
-     Behind everything, fixed to the screen; cards stay plain white on top of it. */
-  --glow-1: rgba(142, 190, 244, 0.42);
-  --glow-2: rgba(227, 178, 60, 0.13);
-  --glow-3: rgba(29, 96, 217, 0.10);
+     Behind everything, fixed to the screen: it is what the glass picks up. */
+  --glow-1: rgba(122, 178, 244, 0.62);
+  --glow-2: rgba(227, 178, 60, 0.26);
+  --glow-3: rgba(29, 96, 217, 0.20);
   /* Pipeline row shading (clientColours.ts): hot, warm, a new referral, an old one */
   --wash-hot: rgba(227, 178, 60, 0.30);
   --wash-warm: rgba(61, 155, 233, 0.17);
@@ -116,10 +120,27 @@
   --viz-none: #c3ccd8;    --viz-on: #ffffff;      --viz-on-none: #0a2342;
   --viz-grid: #e3e8ef;    --viz-axis: #c2cad6;
 
+  /* Glass (December 2026, after iOS 27): a tint over a strong blur, a darker rim so layers stand apart, and a soft shine
+     along the top. Three thicknesses: panes (cards lying on the page, no blur needed), glass (what floats over other
+     things), and the navy bar and dock. The least tint each may have keeps every word readable over anything
+     (scripts/test-glass.ts works the contrast out). */
+  --pane-rgb: 255 255 255;
+  --pane-a:   calc(1 - var(--glass) * 0.42);
+  --glass-a:  calc(1 - var(--glass) * 0.30);
+  --bar-rgb:  10 35 66;
+  --bar-a:    calc(1 - var(--glass) * 0.14);   /* the bar on a computer, always properly navy */
+  --dock-a:   calc(1 - var(--glass) * 0.28);
+  --glass-blur: calc(16px + var(--glass) * 18px);
+  --glass-ink-muted: #374862;               /* the quiet words, a step darker on glass */
+  --glass-edge: rgba(10, 35, 66, 0.17);     /* the darker rim */
+  --glass-line: rgba(10, 35, 66, 0.12);
+  --glass-hi:   rgba(255, 255, 255, 0.95);  /* the light along the top edge */
+  --glass-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 72px);
+
   /* Elevation: soft, navy-tinted */
-  --shadow-card: 0 1px 2px rgba(11, 35, 66, 0.06), 0 2px 8px rgba(11, 35, 66, 0.05);
-  --shadow-pop:  0 10px 28px rgba(11, 35, 66, 0.16), 0 2px 6px rgba(11, 35, 66, 0.08);
-  --scrim: rgba(10, 35, 66, 0.42);  /* behind a sheet or the search box */
+  --shadow-card: 0 1px 2px rgba(11, 35, 66, 0.05), 0 6px 20px -8px rgba(11, 35, 66, 0.14);
+  --shadow-pop:  0 18px 48px -8px rgba(11, 35, 66, 0.28), 0 3px 10px rgba(11, 35, 66, 0.10);
+  --scrim: rgba(10, 35, 66, 0.32);  /* behind a sheet or the search box */
 }
 
 [data-theme='dark'], [data-theme='dark'] .keel-panel {
@@ -159,9 +180,9 @@
   --chip-fg: #CCD8E8;              --chip-bg: rgba(234, 241, 251, 0.10);
   --urgent-fg: #0A2342;            --urgent-bg: #EAF1FB;
 
-  --glow-1: rgba(29, 96, 217, 0.26);
-  --glow-2: rgba(227, 178, 60, 0.07);
-  --glow-3: rgba(142, 190, 244, 0.08);
+  --glow-1: rgba(29, 96, 217, 0.40);
+  --glow-2: rgba(227, 178, 60, 0.12);
+  --glow-3: rgba(142, 190, 244, 0.13);
   --wash-hot: rgba(227, 178, 60, 0.17);
   --wash-warm: rgba(96, 160, 240, 0.14);
   --wash-new: rgba(96, 150, 240, 0.17);
@@ -172,8 +193,17 @@
   --viz-none: #3c5374;    --viz-on: #ffffff;      --viz-on-none: #eaf1fb;
   --viz-grid: #1d3657;    --viz-axis: #33507a;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.2);
-  --shadow-pop:  0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --pane-rgb: 15 36 64;
+  --glass-a:  calc(1 - var(--glass) * 0.24);
+  --bar-rgb:  5 15 29;
+  --glass-ink-muted: #C3D0E4;
+  --glass-edge: rgba(0, 0, 0, 0.55);
+  --glass-line: rgba(234, 241, 251, 0.13);
+  --glass-hi:   rgba(255, 255, 255, 0.16);
+  --glass-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 72px);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px -8px rgba(0, 0, 0, 0.4);
+  --shadow-pop:  0 18px 48px -8px rgba(0, 0, 0, 0.65), 0 3px 10px rgba(0, 0, 0, 0.35);
   --scrim: rgba(3, 10, 20, 0.6);
 }
 

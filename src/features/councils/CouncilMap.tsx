@@ -121,7 +121,7 @@ export default function CouncilMap({ councils, lens, selected, onSelect, sheet, 
         {councils.some((c) => c.council.county !== null) && <button type="button" className={button} onClick={everyone}>All on the map</button>}
         <button type="button" className={button} aria-label={full ? 'Leave full screen' : 'Full screen'} onClick={() => setFull((v) => !v)}><Icon name={full ? 'shrink' : 'expand'} size={16} /></button>
       </div>
-      {sheet && <div className="keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] max-h-[72%] overflow-y-auto rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] shadow-[var(--shadow-pop)] sm:bottom-3 sm:left-3 sm:right-auto sm:max-h-[86%] sm:w-[380px]">{sheet}</div>}
+      {sheet && <div className="keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] max-h-[72%] overflow-y-auto keel-glass rounded-lg sm:bottom-3 sm:left-3 sm:right-auto sm:max-h-[86%] sm:w-[380px]">{sheet}</div>}
     </div>
   );
 }

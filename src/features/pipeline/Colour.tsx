@@ -109,7 +109,7 @@ export function ColourAvatar({ applicant, size = 34, accent = false }: {
       {open && createPortal(
         <div ref={panel} role="dialog" aria-label={`Colour for ${first}`}
           style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: WIDTH }}
-          className="keel-rise fixed z-[60] max-w-[calc(100vw-16px)] rounded-xl border border-[var(--line-strong)] bg-[var(--surface)] p-3.5 text-left shadow-[var(--shadow-pop)]">
+          className="keel-rise fixed z-[60] max-w-[calc(100vw-16px)] keel-glass rounded-xl p-3.5 text-left">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[14px] font-semibold text-[var(--ink)]">Colour for {first}</span>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close colours"
