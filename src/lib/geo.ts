@@ -8,7 +8,7 @@
 import { POSTCODE_PLACES } from '../data/postcode-places';
 import {
   areasIn, boroughOfArea, boroughsIn, boroughsOfRegion, canonicalBorough, CENTRAL_DISTRICTS, districtOf, districtsIn, districtsOfBorough, POSTCODE_RE,
-  regionsIn, titleCase,
+  placesInCouncilBox, placesSaid, regionsIn, titleCase,
 } from './london';
 import type { Applicant } from './types';
 
@@ -175,7 +175,7 @@ function districtsOfPlace(place: string): string[] {
 
 /** Where a client wants to live, as postcode districts to shade on the map. */
 export function clientAreas(a: Applicant): ClientAreas {
-  const text = [a.notes, a.requirements].filter(Boolean).join(' \n ');
+  const text = [a.notes, a.requirements, placesInCouncilBox(a.council || a.referring_borough)].filter(Boolean).join(' \n ');
   const exact = new Set<string>(districtsIn(text));
   const broad = new Set<string>();
   const names: string[] = [...districtsIn(text)];
@@ -194,7 +194,7 @@ export function clientAreas(a: Applicant): ClientAreas {
   for (const d of exact) broad.delete(d);
 
   if (exact.size === 0 && broad.size === 0) {
-    const council = canonicalBorough(a.council || a.referring_borough);
+    const council = canonicalBorough(placesSaid(a.council || a.referring_borough));
     if (council) return { label: `No area given. Their council: ${council}`, exact: [], broad: districtsOfBorough(council) };
     return { label: 'No area given', exact: [], broad: [] };
   }

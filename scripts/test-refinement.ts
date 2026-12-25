@@ -72,7 +72,7 @@ check('2: affordable first, then the rest', (() => {
   // in an area they want, with LCWRA so the limit on UC alone does not hide the one over their LHA; the dearer one first
   const local = client({ id: 'local', sar_exempt: true, sar_exempt_reason: 'hostel', lcwra: true, council: 'Hillingdon', notes: 'Hillingdon please' });
   const list = matchesForApplicant(local, [property({ rent_pcm: Math.round(owl1 + 60), id: 'over' }), property({ id: 'fits' })], { today, showOverLha: true });
-  return list.length === 2 && list[0].property.id === 'fits' && list[0].match.order[0] === 0 && list[1].match.order[0] === 1;
+  return list.length === 2 && list[0].property.id === 'fits' && list[0].match.order[0] === 0 && list[1].match.order[0] > 0;
 })(), JSON.stringify(matchesForApplicant(client({ id: 'local2', sar_exempt: true, lcwra: true, council: 'Hillingdon', notes: 'Hillingdon please' }),
   [property({ rent_pcm: Math.round(owl1 + 60), id: 'over' }), property({ id: 'fits' })], { today, showOverLha: true }).map((l) => [l.property.id, l.match.order])));
 

@@ -27,7 +27,7 @@ import { clientLhaSize, lhaCheck, rateFor, sizeWords } from './lha';
 import { readHouseholdText } from './readNotes';
 import {
   areNeighbours, areasIn, boroughFromDistrict, boroughOfArea, boroughsIn, canonicalBorough, CENTRAL_DISTRICTS, districtOf, districtsIn, districtsOfArea,
-  boroughsOfRegion, regionsIn, titleCase,
+  boroughsOfRegion, placesInCouncilBox, placesSaid, regionsIn, titleCase,
 } from './london';
 import { poundsRounded } from './format';
 
@@ -105,6 +105,8 @@ interface Needs {
   wantedBoroughs: Map<string, { why: string; ask: string }>; // borough → why it counts, and what they asked for
   askNames: string[]; // every place they named, for "Wants X or Y, this is Z"
   councilBorough: string | null;
+  /** some of the places they want were written in the council box */
+  boxed: boolean;
   flexible: boolean;
   strictArea: boolean; // "Harrow only", "nowhere else": no next-door suggestions
   openToOthers: boolean; // "I don't mind if it is further north": other areas are a caution, not a no
@@ -125,6 +127,8 @@ interface Needs {
   needsStepFree: boolean;
   furnished: 'yes' | 'no' | null;
   budget: number | null;
+  /** the rent they can reach over their LHA: their budget, when they have more than UC to pay it with (`budgetReach`) */
+  budgetReach: number | null;
   onBenefits: boolean;
 }
 
@@ -148,6 +152,17 @@ function ucOnlyCap(a: Applicant): number | null {
   if (isWorking(a)) return null;
   return cap;
 }
+
+/** The rent a client can go up to over their LHA, from the budget they gave: only with money besides UC (PIP, LCWRA or
+ *  work), only while no top-up is recorded (that is the exact answer), and only with the switch on in Team settings. */
+function budgetReach(a: Applicant): number | null {
+  if (!activeSettings().budgetOverLha || !a.budget_pcm || a.max_top_up != null) return null;
+  const has = (k: string) => benefitsOf(a).some((b) => b.key === k);
+  return has('pip') || has('lcwra') || isWorking(a) ? a.budget_pcm : null;
+}
+
+// "ground floor", "stairs are a difficulty for me", "struggles with stairs"
+const STEP_FREE = /\b(?:ground\s+floor|wheelchair|step[- ]?free|no\s+stairs|(?:can'?t|cannot|unable\s+to)\s+(?:do|manage|climb|use)\s+(?:the\s+)?stairs|mobility|(?:struggl\w+|difficult\w*|trouble|problems?|issues?)\s+(?:with|climbing|using|on)\s+(?:the\s+)?stairs|stairs\s+(?:are|is)\s+(?:a\s+|an\s+|very\s+|really\s+)?(?:difficult\w*|hard|problem|issue|struggle))\b/i;
 
 // ── Shared accommodation ───────────────────────────────────────────
 // Some clients want nothing shared: no rooms, no en-suites (a room with its own
@@ -230,16 +245,19 @@ export function clientNeeds(a: Applicant): Needs {
 
 function readNeeds(a: Applicant): Needs {
   const text = [a.notes, a.requirements, a.postcode_area].filter(Boolean).join(' \n ');
+  // where: their own words, and the council box when it lists more than their council ("Harrow, Ealing, Greenford")
+  const box = placesInCouncilBox(a.council || a.referring_borough);
+  const places = box ? `${text} \n ${box}` : text;
   // who is moving in: as recorded, else as their own words say ("3 kids", "me and my partner")
   const read = readHouseholdText([a.notes, a.requirements].filter(Boolean).join('\n'));
   const household = householdOf(a) ?? read?.type ?? null;
   const readKids = household === 'family' && read?.type === 'family' ? read.children ?? 0 : 0;
   const children = (a.children ?? 0) > 0 ? a.children! : readKids > 0 ? readKids : household === 'family' ? 1 : 0;
 
-  const wantedAreas = areasIn(text);
+  const wantedAreas = areasIn(places);
   // the postcode area they want (0023): districts ("HA1") or whole postcode areas ("HA", "UB")
   const areaCodes = (a.postcode_area ?? '').split(/[\s,;/]+/).flatMap(districtsOfArea);
-  const wantedDistricts = [...new Set([...districtsIn(text), ...areaCodes])];
+  const wantedDistricts = [...new Set([...districtsIn(places), ...areaCodes])];
   const wantedBoroughs: Needs['wantedBoroughs'] = new Map();
   const want = (b: string | null, why: string, ask: string) => { if (b && !wantedBoroughs.has(b)) wantedBoroughs.set(b, { why, ask }); };
   for (const area of wantedAreas) {
@@ -250,13 +268,13 @@ function readNeeds(a: Applicant): Needs {
     const b = boroughFromDistrict(d);
     want(b, `Asked for ${d}, same borough (${b})`, `Asked for ${d} (${b})`);
   }
-  const askedBoroughs = boroughsIn(text);
+  const askedBoroughs = boroughsIn(places);
   for (const b of askedBoroughs) want(b, `Asked for ${b}`, `Asked for ${b}`);
   const escape = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const strictArea = /\b(nowhere\s+else|must\s+be\s+in)\b/i.test(text)
     || [...wantedAreas, ...wantedDistricts, ...askedBoroughs].some((name) =>
       new RegExp(`\\b${escape(name)}\\s+only\\b|\\bonly\\s+(?:in\\s+|around\\s+)?${escape(name)}\\b`, 'i').test(text));
-  const regions = regionsIn(text);
+  const regions = regionsIn(places);
   for (const r of regions) {
     const label = `Wants ${titleCase(r)}`;
     for (const b of boroughsOfRegion(r)) want(b, label, label);
@@ -292,22 +310,26 @@ function readNeeds(a: Applicant): Needs {
     wantedDistricts,
     wantedBoroughs,
     askNames,
-    councilBorough: canonicalBorough(a.council || a.referring_borough),
+    councilBorough: canonicalBorough(placesSaid(a.council || a.referring_borough)),
+    boxed: box !== null,
     strictArea,
-    openToOthers: /\b(?:don'?t|do\s+not|wouldn'?t|would\s+not)\s+mind\b|\bopen\s+to\b|\bnot\s+fussy\b/i.test(text),
+    openToOthers: /\b(?:don'?t|do\s+not|wouldn'?t|would\s+not)\s+mind\b|\bopen\s+to\b|\bnot\s+fussy\b/i.test(text)
+      || /\b(?:other|different|any)\s+(?:borough|area|council)s?\b/i.test(box ?? ''),
     outOfArea: strictArea ? null : outOfAreaOf(a),
     selfContained,
     premiumOk: premiumReason(a),
     rentCap: ucOnlyCap(a),
     capFollowsLha: ucOnlyCap(a) !== null && activeSettings().ucOnlyCapFollowsLha,
-    flexible: /\b(anywhere|any\s+area|anywhere\s+in\s+london|flexible\s+on\s+area|open\s+to\s+(?:any|all|other)\s+areas?)\b/i.test(text),
+    flexible: /\b(anywhere|any\s+area|anywhere\s+in\s+london|flexible\s+on\s+area|open\s+to\s+(?:any|all|other)\s+areas?)\b/i.test(text)
+      || /^any\s*where\W*$/i.test(box ?? ''),
     beds,
     household,
     children,
     paid,
-    needsStepFree: /\b(ground\s+floor|wheelchair|step[- ]?free|no\s+stairs|can'?t\s+(?:do|manage)\s+stairs|mobility)\b/i.test(text),
+    needsStepFree: STEP_FREE.test(text),
     furnished: /\bunfurnished\b/i.test(text) ? 'no' : /\bfurnished\b/i.test(text) ? 'yes' : null,
     budget: a.budget_pcm ?? null,
+    budgetReach: budgetReach(a),
     onBenefits: benefitsOf(a).some((b) => b.key === 'uc' || b.key === 'hb'),
   };
 }
@@ -361,8 +383,7 @@ function readFacts(p: PropertyLike) {
     || (small && /\ben[- ]?suite\b/i.test(text));
   return {
     kind, beds, district, borough, areas, shared,
-    floor: p.floor ?? null, lift: p.lift ?? null,
-    stepFree: p.floor === 0 || p.lift === true || (p.lift !== false && /\b(ground\s+floor|step[- ]?free|level\s+access|lift|bungalow)\b/i.test(text) && !/\b(?:no|without\s+a?)\s*lift\b/i.test(text)),
+    floor: floorOf(p), lift: p.lift ?? null, access: readAccess(p),
     furnished: p.furnished ? !/^unfurnished$/i.test(p.furnished) : null,
     lha: /lha/i.test(p.rent_text ?? ''),
   };
@@ -402,17 +423,36 @@ export function typeOf(p: PropertyLike & { accommodation_type?: string | null })
   return f.beds >= 4 ? 'bed4' : (`bed${f.beds}` as PropertyTypeKey);
 }
 
+const FLOOR_NAMES: Record<string, number> = { basement: -1, 'lower ground': -1, ground: 0, first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, top: 3 };
+const FLOOR_SAID = /\b(?:(lower\s+ground|ground|first|second|third|fourth|fifth|sixth|top)|(\d{1,2})(?:st|nd|rd|th))\s+floor\b/gi;
+// the floor of something else: "communal kitchen on the ground floor", "not Flat 6 (ground floor)", "not ground floor"
+const NOT_ITS_FLOOR = /\b(?:kitchen|bathroom|lounge|living\s+room|laundry|garden|office|entrance)\b[^.;,\n]*$|\b(?:not?|nor)\b[^.;,\n]{0,20}$/i;
+
+/** The floor a place is on: as recorded, else the first its type, address or notes give for it ("2nd floor", "ground
+ *  floor"), never the floor of a shared kitchen or of another flat. Null when nobody has said. */
+export function floorOf(p: PropertyLike): number | null {
+  if (p.floor != null) return p.floor;
+  for (const text of [p.property_type, p.address_line, p.notes]) {
+    if (!text || !/floor/i.test(text)) continue;
+    for (const m of text.matchAll(FLOOR_SAID)) {
+      if (NOT_ITS_FLOOR.test(text.slice(Math.max(0, (m.index ?? 0) - 60), m.index))) continue;
+      return m[2] ? Number(m[2]) : FLOOR_NAMES[m[1].toLowerCase().replace(/\s+/g, ' ')] ?? null;
+    }
+  }
+  return null;
+}
+
 /** Whether someone who cannot do stairs can get in: the ground floor or a lift (recorded, or said in its notes), stairs
- *  (an upper floor or basement with no lift), or not known. "No lift" in the notes is not a lift. */
-export function accessOf(p: PropertyLike): 'step_free' | 'stairs' | 'unknown' {
+ *  (an upper floor or basement with no lift recorded), or not known (nobody has said which floor). "No lift" in the notes
+ *  is not a lift, nor is "ask if there is a lift". */
+export const accessOf = (p: PropertyLike): 'step_free' | 'stairs' | 'unknown' => propertyFacts(p).access;
+function readAccess(p: PropertyLike): 'step_free' | 'stairs' | 'unknown' {
   const text = `${p.property_type ?? ''} ${p.notes ?? ''}`;
-  const noLift = /\b(?:no|without\s+a?)\s*lift\b/i.test(text);
-  if (p.floor === 0 || p.lift === true) return 'step_free';
-  if (p.floor != null && p.lift === false) return 'stairs';
-  if (/\b(?:ground\s+floor|step[- ]?free|level\s+access|bungalow|wheelchair\s+accessible)\b/i.test(text) && !/\b(?:no|not)\s+(?:on\s+the\s+)?ground\s+floor\b/i.test(text)) return 'step_free';
-  if (!noLift && /\blift\b/i.test(text)) return 'step_free';
-  if (p.floor != null && p.floor !== 0 && noLift) return 'stairs';
-  return 'unknown';
+  const floor = floorOf(p);
+  if (floor === 0 || p.lift === true) return 'step_free';
+  if (/\b(?:step[- ]?free|level\s+access|bungalow|wheelchair\s+accessible)\b/i.test(text)) return 'step_free';
+  if (p.lift !== false && /\blift\b/i.test(text) && !/\b(?:no|without\s+a?|confirm|check|ask|if)\b[^.;,\n]{0,24}\blift\b|\blift\s*(?:\?|tbc|not\s+known)/i.test(text)) return 'step_free';
+  return floor !== null ? 'stairs' : 'unknown';
 }
 
 const householdWords = (x: Needs) =>
@@ -421,7 +461,8 @@ const householdWords = (x: Needs) =>
 
 // ── Scoring ────────────────────────────────────────────────────────
 
-export function scoreMatch(p: PropertyLike, a: Applicant): Match | null {
+/** `elsewhere`: areas they did not ask for are let through too, as possible (Show other areas on a client's page). */
+export function scoreMatch(p: PropertyLike, a: Applicant, elsewhere = false): Match | null {
   if (!MATCHABLE_STAGES.has(a.stage) || isIced(a)) return null; // on ice: nothing offered until they are back
   const need = clientNeeds(a);
   const f = propertyFacts(p);
@@ -535,14 +576,16 @@ export function scoreMatch(p: PropertyLike, a: Applicant): Match | null {
   else if (hasWants && f.borough) {
     const names = need.askNames.slice(0, 3);
     const wants = `Wants ${names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0] ?? 'another area'}`;
-    if (need.openToOthers && !need.strictArea) {
+    if (elsewhere || (need.openToOthers && !need.strictArea)) {
       score += 3;
-      cautions.push(`${wants}, this is ${f.borough} (says they are open to other areas)`);
+      cautions.push(`${wants}, this is ${f.borough}${elsewhere ? '' : ' (says they are open to other areas)'}`);
     } else {
       areaFit = false;
       score -= 30;
       cautions.push(`${wants}, this is ${f.borough}`);
     }
+  } else if (elsewhere) {
+    score += 3;
   } else {
     areaFit = false;
   }
@@ -552,7 +595,7 @@ export function scoreMatch(p: PropertyLike, a: Applicant): Match | null {
 
   // Needs: step-free, and for families the lower floors (a pram up three flights is no fun)
   if (need.needsStepFree) {
-    if (f.stepFree) { score += 10; reasons.push(f.floor === 0 ? 'Ground floor, as they need' : f.lift ? 'Has a lift, as they need step-free' : 'Ground floor / step-free'); }
+    if (f.access === 'step_free') { score += 10; reasons.push(f.floor === 0 ? 'Ground floor, as they need' : f.lift ? 'Has a lift, as they need step-free' : 'Ground floor / step-free'); }
     else if (f.floor != null && f.floor !== 0) cautions.push(`Needs step-free, this is ${f.floor < 0 ? 'a basement' : `floor ${f.floor}`}: check for a lift`);
     else cautions.push('Needs ground floor or step-free: check');
   } else if (isFamily && f.floor != null) {
@@ -574,8 +617,10 @@ export function scoreMatch(p: PropertyLike, a: Applicant): Match | null {
     if (score < 30) return null;
   }
   // Good and strong mean the area fits: an unknown or different area is never better than possible
-  const areaOff = areaUnknown || !areaFit || cautions.some((c) => /open to other areas|\(shown as they are/.test(c));
-  const strength: Strength = areaOff ? 'possible' : score >= 70 ? 'strong' : score >= 45 ? 'good' : 'possible';
+  const areaOff = areaUnknown || (elsewhere && !askedArea && !askedDistrict && !boroughWant && !ownCouncil && !nextToWant && !nextToCouncil) || !areaFit || cautions.some((c) => /open to other areas|\(shown as they are/.test(c));
+  // and so does the size, when they asked for one: a place nobody has recorded the size of is only a maybe
+  const sizeOff = f.beds == null && need.beds?.asked === true;
+  const strength: Strength = areaOff || sizeOff ? 'possible' : score >= 70 ? 'strong' : score >= 45 ? 'good' : 'possible';
   return { applicant: a, score, strength, reasons, cautions };
 }
 

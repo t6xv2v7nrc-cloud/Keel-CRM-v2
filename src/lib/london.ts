@@ -209,6 +209,26 @@ export function areasIn(text: string | null | undefined): string[] {
 
 export const boroughOfArea = (area: string) => AREAS[area.toLowerCase()] ?? null;
 
+// Where they would not go: "anywhere in London except Croydon", "north London. No south or east London"
+const NOT_THERE = /\b(?:except(?:\s+for)?|apart\s+from|but\s+not|anywhere\s+but)\b[^.;\n]*|(?:^|[-–,.;]\s*)no\s+(?!pref)[^.;\n]*/gi;
+/** A text without the places it rules out. */
+export const placesSaid = (text: string | null | undefined) => (text ?? '').replace(NOT_THERE, ' ').trim();
+
+/** The council box, when it holds more than their council: people list everywhere they would live in it ("Harrow, Ealing,
+ *  Greenford", "Dulwich, Camberwell", "north London", "SE6 or surrounding areas"). Null for one council on its own,
+ *  however it is written: that is who they are registered with, not where they want to be. */
+export function placesInCouncilBox(raw: string | null | undefined): string | null {
+  const said = placesSaid(raw);
+  if (!said) return null;
+  const boroughs = boroughsIn(said);
+  const areas = areasIn(said);
+  if (districtsIn(said).length || regionsIn(said).length) return said;
+  if (new Set([...boroughs, ...areas.map(boroughOfArea)]).size > 1) return said;
+  if (!boroughs.length && areas.length) return said;
+  // "London", "anywhere in London": no borough named at all
+  return !boroughs.length && /\b(?:any\s*where|london)\b/i.test(said) ? said : null;
+}
+
 /** A line that is only a place name, used as a section heading in a stock list
  *  ("Barnet", "READING", "Properties in Enfield:"). */
 export function placeHeading(line: string): { borough: string | null; area: string | null } | null {

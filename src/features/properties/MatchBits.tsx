@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui';
 import { money } from '../../lib/format';
+import { rentShown } from '../../lib/lha';
 import { hiddenWords } from '../../lib/matchRules';
-import type { HiddenCounts, Income, Warning } from '../../lib/matchRules';
+import type { CloseMatch, HiddenCounts, Income, RuleProperty, Warning } from '../../lib/matchRules';
 import { chanceWords, whyWords } from '../../lib/prospects';
 import type { Ease, Prospect, ProspectContext } from '../../lib/prospects';
 import type { Strength } from '../../lib/propertyMatch';
@@ -44,29 +45,59 @@ export function IncomeTag({ income, prospect = null }: { income: Income; prospec
   );
 }
 
+/** What to ask before a home could fit: "£60 over their LHA: ask what they can add each month". */
+export function AskChip({ ask }: { ask: string }) {
+  return (
+    <span className="inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+      <Icon name="alert" size={12} className="mt-[2px] shrink-0" />{ask}
+    </span>
+  );
+}
+
+/** When nothing fits: the homes with one thing in the way, and what to ask about each. */
+export function CloseList<P extends RuleProperty>({ items }: { items: CloseMatch<P>[] }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h5 className="m-0 text-[14px] font-medium text-[var(--ink)]">{items.length === 1 ? 'One comes close' : 'These come close'}</h5>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {items.map(({ property: p, ask }) => (
+          <li key={p.id} className="rounded-lg border border-[var(--line)] px-3 py-2.5">
+            <span className="block text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
+            <span className="mb-1.5 mt-0.5 block text-[14px] text-[var(--ink-muted)]">{[p.property_type, rentShown(p)].filter(Boolean).join(' · ')}</span>
+            <AskChip ask={ask} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** "3 more hidden by the rules: 2 over their LHA, 1 outside the areas they want", with the switches that show them. */
-export function HiddenNote({ counts, overLha, onOverLha, outside, onOutside }: {
+export function HiddenNote({ counts, overLha, onOverLha, outside, onOutside, studios, onStudios, elsewhere, onElsewhere }: {
   counts: HiddenCounts; overLha: boolean; onOverLha: (v: boolean) => void; outside: boolean; onOutside: (v: boolean) => void;
+  /** a single or couple who asked for a bedroom: studios and rooms too */
+  studios: boolean; onStudios: (v: boolean) => void;
+  /** areas they did not ask for; null when they are not held to any */
+  elsewhere: boolean | null; onElsewhere: (v: boolean) => void;
 }) {
-  const canShow = (counts.over_lha ?? 0) > 0 || overLha || (counts.outside_london ?? 0) > 0 || outside;
-  if (counts.total === 0 && !overLha && !outside) return null;
+  const boxes = [
+    { on: overLha, set: onOverLha, label: 'Show over LHA', show: (counts.over_lha ?? 0) > 0 },
+    { on: studios, set: onStudios, label: 'Show studios too', show: (counts.wants_1bed ?? 0) > 0 },
+    { on: elsewhere === true, set: onElsewhere, label: 'Show other areas', show: elsewhere !== null },
+    { on: outside, set: onOutside, label: 'Show outside London', show: (counts.outside_london ?? 0) > 0 },
+  ].filter((b) => b.on || b.show);
+  if (counts.total === 0 && !boxes.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-[var(--ink-muted)]">
       {counts.total > 0 && <span className="min-w-0">{counts.total} more hidden by the rules: {hiddenWords(counts)}.</span>}
-      {canShow && (
-        <span className="flex flex-wrap gap-x-3 gap-y-1">
-          {((counts.over_lha ?? 0) > 0 || overLha) && (
-            <label className="inline-flex items-center gap-1.5">
-              <input type="checkbox" checked={overLha} onChange={(e) => onOverLha(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
-              Show over LHA
+      {boxes.length > 0 && (
+        <span className="flex flex-wrap gap-x-4 gap-y-1">
+          {boxes.map((b) => (
+            <label key={b.label} className="inline-flex min-h-[32px] items-center gap-1.5 text-[var(--ink)]">
+              <input type="checkbox" checked={b.on} onChange={(e) => b.set(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+              {b.label}
             </label>
-          )}
-          {((counts.outside_london ?? 0) > 0 || outside) && (
-            <label className="inline-flex items-center gap-1.5">
-              <input type="checkbox" checked={outside} onChange={(e) => onOutside(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
-              Show outside London
-            </label>
-          )}
+          ))}
         </span>
       )}
     </div>

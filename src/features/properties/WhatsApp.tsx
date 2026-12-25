@@ -5,7 +5,7 @@ import { clockTime, shortDate, timeAgo } from '../../lib/format';
 import { clientMessage, firstName, propertiesText, waLink, waNumber } from '../../lib/whatsapp';
 import type { PropertyForMessage } from '../../lib/whatsapp';
 import type { Applicant } from '../../lib/types';
-import { lhaFitOf } from '../../lib/matchRules';
+import { askTheFloor, lhaFitOf } from '../../lib/matchRules';
 
 /**
  * Opens WhatsApp with the property details typed in. With a client: a chat
@@ -27,7 +27,7 @@ export function WhatsAppLink({ to, properties: all, label, icon = false }: {
   if (properties.length === 0) return null;
   const number = to ? waNumber(to.phone) : null;
   const client = to && 'stage' in to ? to : null;
-  const text = to ? clientMessage(to.full_name, properties, myName, undefined, client ? (p) => lhaFitOf(p, client) : undefined) : propertiesText(properties);
+  const text = to ? clientMessage(to.full_name, properties, myName, undefined, client ? (p) => lhaFitOf(p, client) : undefined, client ? (p) => askTheFloor(p, client) : undefined) : propertiesText(properties);
   const what = properties.length === 1 ? 'this property' : `these ${properties.length} properties`;
   const title = !to ? `Send ${what} to anyone on WhatsApp`
     : number ? `Send ${what} to ${firstName(to.full_name)} on WhatsApp`

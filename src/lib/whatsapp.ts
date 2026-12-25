@@ -23,7 +23,7 @@ export interface PropertyForMessage extends PropertyForLha, Partial<Pick<Propert
 }
 
 /** The client's LHA against a property's rent, for the message: their rate there, and how far under or over. */
-export interface LhaForMessage { rate: number; size: LhaSize; gap: number; topUp: number; withinTopUp: boolean }
+export interface LhaForMessage { rate: number; size: LhaSize; gap: number; topUp: number; withinTopUp: boolean; budget?: number | null }
 
 /** "Bills included", "Bills not included", "Some bills included: water, council tax"; null when nothing is known. */
 export function billsWords(p: Pick<PropertyForMessage, 'bills_status' | 'bills_included' | 'bills'>): string | null {
@@ -47,7 +47,7 @@ function kitchenWords(p: PropertyForMessage): string | null {
 /** The rent against the client's own LHA, in a sentence. */
 function lhaSentence(lha: LhaForMessage): string {
   const rate = `your ${sizeWords(lha.size)} LHA here, ${money(lha.rate)}`;
-  if (lha.withinTopUp) return `That is ${money(lha.gap)} over ${rate}, within the ${money(lha.topUp)} you can top up.`;
+  if (lha.withinTopUp) return lha.budget ? `That is ${money(lha.gap)} over ${rate}, and within your ${money(lha.budget)} budget.` : `That is ${money(lha.gap)} over ${rate}, within the ${money(lha.topUp)} you can top up.`;
   if (overLha(lha.gap)) return `That is ${money(lha.gap)} over ${rate}.`;
   if (Math.abs(lha.gap) < 1) return `That is the same as ${rate}.`;
   return `That is ${money(-lha.gap)} under ${rate}.`;
@@ -68,7 +68,7 @@ export function waNumber(phone: string | null | undefined): string | null {
 
 /** A property in plain short sentences, the first line in bold: the rent (against the client's own LHA when sent to a
  *  client), the kitchen, the floor and lift, the bills, furnished and when it is free, and a photo or video link. */
-function propertyText(p: PropertyForMessage, lhaOf?: (p: PropertyForMessage) => LhaForMessage | null): string {
+function propertyText(p: PropertyForMessage, lhaOf?: (p: PropertyForMessage) => LhaForMessage | null, askFloor?: (p: PropertyForMessage) => boolean): string {
   const title = [p.property_type, p.address_line].filter(Boolean).join(', ');
   const lha = lhaCheck(p);
   const rent = p.rent_pcm ? `${money(p.rent_pcm)} pcm`
@@ -76,26 +76,27 @@ function propertyText(p: PropertyForMessage, lhaOf?: (p: PropertyForMessage) => 
     : p.rent_text;
   const theirs = lhaOf?.(p) ?? null;
   const money_ = [rent ? `Rent ${rent}.` : null, theirs ? lhaSentence(theirs) : null].filter(Boolean).join(' ');
-  const home = [kitchenWords(p), floorWords(p.floor, p.lift), billsWords(p), p.furnished].map(sentence).filter(Boolean).join(' ');
+  const home = [kitchenWords(p), floorWords(p.floor, p.lift) ?? (askFloor?.(p) ? 'We are checking which floor it is on' : null), billsWords(p), p.furnished].map(sentence).filter(Boolean).join(' ');
   const when = p.available_from ? `Free from ${shortDate(p.available_from)}.` : null;
   const media = p.media_url?.trim() || (p.photo_urls ?? []).map((x) => x.trim()).find(Boolean) || null;
   return [`*${title}*`, money_, [home, when].filter(Boolean).join(' '), media ? `Photos: ${media}` : null].filter(Boolean).join('\n');
 }
 
-export function propertiesText(ps: PropertyForMessage[], lhaOf?: (p: PropertyForMessage) => LhaForMessage | null): string {
-  if (ps.length === 1) return propertyText(ps[0], lhaOf);
-  return ps.map((p, i) => `${i + 1}. ${propertyText(p, lhaOf)}`).join('\n\n');
+export function propertiesText(ps: PropertyForMessage[], lhaOf?: (p: PropertyForMessage) => LhaForMessage | null, askFloor?: (p: PropertyForMessage) => boolean): string {
+  if (ps.length === 1) return propertyText(ps[0], lhaOf, askFloor);
+  return ps.map((p, i) => `${i + 1}. ${propertyText(p, lhaOf, askFloor)}`).join('\n\n');
 }
 
 export const firstName = (full: string) => full.trim().split(/\s+/)[0] ?? '';
 
-/** The message for a client, from the team's wording in Settings. */
+/** The message for a client, from the team's wording in Settings. `askFloor`: the homes whose floor is still to be checked
+ *  for someone who cannot do stairs, so the message says so. */
 export function clientMessage(clientName: string, ps: PropertyForMessage[], myName: string | null, template = activeSettings().whatsappMessage,
-  lhaOf?: (p: PropertyForMessage) => LhaForMessage | null): string {
+  lhaOf?: (p: PropertyForMessage) => LhaForMessage | null, askFloor?: (p: PropertyForMessage) => boolean): string {
   return template
     .replace(placeholder('first name'), firstName(clientName))
     .replace(placeholder('a property'), ps.length === 1 ? 'a property' : `${ps.length} properties`)
-    .replace(placeholder('properties'), propertiesText(ps, lhaOf))
+    .replace(placeholder('properties'), propertiesText(ps, lhaOf, askFloor))
     .replace(placeholder('my name'), myName ?? '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

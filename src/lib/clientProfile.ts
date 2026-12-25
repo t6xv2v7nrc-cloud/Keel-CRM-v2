@@ -23,7 +23,7 @@ import { lhaAreaFor, lhaCheck, overLha, rateFor, sizeWords } from './lha';
 import type { LhaSize, PropertyForLha } from './lha';
 import { boroughOf, focusRank } from './councils';
 import { inGreaterLondon } from './propertyChecks';
-import { LONDON_BOROUGHS } from './london';
+import { LONDON_BOROUGHS, placesInCouncilBox } from './london';
 import type { CouncilScheme } from './councils';
 import { fromHousingOfficer } from './money';
 import { money } from './format';
@@ -250,7 +250,7 @@ export function tierNeeds(a: Applicant, today = todayIso()): string[] {
 export function matchingGaps(a: Applicant, today = todayIso()): string[] {
   const r = rateOf(a, today);
   const needs = clientNeeds(a);
-  const text = [a.notes, a.requirements].filter(Boolean).join('\n');
+  const text = [a.notes, a.requirements, placesInCouncilBox(a.council || a.referring_borough)].filter(Boolean).join('\n');
   const out: string[] = [];
   if (!a.postcode_area?.trim() && !needs.askNames.length && !needs.flexible && !/\blondon\b/i.test(text)) out.push('Postcode area');
   if (!r.household.value) out.push('Who is moving in');
@@ -290,7 +290,7 @@ export function profileOf(a: Applicant, opts: { properties?: Array<PropertyLike 
   // What they asked for
   const bedsWords = needs.beds ? (needs.beds.min === needs.beds.max ? (needs.beds.min === 0 ? 'a studio' : `a ${needs.beds.min} bed`) : needs.beds.min === 0 ? `a studio or ${needs.beds.max} bed` : `${needs.beds.min} to ${needs.beds.max} bed`) : null;
   // "Area: london", "anywhere in London": London as a whole (and a London council means London too)
-  const saysLondon = /\blondon\b/i.test(text);
+  const saysLondon = /\blondon\b/i.test([text, placesInCouncilBox(a.council || a.referring_borough)].filter(Boolean).join('\n'));
   const wants = { beds: bedsWords, areas: needs.askNames.length ? needs.askNames : saysLondon ? ['London'] : [], anywhere: needs.flexible, selfContained: needs.selfContained, stepFree: needs.needsStepFree };
   if (!needs.askNames.length && !wants.anywhere) {
     toAsk.push(saysLondon ? { what: 'Which parts of London', why: 'London has 14 LHA areas, each with its own rate' }

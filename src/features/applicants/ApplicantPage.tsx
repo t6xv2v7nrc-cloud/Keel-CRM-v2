@@ -5,9 +5,9 @@ import { useNoteViewed } from '../../lib/securityHooks';
 import { Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSkeleton, StageBadge, TierBadge, UrgentChip, useToast } from '../../components/ui';
 import { sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useRequests, useSaveSettings, useSentOnWhatsApp, useSettings, useTasks } from '../../lib/hooks';
 import { tierNeeds } from '../../lib/clientProfile';
-import { bestFew, brief } from '../../lib/propertyMatch';
-import { hiddenForApplicant, matchesForApplicant, overTheirLha } from '../../lib/matchRules';
-import { FitBadge, GapsNote, HiddenNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from '../properties/MatchBits';
+import { brief } from '../../lib/propertyMatch';
+import { bestForClient, closeMatches, heldToAreas, hiddenForApplicant, matchesForApplicant } from '../../lib/matchRules';
+import { AskChip, FitBadge, GapsNote, HiddenNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from '../properties/MatchBits';
 import { gapsOf, prospectFor } from '../../lib/prospects';
 import { billsWords } from '../../lib/whatsapp';
 import type { Prospect, ProspectContext } from '../../lib/prospects';
@@ -298,7 +298,9 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   const base = useMatchOptions();
   const [overLha, setOverLha] = useState(() => activeSettings().showOverLha);
   const [outside, setOutside] = useState(() => activeSettings().showOutsideLondon);
-  const opts = useMemo(() => ({ ...base, showOverLha: overLha, showOutsideLondon: outside }), [base, overLha, outside]);
+  const [studios, setStudios] = useState(false);
+  const [elsewhere, setElsewhere] = useState(false);
+  const opts = useMemo(() => ({ ...base, showOverLha: overLha, showOutsideLondon: outside, showStudios: studios, showElsewhere: elsewhere }), [base, overLha, outside, studios, elsewhere]);
   const pctx = useProspectContext();
   // who or what they must live near: its district and the properties' places, for how far each is (B6)
   const anchored = !!(applicant.anchor || applicant.anchor_postcode);
@@ -312,7 +314,14 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   const hidden = useMemo(() => hiddenForApplicant(applicant, available, opts), [applicant, available, opts]);
   // the suggestion is the best 1 to 3, never the whole list (B11)
   // never a property marked not ready (damp, say), nor one over their LHA: both stay in Show all, marked red
-  const best = bestFew(all.filter((x) => !x.property.not_ready_at && !overTheirLha(x.match)), (x) => x.match.strength, 3);
+  const best = bestForClient(applicant, all);
+  const housing = isActive(applicant) && !isIced(applicant);
+  // nothing fits: what comes close, and what to ask about each
+  const close = useMemo(() => (housing && !scored.length ? closeMatches(applicant, available, opts) : []), [applicant, available, opts, scored.length, housing]);
+  const hiddenNote = (
+    <HiddenNote counts={hidden} overLha={overLha} onOverLha={setOverLha} outside={outside} onOutside={setOutside} studios={studios} onStudios={setStudios}
+      elsewhere={heldToAreas(applicant) || elsewhere ? elsewhere : null} onElsewhere={setElsewhere} />
+  );
   const atPin = pinned ? available.filter((p) => placeKey(p) === pinned) : [];
   const matches = pinned ? all.filter((x) => placeKey(x.property) === pinned) : showAll ? all : best;
   const first = applicant.full_name.split(' ')[0];
@@ -361,10 +370,22 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
         <div className="pb-2" />
       ) : matches.length === 0 ? (
         <>
-          <Empty icon="search" title="Nothing fits yet">
-            None of the {available.length} available {available.length === 1 ? 'property fits' : 'properties fit'}. Check their area, household and budget are filled in.
+          <Empty icon="search" title={isIced(applicant) ? `${first} is on ice` : housing ? 'Nothing fits yet' : 'Not matched'}>
+            {isIced(applicant) ? 'Homes are matched again when they are back.'
+              : !housing ? 'Homes are matched while a client is still being housed.'
+              : `${available.length} available, and nothing fits ${first} as things stand.${close.length ? ` ${close.length === 1 ? 'This one comes' : 'These come'} close: ask, fill in the answer, and Keel looks again.` : ''}`}
           </Empty>
-          <div className="px-5 pb-4"><HiddenNote counts={hidden} overLha={overLha} onOverLha={setOverLha} outside={outside} onOutside={setOutside} /></div>
+          {housing && (
+            <div className="flex flex-col gap-3 px-5 pb-4">
+              {gapsOf(applicant).length > 0 && <div><GapsNote gaps={gapsOf(applicant)} id={applicant.id} /></div>}
+              {close.length > 0 && (
+                <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
+                  {close.map((x) => <SuitableRow key={x.property.id} x={x} ask={x.ask} applicant={applicant} prospect={null} ctx={pctx} sent={sent.get(sentKey(applicant.id, x.property.address_line))} />)}
+                </ul>
+              )}
+              {hiddenNote}
+            </div>
+          )}
         </>
       ) : (
         <div className="px-5 pb-3 pt-1">
@@ -380,7 +401,7 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
               {showAll ? 'Show only the best' : `Show all ${all.length} properties`}
             </button>
           )}
-          {!pinned && <div className="mt-2"><HiddenNote counts={hidden} overLha={overLha} onOverLha={setOverLha} outside={outside} onOutside={setOutside} /></div>}
+          {!pinned && <div className="mt-2">{hiddenNote}</div>}
         </div>
       )}
       </>)}
@@ -389,19 +410,22 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
 }
 
 /** One property for this client: fit, the chance it ends in a placement (tap for why), what it could bring. */
-function SuitableRow({ x, applicant, prospect, ctx, sent }: {
+function SuitableRow({ x, applicant, prospect, ctx, sent, ask }: {
+  /** what to ask first, for a home that only comes close */
+  ask?: string;
   x: RuledPropertyMatch<Property>; applicant: Applicant; prospect: Prospect | null; ctx: ProspectContext; sent: ReturnType<ReturnType<typeof useSentOnWhatsApp>['get']>;
 }) {
   const [why, setWhy] = useState(false);
   const { property: p, match: m } = x;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-      <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>
+      {!ask && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
       <div className="min-w-0 flex-1 basis-[260px]" title={[m.line, ...m.warnings.map((w) => w.words), ...m.cautions.map((c) => `Check: ${c}`), m.income.words ? `Keel could expect: ${m.income.words}` : null].filter(Boolean).join('\n')}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>
+          {!ask && <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
           <span className="text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
-          <LhaChip property={p} />
+          {/* the line under it, or what to ask, already says how far over */}
+          {!m.lha?.withinTopUp && !ask && <LhaChip property={p} />}
           <IncomeTag income={m.income} prospect={prospect} />
           {prospect && <ProspectTag prospect={prospect} open={why} onToggle={() => setWhy((v) => !v)} />}
           <SentTag sent={sent} />
@@ -411,7 +435,7 @@ function SuitableRow({ x, applicant, prospect, ctx, sent }: {
           {m.line && <> · <span className="text-[var(--ink)]">{m.line}</span></>}
           {!m.warnings.length && m.cautions[0] && <span className="text-[var(--note-fg)]"> · {brief(m.cautions[0])}</span>}
         </div>
-        {m.warnings.length > 0 && <div className="mt-1 flex flex-wrap gap-1"><RuleWarnings warnings={m.warnings} /></div>}
+        {(m.warnings.length > 0 || ask) && <div className="mt-1 flex flex-wrap gap-1">{ask && <AskChip ask={ask} />}<RuleWarnings warnings={m.warnings} /></div>}
         {why && prospect && <ProspectWhy prospect={prospect} ctx={ctx} />}
       </div>
       <div className="flex shrink-0 items-center gap-2">

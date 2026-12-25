@@ -86,7 +86,7 @@ check('the ground floor is, and says so', !!g && g.reasons.includes('Ground floo
 const lifted = ruledMatch(property({ floor: 4, lift: true }), needsLevel, { today }).match;
 check('floor 4 with a lift is', !!lifted && lifted.reasons.some((x) => /lift/.test(x)));
 const unknownLift = ruledMatch(property({ floor: 2, lift: null }), needsLevel, { today });
-check('floor 2, lift not known: hidden until someone checks (brief B2)', unknownLift.hidden === 'access_unknown' && /Floor or lift not known/.test(unknownLift.why ?? ''), JSON.stringify(unknownLift));
+check('floor 2, no lift recorded: hidden', unknownLift.hidden === 'stairs' && /no lift recorded/.test(unknownLift.why ?? ''), JSON.stringify(unknownLift));
 const family = client({ household_type: 'family', adults: 1, children: 2, notes: 'Family of 3 wanting a 2 bed in Harrow' });
 const two = (p: Partial<RuleProperty>) => property({ property_type: '2 bed', bedrooms: 2, rent_pcm: Math.floor(rateFor('North West London', 2)! - 60), ...p });
 const ground = ruledMatch(two({ floor: 0 }), family, { today }).match!;

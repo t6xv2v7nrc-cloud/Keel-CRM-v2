@@ -140,7 +140,8 @@ function prospectNow(m: RuledMatch, p: RuleProperty & Partial<Pick<Property, 'av
   add(m.strength === 'strong' ? 0.7 : m.strength === 'good' ? 0.2 : -0.8, m.strength === 'strong' ? 'Strong fit' : m.strength === 'good' ? 'Good fit' : 'Loose fit');
   // the money: room under the LHA they are paid there
   if (m.lha) {
-    if (m.lha.gap >= 1) add(-1.3, `${money(m.lha.gap)} over their LHA`);
+    if (m.lha.withinTopUp) add(-0.4, `${money(m.lha.gap)} over their LHA, within what they can pay`);
+    else if (m.lha.gap >= 1) add(-1.3, `${money(m.lha.gap)} over their LHA`);
     else if (m.lha.gap <= -50) add(0.4, `${money(-m.lha.gap)} under their LHA`);
     else add(0.15, 'Within their LHA');
   } else add(-0.25, 'LHA not known');
