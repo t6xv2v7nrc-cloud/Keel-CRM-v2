@@ -67,7 +67,7 @@ export function MapView({ properties, matches, applicants, renderCard }: {
   const officers = useMemo(() => officerPlaces(records, applicants), [records, applicants]);
   const officerCount = officers.places.reduce((s, p) => s + p.officers.length, 0);
   const picked = council ? officers.places.find((p) => p.council === council) ?? null : null;
-  const active = useMemo(() => applicants.filter(isActive).sort((a, b) => a.full_name.localeCompare(b.full_name)), [applicants]);
+  const active = useMemo(() => applicants.filter((a) => isActive(a)).sort((a, b) => a.full_name.localeCompare(b.full_name)), [applicants]);
   const focus = active.find((a) => a.full_name.toLowerCase() === clientName.trim().toLowerCase()) ?? null;
   const best = useMemo(() => new Map(properties.map((p) => [p.id, (matches.get(p.id)?.[0]?.strength ?? null) as Strength | null])), [properties, matches]);
   const unplaced = properties.filter((p) => !placeKey(p));

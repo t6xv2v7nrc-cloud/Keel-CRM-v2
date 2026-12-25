@@ -205,7 +205,7 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
   canEdit: boolean; ownerName: string | null; rolesReady: boolean;
 }) {
   const { data: applicants = [] } = useApplicants();
-  const active = useMemo(() => applicants.filter(isActive), [applicants]);
+  const active = useMemo(() => applicants.filter((a) => isActive(a)), [applicants]);
   const urgentDraft = active.filter((a) => draft.urgentLevels.includes(a.urgency ?? '')).length;
 
   return (

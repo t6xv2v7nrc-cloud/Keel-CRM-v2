@@ -479,6 +479,114 @@ check('0046: council emails kept once each, only the four kinds, RLS on', t46.n 
   check('0049: the log says it was done and why', last?.length === 2 && last[0].note === 'They asked', JSON.stringify(last));
 }
 
+// 0051 to 0053: a merge undone puts both records back exactly; pairs who are not the same person; tasks
+{
+  const [OWN, CO, VIEW, OUT, LIM] = ['a1', 'b2', 'c3', 'd4', 'e5'].map((x) => `${x}000000-0000-0000-0000-000000000000`);
+  const d = await freshDb();
+  const D1 = 'd1d1d1d1-0000-0000-0000-000000000001', D2 = 'd1d1d1d1-0000-0000-0000-000000000002', D3 = 'd1d1d1d1-0000-0000-0000-000000000003', P1 = 'a5a5a5a5-0000-0000-0000-000000000001';
+  await d.exec(`insert into auth.users (id, email) values ${[OWN, CO, VIEW, OUT, LIM].map((u, i) => `('${u}', 'p${i}@example.com')`).join(', ')};
+    insert into profiles (id, email) values ('${OWN}', 'p0@example.com'), ('${CO}', 'p1@example.com'), ('${VIEW}', 'p2@example.com') on conflict do nothing;
+    insert into team_members (user_id, access) values ('${OWN}', 'member'), ('${CO}', 'member'), ('${VIEW}', 'viewer'), ('${LIM}', 'limited') on conflict (user_id) do update set access = excluded.access;
+    grant usage on schema auth, public to authenticated; grant select, insert, update, delete on all tables in schema public to authenticated;
+    revoke insert, update, delete on team_members, audit_log, client_merges from authenticated;
+    insert into applicants (id, full_name, phone, stage, notes, budget_pcm, council, last_inbound_at) values
+      ('${K}', 'First Record', null, 'lead', 'First note', null, 'Barnet', '2026-12-01T10:00:00Z'), ('${G}', 'Second Record', '+447700900123', 'viewing', 'Second note', 1100, 'Brent', '2026-12-20T10:00:00Z');
+    insert into calls (applicant_id, direction, outcome) values ('${G}', 'outgoing', 'answered'), ('${K}', 'outgoing', 'no_answer');
+    insert into deals (id, applicant_id, address, status) values ('${D1}', '${K}', '1 Elm Road', 'sent'), ('${D2}', '${G}', '1 Elm Road', 'viewing'), ('${D3}', '${G}', '2 Oak Lane', 'interested');
+    insert into receivables (id, kind, applicant_id, payer, amount, deal_id) values ('${P1}', 'letting_fee', '${K}', '[Provider]', 300, '${D1}'), (gen_random_uuid(), 'letting_fee', '${G}', '[Provider]', 200, '${D3}');
+    insert into requests (property_address, client_ids, type, message) values ('1 Elm Road', array['${G}', '${K}']::uuid[], 'availability', 'x'), ('2 Oak Lane', array['${G}']::uuid[], 'availability', 'y');
+    insert into tasks (title, due_on, applicant_id) values ('Ask for photos', current_date, '${G}');
+    insert into activities (entity_type, entity_id, kind, body) values ('applicant', '${G}', 'note', 'old line'), ('applicant', '${K}', 'note', 'kept line');`);
+  const as = async (uid, sql) => {
+    await d.exec(`select set_config('request.jwt.sub', '${uid}', false); set role authenticated;`);
+    try { return { rows: (await d.query(sql)).rows }; } catch (e) { return { error: e.message }; } finally { await d.exec(`reset role; select set_config('request.jwt.sub', '', false)`); }
+  };
+  // everything about both clients, except the lines the merge and its undo add and the time a row was last saved
+  const picture = async () => JSON.stringify(await Promise.all([`select to_jsonb(a) - 'updated_at' as j from applicants a order by id`, `select to_jsonb(x) as j from calls x order by id`,
+    `select to_jsonb(x) - 'updated_at' as j from deals x order by id`, `select to_jsonb(x) - 'updated_at' as j from receivables x order by id`, `select id, array(select unnest(client_ids) order by 1) as c from requests order by id`,
+    `select to_jsonb(x) as j from tasks x order by id`, `select to_jsonb(x) as j from activities x where body !~ '^(Merged|Merge undone)' order by id`].map(async (q) => (await d.query(q)).rows)));
+  const before = await picture();
+  check('0051: a look-only person, a stranger and someone on homes only cannot merge', [VIEW, OUT, LIM].length === 3 && !!(await as(VIEW, `select merge_applicants('${K}', '${G}')`)).error
+    && !!(await as(OUT, `select merge_applicants('${K}', '${G}')`)).error && !!(await as(LIM, `select merge_applicants('${K}', '${G}')`)).error && (await picture()) === before);
+  const mr = await as(CO, `select merge_applicants('${K}', '${G}')`);
+  const merged = (await d.query(`select a.*, (select count(*)::int from calls where applicant_id = a.id) as calls, (select count(*)::int from tasks where applicant_id = a.id) as tasks from applicants a`)).rows;
+  check('0051: a co-worker merges; the newer message date is kept and tasks move too', !mr.error && merged.length === 1 && merged[0].calls === 2 && merged[0].tasks === 1 && merged[0].last_inbound_at.toISOString().startsWith('2026-12-20'), JSON.stringify(mr));
+  const M = (await as(OWN, `select id, gone->>'full_name' as name from client_merges`)).rows;
+  check('0051: only the owner sees merges, and nobody writes them', M.length === 1 && M[0].name === 'Second Record' && (await as(CO, `select * from client_merges`)).rows.length === 0 && !!(await as(OWN, `delete from client_merges`)).error);
+  check('0051: only the owner undoes one', /Only the owner/.test((await as(CO, `select keel_undo_merge('${M[0].id}')`)).error ?? ''));
+  const un = await as(OWN, `select keel_undo_merge('${M[0].id}')`);
+  const after = await picture();
+  check('0051: merge then undo leaves both records, their homes, fees, calls, requests, tasks and timelines exactly as they were', !un.error && after === before, un.error ?? (after === before ? '' : `${before}\n${after}`));
+  check('0051: undone once only, and the copy is cleared', /already been undone/.test((await as(OWN, `select keel_undo_merge('${M[0].id}')`)).error ?? '') && (await d.query(`select gone from client_merges`)).rows[0].gone === null);
+  const told = (await d.query(`select note from audit_log where table_name = 'client_merges' order by id`)).rows.map((r) => r.note).join('|');
+  check('0051: the merge and the undo are both in the log', told === 'Merged a duplicate into them|Undid a merge', told);
+  // changed since the merge: that answer stays, the rest goes back
+  await as(CO, `select merge_applicants('${K}', '${G}')`);
+  await as(CO, `update applicants set council = 'Harrow', phone = '+447700900555' where id = '${K}'`);
+  const M2 = (await as(OWN, `select id from client_merges where undone_at is null`)).rows[0].id;
+  await as(OWN, `select keel_undo_merge('${M2}')`);
+  const k2 = (await d.query(`select council, phone, budget_pcm, notes, stage from applicants where id = '${K}'`)).rows[0];
+  check('0051: an answer changed since the merge is kept; the rest goes back', k2.council === 'Harrow' && k2.phone === '+447700900555' && k2.budget_pcm === null && k2.notes === 'First note' && k2.stage === 'lead', JSON.stringify(k2));
+  // too old, and erased
+  await as(CO, `select merge_applicants('${K}', '${G}')`);
+  await d.exec(`update client_merges set merged_at = now() - interval '31 days' where undone_at is null`);
+  const M3 = (await as(OWN, `select id from client_merges where undone_at is null`)).rows[0].id;
+  const old = (await as(OWN, `select keel_undo_merge('${M3}')`)).error ?? '';
+  await d.exec(`update client_merges set merged_at = now() where undone_at is null`);
+  await d.exec(`create table if not exists keel_backup.applicants_test (id uuid, full_name text); insert into keel_backup.applicants_test values ('${G}', 'Second Record')`);
+  await as(OWN, `select keel_erase_client('${K}', 'They asked')`);
+  const traces = (await d.query(`select (select count(*)::int from client_merges where kept_id = '${K}') as m, (select count(*)::int from keel_backup.applicants_test) as b, (select count(*)::int from tasks) as t`)).rows[0];
+  check('0051: after 30 days it cannot be undone; erasing a client clears the copies of records merged into them', /30 days/.test(old) && traces.m === 0 && traces.b === 0 && traces.t === 0, JSON.stringify({ old, traces }));
+
+  // 0052
+  await d.exec(`delete from applicants; insert into applicants (id, full_name) values ('${K}', 'Same Name'), ('${G}', 'Same Name')`);
+  const pair = `insert into not_duplicates (applicant_id, other_id) values ('${K}', '${G}') on conflict do nothing returning applicant_id`;
+  const said = await as(CO, pair);
+  check('0052: said once by a co-worker, seen by the owner; a pair is one row, smaller id first', said.rows?.length === 1 && (await as(CO, pair)).rows?.length === 0 && (await as(OWN, `select * from not_duplicates`)).rows.length === 1
+    && !!(await as(CO, `insert into not_duplicates (applicant_id, other_id) values ('${G}', '${K}')`)).error, JSON.stringify(said));
+
+  // every table, for a look-only person, a stranger, someone on homes only and a signed-out visitor
+  const cols = (await d.query(`select c.table_name t, c.column_name c, c.data_type y, c.is_nullable = 'NO' and c.column_default is null and c.is_identity = 'NO' as need
+    from information_schema.columns c join information_schema.tables x using (table_schema, table_name) where table_schema = 'public' and x.table_type = 'BASE TABLE' order by c.ordinal_position`)).rows;
+  const fks = new Map((await d.query(`select conrelid::regclass::text || '.' || (select attname from pg_attribute where attrelid = conrelid and attnum = conkey[1]) k, confrelid::regclass::text t from pg_constraint where contype = 'f'`)).rows.map((r) => [r.k, r.t]));
+  const fixed = { 'calls.direction': `'outgoing'`, 'calls.outcome': `'answered'`, 'receivables.kind': `'letting_fee'`, 'requests.type': `'availability'`, 'council_emails.direction': `'sent'`, 'council_emails.kind': `'email'`,
+    'client_triage.priority': `'hot'`, 'audit_log.action': `'viewed'`, 'settings.key': `'app'`, 'activities.kind': `'note'`, 'activities.entity_type': `'applicant'`, 'not_duplicates.applicant_id': `'${K}'`, 'not_duplicates.other_id': `'${G}'`,
+    'push_keys.id': '1', 'push_subscriptions.user_id': `'${CO}'`, 'deals.status': `'sent'`, 'officer_sends.kind': `'digest'` };
+  const tables = [...new Set(cols.map((x) => x.t))];
+  const made = [], unmade = [], bad = [], idle = [];
+  for (const t of tables) {
+    const need = cols.filter((x) => x.t === t && (x.need || fixed[`${t}.${x.c}`]));
+    const value = (x) => fixed[`${t}.${x.c}`] ?? (fks.get(`${t}.${x.c}`) === 'applicants' ? `'${K}'` : fks.get(`${t}.${x.c}`) === 'auth.users' ? `'${CO}'`
+      : x.y === 'uuid' ? 'gen_random_uuid()' : x.y === 'date' ? 'current_date' : x.y.startsWith('timestamp') ? 'now()' : /int|numeric/.test(x.y) ? '1' : x.y === 'boolean' ? 'true' : x.y === 'jsonb' ? `'{}'` : x.y === 'ARRAY' ? `'{}'` : `'sample'`);
+    const row = need.length ? `insert into ${t} (${need.map((x) => x.c).join(', ')}) values (${need.map(value).join(', ')})` : `insert into ${t} default values`;
+    const has = async () => (await d.query(`select count(*)::int as n from ${t}`)).rows[0].n;
+    if (!(await has())) try { await d.exec(row); } catch (e) { unmade.push(`${t}: ${e.message}`); }
+    const total = await has();
+    if (total) made.push(t);
+    const some = cols.find((x) => x.t === t).c;
+    for (const [who, uid] of [['look only', VIEW], ['stranger', OUT], ['homes only', LIM]]) {
+      const seen = (await as(uid, `select count(*)::int as n from ${t}`)).rows?.[0]?.n ?? 0;
+      if (who !== 'look only' && seen) bad.push(`${who} reads ${t}`);
+      // a person's own settings, profile and device are theirs; these rows are someone else's
+      const did = [(await as(uid, `update ${t} set ${some} = ${some} returning 1`)).rows?.length ?? 0, (await as(uid, `delete from ${t} returning 1`)).rows?.length ?? 0];
+      const put = await as(uid, row);
+      const mine = t === 'profiles' && uid === VIEW ? 1 : 0; // their own name
+      if (did[0] > mine || did[1] > mine || !put.error) bad.push(`${who} writes ${t} (${did.join(',')}${put.error ? '' : ', insert'})`);
+      if (mine) await d.exec(`insert into profiles (id, email) values ('${VIEW}', 'p2@example.com') on conflict do nothing`);
+    }
+    if ((await has()) < total) bad.push(`${t} lost a row`);
+    if (total && ['applicants', 'deals', 'properties', 'receivables', 'tasks', 'not_duplicates', 'calls', 'requests', 'placements', 'officers'].includes(t)
+      && !((await as(CO, `update ${t} set ${some} = ${some} returning 1`)).rows?.length)) idle.push(t);
+  }
+  check(`roles: ${made.length} of ${tables.length} tables tried with a row in each; a look-only person changes none, a stranger and someone on homes only read and change none`, !bad.length && made.length === tables.length, JSON.stringify({ bad, unmade }));
+  check('roles: the same changes work for a co-worker, so the test means something', !idle.length, idle.join(', '));
+  await d.exec(`set role anon`);
+  const open = [];
+  for (const t of tables) { try { if ((await d.query(`select count(*)::int as n from ${t}`)).rows[0].n) open.push(t); } catch { /* refused */ } }
+  await d.exec(`reset role`);
+  check('roles: a signed-out visitor reads no table', !open.length, open.join(', '));
+}
+
 // The read-only check of a live database against these files
 const liveCheck = readFileSync(new URL('../supabase/checks/live-vs-repo.sql', import.meta.url).pathname, 'utf8');
 const NUMBERED = readdirSync(dir).filter((f) => /^\d{4}_.*\.sql$/.test(f)).length;

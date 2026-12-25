@@ -20,7 +20,7 @@ export function TeamTab() {
   const people = usePeople();
   const { data: applicants = [] } = useApplicants();
   const { accounts, ready, isLoading, error } = useAccounts(people.isOwner);
-  const active = useMemo(() => applicants.filter(isActive), [applicants]);
+  const active = useMemo(() => applicants.filter((a) => isActive(a)), [applicants]);
   const clientsOf = (id: string) => active.filter((a) => a.assigned_to === id).length;
 
   // the owner sees every account, let in or not; everyone else sees who is on the team

@@ -98,7 +98,7 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
     const matches = matchesForProperty(property, applicants, { deals });
     const strength = new Map(matches.map((m) => [m.applicant.id, m.strength]));
     const q = search.trim().toLowerCase();
-    const pool = applicants.filter(isActive).filter((a) => !picked.includes(a.id)).filter((a) => !q || a.full_name.toLowerCase().includes(q));
+    const pool = applicants.filter((a) => isActive(a)).filter((a) => !picked.includes(a.id)).filter((a) => !q || a.full_name.toLowerCase().includes(q));
     const rank = (id: string) => ({ strong: 0, good: 1, possible: 2 } as const)[strength.get(id) ?? 'possible'] + (strength.has(id) ? 0 : 1);
     return pool
       .sort((a, b) => rank(a.id) - rank(b.id) || a.full_name.localeCompare(b.full_name))

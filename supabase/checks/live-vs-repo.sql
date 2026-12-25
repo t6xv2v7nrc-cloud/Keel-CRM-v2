@@ -63,7 +63,10 @@ with expect(migration, kind, name) as (values
   ('0047', 'table', 'team_members'), ('0047', 'function', 'keel_allowed'), ('0047', 'function', 'keel_door'), ('0047', 'function', 'keel_set_access'),
   ('0048', 'table', 'audit_log'), ('0048', 'function', 'keel_audit'), ('0048', 'function', 'keel_note'),
   ('0049', 'function', 'keel_person_record'), ('0049', 'function', 'keel_erase_client'),
-  ('0050', 'function', 'keel_on_team'), ('0050', 'function', 'keel_homes')
+  ('0050', 'function', 'keel_on_team'), ('0050', 'function', 'keel_homes'),
+  ('0051', 'table', 'client_merges'), ('0051', 'function', 'keel_undo_merge'),
+  ('0052', 'table', 'not_duplicates'),
+  ('0053', 'table', 'tasks')
 ), found as (
   select e.migration, e.kind, e.name, case e.kind
     when 'table' then exists (select 1 from information_schema.tables t
@@ -79,7 +82,7 @@ with expect(migration, kind, name) as (values
   ('profiles'), ('deals'), ('providers'), ('requests'), ('receivables'), ('lha_rates'), ('postcode_brma'),
   ('officers'), ('officer_sends'), ('council_schemes'), ('outlook_messages'),
   ('push_subscriptions'), ('push_keys'), ('push_log'), ('client_triage'), ('machine_ticks'),
-  ('council_emails'), ('team_members'), ('audit_log')
+  ('council_emails'), ('team_members'), ('audit_log'), ('client_merges'), ('not_duplicates'), ('tasks')
 )
 select migration as item,
   case when bool_and(kind = 'data') then 'cannot tell (only tidies data)'

@@ -5,7 +5,7 @@ import type { Applicant } from './types';
 import { statusOf } from './councils';
 import type { OfficerRecord } from './councils';
 import { emailProblem, meantEmail } from './email';
-import { isActive } from './search';
+import { stillToHouse } from './search';
 
 export interface BadEmail {
   key: string;
@@ -27,7 +27,7 @@ export function emailsToFix(applicants: Applicant[], officers: OfficerRecord[]):
     if (wrong && x.value) out.push({ ...x, value: x.value, wrong, meant: meantEmail(x.value) });
   };
   for (const a of applicants) {
-    if (!isActive(a)) continue;
+    if (!stillToHouse(a)) continue;
     check({ key: `c:${a.id}`, who: a.full_name, what: 'Their email', field: 'email', value: a.email, applicant: a, officer: null });
     check({ key: `o:${a.id}`, who: a.full_name, what: "Their officer's email", field: 'officer_email', value: a.officer_email, applicant: a, officer: null });
   }

@@ -10,7 +10,7 @@ import { responsesDue, dueWords } from './viewings';
 import { clockTime, money } from './format';
 import { shortAddress } from './progress';
 import { isOpen, overdueDays, awaitingSignUp } from './money';
-import { isIced } from './search';
+import { isActive, isIced } from './search';
 
 export type NoticeKind = 'bin' | 'reply' | 'record' | 'outcome' | 'viewing' | 'steps' | 'overdue' | 'officer_email' | 'email' | 'ice' | 'hot';
 
@@ -139,7 +139,7 @@ export function noticesFor(x: NoticeInput): Notice[] {
   for (const t of x.triage ?? []) {
     if (t.priority !== 'hot' || t.changed_at < dayAgo || ['reply', 'outcome', 'record'].includes(t.next_kind ?? '')) continue;
     const a = byId.get(t.applicant_id);
-    if (!a || !['lead', 'referred', 'viewing', 'offer'].includes(a.stage) || isIced(a, now)) continue;
+    if (!a || !isActive(a, now)) continue;
     out.push({ id: `hot:${t.applicant_id}:${t.changed_at}`, kind: 'hot', href: `/applicants/${t.applicant_id}`, at: t.changed_at, urgent: false,
       title: `Hot: ${first(a.full_name)}`, detail: t.next_words ? `Do next: ${t.next_words}` : null });
   }

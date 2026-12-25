@@ -22,7 +22,7 @@ import { matchingGaps, rateOf } from './clientProfile';
 import { bestFew, clientNeeds } from './propertyMatch';
 import { replyState, outcomeBack, dueWords } from './viewings';
 import { coldDays, isLive, shortAddress, viewingShort } from './progress';
-import { benefitsOf, councilOf, isActive, isHoused, isIced, isUrgent, isFresh, receivedAt, referralAgeDays } from './search';
+import { benefitsOf, councilOf, isActive, stillToHouse, isHoused, isIced, isUrgent, isFresh, receivedAt, referralAgeDays } from './search';
 import { fromHousingOfficer } from './money';
 import { outreachOf } from './outreach';
 import { activeSettings } from './settings';
@@ -157,7 +157,7 @@ function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
   const s = activeSettings();
   const name = first(a.full_name);
   const deals = x.deals.filter((d) => d.applicant_id === a.id);
-  const active = isActive(a);
+  const active = stillToHouse(a);
   const iced = isIced(a, now);
   const housed = isHoused(a) || deals.some((d) => d.status === 'moved_in');
   const officer = fromHousingOfficer(a);
@@ -374,7 +374,7 @@ export function machineOf(applicants: Applicant[], x: Omit<TriageInput, 'deals'>
   const byPriority: Record<Priority, number> = { hot: 0, warm: 0, cool: 0, parked: 0 };
   const list: Array<{ applicant: Applicant; triage: Triage }> = [];
   for (const a of applicants) {
-    if (!isActive(a) || isIced(a, x.now)) continue;
+    if (!isActive(a, x.now)) continue;
     const t = triageOf(a, { ...x, deals: byClient.get(a.id) ?? [] });
     byPriority[t.priority] += 1;
     const st = stations.find((s) => s.key === t.at)!;

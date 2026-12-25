@@ -31,7 +31,7 @@ export function ThisWeek({ applicants }: { applicants: Applicant[] }) {
   const viewingCount = viewings.reduce((s, [, ds]) => s + ds.length, 0);
 
   // Gone cold (nothing for the team's cold limit) are offered as one tap to Lost; the rest are worth a push
-  const cold = useMemo(() => applicants.filter(isActive)
+  const cold = useMemo(() => applicants.filter((a) => isActive(a))
     .map((a) => ({ a, days: coldDays(a, deals) }))
     .filter((x): x is { a: Applicant; days: number } => x.days !== null), [applicants, deals]);
   const stuck = useMemo(() => {

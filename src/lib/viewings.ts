@@ -13,7 +13,7 @@ import { recordFor, sendAddress, statusOf } from './councils';
 import { activeSettings } from './settings';
 import type { ResponseRules } from './settings';
 import { fromHousingOfficer } from './money';
-import { isActive, isIced } from './search';
+import { isActive } from './search';
 import { isoDay } from './calls';
 import { clockTime, shortDate, shortDay } from './format';
 import { shortAddress } from './progress';
@@ -205,7 +205,7 @@ export function replyState(a: OfficerClient, now = new Date(), rules: ResponseRu
   const due = addWorkingHours(from, rules.replyHours, rules);
   const repliedAt = a.officer_replied_at ?? null;
   const recent = now.getTime() - from.getTime() <= rules.watchDays * 86_400_000;
-  const waiting = !repliedAt && recent && isActive(a) && !isIced(a, now);
+  const waiting = !repliedAt && recent && isActive(a, now);
   const overdue = waiting && now > due;
   return {
     nominatedAt, due, repliedAt, waiting, overdue,

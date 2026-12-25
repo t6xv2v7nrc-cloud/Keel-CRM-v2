@@ -13,7 +13,7 @@ import type { LhaRateRow } from '../../src/lib/lha';
 import { prospectContext } from '../../src/lib/prospects';
 import { PRIORITY_WORDS, triageOf } from '../../src/lib/triage';
 import type { Triage } from '../../src/lib/triage';
-import { isActive, isIced, receivedAt } from '../../src/lib/search';
+import { isActive, receivedAt } from '../../src/lib/search';
 import type { CouncilScheme } from '../../src/lib/councils';
 import type { Applicant, Deal, Property, Provider, Receivable } from '../../src/lib/types';
 
@@ -78,7 +78,7 @@ export default async (): Promise<Response> => {
 
   for (const a of applicants) {
     const was = before.get(a.id);
-    if (!isActive(a) || isIced(a, now)) {
+    if (!isActive(a, now)) {
       // no longer being housed, or paused: parked, quietly
       if (was && was.priority !== 'parked') {
         upserts.push({ applicant_id: a.id, priority: 'parked', score: 0, station: null, next_kind: null, next_words: null, next_due: null, late: false,

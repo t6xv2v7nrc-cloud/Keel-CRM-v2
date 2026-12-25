@@ -621,6 +621,24 @@ export const HELP = {
       'A supplier with no WhatsApp number saved still works: WhatsApp asks who to send it to. Add their number in Settings, Providers.',
     ],
   },
+  website: {
+    title: 'On the website',
+    body: [
+      'How many homes keellettings.com is showing now. It shows an available home only when it is ready to send, has a borough and its supplier has confirmed it in the last 30 days, so homes nobody has checked drop off by themselves.',
+      'Open the card to see why the others are not there. Confirming a home (Still available? above, or Confirmed available on its card) puts it back.',
+      'The website is given the type, area, rent and bills only: never the address, the supplier, notes or anything about a client.',
+    ],
+  },
+  counts: {
+    title: 'What the numbers mean',
+    body: [
+      'Every client is in one group, and the groups add up to All. Active: a lead, referred, at a viewing or on an offer, and not on ice. On ice: the same, but paused until they are ready. Housed: moved in (Placed, and the older Fee invoiced and Fee paid). Lost: closed.',
+      'The stages (Lead, Referred, Viewing, Offer) count active clients only, so together they make Active.',
+      'Properties: Available, Under offer, Let and Withdrawn add up to All. On the website counts the available homes keellettings.com is showing.',
+      'Money: Owed is everything signed up and not paid yet. Coming is offers and viewings. The ghost total is both together, if every one of them came good.',
+      'These mean the same on Home, the Pipeline, Properties, Finances and Weekly numbers.',
+    ],
+  },
   emailsToFix: {
     title: 'Emails to fix',
     body: [

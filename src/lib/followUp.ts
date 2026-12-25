@@ -5,7 +5,7 @@
 // not chased, nor are clients on ice, housed or lost.
 
 import type { Applicant } from './types';
-import { isActive, isIced } from './search';
+import { isActive } from './search';
 import { activeSettings } from './settings';
 
 export const REPLY_WITHIN_HOURS = 24;
@@ -29,7 +29,7 @@ export function awaitingReply(applicants: Applicant[], lastContactOf: (id: strin
   const watch = activeSettings().responses.watchDays * 86_400_000;
   const out: Awaiting[] = [];
   for (const a of applicants) {
-    if (!isActive(a) || isIced(a, now)) continue;
+    if (!isActive(a, now)) continue;
     const since = lastInboundOf(a);
     if (!since) continue;
     const at = Date.parse(since);
