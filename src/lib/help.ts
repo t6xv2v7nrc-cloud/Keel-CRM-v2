@@ -497,10 +497,11 @@ export const HELP = {
   duplicates: {
     title: 'Possible duplicates',
     body: [
-      'Clients who look like the same person entered twice: the same phone number (07700 900123 and +44 7700 900123 count as the same), the same email, or the same name in any order. A shared phone or email is almost certainly one person; a shared name is only a question, as two people can have the same name.',
-      'Merge keeps the record you pick (Keel suggests the one furthest along) and moves everything from the other onto it: calls, properties and their progress, fees and incentives, requests to providers and the timeline. Details the kept record is missing are filled in, notes are joined, and the other record is deleted. It cannot be undone.',
+      'Clients who look like the same person entered twice: the same phone number (07700 900123 and +44 7700 900123 count as the same), the same email, the same name in any order, or a similar name with the same date of birth. A shared phone or email is very likely one person; a name is only a question, as two people can have the same one.',
+      'Merge keeps the record you pick (Keel suggests the one furthest along) and moves everything from the other onto it: calls, homes and their progress, fees and incentives, requests to providers, tasks and the timeline. Details the kept record is missing are filled in, notes are joined, and the other record goes.',
       'A phone number or email on more than three clients is taken to be shared (a support worker\'s, or an office line) and is left out.',
-      'Not the same person hides the pair on this device.',
+      'The owner can undo a merge for 30 days, from the list at the foot of this card: both records go back as they were, except anything changed since. After that the copy is cleared, and it goes straight away if the client is erased.',
+      'Not the same person keeps the pair apart for everyone on the team, on every device, and goes on both timelines.',
     ],
   },
   summary: {

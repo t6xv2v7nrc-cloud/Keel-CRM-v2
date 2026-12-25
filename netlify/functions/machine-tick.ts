@@ -136,6 +136,7 @@ export default async (): Promise<Response> => {
   // keep 60 days of ticks
   await db.from('machine_ticks').delete().lt('ran_at', new Date(now.getTime() - 60 * 86_400_000).toISOString());
   // the log of who did what is kept two years (0048; nothing happens before it is run)
+  await db.rpc('keel_clear_old_merges'); // copies kept so a merge can be undone go after 30 days (0051)
   await db.from('audit_log').delete().lt('at', new Date(now.getTime() - 730 * 86_400_000).toISOString());
   return new Response(summary);
 };

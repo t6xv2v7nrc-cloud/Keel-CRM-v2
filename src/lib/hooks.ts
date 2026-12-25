@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { geoVersion, locate } from './geo';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
@@ -10,6 +10,7 @@ import { DEAL_LABEL, isLive, shortAddress, shouldAdvance, stageFromDeals, stepAf
 import { computeTier } from './tiering';
 import { autoFill, fillWords } from './autoFill';
 import type { BackfillRow } from './autoFill';
+import { forgetHere, pairKey, pairsOf, rememberedHere, rememberHere } from './duplicates';
 import { writeDropping } from './columns';
 import { clockTime, moneyFee, shortDate } from './format';
 import type {
@@ -43,6 +44,7 @@ import { mailboxRow } from './councilActivity';
 import type { Unlisted } from './councilActivity';
 import { binText, officerAddresses, officerDomainsOf, officerRowFor, snippetOf, sortEmail, timelineWords } from './outlookMail';
 import type { FoundAddress, GraphMessage, MailAddress } from './outlookMail';
+import { assigneeFor } from './newClient';
 import { mailboxKind, pastedRow } from './officerPaste';
 import { keptProspectContext } from './prospects';
 import type { ProspectContext } from './prospects';
@@ -279,6 +281,69 @@ export function useMergeClients() {
     },
     onSuccess: () => { void qc.invalidateQueries(); },
   });
+}
+
+/** Pairs of clients someone has said are not the same person: for the whole team (0052), else what this browser
+ *  remembers. What the browser remembered from before is carried across once. */
+export function useNotDuplicates() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['not-duplicates'],
+    staleTime: 60_000,
+    queryFn: async (): Promise<string[] | null> => {
+      const read = async () => supabase.from('not_duplicates').select('applicant_id, other_id');
+      let { data, error } = await read();
+      if (error) return null; // before 0052
+      const here = [...rememberedHere()];
+      const known = new Set((data ?? []).map((r) => pairKey(r.applicant_id as string, r.other_id as string)));
+      const carry = here.filter((p) => !known.has(p));
+      if (carry.length) {
+        // only pairs whose clients are both still here
+        const ids = [...new Set(carry.flatMap((p) => p.split('|')))];
+        const found = new Set(((await supabase.from('applicants').select('id').in('id', ids)).data ?? []).map((r) => r.id as string));
+        const rows = carry.map((p) => p.split('|')).filter(([a, b]) => found.has(a) && found.has(b)).map(([applicant_id, other_id]) => ({ applicant_id, other_id }));
+        const put = rows.length ? await supabase.from('not_duplicates').upsert(rows, { onConflict: 'applicant_id,other_id', ignoreDuplicates: true }) : { error: null };
+        if (put.error) return [...known, ...here]; // a look-only person: theirs stay in this browser
+        ({ data, error } = await read());
+      }
+      if (here.length) forgetHere();
+      return (data ?? []).map((r) => pairKey(r.applicant_id as string, r.other_id as string));
+    },
+  });
+  const pairs = useMemo(() => new Set(q.data ?? rememberedHere()), [q.data]);
+  const say = useMutation({
+    mutationFn: async (clients: Array<Pick<Applicant, 'id' | 'full_name'>>) => {
+      const ids = clients.map((c) => c.id);
+      if (q.data === null) { rememberHere(ids); return; }
+      const { error } = await supabase.from('not_duplicates')
+        .upsert(pairsOf(ids).map((p) => { const [applicant_id, other_id] = p.split('|'); return { applicant_id, other_id }; }), { onConflict: 'applicant_id,other_id', ignoreDuplicates: true });
+      if (error) throw error;
+      await supabase.from('activities').insert(clients.map((c) => ({ entity_type: 'applicant', entity_id: c.id, kind: 'updated',
+        body: `Not the same person as ${clients.filter((o) => o.id !== c.id).map((o) => o.full_name).join(' or ')}` })));
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['not-duplicates'] }); void qc.invalidateQueries({ queryKey: ['activities'] }); },
+  });
+  return { pairs, say, shared: Array.isArray(q.data), ready: !q.isPending };
+}
+
+export interface ClientMerge { id: string; kept_id: string; gone_id: string; gone_name: string | null; merged_at: string; merged_by: string | null }
+
+/** Merges that can still be undone (0051): the last 30 days, for the owner only. Empty for anyone else. */
+export function useMerges(isOwner: boolean) {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ['client-merges'], enabled: isOwner, staleTime: 60_000,
+    queryFn: async (): Promise<ClientMerge[]> => {
+      const { data, error } = await supabase.from('client_merges').select('id, kept_id, gone_id, gone_name, merged_at, merged_by')
+        .is('undone_at', null).not('gone', 'is', null).gte('merged_at', new Date(Date.now() - 30 * 86_400_000).toISOString()).order('merged_at', { ascending: false });
+      return error ? [] : (data as ClientMerge[]);
+    },
+  });
+  const undo = useMutation({
+    mutationFn: async (id: string) => { const { error } = await supabase.rpc('keel_undo_merge', { p_merge: id }); if (error) throw error; },
+    onSuccess: () => { void qc.invalidateQueries(); },
+  });
+  return { merges: q.data ?? [], undo };
 }
 
 // ── Activities (per entity) ─────────────────────────────────────────
@@ -1396,6 +1461,25 @@ export function useAssign() {
       qc.invalidateQueries({ queryKey: ['activities'] });
     },
   });
+}
+
+/** Who a client new from the Bin goes to, by the team's rule (Team settings, newClient.ts). Null: nobody yet. */
+export function useNewClientRule() {
+  const people = usePeople();
+  const { data: applicants = [] } = useApplicants();
+  const rule = useSettings().settings.newClients.assign;
+  const team = useQuery({
+    queryKey: ['team', 'may-change'], enabled: rule === 'fewest', staleTime: 5 * 60_000,
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await supabase.from('team_members').select('user_id').eq('active', true).eq('access', 'member');
+      return error ? [] : (data as Array<{ user_id: string }>).map((m) => m.user_id);
+    },
+  });
+  return useCallback((): { id: string; name: string | null } | null => {
+    const ownerId = people.owner?.id ?? null;
+    const id = assigneeFor(rule, { ownerId, meId: people.meId, team: [...new Set([ownerId, ...(team.data ?? [])].filter((x): x is string => !!x))], applicants });
+    return id ? { id, name: people.nameOf(id) } : null;
+  }, [rule, people, team.data, applicants]);
 }
 
 // ── Calls ───────────────────────────────────────────────────────────

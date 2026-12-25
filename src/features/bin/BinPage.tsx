@@ -6,7 +6,7 @@ import { readWithClaude } from '../../lib/claudeRead';
 import { runMatching } from '../../lib/matching';
 import { BIN_STEPS, docTypeWords, readPastedText, stepsDone } from '../../lib/binWords';
 import { binTwins, clientMatches, holdBack } from '../../lib/binDuplicates';
-import { useApplicants } from '../../lib/hooks';
+import { useApplicants, useNewClientRule } from '../../lib/hooks';
 import { compressImage, uploadToBin } from './capture';
 import { useInbox, useCreateInboxItem, useUpdateInboxItem } from './useInbox';
 import { BinFiled } from './BinNotes';
@@ -48,6 +48,7 @@ export function BinPage() {
 
   // who each one is, against the clients as they are now, and anyone here twice
   const { data: applicants = [], isSuccess: clientsLoaded } = useApplicants();
+  const assignee = useNewClientRule();
   const reviewItems = useMemo(() => inbox.filter((i) => i.status === 'review' && i.extraction), [inbox]);
   const twins = useMemo(() => binTwins(reviewItems), [reviewItems]);
   const matchesOf = useMemo(() => new Map(reviewItems.map((i) => [i.id, clientMatches(i.extraction, applicants, i.matches)])), [reviewItems, applicants]);
@@ -75,7 +76,7 @@ export function BinPage() {
     setBulk({ done: 0, total: plan.length });
     for (const { item, state, name } of plan) {
       try {
-        await confirmInboxItem({ inboxItemId: item.id, extraction: state.extraction, choice: state.choice });
+        await confirmInboxItem({ inboxItemId: item.id, extraction: state.extraction, choice: state.choice, assign: assignee() });
         ok += 1;
       } catch (e) {
         failed.push(`${name}: ${(e as Error).message}`);

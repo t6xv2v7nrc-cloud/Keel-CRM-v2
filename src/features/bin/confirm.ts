@@ -8,6 +8,8 @@ import { shortDate } from '../../lib/format';
 import { isoDay, todayIso } from '../../lib/calls';
 import { readWishes } from '../../lib/readWishes';
 import { cleanEmail, isEmail } from '../../lib/email';
+import { sourceOf, sourceWords } from '../../lib/newClient';
+import type { SourceKey } from '../../lib/newClient';
 import type { Extraction, ApplicantStage } from '../../types/extraction';
 
 /**
@@ -46,6 +48,8 @@ export interface ConfirmChoice {
   firstContactOn?: string | null;
   /** Their age was asked for on the card and is not given yet (it stays a gap on their Profile). */
   ageNotGiven?: boolean;
+  /** Where they came from, when it was corrected on the card; else worked out from how the item arrived. */
+  source?: SourceKey | null;
 }
 
 /** When a new client first got in touch: the day chosen on the card, else when the Bin received the item, never later than now. */
@@ -60,6 +64,8 @@ async function firstContactAt(inboxItemId: string, day?: string | null): Promise
 
 interface ConfirmInput {
   inboxItemId: string;
+  /** Who a new client goes to (the team's rule, newClient.ts), with their name for the timeline */
+  assign?: { id: string; name: string | null } | null;
   extraction: Extraction;
   choice: ConfirmChoice;
 }
@@ -88,6 +94,7 @@ export async function confirmInboxItem({
   inboxItemId,
   extraction,
   choice,
+  assign,
 }: ConfirmInput): Promise<ConfirmOutcome> {
   const activities: Array<Record<string, unknown>> = [];
   const outcome: ConfirmOutcome = { activityCount: 0 };
@@ -97,6 +104,8 @@ export async function confirmInboxItem({
     const a = extraction.applicant;
     const stage: ApplicantStage = choice.advanceStage ?? 'referred';
     const createdAt = await firstContactAt(inboxItemId, choice.firstContactOn);
+    const item = await supabase.from('inbox_items').select('source_hint, image_path').eq('id', inboxItemId).maybeSingle();
+    const from = choice.source ?? sourceOf(extraction, item.data?.source_hint as string | null | undefined, !!item.data?.image_path);
     // empty answers their own words give: household, head counts, age band, bedrooms needed (A4); typed ones stand
     const fill = autoFill({
       notes: a.notes?.trim() || null, requirements: a.requirements ?? null, household_type: a.household_type ?? null,
@@ -135,7 +144,8 @@ export async function confirmInboxItem({
         budget_pcm: a.budget_pcm != null && String(a.budget_pcm) !== '' ? Number(a.budget_pcm) || null : null,
         requirements: a.requirements ?? null,
         notes: a.notes?.trim() || null,
-        source: a.officer_name ? 'officer' : 'website',
+        source: from,
+        assigned_to: assign?.id ?? null,
         stage,
         // Referral triage fields
         household_type: answers.household_type,
@@ -157,7 +167,8 @@ export async function confirmInboxItem({
     const made = data as { id: string; full_name: string };
     outcome.applicantId = made.id;
     outcome.applicantName = made.full_name;
-    logActivity(activities, 'applicant', made.id, 'created', `Created applicant ${made.full_name} at stage ${stage} (from screenshot)`, inboxItemId);
+    logActivity(activities, 'applicant', made.id, 'created', `Created applicant ${made.full_name} at stage ${stage} (${sourceWords(from).toLowerCase()})`, inboxItemId);
+    if (assign && !dropped.includes('assigned_to')) logActivity(activities, 'applicant', made.id, 'updated', `Assigned to ${assign.name ?? 'a team member'} (the rule for new clients)`, inboxItemId);
     const kept = fill.fills.filter((f) => !dropped.includes(f.field) && (f.field !== 'household_type' || !a.household_type)
       && (f.field !== 'adults' || a.adults == null) && (f.field !== 'children' || a.children == null) && (f.field !== 'age_band' || !a.age_band)
       && (f.field !== 'bedrooms_needed' || a.bedrooms_needed == null));

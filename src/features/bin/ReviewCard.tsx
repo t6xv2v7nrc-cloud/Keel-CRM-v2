@@ -18,6 +18,9 @@ import { clockTime, shortDate, shortDay, timeAgo } from '../../lib/format';
 import { receivedWords } from '../../lib/search';
 import { confidenceWords, docTypeWords, matchReasonWords } from '../../lib/binWords';
 import { BinTriage } from '../triage/Triage';
+import { SOURCES, sourceOf } from '../../lib/newClient';
+import type { SourceKey } from '../../lib/newClient';
+import { useNewClientRule } from '../../lib/hooks';
 
 function Chip({ children }: { children: ReactNode }) {
   return (
@@ -77,11 +80,17 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
   const [firstContactOn, setFirstContactOn] = useState(() => isoDay(new Date(receivedAt)));
   // age is a required question for a new client (it sets their rate): a date of birth, an age band, or "not given yet"
   const [ageNotGiven, setAgeNotGiven] = useState(false);
+  // where they came from: worked out from how it arrived and who sent them, until it is corrected here
+  const [sourceSet, setSourceSet] = useState<SourceKey | null>(null);
+  const from = sourceSet ?? sourceOf(draft, sourceHint, !!imagePath);
+  const assignee = useNewClientRule();
+  // making a second record for someone already here is asked about first
+  const [asking, setAsking] = useState(false);
 
   useEffect(() => {
-    onStateChange?.(itemId, { extraction: draft, choice: { applicantTarget, advanceStage: advanceStage || null, firstContactOn, ageNotGiven }, chosen: chosen !== null });
+    onStateChange?.(itemId, { extraction: draft, choice: { applicantTarget, advanceStage: advanceStage || null, firstContactOn, ageNotGiven, source: sourceSet }, chosen: chosen !== null });
     return () => onStateChange?.(itemId, null);
-  }, [itemId, draft, applicantTarget, advanceStage, firstContactOn, ageNotGiven, chosen, onStateChange]);
+  }, [itemId, draft, applicantTarget, advanceStage, firstContactOn, ageNotGiven, sourceSet, chosen, onStateChange]);
 
   useEffect(() => {
     if (imagePath) signedBinUrl(imagePath).then(setImgUrl);
@@ -89,7 +98,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
 
   const a = draft.applicant ?? {};
   const setA = (k: string, v: string | undefined) => setDraft((d) => ({ ...d, applicant: { ...d.applicant, [k]: v } }));
-  const choiceNow: ConfirmChoice = { applicantTarget, advanceStage: advanceStage || null, firstContactOn, ageNotGiven };
+  const choiceNow: ConfirmChoice = { applicantTarget, advanceStage: advanceStage || null, firstContactOn, ageNotGiven, source: sourceSet };
   const needsAge = ageUnanswered(draft, choiceNow);
   const asksAge = applicantTarget === 'create' && (needsAge || !!a.age_band || !!a.date_of_birth || ageNotGiven);
   const creating = applicantTarget === 'create';
@@ -107,10 +116,12 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
     return 'Confirm and keep the note';
   }, [applicantTarget, a.full_name, matches]);
 
-  const handleConfirm = async () => {
+  const already = creating ? matches?.applicant.find(isSureMatch) : undefined;
+  const handleConfirm = async (choice: ConfirmChoice = choiceNow, sureNew = false) => {
+    if (already && choice.applicantTarget === 'create' && !sureNew) { setAsking(true); return; }
     setBusy(true);
     try {
-      const out = await confirmInboxItem({ inboxItemId: itemId, extraction: draft, choice: choiceNow });
+      const out = await confirmInboxItem({ inboxItemId: itemId, extraction: draft, choice, assign: assignee() });
       toast(out.applicantName ? `Saved: ${out.applicantName}` : 'Saved', 'success');
       onDone();
     } catch (e) {
@@ -301,6 +312,15 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
                     </span>
                   </label>
                 )}
+                {creating && (
+                  <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
+                    <span className="min-w-[128px] text-[var(--ink-muted)]">Came from</span>
+                    <select value={from} onChange={(e) => setSourceSet(e.target.value as SourceKey)}
+                      className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+                      {SOURCES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+                    </select>
+                  </label>
+                )}
                 <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
                   <span className="min-w-[128px] text-[var(--ink-muted)]">{creating ? 'Start them at' : 'Move them on to'}</span>
                   <select value={advanceStage} onChange={(e) => setAdvanceStage(e.target.value as ApplicantStage | '')}
@@ -317,10 +337,21 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onD
         </div>
       </div>
 
+      {/* The same phone or email is on a client already: update them, or say it really is someone else */}
+      {asking && already && (
+        <div role="alertdialog" aria-label="Already a client" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--line)] px-4 py-3 text-[14px] sm:px-5" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          <span className="min-w-0 flex-1 basis-[240px]"><strong>{already.label} is already a client</strong>, with {matchReasonWords(already.reason).toLowerCase()}{already.sub ? ` (${already.sub})` : ''}. Add this to them, or make a second record?</span>
+          <span className="flex flex-wrap gap-2">
+            <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy} onClick={() => { setAsking(false); setApplicantTarget(already.id); void handleConfirm({ ...choiceNow, applicantTarget: already.id }); }}>Add to {already.label.split(' ')[0]}</Button>
+            <Button className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy} onClick={() => { setAsking(false); void handleConfirm(choiceNow, true); }}>Make a second record</Button>
+          </span>
+        </div>
+      )}
+
       {/* Discard or confirm */}
       <div className="flex flex-col-reverse gap-2 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 sm:flex-row sm:items-center sm:px-5">
         <Button variant="danger" className="w-full sm:w-auto" onClick={onDiscard} disabled={busy}><Icon name="trash" size={15} />Discard</Button>
-        <Button variant="primary" className="w-full sm:ml-auto sm:w-auto" onClick={handleConfirm} busy={busy} disabled={needsAge} title={needsAge ? 'Answer their age first' : undefined}>
+        <Button variant="primary" className="w-full sm:ml-auto sm:w-auto" onClick={() => handleConfirm()} busy={busy} disabled={needsAge} title={needsAge ? 'Answer their age first' : undefined}>
           {busy ? 'Saving…' : needsAge ? 'Answer their age first' : <><Icon name="check" size={16} strokeWidth={2.4} />{confirmLabel}</>}
         </Button>
       </div>

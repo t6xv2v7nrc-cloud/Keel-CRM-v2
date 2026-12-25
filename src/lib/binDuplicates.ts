@@ -90,6 +90,8 @@ export function holdBack(input: { twin: BinTwin | undefined; matches: MatchResul
   if (twin?.repeat) return twin.same ? 'sent twice: the other one is confirmed instead' : 'the same person as another one here';
   if (target === 'note_only') return null;
   if (needsName) return 'no name yet';
+  // a second record for someone sure to be here already is only ever made on its own card, where Keel asks
+  if (target === 'create' && matches?.applicant.some(isSureMatch)) return 'already a client: open it to add it to them';
   // someone picked it themselves: that is the answer
   if (!chosen) {
     if (target === 'create' && matches?.applicant.some(isLikelyMatch)) return 'may already be a client';

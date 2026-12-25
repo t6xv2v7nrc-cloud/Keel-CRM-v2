@@ -1,5 +1,5 @@
 // Checks for finding duplicate clients. Run with: npx tsx scripts/test-duplicates.ts
-import { duplicateGroups, keeperOf } from '../src/lib/duplicates';
+import { duplicateGroups, keeperOf, pairKey, pairsOf, similarNames } from '../src/lib/duplicates';
 import type { Applicant } from '../src/lib/types';
 
 let failed = 0;
@@ -45,6 +45,31 @@ const withShared = duplicateGroups([...list, ...shared]);
 check('a phone on more than three clients joins nobody', withShared.length === 3 && !withShared.some((g) => g.clients.some((c) => c.id.startsWith('s'))));
 const three = duplicateGroups(Array.from({ length: 3 }, (_, i) => client({ id: `t${i}`, phone: '07700 900555' })));
 check('three on one phone is still a duplicate', three.length === 1 && three[0].clients.length === 3);
+
+// A similar name with the same date of birth; a similar name alone, or the same birthday alone, says nothing
+const born = [
+  client({ id: 'd1', full_name: 'Nadia Example', date_of_birth: '1991-04-02' }), client({ id: 'd2', full_name: 'Nadya Example', date_of_birth: '1991-04-02' }),
+  client({ id: 'd3', full_name: 'Omar Sample', date_of_birth: '1991-04-02' }), client({ id: 'd4', full_name: 'Nadia Exampl', date_of_birth: '1988-01-01' }),
+  client({ id: 'd5', full_name: 'Omar Hassan Sample', date_of_birth: '1991-04-02' }),
+];
+const bg = duplicateGroups(born);
+check('a similar name and the same date of birth is worth a check, never called sure', bg.length === 2 && bg.every((g) => !g.sure && g.reasons.join() === 'similar name, same date of birth')
+  && bg.some((g) => g.clients.map((c) => c.id).sort().join() === 'd1,d2') && bg.some((g) => g.clients.map((c) => c.id).sort().join() === 'd3,d5'), JSON.stringify(bg.map((g) => [g.clients.map((c) => c.id), g.reasons])));
+check('names: one letter out, or a middle name more; not two different people', similarNames('Ana Mecani', 'Anna Mecani') && similarNames('Omar Sample', 'Omar H Sample') && !similarNames('Omar Sample', 'Nadia Sample'));
+
+// Not the same person: kept as pairs, the smaller id first
+const apart = new Set([pairKey('mo2', 'mo1')]);
+check('a pair said to be different people is not shown again, whichever way round', !duplicateGroups(list, apart).some((g) => g.clients.some((c) => c.id === 'mo1')) && duplicateGroups(list, apart).length === 2);
+const trio = [client({ id: 'x1', phone: '07700 900777', stage: 'viewing' }), client({ id: 'x2', phone: '07700 900777' }), client({ id: 'x3', phone: '07700 900777' })];
+const split = duplicateGroups(trio, new Set([pairKey('x1', 'x2')]));
+check('two different people are never put in one group by a third record', split.length === 1 && !(split[0].clients.some((c) => c.id === 'x1') && split[0].clients.some((c) => c.id === 'x2')), JSON.stringify(split.map((g) => g.clients.map((c) => c.id))));
+check('three said to be different are three pairs', pairsOf(['c', 'a', 'b']).sort().join() === 'a|b,a|c,b|c');
+// each digit becomes four letters shared with no other digit, so any two names are at least four letters apart in each word
+const BITS = ['aaaa', 'bbbb', 'cccc', 'dddd', 'eeee', 'ffff', 'gggg', 'hhhh', 'iiii', 'jjjj'];
+const word = (i: number) => String(i).padStart(3, '0').split('').map((d) => BITS[Number(d)]).join('');
+const strangers = Array.from({ length: 600 }, (_, i) => client({ id: `z${i}`, full_name: `${word(i)} z${word((i * 7 + 3) % 1000)}`, date_of_birth: '1990-01-01', phone: `07700${String(100000 + i)}` }));
+const t0 = Date.now(); const none = duplicateGroups(strangers).length;
+check('600 clients with one shared birthday: quick, and nobody joined by the date alone', Date.now() - t0 < 1500 && none === 0, `${Date.now() - t0}ms, ${none} groups`);
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

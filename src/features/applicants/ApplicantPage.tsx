@@ -3,10 +3,7 @@ import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useNoteViewed } from '../../lib/securityHooks';
 import { Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSkeleton, StageBadge, TierBadge, UrgentChip, useToast } from '../../components/ui';
-import {
-  sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, usePeople, useProperties, useProviders, useRequests,
-  useLocated, useMatchOptions, useProspectContext, useSaveSettings, useSentOnWhatsApp, useSettings,
-} from '../../lib/hooks';
+import { sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useRequests, useSaveSettings, useSentOnWhatsApp, useSettings } from '../../lib/hooks';
 import { tierNeeds } from '../../lib/clientProfile';
 import { bestFew, brief } from '../../lib/propertyMatch';
 import { hiddenForApplicant, matchesForApplicant, overTheirLha } from '../../lib/matchRules';
@@ -41,7 +38,7 @@ import { NextStepRow, ProgressCard, StuckChip } from '../progress/Progress';
 import { RequestButton, RequestChip } from '../requests/RequestSheet';
 import { MoneyCard } from '../money/Money';
 import { stuckDays } from '../../lib/progress';
-import { openGroups } from '../../lib/duplicates';
+import { duplicateGroups } from '../../lib/duplicates';
 import { openCard, useFold } from '../../lib/collapse';
 import { CLIENT_CARDS, cardOrder, clientFold, isStandardOrder, moveCard } from '../../lib/clientLayout';
 import type { ClientCard } from '../../lib/clientLayout';
@@ -234,7 +231,8 @@ function LongText({ text, max = 220 }: { text: string; max?: number }) {
 
 function DuplicateNote({ applicant }: { applicant: Applicant }) {
   const { data: all = [] } = useApplicants();
-  const group = useMemo(() => openGroups(all).find((g) => g.clients.some((c) => c.id === applicant.id)), [all, applicant.id]);
+  const { pairs, ready } = useNotDuplicates();
+  const group = useMemo(() => (ready ? duplicateGroups(all, pairs).find((g) => g.clients.some((c) => c.id === applicant.id)) : undefined), [all, applicant.id, pairs, ready]);
   if (!group) return null;
   const others = group.clients.filter((c) => c.id !== applicant.id);
   return (
