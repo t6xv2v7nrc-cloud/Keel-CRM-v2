@@ -123,7 +123,7 @@ export function lastMoved(a: Applicant, deals: Deal[]): string {
 
 /** Days a client has been stuck, or null if they are moving (or it does not apply at their stage). */
 export function stuckDays(a: Applicant, deals: Deal[], now = new Date()): number | null {
-  if (!isActive(a) || isIced(a, now)) return null; // on ice is meant to be still
+  if (!isActive(a, now)) return null; // on ice is meant to be still
   const limits = activeSettings().stuckAfterDays as Record<string, number>;
   const limit = limits[a.stage];
   if (!limit) return null;

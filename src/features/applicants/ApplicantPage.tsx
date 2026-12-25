@@ -18,7 +18,7 @@ import type { RuledPropertyMatch } from '../../lib/matchRules';
 import { OfficerMatchesLink } from '../properties/ShareLinks';
 import { activeSettings } from '../../lib/settings';
 import { money, shortDate, timeAgo } from '../../lib/format';
-import { effectiveTier, isActive, isFresh, isIced, isUrgent, receivedWords } from '../../lib/search';
+import { effectiveTier, isActive, isFresh, isIced, stillToHouse, isUrgent, receivedWords } from '../../lib/search';
 import { URGENCY_LABEL } from '../../lib/tiering';
 import { callState, dayWord, todayIso } from '../../lib/calls';
 import type { Activity, Applicant, Property } from '../../lib/types';
@@ -308,7 +308,7 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   const first = applicant.full_name.split(' ')[0];
   const fold = useFold(clientFold('suitable'), false);
   // the best few not yet sent to them: what wants doing here, while they are still being housed
-  const unsent = isActive(applicant) && !isIced(applicant) ? best.filter((x) => !sent.get(sentKey(applicant.id, x.property.address_line))).length : 0;
+  const unsent = isActive(applicant) ? best.filter((x) => !sent.get(sentKey(applicant.id, x.property.address_line))).length : 0;
   return (
     <Card>
       <CardHeader icon="building" title="Suitable properties" sub={available.length ? `${all.length} of ${available.length} available` : undefined} help="suitable"
@@ -459,10 +459,10 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
           <div className="flex flex-wrap items-center gap-2">
             <AssignPicker applicant={applicant} />
             <Button onClick={() => setSharing((v) => !v)} aria-expanded={sharing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="share" size={14} />Share</Button>
-            {!iced && isActive(applicant) && (
+            {stillToHouse(applicant) && (
               <Button onClick={() => { setIcing((v) => !v); setClosing(false); }} aria-expanded={icing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="clock" size={14} />Put on ice</Button>
             )}
-            {isActive(applicant) && (
+            {stillToHouse(applicant) && (
               <Button onClick={() => { setClosing((v) => !v); setIcing(false); }} aria-expanded={closing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="x" size={14} />Reject referral</Button>
             )}
             <Button onClick={() => { openCard(clientFold('details')); setTimeout(() => document.getElementById('details')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); }}

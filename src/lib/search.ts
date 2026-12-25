@@ -60,14 +60,17 @@ export const effectiveTier = (a: Applicant): Tier => {
 /** Urgent per Settings (by default: homeless tonight, or at risk within 56 days). */
 export const isUrgent = (a: Applicant) => activeSettings().urgentLevels.includes(a.urgency ?? '');
 
-/** Still being housed: a lead, referred, at a viewing or an offer. Clients who have moved in are housed, not active. */
+/** Still to be housed, on ice or not: a lead, referred, at a viewing or an offer. */
 const ACTIVE_STAGES = new Set(['lead', 'referred', 'viewing', 'offer']);
-export const isActive = (a: Pick<Applicant, 'stage'>) => ACTIVE_STAGES.has(a.stage);
+export const stillToHouse = (a: Pick<Applicant, 'stage'>) => ACTIVE_STAGES.has(a.stage);
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** On ice (0017): paused until they are ready. They come back by themselves on their return date. */
 export const isIced = (a: Pick<Applicant, 'iced_at' | 'iced_until'>, now = new Date()) =>
   !!a.iced_at && (!a.iced_until || a.iced_until > localDay(now));
+
+/** Active, the one meaning every page uses: still to be housed and not on ice. Clients who have moved in are housed. */
+export const isActive = (a: Pick<Applicant, 'stage' | 'iced_at' | 'iced_until'>, now = new Date()) => stillToHouse(a) && !isIced(a, now);
 
 /** Got in touch in the last 7 days: shown with a New badge. */
 export const isFresh = (a: Pick<Applicant, 'created_at'>, now = new Date()) =>
@@ -182,7 +185,8 @@ export const matchesTerms = (text: string, terms: string[]) => terms.every((t) =
 
 // ── Structured filters ──────────────────────────────────────────────
 
-export type StageFilter = 'active' | 'all' | ApplicantStage;
+/** A stage shows its clients who are not on ice; on ice and housed are groups of their own (lib/counts.ts). */
+export type StageFilter = 'active' | 'iced' | 'housed' | 'all' | ApplicantStage;
 export type YesNoAny = 'any' | 'yes' | 'no';
 
 export interface PipelineFilters {
@@ -196,7 +200,7 @@ export interface PipelineFilters {
   benefits: BenefitKey[]; // must have all of these
   calls: 'any' | 'due' | 'never' | 'scheduled'; // applied by the Pipeline, which has the call log
   owner: string; // 'any' | 'me' | 'none' | a team member's id; applied by the Pipeline, which knows who is signed in
-  progress: 'any' | 'stuck' | 'cold' | 'viewing' | 'offer' | 'nothing' | 'iced'; // applied by the Pipeline, which has the deals; on ice only here
+  progress: 'any' | 'stuck' | 'cold' | 'viewing' | 'offer' | 'nothing'; // applied by the Pipeline, which has the deals
   officer: 'any' | 'yes' | 'no'; // has a housing officer (case worker)
   council: string; // 'any', 'none', or a borough
   starred: boolean; // only the clients this person starred; applied by the Pipeline, which knows who is signed in
@@ -208,6 +212,15 @@ export const DEFAULT_FILTERS: PipelineFilters = {
   q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', starred: false, age: 'any', colour: 'any',
 };
 
+/** Is a client in a stage chip's list? The same rule as the chip's figure (clientCounts), so the two always agree. */
+export function inStage(a: Applicant, stage: StageFilter, now = new Date()): boolean {
+  if (stage === 'all') return true;
+  if (stage === 'housed') return isHoused(a);
+  if (stage === 'iced') return stillToHouse(a) && isIced(a, now);
+  if (stage === 'active') return isActive(a, now);
+  return a.stage === stage && !(stillToHouse(a) && isIced(a, now));
+}
+
 export function applyFilters(
   list: Applicant[],
   f: PipelineFilters,
@@ -215,9 +228,7 @@ export function applyFilters(
 ): Applicant[] {
   const terms = parseQuery(f.q);
   return list.filter((a) => {
-    if (f.stage === 'active' ? !isActive(a) : f.stage !== 'all' && a.stage !== f.stage) return false;
-    // clients on ice are kept out of the active list; "On ice" shows only them
-    if (f.progress === 'iced' ? !isIced(a) : f.stage === 'active' && isIced(a)) return false;
+    if (!inStage(a, f.stage)) return false;
     if (f.tier !== 'any' && String(effectiveTier(a)) !== f.tier) return false;
     if (f.household !== 'any' && (householdOf(a) ?? 'unknown') !== f.household) return false;
     if (f.work !== 'any' && a.work_status !== f.work) return false;
@@ -243,7 +254,8 @@ const oneOf = <T extends string>(v: string | null, allowed: readonly T[], fallba
 export function filtersFromParams(p: URLSearchParams): PipelineFilters {
   return {
     q: p.get('q') ?? '',
-    stage: oneOf<StageFilter>(p.get('stage'), ['active', 'all', ...APPLICANT_STAGES], 'active'),
+    // ?progress=iced is how older links opened On ice
+    stage: p.get('progress') === 'iced' ? 'iced' : oneOf<StageFilter>(p.get('stage'), ['active', 'iced', 'housed', 'all', ...APPLICANT_STAGES], 'active'),
     tier: /^\d{1,2}$/.test(p.get('tier') ?? '') ? p.get('tier')! : 'any',
     household: oneOf(p.get('type'), ['any', 'single', 'couple', 'family', 'other', 'unknown'] as const, 'any'),
     work: oneOf(p.get('work'), ['any', 'not_working', 'part_time', 'full_time'] as const, 'any'),
@@ -252,7 +264,7 @@ export function filtersFromParams(p: URLSearchParams): PipelineFilters {
     benefits: (p.get('benefits') ?? '').split(',').filter((b): b is BenefitKey => BENEFITS.some((x) => x.key === b)),
     calls: oneOf(p.get('calls'), ['any', 'due', 'never', 'scheduled'] as const, 'any'),
     owner: p.get('owner') || 'any',
-    progress: oneOf(p.get('progress'), ['any', 'stuck', 'cold', 'viewing', 'offer', 'nothing', 'iced'] as const, 'any'),
+    progress: oneOf(p.get('progress'), ['any', 'stuck', 'cold', 'viewing', 'offer', 'nothing'] as const, 'any'),
     officer: oneOf(p.get('officer'), ['any', 'yes', 'no'] as const, 'any'),
     council: p.get('council') || 'any',
     starred: p.get('starred') === '1',

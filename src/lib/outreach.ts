@@ -10,7 +10,7 @@
 // further, or with anything from them, or a note or call about them, since the message.
 
 import type { Activity, Applicant, Deal, OutreachStatus } from './types';
-import { isActive, isIced } from './search';
+import { isActive } from './search';
 import { shortDate, toE164 } from './format';
 
 export const OUTREACH_STATUSES: OutreachStatus[] = ['sent', 'replied', 'no_reply', 'not_on_whatsapp', 'ai_locked'];
@@ -67,7 +67,7 @@ export function outreachLostDue(applicants: Applicant[], deals: Pick<Deal, 'appl
   const out: OutreachLost[] = [];
   for (const a of applicants) {
     const at = a.last_outreach_at;
-    if (!at || !isActive(a) || isIced(a, now) || live.has(a.id)) continue;
+    if (!at || !isActive(a, now) || live.has(a.id)) continue;
     const st = outreachOf(a, settings.noReplyDays, now);
     if (!st || (st.status !== 'sent' && st.status !== 'no_reply')) continue;
     if (st.days === null || st.days < n) continue;

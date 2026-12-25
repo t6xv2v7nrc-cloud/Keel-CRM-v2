@@ -675,6 +675,19 @@ export function useConfirmAvailable() {
   });
 }
 
+/** How many homes keellettings.com is given right now: the website's own list, counted. Null until read, or without it. */
+export function useWebsiteCount(): number | null {
+  const q = useQuery({
+    queryKey: ['properties', 'website'],
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('website_homes');
+      return error || !Array.isArray(data) ? null : data.length;
+    },
+  });
+  return q.data ?? null;
+}
+
 /** A supplier's answer about several homes at once: the ones still free are confirmed today, the ones gone are withdrawn
  *  (never deleted), each noted on its own history. */
 export function useConfirmHomes() {

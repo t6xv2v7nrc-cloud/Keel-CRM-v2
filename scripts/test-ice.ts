@@ -42,7 +42,7 @@ check('on ice is not matched to properties', scoreMatch({ address_line: '1 Elm R
 check('their next step waits while on ice', callState({ ...icedOpen, next_call_at: '2026-10-01' } as Applicant, undefined).kind === 'none');
 const list = [client({ id: 'x' }), { ...icedOpen, id: 'y' }];
 check('left out of the active list', applyFilters(list, DEFAULT_FILTERS).map((a) => a.id).join() === 'x');
-check('"On ice" shows only them', applyFilters(list, { ...DEFAULT_FILTERS, progress: 'iced' }).map((a) => a.id).join() === 'y');
+check('"On ice" shows only them', applyFilters(list, { ...DEFAULT_FILTERS, stage: 'iced' }).map((a) => a.id).join() === 'y');
 check('still shown under all stages', applyFilters(list, { ...DEFAULT_FILTERS, stage: 'all' }).length === 2);
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');

@@ -9,12 +9,12 @@ import { tierNeeds } from '../../lib/clientProfile';
 import { useApplicants, useCalls, useDeals, useMatchOptions, usePeople, useProperties, useProviders, useReceivables, useRecentActivity } from '../../lib/hooks';
 import { longDay, money, timeAgo } from '../../lib/format';
 import { ghostTotal, potentials, totals as moneyTotals } from '../../lib/money';
-import { isPlaced } from '../../lib/progress';
-import { effectiveTier, isActive, isHoused, isIced, isUrgent } from '../../lib/search';
+import { effectiveTier, isActive, isUrgent } from '../../lib/search';
 import { matchesForProperty } from '../../lib/matchRules';
 import { addDays, callQueue, isoDay, lastCallMap, queueLabel } from '../../lib/calls';
 import { tierColor, tierCount, tierLabel, tierNumbers, URGENCY_LABEL } from '../../lib/tiering';
-import type { ApplicantStage } from '../../types/extraction';
+import { clientCounts } from '../../lib/counts';
+import type { StageFilter } from '../../lib/search';
 import type { Activity } from '../../lib/types';
 import { ThisWeek } from './ThisWeek';
 import { MorningSummary } from './MorningSummary';
@@ -25,9 +25,9 @@ import { MoneyOwedSummary } from '../money/Money';
 import { GettingStarted, WhatsNewCard } from '../guide/Guide';
 import { MachineCard } from '../triage/Triage';
 
-const FUNNEL: Array<{ stage: ApplicantStage; label: string }> = [
+const FUNNEL: Array<{ stage: StageFilter; label: string }> = [
   { stage: 'lead', label: 'Lead' }, { stage: 'referred', label: 'Referred' }, { stage: 'viewing', label: 'Viewing' },
-  { stage: 'offer', label: 'Offer' }, { stage: 'placed', label: 'Placed' },
+  { stage: 'offer', label: 'Offer' }, { stage: 'iced', label: 'On ice' }, { stage: 'housed', label: 'Housed' },
 ];
 
 /** Home, once the clients and homes have been read: never "0 active clients" while they are on their way. */
@@ -51,7 +51,7 @@ function Home() {
     return (id: string) => m.get(id) ?? null;
   }, [applicants]);
 
-  const active = useMemo(() => applicants.filter((a) => isActive(a) && !isIced(a)), [applicants]); // on ice are paused
+  const active = useMemo(() => applicants.filter((a) => isActive(a)), [applicants]); // on ice are paused
   const tiers = useMemo(() => {
     const counts = new Map<number, number>(tierNumbers().map((t) => [t, 0]));
     for (const a of active) counts.set(effectiveTier(a), (counts.get(effectiveTier(a)) ?? 0) + 1);
@@ -92,9 +92,10 @@ function Home() {
     () => available.filter((p) => matchesForProperty(p, applicants, matchOptions).some((m) => m.strength === 'strong')).length,
     [available, applicants, matchOptions],
   );
-  const housed = applicants.filter(isHoused).length;
-
-  const byStage = (s: ApplicantStage) => applicants.filter((a) => (s === 'placed' ? isPlaced(a.stage) : a.stage === s)).length;
+  // the same groups as the Pipeline's chips, so the two always agree
+  const counts = useMemo(() => clientCounts(applicants), [applicants]);
+  const housed = counts.housed;
+  const byStage = (s: StageFilter) => (s === 'housed' || s === 'iced' || s === 'active' || s === 'all' ? counts[s] : counts.stage[s] ?? 0);
   const funnelMax = Math.max(1, ...FUNNEL.map((f) => byStage(f.stage)));
 
   return (
@@ -208,11 +209,11 @@ function Home() {
             </CardHeader>
             <div className="flex flex-col gap-0.5 p-3">
               {FUNNEL.map((f) => (
-                <Meter key={f.stage} label={f.label} value={byStage(f.stage)} max={funnelMax} accent={f.stage === 'placed' || f.stage === 'offer'}
+                <Meter key={f.stage} label={f.label} value={byStage(f.stage)} max={funnelMax} accent={f.stage === 'housed' || f.stage === 'offer'}
                   onClick={() => navigate(`/pipeline?stage=${f.stage}`)} />
               ))}
               <div className="mt-1 px-2 text-[13px] text-[var(--ink-muted)]">
-                {applicants.filter((a) => a.stage === 'lost').length} lost
+                {counts.lost} lost, {counts.all} in all
               </div>
             </div>
           </Card>

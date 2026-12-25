@@ -30,10 +30,11 @@ import { clockTime, money, shortDate, timeAgo } from '../../lib/format';
 import { HOUSEHOLD_LABEL, tierLabel, tierNumbers, URGENCY_LABEL, WORK_STATUS_LABEL } from '../../lib/tiering';
 import {
   applyFilters, areaOf, BENEFITS, benefitsOf, councilOf, DEFAULT_FILTERS, effectiveTier, filtersFromParams,
-  filtersToParams, hasOfficer, householdOf, missingAge, isActive, isFresh, isIced, isUrgent, officerName, officerOrg, parseQuery, previewText, receivedAt, receivedWords, referralAgeDays, searchText,
+  filtersToParams, hasOfficer, householdOf, inStage, missingAge, isActive, isFresh, isIced, isUrgent, officerName, officerOrg, parseQuery, previewText, receivedAt, receivedWords, referralAgeDays, searchText,
   sortApplicants, starredFirst,
 } from '../../lib/search';
-import type { BenefitKey, PipelineFilters, SortKey } from '../../lib/search';
+import type { BenefitKey, PipelineFilters, SortKey, StageFilter } from '../../lib/search';
+import { clientCounts, countWords } from '../../lib/counts';
 import { Tip } from '../guide/Guide';
 import { PriorityChip } from '../triage/Triage';
 import { useTriageInputs } from '../triage/useTriage';
@@ -48,13 +49,18 @@ const STAGE_LABEL: Record<ApplicantStage, string> = {
 // Fee stages are no longer used; clients left at one still show it in their row.
 const PICKABLE_STAGES: ApplicantStage[] = APPLICANT_STAGES.filter((s) => s !== 'fee_invoiced' && s !== 'fee_paid');
 
+/** Placed, and the two fee stages from before Finances: together they are Housed. */
+const HOUSED_STAGES: ApplicantStage[] = ['placed', 'fee_invoiced', 'fee_paid'];
+
+const stageWords = (s: StageFilter) => (s === 'active' ? 'Active' : s === 'iced' ? 'On ice' : s === 'housed' ? 'Housed' : s === 'all' ? 'All stages' : STAGE_LABEL[s]);
+
 const SORT_OPTIONS: Array<[SortKey, string]> = [
   ['tier', 'Tier'], ['triage', 'Hottest first'], ['name', 'Name'], ['officer', 'Housing officer first'], ['household', 'Client type'], ['benefits', 'Benefits'],
   ['area', 'Area'], ['budget', 'Budget'], ['stage', 'Stage'], ['received', 'Recently received'], ['contacted', 'Recently contacted'], ['updated', 'Recently updated'],
 ];
 
 const PROGRESS_LABEL: Record<PipelineFilters['progress'], string> = {
-  any: 'Any', stuck: 'Stuck', cold: 'Gone cold', viewing: 'Viewing booked', offer: 'Offer made or accepted', nothing: 'No properties sent yet', iced: 'On ice',
+  any: 'Any', stuck: 'Stuck', cold: 'Gone cold', viewing: 'Viewing booked', offer: 'Offer made or accepted', nothing: 'No properties sent yet',
 };
 
 const CALLS_LABEL: Record<PipelineFilters['calls'], string> = {
@@ -112,7 +118,7 @@ export function PipelinePage() {
     for (const d of tx.deals) byClient.set(d.applicant_id, [...(byClient.get(d.applicant_id) ?? []), d]);
     const out = new Map<string, Triage>();
     for (const a of applicants) {
-      if (!isActive(a) || isIced(a)) continue;
+      if (!isActive(a)) continue;
       try {
         out.set(a.id, triageOf(a, { ...tx, deals: byClient.get(a.id) ?? [] }));
       } catch (e) {
@@ -221,7 +227,7 @@ export function PipelinePage() {
       : filters.owner === 'none' ? !a.assigned_to
       : a.assigned_to === (filters.owner === 'me' ? people.meId : filters.owner);
     const byProgress = (a: Applicant) => {
-      if (filters.progress === 'any' || filters.progress === 'iced') return true; // on ice is applied with the other filters
+      if (filters.progress === 'any') return true;
       const pr = progressOf(a);
       if (filters.progress === 'stuck') return pr.stuck !== null;
       if (filters.progress === 'cold') return coldDays(a, deals) !== null;
@@ -244,13 +250,9 @@ export function PipelinePage() {
   const more = useShowMore(rows.length, 40, 60);
   const starredCount = applicants.filter((a) => starred.has(a.id)).length;
 
-  const stageCounts = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const a of applicants) m.set(a.stage, (m.get(a.stage) ?? 0) + 1);
-    return m;
-  }, [applicants]);
-  const activeCount = applicants.filter((a) => isActive(a) && !isIced(a)).length;
-  const icedCount = applicants.filter((a) => isIced(a)).length;
+  // the figures on the chips: every client in one group, and they add up to All (lib/counts.ts)
+  const counts = useMemo(() => clientCounts(applicants), [applicants]);
+  const countOf = (stage: StageFilter) => (stage === 'active' || stage === 'iced' || stage === 'housed' || stage === 'all' ? counts[stage] : counts.stage[stage] ?? 0);
   const withOfficer = applicants.filter((a) => isActive(a) && hasOfficer(a)).length;
   const missingAgeCount = applicants.filter((a) => isActive(a) && missingAge(a)).length;
   const councilCount = useMemo(() => {
@@ -259,14 +261,14 @@ export function PipelinePage() {
     return m;
   }, [applicants]);
   const councils = [...councilCount.keys()].sort();
-  const scopeCount = filters.progress === 'iced' ? icedCount
-    : filters.stage === 'active' ? activeCount
-    : filters.stage === 'all' ? applicants.length
-    : stageCounts.get(filters.stage) ?? 0;
-  const scopeLabel = filters.progress === 'iced' ? 'clients on ice'
-    : filters.stage === 'active' ? 'active clients'
-    : filters.stage === 'all' ? 'clients'
-    : `at ${STAGE_LABEL[filters.stage].toLowerCase()}`;
+  const scopeCount = countOf(filters.stage);
+  const scopeLabel = filters.stage === 'active' ? 'active clients' : filters.stage === 'iced' ? 'clients on ice' : filters.stage === 'housed' ? 'housed clients'
+    : filters.stage === 'all' ? 'clients' : `at ${STAGE_LABEL[filters.stage].toLowerCase()}`;
+  // a search that only looks at one stage says how many more it would find among everyone
+  const elsewhere = useMemo(() => {
+    if (!terms.length || filters.stage === 'all') return 0;
+    return applyFilters(applicants, { ...DEFAULT_FILTERS, q: filters.q, stage: 'all' }, textOf).filter((a) => !inStage(a, filters.stage)).length;
+  }, [applicants, terms, filters.q, filters.stage, textOf]);
 
   // Removable pills describing the current search. Each removal works on the
   // latest state, so clearing several quickly never brings one back.
@@ -275,7 +277,7 @@ export function PipelinePage() {
   if (filters.q) pills.push({ label: `Search: ${filters.q}`, remove: (f) => ({ ...f, q: '' }) });
   if (filters.starred) pills.push({ label: 'Starred only', remove: (f) => ({ ...f, starred: false }) });
   if (filters.colour !== 'any') pills.push({ label: `Colour: ${colourName(filters.colour, settings.colourNames)}`, remove: (f) => ({ ...f, colour: 'any' }) });
-  if (filters.stage !== 'active') pills.push({ label: filters.stage === 'all' ? 'All stages' : STAGE_LABEL[filters.stage], remove: (f) => ({ ...f, stage: 'active' }) });
+  if (filters.stage !== 'active') pills.push({ label: stageWords(filters.stage), remove: (f) => ({ ...f, stage: 'active' }) });
   if (filters.tier !== 'any') pills.push({ label: tierLabel(Number(filters.tier)), remove: (f) => ({ ...f, tier: 'any' }) });
   if (filters.household !== 'any') pills.push({ label: filters.household === 'unknown' ? 'Client type not set' : HOUSEHOLD_LABEL[filters.household], remove: (f) => ({ ...f, household: 'any' }) });
   if (filters.work !== 'any') pills.push({ label: WORK_STATUS_LABEL[filters.work], remove: (f) => ({ ...f, work: 'any' }) });
@@ -302,14 +304,12 @@ export function PipelinePage() {
   // how many filters behind the Filters button are in use (the stage has its own chips)
   const panelInUse = extraInUse + [filters.tier !== 'any', filters.owner !== 'any', filters.calls !== 'any', filters.progress !== 'any', filters.officer !== 'any']
     .filter(Boolean).length;
-  // the stage as chips: Active first, then each stage that has anyone (or is picked), then All
-  const stageChips: Array<[string, string, number]> = [
-    ['active', 'Active', activeCount],
-    ...PICKABLE_STAGES
-      .filter((st) => (stageCounts.get(st) ?? 0) > 0 || filters.stage === st)
-      .map((st): [string, string, number] => [st, STAGE_LABEL[st], stageCounts.get(st) ?? 0]),
-    ['all', 'All', applicants.length],
-  ];
+  // the stage as chips: Active and its stages, then On ice, Housed and Lost, then All. Only those with anyone, or picked.
+  const inHoused = filters.stage === 'housed' || HOUSED_STAGES.includes(filters.stage as ApplicantStage);
+  const stageChips = (['active', 'lead', 'referred', 'viewing', 'offer', 'iced', 'housed', 'lost', 'all'] as StageFilter[])
+    .filter((k) => countOf(k) > 0 || filters.stage === k || k === 'active' || k === 'all' || (k === 'housed' && inHoused));
+  // under Housed: how it is made up (the two fee stages are from before Finances)
+  const housedChips = inHoused ? HOUSED_STAGES.filter((k) => countOf(k) > 0 || filters.stage === k) : [];
 
   const toggleBenefit = (key: BenefitKey) =>
     setFilters((f) => ({ ...f, benefits: f.benefits.includes(key) ? f.benefits.filter((b) => b !== key) : [...f.benefits, key] }));
@@ -327,7 +327,7 @@ export function PipelinePage() {
 
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-4 pb-24 sm:p-6 sm:pb-24">
-      <PageHeader icon="list" title="Pipeline" help="pipeline" sub={`${activeCount} active of ${applicants.length} clients`}>
+      <PageHeader icon="list" title="Pipeline" help="pipeline" sub={countWords(counts)}>
         {dupes.length > 0 && (
           <Button className="min-h-0 px-3 py-2 text-[14px]" aria-expanded={dupesOpen} onClick={() => setDupesOpen((v) => !v)}>
             <Icon name="layers" size={16} />Duplicates ({dupes.length})
@@ -376,22 +376,37 @@ export function PipelinePage() {
         </div>
 
         <div role="group" aria-label="Stage" className="flex flex-wrap gap-1.5">
-          {stageChips.map(([key, label, count]) => {
-            const on = filters.stage === key;
+          {stageChips.map((key) => {
+            const on = filters.stage === key || (key === 'housed' && inHoused);
             return (
-              <button key={key} type="button" aria-pressed={on} onClick={() => update({ stage: key as PipelineFilters['stage'] })}
+              <button key={key} type="button" aria-pressed={on} onClick={() => update({ stage: key })}
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors"
                 style={{
                   borderColor: on ? 'var(--accent)' : 'var(--line)',
                   background: on ? 'var(--accent)' : 'var(--surface)',
                   color: on ? 'var(--on-accent)' : 'var(--ink)',
                 }}>
-                {label}
-                <span className="text-[12px] font-semibold" style={{ color: on ? 'var(--on-accent)' : 'var(--ink-muted)', opacity: on ? 0.85 : 1 }}>{count}</span>
+                {key === 'all' ? 'All' : stageWords(key)}
+                <span className="text-[12px] font-semibold" style={{ color: on ? 'var(--on-accent)' : 'var(--ink-muted)', opacity: on ? 0.85 : 1 }}>{countOf(key)}</span>
               </button>
             );
           })}
         </div>
+        {housedChips.length > 1 && (
+          <div role="group" aria-label="Housed" className="keel-rise flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+            Housed is made up of
+            {housedChips.map((key) => {
+              const on = filters.stage === key;
+              return (
+                <button key={key} type="button" aria-pressed={on} onClick={() => update({ stage: on ? 'housed' : key })}
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium"
+                  style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
+                  {STAGE_LABEL[key]}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{countOf(key)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {showMore && (
           <Card className="keel-rise flex flex-col gap-4 p-4">
@@ -468,9 +483,9 @@ export function PipelinePage() {
             <Icon name="star" size={13} filled className="text-[var(--accent)]" />{starredCount} starred
           </button>
         )}
-        {icedCount > 0 && filters.progress !== 'iced' && (
-          <button type="button" onClick={() => update({ progress: 'iced' })} className="text-[var(--link)] hover:underline">
-            {icedCount} on ice
+        {elsewhere > 0 && (
+          <button type="button" onClick={() => update({ stage: 'all' })} className="text-[var(--link)] hover:underline">
+            {elsewhere} more in other stages
           </button>
         )}
         {pills.map((p) => (

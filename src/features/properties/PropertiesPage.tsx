@@ -36,6 +36,8 @@ import { bedsOfType, TYPE_OPTIONS } from '../../lib/propertyEdit';
 import { EditProperty } from './EditProperty';
 import { FlagChip, PropertyChecks } from './Checks';
 import { RecheckCard } from './Recheck';
+import { propertyCounts } from '../../lib/counts';
+import { OnWebsiteCard } from './OnWebsite';
 import { checksFor } from '../../lib/propertyChecks';
 import { Tip } from '../guide/Guide';
 
@@ -106,6 +108,8 @@ export function PropertiesPage() {
   const [status, setStatusFilter] = useState<'available' | Property['status'] | 'all'>('available');
   // on a phone the filters sit behind one button, so the list starts on the first screen
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // a list opened from elsewhere on the page (homes not on the website, say): only these
+  const [only, setOnly] = useState<{ label: string; ids: Set<string> } | null>(null);
   const [borough, setBorough] = useState('all');
   // the Councils map links here with ?q=Harrow
   const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
@@ -159,11 +163,7 @@ export function PropertiesPage() {
   });
   const setOrder = (v: typeof order) => { setOrderState(v); try { localStorage.setItem('keel-properties-order', v); } catch { /* fine */ } };
 
-  const counts = {
-    available: properties.filter((p) => p.status === 'void').length,
-    under_offer: properties.filter((p) => p.status === 'under_offer').length,
-    let: properties.filter((p) => p.status === 'let').length,
-  };
+  const counts = propertyCounts(properties);
   const totalMatches = [...matches.values()].reduce((s, m) => s + m.length, 0);
   const boroughs = [...new Set(properties.map((p) => p.borough).filter((b): b is string => Boolean(b)))].sort();
 
@@ -178,6 +178,7 @@ export function PropertiesPage() {
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return inStatus
+      .filter((p) => !only || only.ids.has(p.id))
       .filter((p) => types.size === 0 || types.has(typeOf(p)))
       .filter((p) => borough === 'all' || p.borough === borough)
       .filter((p) => {
@@ -198,7 +199,7 @@ export function PropertiesPage() {
         || (order === 'money' ? (bestBet(b.id)?.expected ?? 0) - (bestBet(a.id)?.expected ?? 0) || (bestBet(b.id)?.chance ?? 0) - (bestBet(a.id)?.chance ?? 0) : 0)
         || (order !== 'newest' ? (matches.get(b.id)?.length ?? 0) - (matches.get(a.id)?.length ?? 0) : 0)
         || b.created_at.localeCompare(a.created_at));
-  }, [inStatus, types, borough, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inStatus, only, types, borough, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the filters behind the Filters button (what to show has its own chips)
   const activeFilters = [borough !== 'all', lhaFilter !== 'any', providerFilter !== 'any'].filter(Boolean).length;
@@ -215,6 +216,8 @@ export function PropertiesPage() {
     });
   };
   const bulkLet = async () => {
+    const going = selectedRows.filter((p) => p.status !== 'let');
+    if (going.length > 1 && !window.confirm(`Mark these ${going.length} properties as let?\n\n${going.slice(0, 12).map((p) => p.address_line).join('\n')}${going.length > 12 ? `\nand ${going.length - 12} more` : ''}`)) return;
     for (const p of selectedRows) if (p.status !== 'let') await setStatus.mutateAsync({ p, status: 'let' });
     toast(`Marked ${selectedRows.length} as let`, 'success');
     setSelected(new Set());
@@ -296,6 +299,10 @@ export function PropertiesPage() {
       )}
 
       <RecheckCard properties={properties} providers={providers} />
+      <OnWebsiteCard properties={properties} onShow={(reason, homes) => {
+        setStatusFilter('available'); setTypes(new Set()); setOnly({ label: reason, ids: new Set(homes.map((p) => p.id)) });
+        window.setTimeout(() => document.getElementById('property-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      }} />
 
       {properties.length > 0 && (
         <>
@@ -343,10 +350,12 @@ export function PropertiesPage() {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
                 {([
-                  ['available', 'Available and under offer', counts.available + counts.under_offer],
-                  ['void', 'Available', counts.available],
+                  // one Available button while nothing is under offer
+                  ['available', counts.under_offer ? 'Available and under offer' : 'Available', counts.available + counts.under_offer],
+                  ...(counts.under_offer ? [['void', 'Available', counts.available] as [typeof status, string, number]] : []),
                   ['under_offer', 'Under offer', counts.under_offer],
                   ['let', 'Let', counts.let],
+                  ['withdrawn', 'Withdrawn', counts.withdrawn],
                   ['all', 'All', properties.length],
                 ] as Array<[typeof status, string, number]>).filter(([k, , n]) => n > 0 || k === status || k === 'available' || k === 'all').map(([k, label, n]) => {
                   const on = status === k;
@@ -463,6 +472,15 @@ export function PropertiesPage() {
             </div>
           )}
 
+          <div id="property-list" className="-mt-2 scroll-mt-28" />
+          {only && (
+            <div className="flex">
+              <button type="button" onClick={() => setOnly(null)}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-[13px] font-medium text-[var(--accent-ink)]">
+                Not on the website: {only.label.toLowerCase()} ({only.ids.size}) <Icon name="x" size={12} />
+              </button>
+            </div>
+          )}
           {view === 'map' ? (
             <MapView properties={rows} matches={matches} applicants={applicants} renderCard={card} />
           ) : (
@@ -477,9 +495,9 @@ export function PropertiesPage() {
               {rows.length === 0 && (
                 <p className="m-0 text-[15px] text-[var(--ink-muted)]">
                   No properties in this view.{' '}
-                  {(types.size > 0 || activeFilters > 0 || q.trim()) && (
+                  {(types.size > 0 || activeFilters > 0 || q.trim() || only) && (
                     <button type="button" className="font-medium text-[var(--link)] hover:underline"
-                      onClick={() => { setTypes(new Set()); setBorough('all'); setLhaFilter('any'); setProviderFilter('any'); setQ(''); }}>
+                      onClick={() => { setTypes(new Set()); setBorough('all'); setLhaFilter('any'); setProviderFilter('any'); setQ(''); setOnly(null); }}>
                       Clear the search, type and filters
                     </button>
                   )}
