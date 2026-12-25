@@ -40,7 +40,9 @@ import type { BenefitKey, PipelineFilters, SortKey, StageFilter } from '../../li
 import { clientCounts, countWords } from '../../lib/counts';
 import { Tip } from '../guide/Guide';
 import { PriorityChip } from '../triage/Triage';
+import { ProgressBar } from '../triage/ProgressBar';
 import { useTriageInputs } from '../triage/useTriage';
+import { progressLineOf } from '../../lib/progressLine';
 import { heatOf, triageOf } from '../../lib/triage';
 import type { Triage } from '../../lib/triage';
 
@@ -130,6 +132,16 @@ export function PipelinePage() {
     }
     return out;
   }, [applicants, tx.properties, tx.deals, tx.opts, tx.ctx, tx.myName]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Their progress line, for the rows on screen: housed, paused and lost clients have one too (no matching is done for them)
+  const lineOf = useMemo(() => {
+    const byClient = new Map<string, typeof tx.deals>();
+    for (const d of tx.deals) byClient.set(d.applicant_id, [...(byClient.get(d.applicant_id) ?? []), d]);
+    return (a: Applicant) => {
+      try {
+        return progressLineOf(triaged.get(a.id) ?? triageOf(a, { ...tx, deals: byClient.get(a.id) ?? [] }), { iced: isIced(a), lost: a.stage === 'lost' });
+      } catch { return null; }
+    };
+  }, [triaged, tx.deals]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // How many form answers a client's own notes could fill in. Read only for the rows on screen, as they are drawn:
   // reading all 500 clients' notes before showing anything is what froze the page on a phone.
@@ -577,6 +589,7 @@ export function PipelinePage() {
               || (outreach && outreach.status !== 'sent' && outreach.status !== 'replied');
             // their colour as a bar down the left; the shading as a soft wash from the left
             const t = triaged.get(a.id);
+            const line = lineOf(a);
             const hex = colourHex(colours[a.id]);
             const wash = washCss(washOf(shading, shading === 'age'
               ? { ageDays: referralAgeDays(a), staleDays: settings.staleReferralDays }
@@ -640,6 +653,9 @@ export function PipelinePage() {
                     )}
                   </div>
                 </div>
+
+                {/* How far they have got: under their name on a phone, along the foot of the row on a wider screen */}
+                {line && <ProgressBar line={line} className="pl-[46px] md:order-last md:col-span-full md:pl-0 xl:pl-[82px]" />}
 
                 {/* Looking for */}
                 <div className="min-w-0 pl-[46px] text-[14px] md:pl-0">

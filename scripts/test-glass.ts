@@ -37,9 +37,13 @@ for (const isDark of [false, true]) {
     const glass = over(colour('pane-rgb', isDark), alpha('glass-a', isDark, g), b);
     worst = Math.min(worst, ratio(colour('ink', isDark), glass), ratio(colour('glass-ink-muted', isDark), glass));
   }
+  // the navy, then its frost: the pale haze over it, a fine grain, and on the dock the paler patch of the page you are on
+  const haze = (g: number, part = 1) => g * part * Number(/var\(--glass\) \* ([\d.]+)/.exec(raw('frost-a', isDark))![1]) + 0.015;
+  const frosted = (a: number, b: Rgb, h: number) => over(colour('frost-rgb', isDark), h, over(colour('bar-rgb', isDark), a, b));
   for (const g of [0, 0.6, 1]) for (const b of [...behind.map((x) => x[1]), WHITE]) {
-    worstDock = Math.min(worstDock, ratio(hex('#DCE6F4'), over(colour('bar-rgb', isDark), alpha('dock-a', isDark, g), b)));
-    worstBar = Math.min(worstBar, ratio(hex('#B9C9E0'), over(colour('bar-rgb', isDark), alpha('bar-a', isDark, g), b)));
+    const dock = frosted(alpha('dock-a', isDark, g), b, haze(g));
+    worstDock = Math.min(worstDock, ratio(hex('#DCE6F4'), dock), ratio(WHITE, over(colour('frost-rgb', isDark), 0.16, dock)));
+    worstBar = Math.min(worstBar, ratio(hex('#B9C9E0'), frosted(alpha('bar-a', isDark, g), b, haze(g, 0.6))));
   }
   // cards lie on the page and its glow only: sky at its strongest
   const glow = over([122, 178, 244], isDark ? 0.2 : 0.62, colour('paper', isDark));
@@ -50,6 +54,11 @@ for (const isDark of [false, true]) {
   check(`${mode}: quiet words on cards, 4.5 to 1 or more over the glow`, worstPane >= 4.5, worstPane.toFixed(2));
 }
 check('solid means solid', ['glass-a', 'pane-a', 'dock-a', 'bar-a'].every((n) => alpha(n, false, 0) === 1));
+check('the navy is frosted, not shiny: no light along the top of the dock, its patch or the bar', (() => {
+  const css2 = readFileSync('src/index.css', 'utf8');
+  const part = (at: string) => css2.slice(css2.indexOf(at), css2.indexOf('}', css2.indexOf(at)));
+  return ['.keel-dock {\n', '.keel-lens {', 'header.keel-bar::before {'].every((s) => css2.includes(s) && !/linear-gradient\(180deg|inset 0 1px 0/.test(part(s)));
+})());
 check('a device that asks for less transparency gets solid', /prefers-reduced-transparency: reduce\)[^{]*\{ :root \{ --glass: 0 !important/.test(css));
 
 const html = readFileSync('index.html', 'utf8'), index = readFileSync('src/index.css', 'utf8'), pipe = readFileSync('src/features/pipeline/PipelinePage.tsx', 'utf8');

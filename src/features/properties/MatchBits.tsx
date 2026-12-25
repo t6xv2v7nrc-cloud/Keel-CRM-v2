@@ -8,15 +8,21 @@ import type { Ease, Prospect, ProspectContext } from '../../lib/prospects';
 import type { Strength } from '../../lib/propertyMatch';
 
 /** The rules' warnings on a match: red over LHA (shown on request), amber outside London, age not known, benefit cap. */
-export function RuleWarnings({ warnings, first = false }: { warnings: Warning[]; first?: boolean }) {
+/** A warning in as few words as it takes, for a list of homes to pick from: the full words stay in its title. */
+const inBrief = (words: string) => {
+  const short = words.replace(/^Check still available \((.+)\)$/, '$1').split(':')[0];
+  return short.charAt(0).toUpperCase() + short.slice(1);
+};
+
+export function RuleWarnings({ warnings, first = false, brief = false }: { warnings: Warning[]; first?: boolean; brief?: boolean }) {
   const list = first ? warnings.slice(0, 1) : warnings;
   if (!list.length) return null;
   return (
     <>
       {list.map((w) => (
-        <span key={w.words} className="inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
+        <span key={w.words} title={brief ? w.words : undefined} className="inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
           style={w.tone === 'red' ? { background: 'var(--danger-soft)', color: 'var(--danger)' } : { background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
-          <Icon name={w.tone === 'red' ? 'x' : 'alert'} size={12} className="mt-[2px] shrink-0" />{w.words}
+          <Icon name={w.tone === 'red' ? 'x' : 'alert'} size={12} className="mt-[2px] shrink-0" />{brief ? inBrief(w.words) : w.words}
         </span>
       ))}
     </>

@@ -1,9 +1,10 @@
 import { Card, CardHeader } from '../../components/ui';
 import { usePeople } from '../../lib/hooks';
 import { useState } from 'react';
-import { DEFAULT_RECOMMEND, DEFAULT_VIEWING_CANCELLED, DEFAULT_VIEWING_MOVED, DEFAULT_WHATSAPP_MESSAGE, DEFAULT_WHATSAPP_REMINDER } from '../../lib/settings';
+import { DEFAULT_RECOMMEND, DEFAULT_REJECT, DEFAULT_VIEWING_CANCELLED, DEFAULT_VIEWING_MOVED, DEFAULT_WAITING, DEFAULT_WHATSAPP_MESSAGE, DEFAULT_WHATSAPP_REMINDER } from '../../lib/settings';
 import type { AppSettings } from '../../lib/settings';
-import { clientMessage, viewingMessage } from '../../lib/whatsapp';
+import { clientMessage, viewingMessage, waitingMessage } from '../../lib/whatsapp';
+import { clientRejectText } from '../../lib/closeReferral';
 import { recommendText } from '../../lib/shareWhatsApp';
 
 type ViewingKey = 'whatsappReminder' | 'whatsappViewingMoved' | 'whatsappViewingCancelled';
@@ -11,6 +12,13 @@ const VIEWING_KINDS: Array<[ViewingKey, string, string]> = [
   ['whatsappReminder', 'Reminder', DEFAULT_WHATSAPP_REMINDER],
   ['whatsappViewingMoved', 'Viewing moved', DEFAULT_VIEWING_MOVED],
   ['whatsappViewingCancelled', 'Viewing cancelled', DEFAULT_VIEWING_CANCELLED],
+];
+
+type AnswerKey = 'waitingMessage' | 'rejectMessage';
+/** What a new client is told when there is no home to send them */
+const ANSWER_KINDS: Array<[AnswerKey, string, string]> = [
+  ['waitingMessage', 'Nothing fits yet', DEFAULT_WAITING],
+  ['rejectMessage', 'Keel cannot help', DEFAULT_REJECT],
 ];
 
 const SAMPLE = {
@@ -37,6 +45,8 @@ const RECOMMEND_PLACEHOLDERS: Array<[string, string]> = [
 export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => void }) {
   const { myName } = usePeople();
   const [viewingKind, setViewingKind] = useState<ViewingKey>('whatsappReminder');
+  const [answerKind, setAnswerKind] = useState<AnswerKey>('waitingMessage');
+  const [, answerLabel, answerDefault] = ANSWER_KINDS.find(([k]) => k === answerKind)!;
   const [, viewingLabel, viewingDefault] = VIEWING_KINDS.find(([k]) => k === viewingKind)!;
   return (
     <Card fold="settings.whatsapp" startsFolded>
@@ -92,6 +102,33 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
           </div>
           <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
             {viewingMessage(draft[viewingKind], { clientName: '[Client]', address: 'Ballards Lane, North Finchley N12 0DA', when: 'Thursday 2 October, 2pm', oldWhen: 'Wednesday 1 October, 11am', myName: myName ?? '[Your name]' })}
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-5 md:col-span-2 md:grid md:grid-cols-2 md:gap-5">
+          <div className="flex flex-col gap-2">
+            <span className="text-[15px] font-medium text-[var(--ink)]">Answers to new clients</span>
+            <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--paper-2)] p-1" role="tablist" aria-label="Answer to a new client">
+              {ANSWER_KINDS.map(([k, label]) => (
+                <button key={k} type="button" role="tab" aria-selected={answerKind === k} onClick={() => setAnswerKind(k)}
+                  className={`flex-1 rounded-md px-3 py-1.5 text-[13px] font-medium ${answerKind === k ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)]'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <textarea rows={8} value={draft[answerKind]} onChange={(e) => set(answerKind, e.target.value)} aria-label={`Wording for ${answerLabel.toLowerCase()}`}
+              className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+            <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+              <code className="font-mono text-[var(--ink)]">{'{first name}'}</code> the client, <code className="font-mono text-[var(--ink)]">{'{my name}'}</code> whoever sends it
+              {answerKind === 'rejectMessage' && <>, <code className="font-mono text-[var(--ink)]">{'{reason}'}</code> a kind sentence for the reason picked (your own notes never go in it)</>}.
+              Used in the Bin, and when a referral is rejected on a client's page.
+            </p>
+            {draft[answerKind] !== answerDefault && (
+              <button type="button" onClick={() => set(answerKind, answerDefault)} className="self-start text-[13px] text-[var(--link)] hover:underline">Use the standard wording</button>
+            )}
+          </div>
+          <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
+            {answerKind === 'waitingMessage' ? waitingMessage('[Client]', myName ?? '[Your name]', draft.waitingMessage)
+              : clientRejectText({ full_name: '[Client]' }, 'Outside the areas we cover', myName ?? '[Your name]', draft.rejectMessage)}
           </div>
         </div>
         <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-5 md:col-span-2 md:grid md:grid-cols-2 md:gap-5">
