@@ -4,6 +4,8 @@ import { Avatar, Button, Card, CardHeader, Field, Icon, UpdateNote, useToast } f
 import { useApplicants, useHandOver, usePeople } from '../../lib/hooks';
 import { useAccounts, useAssignMany, useInvite, useSetAccess } from '../../lib/securityHooks';
 import type { Account } from '../../lib/securityHooks';
+import { ACCESS_WORDS, opensClients } from '../../lib/security';
+import type { Access } from '../../lib/security';
 import { cleanEmail, emailProblem } from '../../lib/email';
 import { copyText } from '../../lib/clipboard';
 import { isActive } from '../../lib/search';
@@ -11,7 +13,6 @@ import { timeAgo } from '../../lib/format';
 import { waLink } from '../../lib/whatsapp';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-const ACCESS_WORDS = { owner: 'Owner', member: 'Sees and changes', viewer: 'Looks only' } as const;
 const pick = 'h-10 max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]';
 
 /** Settings, Team: who is on it and what they may do, inviting someone, and clients nobody looks after. */
@@ -38,7 +39,7 @@ export function TeamTab() {
           <p className="m-0 p-5 text-[15px] text-[var(--danger)]">Could not read the team: {error.message}</p>
         ) : (
           <ul className="m-0 list-none p-0">
-            {team.map((m) => <Person key={m.user_id} account={m} name={people.nameOf(m.user_id) ?? m.email ?? 'Someone'} isMe={m.user_id === people.meId} meId={people.meId} canChange={people.isOwner && ready} clients={clientsOf(m.user_id)} />)}
+            {team.map((m) => <Person key={m.user_id} account={m} name={people.members.some((p) => p.id === m.user_id) ? people.nameOf(m.user_id) ?? m.email ?? 'Someone' : m.email ?? 'Someone'} known={people.members.some((p) => p.id === m.user_id)} isMe={m.user_id === people.meId} meId={people.meId} canChange={people.isOwner && ready} clients={clientsOf(m.user_id)} />)}
           </ul>
         )}
       </Card>
@@ -58,10 +59,12 @@ export function TeamTab() {
   );
 }
 
-function Person({ account: m, name, isMe, meId, canChange, clients }: { account: Account; name: string; isMe: boolean; meId: string | null; canChange: boolean; clients: number }) {
+/** `known`: they have opened Keel properly, so their name is kept. Until then only their email is there. */
+function Person({ account: m, name, known, isMe, meId, canChange, clients }: { account: Account; name: string; known: boolean; isMe: boolean; meId: string | null; canChange: boolean; clients: number }) {
   const { toast } = useToast();
   const setAccess = useSetAccess();
-  const change = (access: 'member' | 'viewer' | 'none') => {
+  const change = (access: Access | 'none') => {
+    if (access !== 'none' && opensClients(access) && m.access === 'limited' && !window.confirm(`Open every client and all the figures to ${name}? They will see names, phone numbers, benefits, health and Finances${access === 'member' ? ', and can change them' : ''}.`)) return;
     if (access === 'none' && !window.confirm(`Shut ${name} out of Keel? They stop seeing everything straight away. What they did stays, and you can let them back in here.`)) return;
     setAccess.mutate({ userId: m.user_id, access }, {
       onSuccess: () => toast(access === 'none' ? `${name} can no longer open Keel` : `${name}: ${ACCESS_WORDS[access].toLowerCase()}`, 'success'),
@@ -73,7 +76,7 @@ function Person({ account: m, name, isMe, meId, canChange, clients }: { account:
       <Avatar name={name} size={40} accent={isMe} />
       <div className="min-w-0 flex-1 basis-[180px]">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium text-[var(--ink)]">
-          {name}
+          <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
           {isMe && <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--accent-ink)]">You</span>}
           {m.access === 'owner' && <span className="inline-flex items-center gap-1 rounded bg-[var(--ink)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--surface)]"><Icon name="key" size={11} />Owner</span>}
           {canChange && (m.has_code
@@ -81,16 +84,15 @@ function Person({ account: m, name, isMe, meId, canChange, clients }: { account:
             : <span className="rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>No sign-in code</span>)}
         </div>
         <div className="text-[13px] text-[var(--ink-muted)] [overflow-wrap:anywhere]">
-          {[m.email, `${clients} active ${clients === 1 ? 'client' : 'clients'}`, m.last_sign_in_at ? `signed in ${timeAgo(m.last_sign_in_at)}` : null].filter(Boolean).join(' · ')}
+          {[name === m.email ? null : m.email, m.access === 'limited' ? 'sees no clients' : `${clients} active ${clients === 1 ? 'client' : 'clients'}`, m.last_sign_in_at ? `signed in ${timeAgo(m.last_sign_in_at)}` : null].filter(Boolean).join(' · ')}
         </div>
       </div>
       {canChange && !isMe && m.access !== 'owner' && (
         <div className="flex flex-wrap items-center gap-2">
-          <select value={m.access ?? 'member'} aria-label={`What ${name} may do`} disabled={setAccess.isPending} onChange={(e) => change(e.target.value as 'member' | 'viewer')} className={pick}>
-            <option value="member">{ACCESS_WORDS.member}</option>
-            <option value="viewer">{ACCESS_WORDS.viewer}</option>
+          <select value={m.access ?? 'limited'} aria-label={`What ${name} may do`} disabled={setAccess.isPending} onChange={(e) => change(e.target.value as Access)} className={pick}>
+            {(['limited', 'viewer', 'member'] as const).map((a) => <option key={a} value={a}>{ACCESS_WORDS[a]}</option>)}
           </select>
-          <HandOver toId={m.user_id} toName={name} meId={meId!} />
+          {m.access === 'member' && known && <HandOver toId={m.user_id} toName={name} meId={meId!} />}
           <Button variant="danger" className={small} disabled={setAccess.isPending} onClick={() => change('none')}>Shut out</Button>
         </div>
       )}
@@ -101,8 +103,8 @@ function Person({ account: m, name, isMe, meId, canChange, clients }: { account:
 function Outsider({ account: m }: { account: Account }) {
   const { toast } = useToast();
   const setAccess = useSetAccess();
-  const letIn = (access: 'member' | 'viewer') => setAccess.mutate({ userId: m.user_id, access }, {
-    onSuccess: () => toast(`${m.email ?? 'They'} can open Keel now`, 'success'), onError: (e) => toast((e as Error).message, 'danger'),
+  const letIn = () => setAccess.mutate({ userId: m.user_id, access: 'limited' }, {
+    onSuccess: () => toast(`${m.email ?? 'They'} can see available homes now, nothing else`, 'success'), onError: (e) => toast((e as Error).message, 'danger'),
   });
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] px-4 py-3 last:border-b-0 sm:px-5">
@@ -110,8 +112,7 @@ function Outsider({ account: m }: { account: Account }) {
         <div className="text-[15px] font-medium text-[var(--ink)] [overflow-wrap:anywhere]">{m.email ?? 'No email'}</div>
         <div className="text-[13px] text-[var(--ink-muted)]">{m.access ? 'Shut out' : `Account made ${timeAgo(m.created_at)}`}{m.last_sign_in_at ? `, last tried ${timeAgo(m.last_sign_in_at)}` : ''}</div>
       </div>
-      <Button className={small} disabled={setAccess.isPending} onClick={() => letIn('viewer')}>Let in to look</Button>
-      <Button className={small} disabled={setAccess.isPending} onClick={() => letIn('member')}>Let in to work</Button>
+      <Button className={small} disabled={setAccess.isPending} onClick={letIn}>Let in, homes only</Button>
     </li>
   );
 }
@@ -120,7 +121,6 @@ function InviteCard({ ownerName }: { ownerName: string | null }) {
   const { toast } = useToast();
   const invite = useInvite();
   const [email, setEmail] = useState('');
-  const [access, setAccess] = useState<'member' | 'viewer'>('member');
   const [made, setMade] = useState<{ email: string; link: string } | null>(null);
   const problem = email.includes('@') ? emailProblem(email) : null;
   const go = async (e: FormEvent) => {
@@ -129,7 +129,7 @@ function InviteCard({ ownerName }: { ownerName: string | null }) {
     const wrong = emailProblem(to);
     if (!to || wrong) { toast(wrong ?? 'Type their email first', 'danger'); return; }
     try {
-      const { link } = await invite.mutateAsync({ email: to, access });
+      const { link } = await invite.mutateAsync({ email: to });
       setMade({ email: to, link }); setEmail('');
     } catch (err) { toast((err as Error).message, 'danger'); }
   };
@@ -140,7 +140,7 @@ function InviteCard({ ownerName }: { ownerName: string | null }) {
       <div className="flex flex-col gap-4 p-5">
         {made ? (
           <div className="keel-rise flex flex-col gap-3">
-            <p className="m-0 text-[15px] text-[var(--ink)]"><strong>{made.email}</strong> is on the team. Send them this link so they can choose a password. It works once and runs out, so send it now.</p>
+            <p className="m-0 text-[15px] text-[var(--ink)]"><strong>{made.email}</strong> is on the team, seeing available homes only. Send them this link so they can choose a password. It works once and runs out, so send it now.</p>
             <p className="m-0 select-all break-all rounded-md bg-[var(--surface-2)] p-3 font-mono text-[13px] text-[var(--ink)]">{made.link}</p>
             <div className="flex flex-wrap gap-2">
               <a href={waLink(null, words)} target="_blank" rel="noreferrer" className="no-underline"><Button variant="primary" className={small}><Icon name="chat" size={14} />Send on WhatsApp</Button></a>
@@ -152,15 +152,10 @@ function InviteCard({ ownerName }: { ownerName: string | null }) {
         ) : (
           <form onSubmit={go} noValidate className="flex flex-col gap-4">
             <Field label="Their work email" type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@keellettings.com" hint={problem ?? undefined} />
-            <fieldset className="m-0 grid gap-2 border-0 p-0 sm:grid-cols-2">
-              <legend className="mb-2 p-0 text-[13px] font-medium text-[var(--ink-muted)]">What they may do</legend>
-              {([['member', 'See and change', 'Clients, properties, the Bin, Finances. Not team settings.'], ['viewer', 'Look only', 'Sees everything, changes nothing.']] as const).map(([k, title, sub]) => (
-                <label key={k} className="flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5" style={{ borderColor: access === k ? 'var(--accent)' : 'var(--line)', background: access === k ? 'var(--accent-soft)' : 'transparent' }}>
-                  <input type="radio" name="access" checked={access === k} onChange={() => setAccess(k)} className="mt-1 h-4 w-4 accent-[var(--accent)]" />
-                  <span><span className="block text-[15px] font-medium text-[var(--ink)]">{title}</span><span className="text-[13px] text-[var(--ink-muted)]">{sub}</span></span>
-                </label>
-              ))}
-            </fieldset>
+            <p className="m-0 flex items-start gap-2.5 rounded-md bg-[var(--surface-2)] px-3 py-2.5 text-[14px] text-[var(--ink)]">
+              <Icon name="key" size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" />
+              <span>They start with available homes only: no clients, no officers, no figures. When you are ready, open more to them under On the team, above.</span>
+            </p>
             <div className="flex justify-end"><Button type="submit" variant="primary" busy={invite.isPending} disabled={!email.trim()}><Icon name="plus" size={16} />Make their invite link</Button></div>
           </form>
         )}

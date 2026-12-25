@@ -29,7 +29,7 @@ export function gettingStarted(x: StepInput): Step[] {
     { id: 'officers', title: 'Fill the officer list', why: 'The Mailer only ever emails officers on it who may be emailed.', href: '/councils?tab=officers', done: x.officers > 0 },
     { id: 'outlook', title: 'Connect your Outlook', why: 'Send from Outlook in one click, and officers\' emails come in by themselves.', href: x.outlookSetUp ? '/settings#myoutlook' : '/settings?tab=team#outlook', done: x.outlookConnected },
     { id: 'push', title: 'Turn on notifications on this device', why: 'Hear about a nomination or a viewing even when Keel is closed.', href: '/settings#notifications', done: x.pushOn },
-    { id: 'team', title: 'Bring your co-worker in', why: 'Make them an invite link in Keel and send it yourself; Keel then shows who did what.', href: '/settings?tab=people', done: x.people > 1, owner: true },
+    { id: 'team', title: 'Bring your co-worker in', why: 'Make them an invite link and send it yourself. They see available homes only until you open more to them.', href: '/settings?tab=people', done: x.people > 1, owner: true },
   ];
 }
 
@@ -37,8 +37,9 @@ export interface NewThing { id: string; date: string; title: string; body: strin
 
 /** Newest first. An id is never reused: what someone has seen is remembered by it. */
 export const WHATS_NEW: NewThing[] = [
+  { id: '2026-12-25-homes-only', date: '2026-12-25', title: 'New people see no clients or figures', body: 'Anyone you invite now starts with the available homes and nothing else: no clients, no Bin, no officers, no Finances and no targets. When you are ready, open more to them beside their name, and close it again whenever you like.', href: '/settings?tab=people', where: 'Settings, Team' },
   { id: '2026-12-24-security', date: '2026-12-24', title: 'Only your team can get in', body: 'Keel now opens only for people on your team list, even if someone else manages to make an account. You can add a sign-in code from your phone, sign out by itself after a day away, and see who opened or changed what.', href: '/settings?tab=security', where: 'Settings, Security' },
-  { id: '2026-12-24-team', date: '2026-12-24', title: 'Invite someone and share out clients', body: 'Invite a co-worker with a link you send them yourself, and choose whether they can change things or only look. See the active clients nobody is looking after and hand them out in one go.', href: '/settings?tab=people', where: 'Settings, Team' },
+  { id: '2026-12-24-team', date: '2026-12-24', title: 'Invite someone and share out clients', body: 'Invite a co-worker with a link you send them yourself. See the active clients nobody is looking after and hand them out in one go.', href: '/settings?tab=people', where: 'Settings, Team' },
   { id: '2026-12-24-bin', date: '2026-12-24', title: 'No more doubles from the Bin', body: 'The Bin spots the same enquiry sent twice and people already on your list by phone, email or name. Confirm several at once shows what will be saved and what is held back before anything happens, and an email from an agent or landlord is no longer filed as a client.', href: '/bin', where: 'Bin' },
   { id: '2026-12-24-recheck', date: '2026-12-24', title: 'Check homes are still available, by supplier', body: 'Homes nobody has confirmed for a week are gathered by supplier. One tap writes the message asking about all of them; tick any that have gone and the rest are confirmed.', href: '/properties', where: 'Properties, Still available?' },
   { id: '2026-12-24-personal', date: '2026-12-24', title: 'One person\'s details, to send or erase', body: 'If a client asks what you hold on them, make a page of everything in one go. If they ask you to delete it, erase them everywhere. You can also choose how long to keep people you did not house.', href: '/settings?tab=security', where: 'Settings, Security' },

@@ -37,5 +37,5 @@ export const signedOutAfter = (): number | null => { try { return Number(session
 export const AccessContext = createContext<Door | null>(null);
 export const useAccess = () => {
   const d = useContext(AccessContext);
-  return { door: d, lookOnly: d?.access === 'viewer' };
+  return { door: d, lookOnly: d?.access === 'viewer', homesOnly: d?.access === 'limited' };
 };

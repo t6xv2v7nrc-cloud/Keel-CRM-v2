@@ -24,8 +24,15 @@ const KEPT = ['keel-theme', 'keel-properties-', 'keel-map-', 'keel.folded', 'kee
 export const forgetsOnSignOut = (key: string): boolean =>
   (/^keel/.test(key) && !KEPT.some((k) => key.startsWith(k))) || /^(msal|sb-)/.test(key) || /login\.(microsoftonline\.com|windows\.net)/.test(key);
 
+/** What someone on the team may open, besides the owner: homes only (limited, how everyone starts, 0050), everything
+ *  without changing it (viewer), or everything (member). */
+export type Access = 'limited' | 'viewer' | 'member';
+export const ACCESS_WORDS: Record<Access | 'owner', string> = { owner: 'Owner', limited: 'Homes only', viewer: 'Sees everything', member: 'Sees and changes everything' };
+/** Clients and figures come with this level: the owner is asked first. */
+export const opensClients = (a: Access) => a !== 'limited';
+
 /** What the database says about the signed-in person. */
-export interface Door { team: boolean; allowed: boolean; access: 'owner' | 'member' | 'viewer' | null; has_code: boolean; code_required: boolean }
+export interface Door { team: boolean; allowed: boolean; access: Access | 'owner' | null; has_code: boolean; code_required: boolean }
 export type DoorStep = 'in' | 'not_on_team' | 'code' | 'set_up_code';
 /** What to show: Keel, "not on the team", the code from their phone, or setting one up first. No answer (before 0047 is
  *  run, or no signal) lets them through to the database, which decides for itself. */

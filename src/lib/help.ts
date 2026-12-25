@@ -601,7 +601,8 @@ export const HELP = {
     title: 'Team',
     body: [
       'Everyone who can sign in to Keel. Names come from each person\'s My settings.',
-      'Only people on the team can open anything. The owner invites someone with Invite a co-worker, and decides whether they can change things or only look.',
+      'Only people on the team can open anything. Everyone new starts with homes only: the homes available now, and no clients, officers or figures.',
+      'The owner opens more to them when ready: Sees everything (they look, and change nothing) or Sees and changes everything. Set it back to Homes only at any time.',
       'Shut out stops someone seeing Keel straight away. What they did stays, and they can be let back in.',
     ],
   },

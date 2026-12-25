@@ -62,7 +62,8 @@ with expect(migration, kind, name) as (values
   ('0046', 'table', 'council_emails'),
   ('0047', 'table', 'team_members'), ('0047', 'function', 'keel_allowed'), ('0047', 'function', 'keel_door'), ('0047', 'function', 'keel_set_access'),
   ('0048', 'table', 'audit_log'), ('0048', 'function', 'keel_audit'), ('0048', 'function', 'keel_note'),
-  ('0049', 'function', 'keel_person_record'), ('0049', 'function', 'keel_erase_client')
+  ('0049', 'function', 'keel_person_record'), ('0049', 'function', 'keel_erase_client'),
+  ('0050', 'function', 'keel_on_team'), ('0050', 'function', 'keel_homes')
 ), found as (
   select e.migration, e.kind, e.name, case e.kind
     when 'table' then exists (select 1 from information_schema.tables t

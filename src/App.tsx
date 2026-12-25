@@ -3,11 +3,13 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { supabase } from './lib/supabase';
 import { AuthGate, Opening } from './features/auth/AuthGate';
+import { useAccess } from './features/auth/session';
 import { ToastProvider } from './components/ui/Toast';
 
 // The sign-in page stays light: everything behind it is fetched once somebody is signed in
 const loadShell = () => import('./Shell');
 const Shell = lazy(loadShell);
+const HomesOnly = lazy(() => import('./features/auth/HomesOnly'));
 void supabase.auth.getSession().then(({ data }) => { if (data.session) void loadShell().catch(() => { /* asked for again below */ }); });
 
 const queryClient = new QueryClient({
@@ -18,6 +20,9 @@ supabase.auth.onAuthStateChange((event) => {
   if (event === 'SIGNED_IN') void queryClient.invalidateQueries({ queryKey: ['session-user'] });
   if (event === 'SIGNED_OUT') queryClient.clear();
 });
+
+/** Someone new gets the homes and nothing else (0050); everyone the owner has trusted with clients gets Keel. */
+const Inside = () => (useAccess().homesOnly ? <HomesOnly /> : <Shell />);
 
 export default function App() {
   return (
@@ -30,7 +35,7 @@ export default function App() {
               element={
                 <AuthGate>
                   <Suspense fallback={<Opening />}>
-                    <Shell />
+                    <Inside />
                   </Suspense>
                 </AuthGate>
               }
