@@ -545,6 +545,15 @@ check('0046: council emails kept once each, only the four kinds, RLS on', t46.n 
   check('0052: said once by a co-worker, seen by the owner; a pair is one row, smaller id first', said.rows?.length === 1 && (await as(CO, pair)).rows?.length === 0 && (await as(OWN, `select * from not_duplicates`)).rows.length === 1
     && !!(await as(CO, `insert into not_duplicates (applicant_id, other_id) values ('${G}', '${K}')`)).error, JSON.stringify(said));
 
+  // 0054: chosen for them but not sent; the old steps still work, anything else is still refused, and a merge keeps the one further on
+  await d.exec(`delete from applicants; delete from deals; insert into applicants (id, full_name) values ('${K}', 'Same Name'), ('${G}', 'Same Name');
+    insert into deals (applicant_id, address, status) values ('${K}', '1 Test Road', 'added'), ('${G}', '1 Test Road', 'sent'), ('${K}', '2 Test Road', 'sent'), ('${G}', '2 Test Road', 'added'), ('${G}', '3 Test Road', 'added')`);
+  const nonsense = (await as(CO, `insert into deals (applicant_id, address, status) values ('${K}', '4 Test Road', 'posted')`)).error ?? '';
+  const both = await as(CO, `select merge_applicants('${K}', '${G}')`);
+  const after54 = (await d.query(`select string_agg(address || ' ' || status, ', ' order by address) s from deals where applicant_id = '${K}'`)).rows[0].s;
+  check('0054: a home can be added without being sent; a merge keeps the one that got further', !both.error && /deals_status_check/.test(nonsense) && after54 === '1 Test Road sent, 2 Test Road sent, 3 Test Road added', `${both.error} ${nonsense} ${after54}`);
+  await d.exec(`delete from deals; delete from client_merges; delete from activities; insert into applicants (id, full_name) values ('${G}', 'Same Name')`);
+
   // every table, for a look-only person, a stranger, someone on homes only and a signed-out visitor
   const cols = (await d.query(`select c.table_name t, c.column_name c, c.data_type y, c.is_nullable = 'NO' and c.column_default is null and c.is_identity = 'NO' as need
     from information_schema.columns c join information_schema.tables x using (table_schema, table_name) where table_schema = 'public' and x.table_type = 'BASE TABLE' order by c.ordinal_position`)).rows;
@@ -594,7 +603,7 @@ const status = async (d) => Object.fromEntries((await d.query(liveCheck)).rows.m
 const full = await status(db);
 const numbered = Object.keys(full).filter((k) => /^\d{4}$/.test(k));
 check('live check: every migration reads as done on a database that has had them all (data-only ones cannot be told)',
-  numbered.length === NUMBERED && numbered.every((k) => full[k][0] === 'done' || (['0003', '0016', '0040', '0042', '0044'].includes(k) && full[k][0].startsWith('cannot tell'))), JSON.stringify(full));
+  numbered.length === NUMBERED && numbered.every((k) => full[k][0] === 'done' || (['0003', '0016', '0040', '0042', '0044', '0054'].includes(k) && full[k][0].startsWith('cannot tell'))), JSON.stringify(full));
 const behind = await freshDb();
 await behind.exec(`alter table properties drop column lha_area; drop table postcode_brma;
   create table eod_reports (id uuid primary key, report_date date, data jsonb);`);

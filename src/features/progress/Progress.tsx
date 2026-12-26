@@ -14,6 +14,7 @@ import {
 import { OUTCOMES, outcomeBack, outcomeStep, responsesDue } from '../../lib/viewings';
 import { LostReasonSelect, OfficerReply, OutcomeBackRow } from './Responses';
 import { RecommendKeelLink } from '../properties/ShareLinks';
+import { WhatsAppLink } from '../properties/WhatsApp';
 import { reminderMessage, waLink, waNumber } from '../../lib/whatsapp';
 import { openCard, useFold } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
@@ -167,7 +168,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
 
         {ready && live.length === 0 && !adding && (
           <p className="m-0 text-[13px] text-[var(--ink-muted)]">
-            No properties in play yet. Sending one on WhatsApp adds it here, or use Add a property.
+            No properties in play yet. Sending one on WhatsApp puts it here, or use Add a property to line one up without sending it.
           </p>
         )}
 
@@ -266,13 +267,15 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
             <Icon name="calendar" size={14} /><span className="hidden sm:inline">Move or cancel</span>
           </button>
         )}
+        {deal.status === 'added' && property && <WhatsAppLink to={applicant} properties={[property]} label="Send on WhatsApp" />}
         {next && deal.status !== 'moved_in' && !viewingPassed && (
-          <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={onNext} disabled={busy}>{next.label}</Button>
+          <Button variant={deal.status === 'added' ? 'secondary' : 'primary'} className="min-h-0 px-3 py-1.5 text-[13px]" onClick={onNext} disabled={busy}>{next.label}</Button>
         )}
         <select value="" onChange={(e) => onPick(e.target.value)} aria-label={`More for ${deal.address}`} disabled={busy}
           className="h-8 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 text-[13px] text-[var(--ink-muted)]">
           <option value="">More…</option>
           <optgroup label="Set the step">
+            {deal.status === 'sent' && <option value="added">Not sent yet</option>}
             {DEAL_STEPS.filter((s) => s.key !== deal.status).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           </optgroup>
           <option value="fell_through">It fell through…</option>
@@ -390,7 +393,7 @@ function AddDeal({ applicant, tracked, onDone }: { applicant: Applicant; tracked
   const add = useAddDeals();
   const { toast } = useToast();
   const [pick, setPick] = useState('');
-  const [status, setStatus] = useState<DealStatus>('interested');
+  const [status, setStatus] = useState<DealStatus>('added');
   const have = new Set(tracked.map((d) => d.address));
   const available = properties.filter((p) => (p.status === 'void' || p.status === 'under_offer') && !have.has(p.address_line));
   const suited = matchesForApplicant(applicant, available, { deals: tracked });
@@ -416,12 +419,13 @@ function AddDeal({ applicant, tracked, onDone }: { applicant: Applicant; tracked
       </select>
       <select value={status} onChange={(e) => setStatus(e.target.value as DealStatus)} aria-label="How far it has got"
         className="h-9 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[14px] text-[var(--ink)]">
-        <option value="sent">Sent to them</option>
+        <option value="added">Not sent yet</option>
+        <option value="sent">I have sent it</option>
         <option value="interested">They are interested</option>
       </select>
       <Button busy={add.isPending} variant="primary" className="min-h-0 px-3 py-2 text-[13px]" disabled={!chosen || add.isPending}
         onClick={() => chosen && add.mutate({ applicantId: applicant.id, properties: [chosen], status }, {
-          onSuccess: () => { toast(`Tracking ${short(chosen.address_line)} for ${first(applicant.full_name)}`, 'success'); onDone(); },
+          onSuccess: () => { toast(status === 'added' ? `Added ${short(chosen.address_line)} for ${first(applicant.full_name)}, not sent yet` : `Tracking ${short(chosen.address_line)} for ${first(applicant.full_name)}`, 'success'); onDone(); },
           onError: (e) => toast((e as Error).message, 'danger'),
         })}>
         Add it

@@ -2,8 +2,7 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui';
 import { money } from '../../lib/format';
 import { rentShown } from '../../lib/lha';
-import { hiddenWords } from '../../lib/matchRules';
-import type { CloseMatch, HiddenCounts, Income, RuleProperty, Warning } from '../../lib/matchRules';
+import type { CloseMatch, Income, RuleProperty, Warning } from '../../lib/matchRules';
 import { chanceWords, whyWords } from '../../lib/prospects';
 import type { Ease, Prospect, ProspectContext } from '../../lib/prospects';
 import type { Strength } from '../../lib/propertyMatch';
@@ -69,38 +68,6 @@ export function CloseList<P extends RuleProperty>({ items }: { items: CloseMatch
         ))}
       </ul>
     </section>
-  );
-}
-
-/** "3 more hidden by the rules: 2 over their LHA, 1 outside the areas they want", with the switches that show them. */
-export function HiddenNote({ counts, overLha, onOverLha, outside, onOutside, studios, onStudios, elsewhere, onElsewhere }: {
-  counts: HiddenCounts; overLha: boolean; onOverLha: (v: boolean) => void; outside: boolean; onOutside: (v: boolean) => void;
-  /** a single or couple who asked for a bedroom: studios and rooms too */
-  studios: boolean; onStudios: (v: boolean) => void;
-  /** areas they did not ask for; null when they are not held to any */
-  elsewhere: boolean | null; onElsewhere: (v: boolean) => void;
-}) {
-  const boxes = [
-    { on: overLha, set: onOverLha, label: 'Show over LHA', show: (counts.over_lha ?? 0) > 0 },
-    { on: studios, set: onStudios, label: 'Show studios too', show: (counts.wants_1bed ?? 0) > 0 },
-    { on: elsewhere === true, set: onElsewhere, label: 'Show other areas', show: elsewhere !== null },
-    { on: outside, set: onOutside, label: 'Show outside London', show: (counts.outside_london ?? 0) > 0 },
-  ].filter((b) => b.on || b.show);
-  if (counts.total === 0 && !boxes.length) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-[var(--ink-muted)]">
-      {counts.total > 0 && <span className="min-w-0">{counts.total} more hidden by the rules: {hiddenWords(counts)}.</span>}
-      {boxes.length > 0 && (
-        <span className="flex flex-wrap gap-x-4 gap-y-1">
-          {boxes.map((b) => (
-            <label key={b.label} className="inline-flex min-h-[32px] items-center gap-1.5 text-[var(--ink)]">
-              <input type="checkbox" checked={b.on} onChange={(e) => b.set(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
-              {b.label}
-            </label>
-          ))}
-        </span>
-      )}
-    </div>
   );
 }
 

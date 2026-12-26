@@ -1,6 +1,6 @@
 // Checks for clients who used to see nothing: a floor nobody recorded, a budget over the LHA, places listed in the
 // council box, and what comes close when nothing fits. Run with: npx tsx scripts/test-nothing-fits.ts
-import { askTheFloor, bestForClient, closeMatches, heldToAreas, lhaFitOf, matchesForApplicant, overTheirLha, ruledMatch, targetsOf } from '../src/lib/matchRules';
+import { askTheFloor, bestForClient, closeMatches, lhaFitOf, matchesForApplicant, overTheirLha, ruledMatch, targetsOf } from '../src/lib/matchRules';
 import type { RuleProperty } from '../src/lib/matchRules';
 import { accessOf, clientNeeds, floorOf } from '../src/lib/propertyMatch';
 import { placesInCouncilBox } from '../src/lib/london';
@@ -116,8 +116,7 @@ const two = property({ property_type: '2-Bed Flat', bedrooms: 2, rent_pcm: 1100 
 check('who is moving in not recorded: ask that', closeMatches(client({ household_type: null, bedrooms_needed: 2, council: 'Lewisham' }), [two], { today })[0]?.ask === '2 bed: ask who is moving in');
 const studio = property({ property_type: 'Studio', bedrooms: 0, rent_pcm: 1000 });
 const ensuite = property({ property_type: 'En-suite Studio', bedrooms: 0, accommodation_type: 'shared_kitchen', rent_pcm: 900 });
-const studios = closeMatches(client({ council: 'Lewisham' }), [ensuite, studio], { today });
-check('a studio of their own comes close to a 1 bed; one with a shared kitchen does not', studios.length === 1 && studios[0].property === studio, JSON.stringify(studios.map((x) => x.ask)));
+check('a studio fits someone who asked for a 1 bed', !!ruledMatch(studio, client({ council: 'Lewisham' }), { today }).match && !!ruledMatch(ensuite, client({ council: 'Lewisham' }), { today }).match);
 check('another area: ask if they would live there', /ask if they would live there$/.test(closeMatches(client({ notes: 'Harrow only please' }), [property({ rent_pcm: 1000 })], { today })[0]?.ask ?? ''));
 check('one marked not ready never comes close', closeMatches(noBudget, [{ ...sydenham, not_ready_at: '2026-12-20' }], { today }).length === 0);
 check('nor to someone on ice', closeMatches(client({ pip: true, council: 'Lewisham', iced_at: '2026-12-20', iced_until: null }), [sydenham], { today }).length === 0);
@@ -125,14 +124,6 @@ check('nor to someone on ice', closeMatches(client({ pip: true, council: 'Lewish
 const stretch = property({ rent_pcm: Math.round(isel1 + 500) });
 const rich = client({ pip: true, budget_pcm: 2500, council: 'Lewisham', postcode_area: 'SE26' });
 check('far over the LHA, though within the budget: after everything nearer to it', matchesForApplicant(rich, [stretch, { ...sydenham, postcode: 'SE13 5AA', address_line: '2 Test Road, London SE13 5AA' }], { today }).map((x) => x.property.rent_pcm).join() === `${sydenham.rent_pcm},${stretch.rent_pcm}`);
-
-// ── the switches on their page ──
-check('Show studios too: shown, marked', !!ruledMatch(studio, client({ council: 'Lewisham' }), { today, showStudios: true }).match?.warnings.some((w) => /they asked for a 1 bed/.test(w.words)));
-check('and hidden without it', ruledMatch(studio, client({ council: 'Lewisham' }), { today }).hidden === 'wants_1bed');
-const harrow = client({ notes: 'I want to live in Harrow' });
-check('Show other areas: shown, as Possible', ruledMatch(property({ rent_pcm: 1000 }), harrow, { today, showElsewhere: true }).match?.strength === 'possible' && !ruledMatch(property({ rent_pcm: 1000 }), harrow, { today }).match);
-check('offered only to someone held to their areas', heldToAreas(harrow) && !heldToAreas(client({ notes: 'Anywhere in London' })));
-check('two adults still never see a studio, whatever is switched on', !ruledMatch(studio, client({ adults: 2, household_type: 'couple', council: 'Lewisham' }), { today, showStudios: true, showElsewhere: true }).match);
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1); }
 console.log('\nAll nothing-fits checks pass');

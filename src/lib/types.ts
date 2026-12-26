@@ -155,7 +155,7 @@ export interface Call {
 /** A property a client is going for, and how far it has got (0009). */
 export type ViewingOutcome = 'viewed' | 'no_show' | 'offered' | 'declined' | 'signed';
 export type ReasonLost = 'too_far' | 'too_small' | 'failed_affordability' | 'client_dropped_out' | 'property_issue' | 'other';
-export type DealStatus = 'sent' | 'interested' | 'viewing' | 'viewed' | 'offered' | 'accepted' | 'moved_in' | 'fell_through';
+export type DealStatus = 'added' | 'sent' | 'interested' | 'viewing' | 'viewed' | 'offered' | 'accepted' | 'moved_in' | 'fell_through';
 export interface Deal {
   id: string;
   applicant_id: string;

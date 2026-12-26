@@ -21,7 +21,7 @@ import type { Prospect, ProspectContext } from './prospects';
 import { matchingGaps, rateOf } from './clientProfile';
 import { clientNeeds } from './propertyMatch';
 import { replyState, outcomeBack, dueWords } from './viewings';
-import { coldDays, isLive, shortAddress, viewingShort } from './progress';
+import { coldDays, isLive, shortAddress, viewingShort, wasSent } from './progress';
 import { benefitsOf, councilOf, isActive, stillToHouse, isHoused, isIced, isUrgent, isFresh, receivedAt, referralAgeDays } from './search';
 import { fromHousingOfficer } from './money';
 import { outreachOf } from './outreach';
@@ -158,7 +158,10 @@ export function triageOf(a: Applicant, x: TriageInput): Triage {
 function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
   const s = activeSettings();
   const name = first(a.full_name);
-  const deals = x.deals.filter((d) => d.applicant_id === a.id);
+  const every = x.deals.filter((d) => d.applicant_id === a.id);
+  // a home added for them but not sent has not reached them: it is something to do, not something done
+  const toSend = every.filter((d) => !wasSent(d));
+  const deals = every.filter(wasSent);
   const active = stillToHouse(a);
   const iced = isIced(a, now);
   const housed = isHoused(a) || deals.some((d) => d.status === 'moved_in');
@@ -198,9 +201,9 @@ function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
       state: !reply ? 'skip' : reply.repliedAt ? 'done' : reply.overdue ? 'late' : reply.waiting ? 'now' : 'skip',
       note: !reply ? null : reply.repliedAt ? null : reply.waiting ? `First reply ${dueWords(reply.due, now)}` : 'No first reply recorded',
     },
-    { key: 'matched', label: STATION_LABEL.matched, state: ruled.length || sentAt || deals.length ? 'done' : 'now', at: null,
-      note: ruled.length ? `${matches.strong} strong, ${matches.good} good, ${matches.possible} possible` : deals.length ? null : 'Nothing in stock fits yet' },
-    { key: 'sent', label: STATION_LABEL.sent, state: sentAt || deals.length ? 'done' : ready.length ? 'now' : 'todo', at: sentAt, note: null },
+    { key: 'matched', label: STATION_LABEL.matched, state: ruled.length || sentAt || every.length ? 'done' : 'now', at: null,
+      note: ruled.length ? `${matches.strong} strong, ${matches.good} good, ${matches.possible} possible` : every.length ? null : 'Nothing in stock fits yet' },
+    { key: 'sent', label: STATION_LABEL.sent, state: sentAt || deals.length ? 'done' : ready.length || toSend.length ? 'now' : 'todo', at: sentAt, note: null },
     {
       key: 'viewing', label: STATION_LABEL.viewing, at: upcoming?.viewing_at ?? viewings[viewings.length - 1]?.viewing_at ?? null,
       state: viewed ? 'done' : unrecorded.length ? 'late' : upcoming ? 'now' : 'todo',
@@ -246,7 +249,10 @@ function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
         words: a.next_step.trim(), why: a.next_call_at < isoDayOf(now) ? `Next step, was due ${shortDate(a.next_call_at)}` : 'Next step, due today' });
     }
     const liveDeal = deals.some(isLive);
-    if (!liveDeal && best.length && !sentAt) {
+    for (const d of toSend) {
+      actions.push({ kind: 'send', card: 'progress', due: null, late: false, words: `Send ${name} ${shortAddress(d.address)}`, why: 'Added to their Progress, not sent yet' });
+    }
+    if (!liveDeal && !toSend.length && best.length && !sentAt) {
       actions.push({ kind: 'send', card: 'suitable', due: null, late: false,
         words: `Send ${name} ${best.length === 1 ? 'their best match' : `their best ${best.length}`}`,
         why: best.map((b) => shortAddress(b.address)).join(', ') });
@@ -261,13 +267,13 @@ function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
     } else if (!liveDeal && sentAt && best.length && out?.status !== 'replied' && a.last_outreach_at && daysSince(a.last_outreach_at, now) >= 7) {
       actions.push({ kind: 'send', card: 'suitable', due: null, late: false, words: `Send ${name} what fits now`, why: `Last sent ${shortDate(a.last_outreach_at)}` });
     }
-    if (!ruled.length && !liveDeal) {
+    if (!ruled.length && !liveDeal && !toSend.length) {
       const size = rateOf(a).size.value;
       const where = needs.askNames[0] ?? councilOf(a);
       actions.push({ kind: 'source', card: 'suitable', due: null, late: false,
         words: `Find ${name} a ${size ? sizeWords(size) : 'home'}${where ? ` in ${where}` : ''}`, why: 'Nothing in stock fits them: ask providers' });
     }
-    const cold = coldDays(a, deals, now);
+    const cold = coldDays(a, every, now);
     if (cold !== null) {
       actions.push({ kind: 'checkin', card: 'notes', due: null, late: false, words: `Check in with ${name}, or move them to Lost`, why: `Nothing for ${cold} days` });
     }

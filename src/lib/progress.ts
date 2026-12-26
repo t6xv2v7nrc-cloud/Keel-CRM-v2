@@ -2,7 +2,7 @@
 // each has got, what that means for the client's stage, what to do next, and
 // who has stopped moving.
 //
-// A deal moves sent → interested → viewing booked → viewed → offer made →
+// A deal starts as added (chosen for them, not sent yet; 0054) or sent, then moves sent → interested → viewing booked → viewed → offer made →
 // accepted → moved in, or falls through with a reason. The client's stage
 // follows their furthest live deal, forwards only: a viewing booked makes
 // them "Viewing", an offer "Offer", a move-in "Placed". Nobody has to
@@ -15,7 +15,7 @@ import { isActive, isIced } from './search';
 import { addDays, dayLabel, isoDay } from './calls';
 import { clockTime, longDay, shortDay } from './format';
 
-export const DEAL_STEPS: ReadonlyArray<{ key: Exclude<DealStatus, 'fell_through'>; label: string }> = [
+export const DEAL_STEPS: ReadonlyArray<{ key: Exclude<DealStatus, 'fell_through' | 'added'>; label: string }> = [
   { key: 'sent', label: 'Sent' },
   { key: 'interested', label: 'Interested' },
   { key: 'viewing', label: 'Viewing booked' },
@@ -25,10 +25,15 @@ export const DEAL_STEPS: ReadonlyArray<{ key: Exclude<DealStatus, 'fell_through'
   { key: 'moved_in', label: 'Moved in' },
 ];
 export const DEAL_LABEL: Record<DealStatus, string> = {
-  ...Object.fromEntries(DEAL_STEPS.map((s) => [s.key, s.label])) as Record<Exclude<DealStatus, 'fell_through'>, string>,
+  added: 'Not sent yet',
+  ...Object.fromEntries(DEAL_STEPS.map((s) => [s.key, s.label])) as Record<Exclude<DealStatus, 'fell_through' | 'added'>, string>,
   fell_through: 'Fell through',
 };
 const stepIndex = (s: DealStatus) => DEAL_STEPS.findIndex((x) => x.key === s);
+/** They have been told about it: sent, or anything after. A home only added for them has not reached them. */
+export const wasSent = (d: Pick<Deal, 'status'>) => d.status !== 'added';
+/** They are going for it: interested or further, not only added or sent. */
+export const isGoing = (d: Pick<Deal, 'status'>) => d.status !== 'added' && d.status !== 'sent' && d.status !== 'fell_through';
 export const isLive = (d: Pick<Deal, 'status'>) => d.status !== 'fell_through' && d.status !== 'moved_in';
 
 // Why a deal fell through: LOST_REASONS in viewings.ts, grouped by the reason that is counted.
@@ -43,6 +48,7 @@ export function shortAddress(address: string): string {
 /** The usual next move for a deal, as a button: "Book a viewing". */
 export function nextMove(status: DealStatus): { to: DealStatus; label: string } | null {
   switch (status) {
+    case 'added': return { to: 'sent', label: 'Mark as sent' };
     case 'sent': return { to: 'interested', label: 'They are interested' };
     case 'interested': return { to: 'viewing', label: 'Book a viewing' };
     case 'viewing': return { to: 'viewed', label: 'They viewed it' };

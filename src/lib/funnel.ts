@@ -6,6 +6,7 @@
 import type { Applicant, Deal } from './types';
 import { clientCounts } from './counts';
 import type { ClientCounts } from './counts';
+import { wasSent } from './progress';
 import { receivedAt } from './search';
 import { SOURCES, sourceGroup } from './newClient';
 
@@ -13,7 +14,7 @@ export type FunnelStep = 'came' | 'sent' | 'viewing' | 'offer' | 'moved';
 export const FUNNEL_STEPS: ReadonlyArray<{ key: FunnelStep; label: string }> = [
   { key: 'came', label: 'Came in' }, { key: 'sent', label: 'Sent a home' }, { key: 'viewing', label: 'Viewing booked' }, { key: 'offer', label: 'Offer made' }, { key: 'moved', label: 'Moved in' },
 ];
-const DEAL_STEP: Record<Deal['status'], number> = { sent: 1, interested: 1, viewing: 2, viewed: 2, offered: 3, accepted: 3, moved_in: 4, fell_through: 1 };
+const DEAL_STEP: Record<Deal['status'], number> = { added: 0, sent: 1, interested: 1, viewing: 2, viewed: 2, offered: 3, accepted: 3, moved_in: 4, fell_through: 1 };
 const STAGE_STEP: Partial<Record<Applicant['stage'], number>> = { viewing: 2, offer: 3, placed: 4, fee_invoiced: 4, fee_paid: 4 };
 
 /** How far they got: 0 came in, to 4 moved in. A place that fell through still counts for the viewing or offer it reached. */
@@ -48,7 +49,7 @@ export function funnelOf(applicants: Applicant[], deals: Deal[], f: FunnelFilter
   // days from coming in: to the first home sent, the first viewing's day, and the day they moved in (an offer has no date of its own)
   const daysTo = (step: number) => middle(who.flatMap((a) => {
     const mine = byClient.get(a.id) ?? [];
-    const dates = step === 1 ? mine.map((d) => d.created_at) : step === 2 ? mine.map((d) => d.viewing_at) : step === 4 ? mine.filter((d) => d.status === 'moved_in').map((d) => d.move_in_on ?? d.updated_at) : [];
+    const dates = step === 1 ? mine.filter(wasSent).map((d) => d.created_at) : step === 2 ? mine.map((d) => d.viewing_at) : step === 4 ? mine.filter((d) => d.status === 'moved_in').map((d) => d.move_in_on ?? d.updated_at) : [];
     const t = Math.min(...dates.filter((x): x is string => !!x).map((x) => Date.parse(x)));
     return Number.isFinite(t) ? [Math.max(0, Math.round((t - Date.parse(receivedAt(a))) / 86_400_000))] : [];
   }));
