@@ -28,7 +28,7 @@ import { activeSettings } from '../../lib/settings';
 import { lhaCheck, rentShown } from '../../lib/lha';
 import { LhaChip, LhaLine } from './Lha';
 import { SentTag, WhatsAppLink } from './WhatsApp';
-import { MapView } from '../map/MapView';
+import { clientNamed, MapFilters, MapView, useMapChoices } from '../map/MapView';
 import { DealChip } from '../progress/Progress';
 import { RequestButton } from '../requests/RequestSheet';
 import { providerFor } from '../../lib/requests';
@@ -209,8 +209,13 @@ export function PropertiesPage() {
         || b.created_at.localeCompare(a.created_at));
   }, [inStatus, only, toFix, types, borough, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // the filters behind the Filters button (what to show has its own chips)
-  const activeFilters = [borough !== 'all', lhaFilter !== 'any', providerFilter !== 'any'].filter(Boolean).length;
+  // The map takes the room: what to show and the types join the filters behind the button, and the rest of the page goes
+  // under it (his brief, 26 December 2026)
+  const onMap = view === 'map';
+  const choices = useMapChoices();
+  const mapFilters = onMap ? [status !== 'available', types.size > 0, clientNamed(applicants, choices.client) !== null].filter(Boolean).length : 0;
+  const activeFilters = [borough !== 'all', lhaFilter !== 'any', providerFilter !== 'any'].filter(Boolean).length + mapFilters;
+  const clearFilters = () => { setBorough('all'); setLhaFilter('any'); setProviderFilter('any'); if (onMap) { setStatusFilter('available'); setTypes(new Set()); choices.setClient(''); } };
   // the first cards straight away, the rest as you scroll
   const more = useShowMore(rows.length, 12, 20);
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -258,12 +263,9 @@ export function PropertiesPage() {
     />
   );
 
-  return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 pb-24 sm:p-6 sm:pb-24">
-      <PageHeader icon="building" title="Properties" help="properties" sub={<>
-        {counts.available} available · {counts.under_offer} under offer · {counts.let} let <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span>
-        {totalMatches > 0 && <> · <strong className="text-[var(--ink)]">{totalMatches}</strong> client matches <span className="ml-0.5 inline-flex align-middle"><Help topic="matchStrength" /></span></>}
-      </>}>
+  // under the map these open at the top of the page
+  const toTop = () => { if (onMap) window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const actions = (<>
           {counts.available > 0 && (
             <Link to="/councils?tab=mailer" title="Every property ready to send, by area, as one email, one WhatsApp or a spreadsheet (Councils, Mailer)"
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-4 py-2 text-[15px] font-medium text-[var(--ink)] transition-all duration-150 hover:border-[var(--accent)]">
@@ -271,11 +273,71 @@ export function PropertiesPage() {
             </Link>
           )}
           {properties.length > 0 && (
-            <Button onClick={() => setListsOpen((v) => !v)}>{listsOpen ? 'Hide saved lists' : 'Saved lists'}</Button>
+            <Button onClick={() => { setListsOpen((v) => !v); toTop(); }}>{listsOpen ? 'Hide saved lists' : 'Saved lists'}</Button>
           )}
-          {!showPaste && <Button variant="primary" onClick={() => setPasteOpen(true)}><Icon name="plus" size={16} />Paste properties</Button>}
+          {!showPaste && <Button variant="primary" onClick={() => { setPasteOpen(true); toTop(); }}><Icon name="plus" size={16} />Paste properties</Button>}
+  </>);
+  const checkCards = (<>
+      <RecheckCard properties={properties} providers={providers} />
+      <OnWebsiteCard properties={properties} onShow={(reason, homes) => {
+        setFix(null); setStatusFilter('available'); setTypes(new Set()); setOnly({ label: reason, ids: new Set(homes.map((p) => p.id)) });
+        window.setTimeout(() => document.getElementById('property-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      }} />
+  </>);
+  const statusChips = (
+              <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
+                {([
+                  // one Available button while nothing is under offer
+                  ['available', counts.under_offer ? 'Available and under offer' : 'Available', counts.available + counts.under_offer],
+                  ...(counts.under_offer ? [['void', 'Available', counts.available] as [typeof status, string, number]] : []),
+                  ['under_offer', 'Under offer', counts.under_offer],
+                  ['let', 'Let', counts.let],
+                  ['withdrawn', 'Withdrawn', counts.withdrawn],
+                  ['all', 'All', properties.length],
+                ] as Array<[typeof status, string, number]>).filter(([k, , n]) => n > 0 || k === status || k === 'available' || k === 'all').map(([k, label, n]) => {
+                  const on = status === k;
+                  return (
+                    <button key={k} type="button" aria-pressed={on} onClick={() => setStatusFilter(k)}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors"
+                      style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent)' : 'var(--surface)', color: on ? 'var(--on-accent)' : 'var(--ink)' }}>
+                      {label}<span className="text-[12px] font-semibold" style={{ color: on ? 'var(--on-accent)' : 'var(--ink-muted)', opacity: on ? 0.85 : 1 }}>{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+  );
+  const typeChips = (
+            <div role="group" aria-label="Type" className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-0.5 text-[13px] font-medium text-[var(--ink-muted)]">Type</span>
+              <button type="button" aria-pressed={types.size === 0} onClick={() => setTypes(new Set())}
+                className="inline-flex min-h-[32px] items-center rounded-full border px-2.5 text-[13px] font-medium transition-colors"
+                style={{ borderColor: types.size === 0 ? 'var(--accent)' : 'var(--line)', background: types.size === 0 ? 'var(--accent-soft)' : 'var(--surface)', color: types.size === 0 ? 'var(--accent-ink)' : 'var(--ink)' }}>
+                Any type
+              </button>
+              {PROPERTY_TYPES.filter((t) => (typeCounts.get(t.key) ?? 0) > 0 || types.has(t.key)).map((t) => {
+                const on = types.has(t.key);
+                return (
+                  <button key={t.key} type="button" aria-pressed={on} onClick={() => toggleType(t.key)}
+                    title={on ? `Stop showing only ${t.label.toLowerCase()}` : `Show ${t.label.toLowerCase()}`}
+                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium transition-colors"
+                    style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
+                    {on && <Icon name="check" size={13} strokeWidth={2.6} />}
+                    {t.label}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{typeCounts.get(t.key) ?? 0}</span>
+                  </button>
+                );
+              })}
+            </div>
+  );
+
+  return (
+    <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 pb-24 sm:p-6 sm:pb-24">
+      <PageHeader icon="building" title="Properties" help="properties" sub={<>{onMap && <span className="sm:hidden">{counts.available} available</span>}<span className={onMap ? 'hidden sm:inline' : ''}>
+        {counts.available} available · {counts.under_offer} under offer · {counts.let} let <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span>
+        {totalMatches > 0 && <> · <strong className="text-[var(--ink)]">{totalMatches}</strong> client matches <span className="ml-0.5 inline-flex align-middle"><Help topic="matchStrength" /></span></>}
+      </span></>}>
+        {!onMap && actions}
       </PageHeader>
-      <Tip id="properties" />
+      {!onMap && <Tip id="properties" />}
 
       {needsUpdate && (
         <div role="alert" className="rounded-md border border-[var(--line-strong)] bg-[var(--note-bg)] p-4 text-[15px] text-[var(--note-fg)]">
@@ -307,36 +369,32 @@ export function PropertiesPage() {
         />
       )}
 
-      <RecheckCard properties={properties} providers={providers} />
-      <OnWebsiteCard properties={properties} onShow={(reason, homes) => {
-        setFix(null); setStatusFilter('available'); setTypes(new Set()); setOnly({ label: reason, ids: new Set(homes.map((p) => p.id)) });
-        window.setTimeout(() => document.getElementById('property-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-      }} />
+      {!onMap && checkCards}
 
       {properties.length > 0 && (
         <>
           {/* Search with the view beside it, what to show as chips, and the rest behind Filters */}
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <label className="relative min-w-0 flex-1 basis-[200px]">
+              <label className="relative min-w-0 flex-1 basis-[130px]">
                 <span className="sr-only">Search properties</span>
                 <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-[13px] text-[var(--ink-muted)]" />
-                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search address, area, postcode, source"
+                <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search homes" title="By address, area, postcode, type or source"
                   className="min-h-[44px] w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] pl-10 pr-3 text-[15px] text-[var(--ink)] shadow-[var(--shadow-card)] outline-none transition-colors focus:border-[var(--accent)]" />
               </label>
-              <Button aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)} className={filtersOpen ? 'border-[var(--accent)]' : ''}>
-                <Icon name="sliders" size={16} />Filters
+              <Button aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)} className={`relative ${filtersOpen ? 'border-[var(--accent)]' : ''}`}>
+                <Icon name="sliders" size={16} className="hidden sm:block" />Filters
                 {activeFilters > 0 && (
-                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--on-accent)]">{activeFilters}</span>
+                  <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--on-accent)] sm:static">{activeFilters}</span>
                 )}
               </Button>
               <div className="flex">
                 <div className="flex min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="View">
                   {([['list', 'list', 'List'], ['map', 'pin', 'Map']] as const).map(([v, icon, label]) => (
-                    <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
+                    <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} aria-label={label} title={label}
                       className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium transition-colors ${
                         view === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-                      <Icon name={icon} size={14} />{label}
+                      <Icon name={icon} size={16} /><span className="hidden sm:inline">{label}</span>
                     </button>
                   ))}
                 </div>
@@ -356,27 +414,9 @@ export function PropertiesPage() {
               )}
             </div>
 
+            {!onMap && (<>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
-                {([
-                  // one Available button while nothing is under offer
-                  ['available', counts.under_offer ? 'Available and under offer' : 'Available', counts.available + counts.under_offer],
-                  ...(counts.under_offer ? [['void', 'Available', counts.available] as [typeof status, string, number]] : []),
-                  ['under_offer', 'Under offer', counts.under_offer],
-                  ['let', 'Let', counts.let],
-                  ['withdrawn', 'Withdrawn', counts.withdrawn],
-                  ['all', 'All', properties.length],
-                ] as Array<[typeof status, string, number]>).filter(([k, , n]) => n > 0 || k === status || k === 'available' || k === 'all').map(([k, label, n]) => {
-                  const on = status === k;
-                  return (
-                    <button key={k} type="button" aria-pressed={on} onClick={() => setStatusFilter(k)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors"
-                      style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent)' : 'var(--surface)', color: on ? 'var(--on-accent)' : 'var(--ink)' }}>
-                      {label}<span className="text-[12px] font-semibold" style={{ color: on ? 'var(--on-accent)' : 'var(--ink-muted)', opacity: on ? 0.85 : 1 }}>{n}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              {statusChips}
               <label className="ml-auto inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
                 Order <Help topic="prospects" />
                 <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)} aria-label="Order"
@@ -388,30 +428,13 @@ export function PropertiesPage() {
               </label>
             </div>
 
-            {/* Type: tap one or more; none picked shows every type */}
-            <div role="group" aria-label="Type" className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-0.5 text-[13px] font-medium text-[var(--ink-muted)]">Type</span>
-              <button type="button" aria-pressed={types.size === 0} onClick={() => setTypes(new Set())}
-                className="inline-flex min-h-[32px] items-center rounded-full border px-2.5 text-[13px] font-medium transition-colors"
-                style={{ borderColor: types.size === 0 ? 'var(--accent)' : 'var(--line)', background: types.size === 0 ? 'var(--accent-soft)' : 'var(--surface)', color: types.size === 0 ? 'var(--accent-ink)' : 'var(--ink)' }}>
-                Any type
-              </button>
-              {PROPERTY_TYPES.filter((t) => (typeCounts.get(t.key) ?? 0) > 0 || types.has(t.key)).map((t) => {
-                const on = types.has(t.key);
-                return (
-                  <button key={t.key} type="button" aria-pressed={on} onClick={() => toggleType(t.key)}
-                    title={on ? `Stop showing only ${t.label.toLowerCase()}` : `Show ${t.label.toLowerCase()}`}
-                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium transition-colors"
-                    style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
-                    {on && <Icon name="check" size={13} strokeWidth={2.6} />}
-                    {t.label}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{typeCounts.get(t.key) ?? 0}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {typeChips}
+            </>)}
 
             {filtersOpen && (
               <Card className="keel-rise flex flex-col gap-4 p-4">
+                {onMap && statusChips}
+                {onMap && typeChips}
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 <label className="flex min-w-0 flex-col gap-1">
                   <span className="text-[13px] font-medium text-[var(--ink-muted)]">Borough</span>
@@ -443,12 +466,13 @@ export function PropertiesPage() {
                   </label>
                 )}
                 </div>
+                {onMap && <MapFilters choices={choices} applicants={applicants} />}
                 <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] pt-3">
                   {activeFilters > 0 && (
                     <Button variant="ghost" className="min-h-0 px-3 py-1.5 text-[13px]"
-                      onClick={() => { setBorough('all'); setLhaFilter('any'); setProviderFilter('any'); }}>Clear filters</Button>
+                      onClick={clearFilters}>Clear filters</Button>
                   )}
-                  <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setFiltersOpen(false)}>Done</Button>
+                  <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => { setFiltersOpen(false); toTop(); }}>{onMap ? `Show ${rows.length} on the map` : 'Done'}</Button>
                 </div>
               </Card>
             )}
@@ -481,7 +505,7 @@ export function PropertiesPage() {
             </div>
           )}
 
-          <div id="property-list" className="-mt-2 scroll-mt-[var(--land)]" />
+          <div id="property-list" className={`-mt-2 scroll-mt-[var(--land)] ${onMap && !fix && !only && !selectedRows.length ? '-mb-5' : ''}`} />
           {fix && (
             <div className="flex">
               <button type="button" onClick={() => { setFix(null); setStatusFilter('available'); }}
@@ -498,8 +522,11 @@ export function PropertiesPage() {
               </button>
             </div>
           )}
-          {view === 'map' ? (
-            <MapView properties={rows} matches={matches} applicants={applicants} renderCard={card} />
+          {onMap ? (<>
+            <MapView properties={rows} matches={matches} applicants={applicants} providers={providers} choices={choices} renderCard={card} />
+            <div className="flex flex-wrap gap-2">{actions}</div>
+            {checkCards}
+          </>
           ) : (
             <div className="keel-stagger flex flex-col gap-4">
               {rows.slice(0, more.limit).map((p) => <div key={p.id}>{card(p)}</div>)}

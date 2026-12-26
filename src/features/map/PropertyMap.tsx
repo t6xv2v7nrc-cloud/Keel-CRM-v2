@@ -7,17 +7,20 @@ import { Icon } from '../../components/ui';
 import { POSTCODE_PLACES } from '../../data/postcode-places';
 import { clientAreas, councilKey, isLocated, locate, locateCouncils, placeKey, pointOf } from '../../lib/geo';
 import type { OfficerPlace } from '../../lib/officerMap';
-import { scoreMatch } from '../../lib/propertyMatch';
-import type { Strength } from '../../lib/propertyMatch';
+import { clearOf, comesApart, frameOf, gather, LONDON, outsideLondon, project, unproject, zoomFor } from '../../lib/mapPins';
+import type { Box, Pin } from '../../lib/mapPins';
 import type { Applicant, Property } from '../../lib/types';
 import { lhaCheck, rentShown } from '../../lib/lha';
 import { poundsRounded } from '../../lib/format';
 
-const RANK: Record<Strength, number> = { strong: 0, good: 1, possible: 2 };
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const pounds = poundsRounded;
-/** Zoomed out further than this, the addresses in one postcode district gather into one bubble. */
-const GATHER_BELOW = 13;
+/** Room left round what the map is framed on: pins at its edge are whole, and on a phone London sits clear of the buttons
+ *  along the top (it is wider than it is tall, so there is height to spare). */
+const room = (m: L.Map, london: boolean): L.FitBoundsOptions => {
+  const top = m.getSize().x < 640 ? 84 : london ? 0 : 56;
+  return london ? { paddingTopLeft: [0, top] } : { paddingTopLeft: [40, top], paddingBottomRight: [40, 34], maxZoom: 14 };
+};
 /** Phones and tablets: no hover, so no tooltips; a tap opens the panel instead. */
 const touchScreen = () => typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches;
 
@@ -73,13 +76,11 @@ export interface MapControls { exitFullScreen: () => void }
 
 export interface PropertyMapProps {
   properties: Property[];
-  /** Shade this client's areas and colour each pin by how well it fits them. */
+  /** Shade this client's areas (give the map only the homes that suit them). */
   focus?: Applicant | null;
-  /** Without a client: the best match strength per property id, for the pin colour. */
-  bestStrength?: Map<string, Strength | null>;
-  /** The place (postcode) picked, and what happens on a tap. */
-  selected?: string | null;
-  onSelect?: (placeKey: string | null) => void;
+  /** The place or places (postcodes) picked, and what happens on a tap. */
+  selected?: string[] | null;
+  onSelect?: (placeKeys: string[] | null) => void;
   /** Pixels, or any CSS height ("60vh"). */
   height?: number | string;
   /** Housing officers by council, as squares; the council picked, and what happens on a tap. */
@@ -90,9 +91,12 @@ export interface PropertyMapProps {
   sheet?: ReactNode | ((c: MapControls) => ReactNode);
 }
 
-/** Available properties on a map of London and around, placed by postcode. Each pin carries the rent; zoomed out,
- *  a district's addresses gather into one bubble that zooms in when tapped. Full screen and Near me for phones. */
-export default function PropertyMap({ properties, focus = null, bestStrength, selected = null, onSelect, height = 480, officers = [], selectedCouncil = null, onSelectCouncil, sheet }: PropertyMapProps) {
+const NO_OFFICERS: OfficerPlace[] = [];
+
+/** Homes on a map, placed by postcode. It opens on London; homes close together on the screen are one circle with a count,
+ *  which a tap zooms into (or lists, when they are at one address), and from about a borough across each home on its own
+ *  shows its rent (lib/mapPins.ts). One colour for all; gold for the one picked. Full screen and Near me for phones. */
+export default function PropertyMap({ properties, focus = null, selected = null, onSelect, height = 480, officers = NO_OFFICERS, selectedCouncil = null, onSelectCouncil, sheet }: PropertyMapProps) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<{ areas: L.LayerGroup; officers: L.LayerGroup; pins: L.LayerGroup; me: L.LayerGroup } | null>(null);
@@ -100,12 +104,15 @@ export default function PropertyMap({ properties, focus = null, bestStrength, se
   selectCouncil.current = onSelectCouncil;
   const [version, setVersion] = useState(0); // bumps when new places arrive
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
-  const [gathered, setGathered] = useState(true); // zoomed out: districts gathered
+  const [zoom, setZoom] = useState<number | null>(null); // homes are gathered afresh at each zoom
+  const [away, setAway] = useState(false); // looking further out than London, or somewhere else
+  const [crowded, setCrowded] = useState(0); // council squares with no room until you zoom in
+  const sheetBox = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
   const [me, setMe] = useState<[number, number] | null>(null);
   const [meStatus, setMeStatus] = useState<'idle' | 'finding' | 'denied'>('idle');
   const select = useRef(onSelect);
-  const framed = useRef<[number, number][]>([]); // what the view was last fitted to
+  const framed = useRef<{ box: L.LatLngBoundsExpression; london: boolean } | null>(null); // what the view was last fitted to
   select.current = onSelect;
   const touch = useMemo(() => touchScreen(), []);
 
@@ -118,9 +125,6 @@ export default function PropertyMap({ properties, focus = null, bestStrength, se
     }
     return g;
   }, [properties]);
-  const fit = useMemo(() => new Map(properties.map((p) => [p.id,
-    focus ? scoreMatch(p, focus)?.strength ?? null : bestStrength?.get(p.id) ?? null])), [properties, focus, bestStrength]);
-
   // Look up any places not known yet
   const missing = [...groups.keys(), ...(areas ? [...areas.exact, ...areas.broad] : [])].filter((k) => !isLocated(k)).sort().join('|');
   useEffect(() => {
@@ -153,7 +157,7 @@ export default function PropertyMap({ properties, focus = null, bestStrength, se
     if (!el.current) return;
     // Phones: Leaflet's own double tap wants both taps within 0.2 seconds, quicker than most thumbs, and iPhones send
     // no double click of their own, so a double tap is caught here instead (doubleTapZoom below)
-    const m = L.map(el.current, { scrollWheelZoom: false, attributionControl: true, zoomSnap: 0.5, doubleClickZoom: !touch }).setView([51.51, -0.12], 10);
+    const m = L.map(el.current, { scrollWheelZoom: false, attributionControl: true, zoomSnap: 0.25, doubleClickZoom: !touch }).fitBounds(LONDON, { animate: false });
     const offTaps = touch ? doubleTapZoom(m) : () => {};
     m.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -162,96 +166,119 @@ export default function PropertyMap({ properties, focus = null, bestStrength, se
     layers.current = { areas: L.layerGroup().addTo(m), officers: L.layerGroup().addTo(m), pins: L.layerGroup().addTo(m), me: L.layerGroup().addTo(m) };
     map.current = m;
     m.on('click', () => { select.current?.(null); selectCouncil.current?.(null); });
-    m.on('zoomend', () => setGathered(m.getZoom() < GATHER_BELOW));
+    const london = L.latLngBounds(LONDON);
+    const looked = () => { setZoom(m.getZoom()); setAway(m.getZoom() < m.getBoundsZoom(london) - 0.3 || !london.contains(m.getCenter())); };
+    m.on('zoomend moveend', looked);
+    looked();
     // A map drawn while hidden measures 0 pixels and zooms out to the world: re-measure, and re-frame only then
     // (going full screen keeps where you are)
     let lastWidth = 0;
     const ro = new ResizeObserver(() => {
       const w = el.current?.clientWidth ?? 0;
       m.invalidateSize({ animate: false });
-      if (!lastWidth && w && framed.current.length) m.fitBounds(L.latLngBounds(framed.current).pad(0.12), { maxZoom: 14, animate: false });
+      if (!lastWidth && w && framed.current) m.fitBounds(framed.current.box, { ...room(m, framed.current.london), animate: false });
       lastWidth = w;
     });
     ro.observe(el.current);
     return () => { offTaps(); ro.disconnect(); m.remove(); map.current = null; layers.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Areas, officers and pins
+  // A client's areas, shaded
   useEffect(() => {
     const ly = layers.current;
     if (!ly) return;
     ly.areas.clearLayers();
+    if (!areas) return;
+    const draw = (ds: string[], cls: string) => ds.forEach((d) => {
+      const pt = pointOf(d);
+      if (!pt) return;
+      const c = L.circle(pt, { radius: cls === 'keel-area-exact' ? 1200 : 1600, className: `keel-area ${cls}`, interactive: !touch });
+      if (!touch) c.bindTooltip(`<strong>${esc(d)}</strong>${POSTCODE_PLACES[d] ? ` ${esc(POSTCODE_PLACES[d])}` : ''}`, { sticky: true });
+      c.addTo(ly.areas);
+    });
+    draw(areas.broad, 'keel-area-broad');
+    draw(areas.exact, 'keel-area-exact');
+  }, [areas, version, touch]);
+
+  // Where each home is, and whether that is outside London
+  const placed = useMemo(() => [...groups].map(([key, homes]) => ({ key, homes, pt: pointOf(key) }))
+    .filter((x): x is { key: string; homes: Property[]; pt: [number, number] } => !!x.pt)
+    .map((x) => ({ ...x, outside: outsideLondon(x.homes[0], x.pt) })), [groups, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const beyond = placed.filter((x) => x.outside).reduce((n, x) => n + x.homes.length, 0);
+  const pins = useMemo(() => (zoom === null ? [] : gather(placed, zoom, (p) => { const r = pinRent(p); return r == null ? 'Rent?' : pounds(r); })), [placed, zoom]);
+
+  // The pins, and the councils' squares where there is room for them
+  useEffect(() => {
+    const ly = layers.current;
+    const m = map.current;
+    if (!ly || !m || zoom === null) return;
     ly.pins.clearLayers();
     ly.officers.clearLayers();
     const marker = (html: string) => L.divIcon({ className: 'keel-marker', html, iconSize: [0, 0], iconAnchor: [0, 0] });
-    // housing officers: a square per council, the number of officers on it; dark when someone there can be emailed
-    for (const c of officers) {
-      const pt = pointOf(councilKey(c.council));
-      if (!pt) continue;
-      const cls = `keel-officer${c.sendable ? '' : ' is-quiet'}${c.council === selectedCouncil ? ' is-selected' : ''}`;
-      const mk = L.marker(pt, { icon: marker(`<span class="${cls}">${c.officers.length}</span>`), keyboard: true,
-        title: `${c.council}: ${c.officers.length} housing ${c.officers.length === 1 ? 'officer' : 'officers'}`, zIndexOffset: -200, riseOnHover: true })
-        .on('click', (e) => { L.DomEvent.stopPropagation(e); select.current?.(null); selectCouncil.current?.(c.council); });
-      if (!touch) {
-        const lines = c.officers.slice(0, 6).map((o) => `<div>${esc(o.name)} <span style="color:var(--ink-muted)">· ${esc(o.words)}</span></div>`);
-        if (c.officers.length > 6) lines.push(`<div>and ${c.officers.length - 6} more</div>`);
-        mk.bindTooltip(`<div><strong>${esc(c.council)}</strong> · ${c.officers.length} housing ${c.officers.length === 1 ? 'officer' : 'officers'}, ${c.sendable} can be emailed</div>${lines.join('')}`, { direction: 'top', offset: [0, -16] });
-      }
-      mk.addTo(ly.officers);
+    const add = (pt: [number, number], html: string, label: string, to: L.LayerGroup, tap: () => void, tip: string | null) => {
+      const mk = L.marker(pt, { icon: marker(html), keyboard: true, riseOnHover: true }).on('click', (e) => { L.DomEvent.stopPropagation(e); tap(); })
+        .on('keydown', (e) => { const k = (e as L.LeafletKeyboardEvent).originalEvent; if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); tap(); } });
+      if (!touch && tip) mk.bindTooltip(tip, { direction: 'top', offset: [0, -20] });
+      mk.addTo(to);
+      mk.getElement()?.setAttribute('aria-label', label);
+    };
+    const one = (p: Property) => `<div><strong>${esc(p.address_line)}</strong><br>${esc([p.property_type, rentShown(p)].filter(Boolean).join(' · '))}</div>`;
+    const list = (pin: Pin<Property>) => {
+      const lines = pin.homes.slice(0, 4).map(one);
+      if (pin.homes.length > 4) lines.push(`<div>and ${pin.homes.length - 4} more</div>`);
+      return lines.join('<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">');
+    };
+    for (const pin of pins) {
+      const n = pin.homes.length;
+      const picked = pin.spots.some((s) => selected?.includes(s.key));
+      const opens = n > 1 && comesApart(pin);
+      add(pin.pt, `<span class="keel-pin is-${pin.kind}${picked ? ' is-selected' : ''}" style="width:${pin.w}px">${esc(pin.label)}</span>`,
+        n === 1 ? `${pin.homes[0].address_line}, ${rentShown(pin.homes[0])}` : `${n} homes: ${opens ? 'zoom in' : 'list them'}`, ly.pins,
+        () => {
+          selectCouncil.current?.(null);
+          if (!opens) { select.current?.(pin.spots.map((s) => s.key)); return; }
+          select.current?.(null);
+          const box = L.latLngBounds(pin.spots.map((s) => s.pt));
+          m.setView(box.getCenter(), zoomFor(pin, m.getZoom(), m.getBoundsZoom(box, false, L.point(110, 130))));
+        }, list(pin));
     }
-    if (areas) {
-      const draw = (ds: string[], cls: string) => ds.forEach((d) => {
-        const pt = pointOf(d);
-        if (!pt) return;
-        const c = L.circle(pt, { radius: cls === 'keel-area-exact' ? 1200 : 1600, className: `keel-area ${cls}`, interactive: !touch });
-        if (!touch) c.bindTooltip(`<strong>${esc(d)}</strong>${POSTCODE_PLACES[d] ? ` ${esc(POSTCODE_PLACES[d])}` : ''}`, { sticky: true });
-        c.addTo(ly.areas);
-      });
-      draw(areas.broad, 'keel-area-broad');
-      draw(areas.exact, 'keel-area-exact');
+    // housing officers: a square per council, the number of officers on it; dark when someone there can be emailed. The
+    // councils gather as the homes do, and stand clear of them
+    const taken: Box[] = [...pins];
+    let noRoom = 0;
+    const squares = gather(officers.map((c) => ({ key: c.council, pt: pointOf(councilKey(c.council)), homes: [c] })).filter((x): x is { key: string; pt: [number, number]; homes: OfficerPlace[] } => !!x.pt), zoom, () => '');
+    for (const sq of squares) {
+      const box = { x: project(sq.pt, zoom)[0], y: project(sq.pt, zoom)[1], w: 34, h: 34 };
+      const at = clearOf(box, taken);
+      if (!at) { noRoom += sq.homes.length; continue; }
+      taken.push({ ...box, ...at });
+      const people = sq.homes.reduce((n, c) => n + c.officers.length, 0);
+      const can = sq.homes.reduce((n, c) => n + c.sendable, 0);
+      const names = sq.homes.map((c) => c.council).join(', ');
+      const words = `${people} housing ${people === 1 ? 'officer' : 'officers'}`;
+      add(unproject(at.x, at.y, zoom), `<span class="keel-officer${can ? '' : ' is-quiet'}${sq.homes.some((c) => c.council === selectedCouncil) ? ' is-selected' : ''}">${people}</span>`,
+        `${names}: ${words}`, ly.officers, () => {
+          select.current?.(null);
+          if (sq.homes.length === 1) { selectCouncil.current?.(sq.homes[0].council); return; }
+          m.setView(sq.pt, zoomFor(sq, m.getZoom(), m.getBoundsZoom(L.latLngBounds(sq.spots.map((s) => s.pt)), false, L.point(110, 130))));
+        }, `<div><strong>${esc(names)}</strong> · ${words}, ${can} can be emailed</div>`);
     }
-    const bestOf = (ps: Property[]) => ps.map((p) => fit.get(p.id)).filter((s): s is Strength => !!s).sort((a, b) => RANK[a] - RANK[b])[0] ?? null;
-    // zoomed out, a district's addresses gather into one bubble
-    const places = [...groups].map(([key, ps]) => ({ key, ps, pt: pointOf(key) })).filter((x): x is { key: string; ps: Property[]; pt: [number, number] } => !!x.pt);
-    const byDistrict = new Map<string, typeof places>();
-    for (const x of places) {
-      const d = gathered ? x.key.split(' ')[0] : x.key;
-      byDistrict.set(d, [...(byDistrict.get(d) ?? []), x]);
-    }
-    for (const [district, members] of byDistrict) {
-      if (members.length > 1) {
-        const ps = members.flatMap((x) => x.ps);
-        const best = bestOf(ps);
-        const pt: [number, number] = [members.reduce((s, x) => s + x.pt[0], 0) / members.length, members.reduce((s, x) => s + x.pt[1], 0) / members.length];
-        const picked = members.some((x) => x.key === selected);
-        const mk = L.marker(pt, { icon: marker(`<span class="keel-pin keel-gather keel-pin-${best ?? 'none'}${picked ? ' is-selected' : ''}"><b>${ps.length}</b><small>${esc(district)}</small></span>`),
-          title: `${district}: ${ps.length} properties. Tap to zoom in.`, zIndexOffset: best ? 300 - RANK[best] * 100 : 0, riseOnHover: true })
-          .on('click', (e) => {
-            L.DomEvent.stopPropagation(e);
-            map.current?.fitBounds(L.latLngBounds(members.map((x) => x.pt)).pad(0.3), { maxZoom: 15 });
-          });
-        mk.addTo(ly.pins);
-        continue;
-      }
-      const { key, ps, pt } = members[0];
-      const best = bestOf(ps);
-      const rents = ps.map(pinRent).filter((r): r is number => r != null);
-      const label = ps.length === 1
-        ? (rents[0] != null ? pounds(rents[0]) : 'Rent?')
-        : `${ps.length} · ${rents.length ? `${pounds(Math.min(...rents))}+` : 'homes'}`;
-      const cls = `keel-pin keel-pin-${best ?? 'none'}${key === selected ? ' is-selected' : ''}`;
-      const mk = L.marker(pt, { icon: marker(`<span class="${cls}">${esc(label)}</span>`), title: ps.map((p) => p.address_line).join('; '),
-        zIndexOffset: (key === selected ? 1000 : 0) + (best ? 300 - RANK[best] * 100 : 0), riseOnHover: true })
-        .on('click', (e) => { L.DomEvent.stopPropagation(e); selectCouncil.current?.(null); select.current?.(key); });
-      if (!touch) {
-        const lines = ps.slice(0, 4).map((p) =>
-          `<div><strong>${esc(p.address_line)}</strong><br>${esc([p.property_type, rentShown(p)].filter(Boolean).join(' · '))}</div>`);
-        if (ps.length > 4) lines.push(`<div>and ${ps.length - 4} more</div>`);
-        mk.bindTooltip(lines.join('<hr style="border:0;border-top:1px solid var(--line);margin:4px 0">'), { direction: 'top', offset: [0, -18] });
-      }
-      mk.addTo(ly.pins);
-    }
-  }, [groups, areas, fit, selected, version, officers, selectedCouncil, gathered, touch]);
+    setCrowded(noRoom);
+  }, [pins, zoom, selected, officers, selectedCouncil, version, touch]);
+
+  // What is picked stays in sight: the map moves over when the panel would cover it
+  const pickedKey = selected?.join('|') ?? '';
+  useEffect(() => {
+    const m = map.current;
+    const box = sheetBox.current;
+    const pt = pointOf(pickedKey.split('|')[0] || null);
+    if (!m || !box || !pt) return;
+    const at = m.latLngToContainerPoint(pt);
+    const covers = { left: box.offsetLeft, right: box.offsetLeft + box.offsetWidth, top: box.offsetTop };
+    if (at.x < covers.left - 40 || at.x > covers.right + 40 || at.y < covers.top - 34) return;
+    if (box.offsetWidth > m.getSize().x * 0.6) m.panBy([0, at.y - covers.top / 2], { animate: true });
+    else m.panBy([at.x - (covers.right + m.getSize().x) / 2, 0], { animate: true });
+  }, [pickedKey]);
 
   // You are here
   useEffect(() => {
@@ -261,22 +288,22 @@ export default function PropertyMap({ properties, focus = null, bestStrength, se
     if (me) L.marker(me, { icon: L.divIcon({ className: 'keel-marker', html: '<span class="keel-me" title="You are here"></span>', iconSize: [0, 0] }), interactive: false, zIndexOffset: 2000 }).addTo(ly.me);
   }, [me]);
 
-  // Frame the pins and the client's areas when they change (not when a pin is picked)
+  // Frame what is shown when it changes (not when a pin is picked): London, or closer in when it is all in one part of it
   const frame = `${[...groups.keys()].sort().join('|')}#${areas ? `${areas.exact.join(',')}/${areas.broad.length}` : ''}#${version}#${groups.size ? '' : officers.map((c) => c.council).join(',')}`;
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    const pts = [
-      ...[...groups.keys()].map(pointOf),
-      ...(areas ? areas.exact.map(pointOf) : []),
-      ...(areas && areas.exact.length === 0 ? areas.broad.map(pointOf) : []),
-    ].filter((x): x is [number, number] => !!x);
-    // no properties to frame: frame the officers instead
-    if (!pts.length) pts.push(...officers.map((c) => pointOf(councilKey(c.council))).filter((x): x is [number, number] => !!x));
-    framed.current = pts;
-    if (pts.length && el.current?.clientWidth) m.fitBounds(L.latLngBounds(pts).pad(0.12), { maxZoom: 14, animate: false });
+    const named = areas ? (areas.exact.length ? areas.exact : areas.broad).map((d) => ({ pt: pointOf(d), outside: false })) : [];
+    const pts = [...placed, ...named].filter((x): x is { pt: [number, number]; outside: boolean } => !!x.pt);
+    // no homes to frame: frame the officers instead
+    if (!pts.length) pts.push(...officers.map((c) => ({ pt: pointOf(councilKey(c.council)), outside: false })).filter((x): x is { pt: [number, number]; outside: boolean } => !!x.pt));
+    const f = frameOf(pts);
+    framed.current = f;
+    if (f && el.current?.clientWidth) m.fitBounds(f.box, { ...room(m, f.london), animate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [frame]);
+  const toLondon = () => { select.current?.(null); if (map.current) map.current.fitBounds(LONDON, room(map.current, true)); };
+  const toAll = () => { select.current?.(null); if (map.current && placed.length) map.current.fitBounds(L.latLngBounds(placed.map((x) => x.pt)), room(map.current, false)); };
 
   // Full screen: the page behind stops scrolling, Escape comes back
   useEffect(() => {
@@ -325,13 +352,21 @@ export default function PropertyMap({ properties, focus = null, bestStrength, se
             <Icon name="locate" size={19} />
           </button>
         </div>
-        {note && (
-          <div className="pointer-events-none absolute left-14 right-16 top-3 z-[500] w-fit rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-[13px] text-[var(--ink-muted)] shadow-[var(--shadow-card)]">
-            {note}
-          </div>
-        )}
+        <div className="pointer-events-none absolute left-[62px] right-[62px] top-2.5 z-[600] flex flex-col items-center gap-1.5">
+          {(beyond > 0 || away) && (
+            <button type="button" onClick={away ? toLondon : toAll} title={away ? 'Show London again' : 'Zoom out to every home'}
+              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-[14px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] hover:border-[var(--accent)]">
+              {away ? 'Back to London' : <><strong>{beyond}</strong> outside London</>}
+            </button>
+          )}
+          {(note || crowded > 0) && (
+            <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-center text-[13px] text-[var(--ink-muted)] shadow-[var(--shadow-card)]">
+              {note ?? `Zoom in for the officers at ${crowded} more ${crowded === 1 ? 'council' : 'councils'}`}
+            </div>
+          )}
+        </div>
         {shown && (
-          <div className="keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] max-h-[62%] overflow-y-auto overscroll-contain keel-glass rounded-xl sm:bottom-2.5 sm:left-2.5 sm:right-auto sm:w-[380px] sm:max-h-[calc(100%-6.5rem)]">
+          <div ref={sheetBox} className="keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] max-h-[62%] overflow-y-auto overscroll-contain keel-glass rounded-xl sm:bottom-2.5 sm:left-2.5 sm:right-auto sm:w-[380px] sm:max-h-[calc(100%-6.5rem)]">
             {shown}
           </div>
         )}
