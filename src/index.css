@@ -143,6 +143,9 @@ h1, h2, h3 { font-family: var(--font-display); }
 }
 /* what the dock takes up, for the things that stay at the bottom of the screen; and where a card lands under the bar */
 :root { --dock: 0px; --land: 76px; --dock-lift: 10px; }
+/* the Properties map: from under the search box to the dock, so all of it is in sight at once */
+:root { --map-h: clamp(340px, calc(100dvh - var(--dock) - 214px), 760px); }
+@media (min-width: 640px) { :root { --map-h: clamp(380px, calc(100dvh - var(--dock) - 242px), 820px); } }
 /* opened from the home screen the page runs to the bottom edge, under the iPhone's home line, and says nothing about it
    (only viewport-fit=cover would, which brings the haze under the clock back): so the dock keeps clear of it itself */
 @media (display-mode: standalone) and (pointer: coarse) { :root { --dock-lift: 24px; } }

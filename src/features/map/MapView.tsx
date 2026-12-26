@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardHeader, Help, Icon } from '../../components/ui';
@@ -9,10 +9,12 @@ import { shortDate } from '../../lib/format';
 import { lhaCheck, lhaWords, rentShown } from '../../lib/lha';
 import { POSTCODE_PLACES } from '../../data/postcode-places';
 import { clientAreas, placeKey } from '../../lib/geo';
-import { scoreMatch } from '../../lib/propertyMatch';
-import type { Match, Strength } from '../../lib/propertyMatch';
+import { overTheirLha } from '../../lib/matchRules';
+import type { RuledMatch } from '../../lib/matchRules';
+import { availabilityOf, daysSinceConfirmed } from '../../lib/recheck';
+import { providerFor } from '../../lib/requests';
 import { isActive } from '../../lib/search';
-import type { Applicant, Property } from '../../lib/types';
+import type { Applicant, Property, Provider } from '../../lib/types';
 import type { MapControls, PropertyMapProps } from './PropertyMap';
 
 // Leaflet only loads when a map is opened
@@ -26,60 +28,81 @@ export function LazyMap(props: PropertyMapProps) {
   );
 }
 
-/** What the pin colours and shading mean. */
-export function MapKey({ client, officers = false }: { client: boolean; officers?: boolean }) {
-  const dot = (cls: string) => <span className={`inline-block h-3 w-3 rounded-full border-2 ${cls}`} />;
+/** What the shading on a client's map means. */
+export function AreaKey() {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--ink-muted)]">
-      <span className="inline-flex items-center gap-1.5">{dot('border-[var(--surface)] bg-[var(--accent)]')} Strong</span>
-      <span className="inline-flex items-center gap-1.5">{dot('border-[var(--accent)] bg-[var(--accent-soft)]')} Good</span>
-      <span className="inline-flex items-center gap-1.5">{dot('border-[var(--ink-muted)] bg-[var(--surface)]')} Possible</span>
-      <span className="inline-flex items-center gap-1.5">{dot('border-[var(--line-strong)] bg-[var(--paper-2)]')} {client ? 'Not a fit' : 'No clients yet'}</span>
-      {client && <>
-        <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-4 rounded-sm bg-[var(--accent)] opacity-40" /> Places they named</span>
-        <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-4 rounded-sm bg-[var(--accent)] opacity-15" /> Wider area</span>
-      </>}
-      {officers && <>
-        <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3.5 w-3.5 rounded-[3px] bg-[var(--ink)]" /> Housing officers (number), some can be emailed</span>
-        <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3.5 w-3.5 rounded-[3px] border-2 border-[var(--ink-muted)] bg-[var(--surface)]" /> None can be emailed</span>
-      </>}
+    <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--ink-muted)]">
+      <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-4 rounded-sm bg-[var(--accent)] opacity-40" /> Places they named</span>
+      <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-4 rounded-sm bg-[var(--accent)] opacity-15" /> Wider area</span>
+    </span>
+  );
+}
+
+// ── What the map shows, set behind the Filters button ──────────────
+
+export interface MapChoices { client: string; setClient: (name: string) => void; officers: boolean; setOfficers: (on: boolean) => void }
+
+/** The client whose homes and areas the map shows, and whether housing officers are on it (remembered on this device; off
+ *  as standard: the Councils page has a map of its own). */
+export function useMapChoices(): MapChoices {
+  const [client, setClient] = useState('');
+  const [officers, setOn] = useState(() => { try { return localStorage.getItem('keel-map-officers') === '1'; } catch { return false; } });
+  const setOfficers = (on: boolean) => { setOn(on); try { localStorage.setItem('keel-map-officers', on ? '1' : '0'); } catch { /* fine */ } };
+  return { client, setClient, officers, setOfficers };
+}
+
+const byName = (applicants: Applicant[]) => applicants.filter((a) => isActive(a)).sort((a, b) => a.full_name.localeCompare(b.full_name));
+export const clientNamed = (applicants: Applicant[], name: string) => (name.trim() ? applicants.find((a) => isActive(a) && a.full_name.toLowerCase() === name.trim().toLowerCase()) ?? null : null);
+
+/** The map's own choices, in the Filters panel. */
+export function MapFilters({ choices, applicants }: { choices: MapChoices; applicants: Applicant[] }) {
+  const { officers: records } = useOfficers();
+  const count = useMemo(() => officerPlaces(records, applicants).places.reduce((s, p) => s + p.officers.length, 0), [records, applicants]);
+  const active = useMemo(() => byName(applicants), [applicants]);
+  return (
+    <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+      <label className="flex min-w-0 flex-1 basis-[220px] flex-col gap-1">
+        <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">Homes for one client <Help topic="map" /></span>
+        <span className="flex min-h-[40px] items-center gap-2 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 focus-within:border-[var(--accent)]">
+          <Icon name="user" size={16} className="shrink-0 text-[var(--ink-muted)]" />
+          <input list="keel-map-clients" value={choices.client} onChange={(e) => choices.setClient(e.target.value)} placeholder="Type their name"
+            className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--ink)] outline-none" />
+          {choices.client && <button type="button" onClick={() => choices.setClient('')} aria-label="Clear client" className="grid h-8 w-8 shrink-0 place-items-center text-[var(--ink-muted)] hover:text-[var(--ink)]"><Icon name="x" size={14} /></button>}
+          <datalist id="keel-map-clients">{active.map((a) => <option key={a.id} value={a.full_name} />)}</datalist>
+        </span>
+      </label>
+      {count > 0 && (
+        <label className="flex min-h-[44px] items-center gap-2 text-[14px] text-[var(--ink)]">
+          <input type="checkbox" checked={choices.officers} onChange={(e) => choices.setOfficers(e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
+          Housing officers ({count})
+        </label>
+      )}
     </div>
   );
 }
 
-/** Properties page, map view: every property in the list on a map; tap a price for the property and its best
- *  clients in a panel over the map; pick a client to see their areas. */
-export function MapView({ properties, matches, applicants, renderCard }: {
+/** Properties page, map view: the homes in the list on a map of London; tap one for a card over the foot of the map. */
+export function MapView({ properties, matches, applicants, providers, choices, renderCard }: {
   properties: Property[];
-  matches: Map<string, Match[]>;
+  matches: Map<string, RuledMatch[]>;
   applicants: Applicant[];
+  providers: Provider[];
+  choices: MapChoices;
   renderCard: (p: Property) => ReactNode;
 }) {
-  const [clientName, setClientName] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
-  // housing officers by council, on or off (remembered on this device)
-  const { officers: records } = useOfficers();
-  const [showOfficers, setShowOfficersState] = useState(() => {
-    try { return localStorage.getItem('keel-map-officers') !== '0'; } catch { return true; }
-  });
-  const setShowOfficers = (v: boolean) => { setShowOfficersState(v); if (!v) setCouncil(null); try { localStorage.setItem('keel-map-officers', v ? '1' : '0'); } catch { /* fine */ } };
+  const [selected, setSelected] = useState<string[] | null>(null);
   const [council, setCouncil] = useState<string | null>(null);
-  const officers = useMemo(() => officerPlaces(records, applicants), [records, applicants]);
-  const officerCount = officers.places.reduce((s, p) => s + p.officers.length, 0);
-  const picked = council ? officers.places.find((p) => p.council === council) ?? null : null;
-  const active = useMemo(() => applicants.filter((a) => isActive(a)).sort((a, b) => a.full_name.localeCompare(b.full_name)), [applicants]);
-  const focus = active.find((a) => a.full_name.toLowerCase() === clientName.trim().toLowerCase()) ?? null;
-  const best = useMemo(() => new Map(properties.map((p) => [p.id, (matches.get(p.id)?.[0]?.strength ?? null) as Strength | null])), [properties, matches]);
-  const unplaced = properties.filter((p) => !placeKey(p));
-  const here = selected ? properties.filter((p) => placeKey(p) === selected) : [];
-  const fits = useMemo(() => {
-    if (!focus) return null;
-    const c = { strong: 0, good: 0, possible: 0 };
-    for (const p of properties) { const s = scoreMatch(p, focus)?.strength; if (s) c[s] += 1; }
-    return c;
-  }, [focus, properties]);
+  const { officers: records } = useOfficers();
+  const officers = useMemo(() => (choices.officers ? officerPlaces(records, applicants) : null), [choices.officers, records, applicants]);
+  const picked = council ? officers?.places.find((p) => p.council === council) ?? null : null;
+  const focus = clientNamed(applicants, choices.client);
+  // one client: only the homes that suit them, by the same rules as everywhere else
+  const homes = useMemo(() => (focus ? properties.filter((p) => matches.get(p.id)?.some((m) => m.applicant.id === focus.id)) : properties), [properties, matches, focus]);
+  const unplaced = homes.filter((p) => !placeKey(p));
+  const here = selected ? homes.filter((p) => selected.includes(placeKey(p) ?? '')) : [];
   const close = () => { setSelected(null); setCouncil(null); };
-  // the full card below the map, opened and brought into view
+  useEffect(close, [choices.client, choices.officers]);
+  // the full card below the map, brought into view
   const showCard = (id: string, c: MapControls) => {
     c.exitFullScreen();
     window.setTimeout(() => document.getElementById(`map-card-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
@@ -87,124 +110,103 @@ export function MapView({ properties, matches, applicants, renderCard }: {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="flex h-11 min-w-0 flex-1 basis-[240px] items-center gap-2 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 focus-within:border-[var(--accent)] sm:max-w-[360px]">
-          <Icon name="user" size={16} className="text-[var(--ink-muted)]" />
-          <input list="keel-map-clients" value={clientName} onChange={(e) => { setClientName(e.target.value); setSelected(null); }}
-            placeholder="Show a client's areas: type their name" aria-label="Show a client's areas"
-            className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--ink)] outline-none" />
-          {clientName && <button type="button" onClick={() => setClientName('')} aria-label="Clear client" className="grid h-8 w-8 place-items-center text-[var(--ink-muted)] hover:text-[var(--ink)]"><Icon name="x" size={14} /></button>}
-          <datalist id="keel-map-clients">{active.map((a) => <option key={a.id} value={a.full_name} />)}</datalist>
-        </span>
-        {officerCount > 0 && (
-          <label className="flex min-h-[44px] items-center gap-2 text-[14px] text-[var(--ink)]">
-            <input type="checkbox" checked={showOfficers} onChange={(e) => setShowOfficers(e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
-            Housing officers ({officerCount})
-          </label>
-        )}
-        <Help topic="map" />
-        <div className="ml-auto hidden sm:block"><MapKey client={!!focus} officers={showOfficers && officerCount > 0} /></div>
-        <details className="w-full text-[13px] text-[var(--ink-muted)] sm:hidden">
-          <summary className="min-h-[36px] cursor-pointer py-2">What the colours mean</summary>
-          <MapKey client={!!focus} officers={showOfficers && officerCount > 0} />
-        </details>
-      </div>
-
       {focus && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-[var(--accent-soft)] px-3 py-2 text-[13px] text-[var(--accent-ink)]">
-          <strong>{focus.full_name}</strong>
-          <span>{clientAreas(focus).label}</span>
-          {fits && <span className="text-[var(--ink)]">· {fits.strong} strong, {fits.good} good, {fits.possible} possible here</span>}
+        <div className="flex items-center gap-x-4 rounded-md bg-[var(--accent-soft)] py-1 pl-3 pr-1 text-[13px] text-[var(--accent-ink)]">
+          <span className="min-w-0 flex-1"><strong>{homes.length} of {properties.length}</strong> homes suit <strong>{focus.full_name}</strong> · {clientAreas(focus).label}</span>
+          <span className="hidden md:block"><AreaKey /></span>
+          <button type="button" onClick={() => choices.setClient('')} aria-label="Show every home" title="Show every home" className="grid h-10 w-10 shrink-0 place-items-center rounded-md hover:bg-[var(--surface)]"><Icon name="x" size={16} /></button>
         </div>
       )}
 
-      <LazyMap properties={properties} focus={focus} bestStrength={best} selected={selected} onSelect={(k) => { setSelected(k); if (k) setCouncil(null); }}
-        height="min(64vh, 580px)" officers={showOfficers ? officers.places : []} selectedCouncil={council} onSelectCouncil={(c) => { setCouncil(c); if (c) setSelected(null); }}
+      <LazyMap properties={homes} focus={focus} selected={selected} onSelect={(k) => { setSelected(k); if (k) setCouncil(null); }}
+        height={focus ? 'calc(var(--map-h) - 62px)' : 'var(--map-h)'} officers={officers?.places} selectedCouncil={council} onSelectCouncil={(c) => { setCouncil(c); if (c) setSelected(null); }}
         sheet={picked ? (c) => <CouncilSheet place={picked} onClose={close} onMore={() => { c.exitFullScreen(); window.setTimeout(() => document.getElementById('map-council')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }} />
-          : here.length ? (c) => <PlaceSheet place={selected!} properties={here} matches={matches} focus={focus} onClose={close} onCard={(id) => showCard(id, c)} />
+          : here.length ? (c) => <PlaceSheet properties={here} matches={matches} providers={providers} focus={focus} onClose={close} onCard={(id) => showCard(id, c)} />
           : undefined} />
 
-      {picked ? <div id="map-council" className="scroll-mt-[var(--land)]"><CouncilOfficers place={picked} /></div> : here.length > 0 ? (
+      {picked ? <div id="map-council" className="scroll-mt-[var(--land)]"><CouncilOfficers place={picked} /></div> : here.length > 0 && (
         <div className="flex flex-col gap-4">{here.map((p) => <div key={p.id} id={`map-card-${p.id}`} className="scroll-mt-[var(--land)]">{renderCard(p)}</div>)}</div>
-      ) : (
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]">
-          Each pin shows the rent. Tap one for the property and its best clients; double tap the map to zoom in; zoomed out, a bubble gathers a postcode district's homes, tap it to zoom in.
-          {showOfficers && officerCount > 0 && ' Tap a square for the housing officers at that council.'}
-        </p>
       )}
-      {showOfficers && officers.unplaced.length > 0 && (
+      {officers && officers.unplaced.length > 0 && (
         <p className="m-0 text-[13px] text-[var(--ink-muted)]" title={officers.unplaced.map((o) => o.name).join('\n')}>
           {officers.unplaced.length} housing {officers.unplaced.length === 1 ? 'officer has' : 'officers have'} no council recorded, so {officers.unplaced.length === 1 ? 'is' : 'are'} not on the map (add it on Councils).
         </p>
       )}
       {unplaced.length > 0 && (
         <p className="m-0 text-[13px] text-[var(--ink-muted)]" title={unplaced.map((p) => p.address_line).join('\n')}>
-          {unplaced.length} {unplaced.length === 1 ? 'property has' : 'properties have'} no postcode, so {unplaced.length === 1 ? 'it is' : 'they are'} not on the map. Switch to the list to see {unplaced.length === 1 ? 'it' : 'them'}.
+          {unplaced.length} {unplaced.length === 1 ? 'home has' : 'homes have'} no postcode, so {unplaced.length === 1 ? 'it is' : 'they are'} not on the map. Switch to the list to see {unplaced.length === 1 ? 'it' : 'them'}.
         </p>
       )}
     </div>
   );
 }
 
-const STRENGTH_WORD: Record<Strength, string> = { strong: 'Strong', good: 'Good', possible: 'Possible' };
-const strengthStyle = (s: Strength) => ({ background: `var(--${s}-bg)`, color: `var(--${s}-fg)` });
+const firstName = (a: Applicant) => a.full_name.split(' ')[0];
 
-/** Over the map, after a tap on a pin: each property there, what it costs against the LHA, its best clients, and
- *  the way there. */
-function PlaceSheet({ place, properties, matches, focus, onClose, onCard }: {
-  place: string; properties: Property[]; matches: Map<string, Match[]>; focus: Applicant | null;
+/** Over the foot of the map, after a tap on a home: its address, type, rent, LHA and provider, and the way to it. Homes at
+ *  one address are a list of the same. */
+function PlaceSheet({ properties, matches, providers, focus, onClose, onCard }: {
+  properties: Property[]; matches: Map<string, RuledMatch[]>; providers: Provider[]; focus: Applicant | null;
   onClose: () => void; onCard: (id: string) => void;
 }) {
+  const many = properties.length > 1;
+  const place = placeKey(properties[0]);
+  const directions = (to: string, icon = false) => (
+    <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to)}`} target="_blank" rel="noreferrer" aria-label="Directions" title="Directions"
+      className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)] ${icon ? 'w-10' : 'px-3'}`}>
+      <Icon name="route" size={15} />{!icon && 'Directions'}
+    </a>
+  );
+  const open = (id: string, words: string) => (
+    <button type="button" onClick={() => onCard(id)}
+      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-[13px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)]">
+      {words}<Icon name="arrowRight" size={15} />
+    </button>
+  );
+  const closeButton = <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={18} /></button>;
   return (
     <div className="flex flex-col">
-      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-4 py-2">
-        <Icon name="pin" size={16} className="text-[var(--accent-ink)]" />
-        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--ink-muted)]">
-          {place}{POSTCODE_PLACES[place.split(' ')[0]] ? ` · ${POSTCODE_PLACES[place.split(' ')[0]]}` : ''} · {properties.length} {properties.length === 1 ? 'property' : 'properties'}
-        </span>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={18} /></button>
-      </div>
+      {many && (
+        <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-4 py-1.5">
+          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[var(--ink)]">
+            {properties.length} homes here<span className="font-normal text-[var(--ink-muted)]">{place ? ` · ${place}` : ''}{place && POSTCODE_PLACES[place.split(' ')[0]] ? `, ${POSTCODE_PLACES[place.split(' ')[0]]}` : ''}</span>
+          </span>
+          {place && directions(place, true)}
+          {closeButton}
+        </div>
+      )}
       <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
         {properties.map((p) => {
           const lha = lhaCheck(p);
-          const all = matches.get(p.id) ?? [];
-          const top = (focus ? all.filter((m) => m.applicant.id === focus.id) : all).slice(0, 3);
-          const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([p.address_line, p.postcode].filter(Boolean).join(', '))}`;
+          const fits = (matches.get(p.id) ?? []).filter((m) => !overTheirLha(m));
+          const best = fits[0]?.applicant;
+          const provider = providerFor(p, providers);
           return (
             <li key={p.id} className="flex flex-col gap-2 px-4 py-3">
-              <div>
-                <div className="text-[15px] font-semibold leading-snug text-[var(--ink)]">{p.address_line}</div>
-                <div className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-                  {[p.property_type, rentShown(p), p.available_from ? `free ${shortDate(p.available_from)}` : null].filter(Boolean).join(' · ')}
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-semibold leading-snug text-[var(--ink)]">{p.address_line}</div>
+                  <div className="mt-0.5 text-[14px] text-[var(--ink)]">
+                    <strong>{rentShown(p)}</strong> <span className="text-[var(--ink-muted)]">· {p.property_type || 'Type not stated'}{p.available_from ? ` · free ${shortDate(p.available_from)}` : ''}</span>
+                  </div>
                 </div>
-                {lha && <div className={`mt-1 inline-flex rounded px-1.5 py-0.5 text-[12px] font-semibold ${lha.status === 'over' ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'}`}>{lhaWords(lha)}</div>}
-                {p.not_ready_at && <div className="mt-1 text-[12px] font-semibold text-[var(--danger)]">Not ready to send{p.not_ready_note ? `: ${p.not_ready_note}` : ''}</div>}
+                {many ? open(p.id, 'Open') : closeButton}
               </div>
-              {top.length > 0 ? (
-                <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                  {top.map((m) => (
-                    <li key={m.applicant.id}>
-                      <Link to={`/applicants/${m.applicant.id}`} className="flex min-h-[40px] items-center gap-2 rounded-md px-2 hover:bg-[var(--surface-2)]">
-                        <span className="w-[68px] shrink-0 rounded px-1.5 py-0.5 text-center text-[12px] font-semibold" style={strengthStyle(m.strength)}>{STRENGTH_WORD[m.strength]}</span>
-                        <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[var(--ink)]">{m.applicant.full_name}</span>
-                        <Icon name="chevronRight" size={15} className="text-[var(--ink-faint)]" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="text-[13px] text-[var(--ink-muted)]">{focus ? `Not a fit for ${focus.full_name.split(' ')[0]}.` : 'No active client fits it yet.'}</div>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <a href={directions} target="_blank" rel="noreferrer"
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--line-strong)] px-3 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
-                  <Icon name="route" size={15} />Directions
-                </a>
-                <button type="button" onClick={() => onCard(p.id)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-[13px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)]">
-                  Open the property<Icon name="arrowRight" size={15} />
-                </button>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--ink-muted)]">
+                <span className={`inline-flex rounded px-1.5 py-0.5 text-[12px] font-semibold ${lha?.status === 'over' ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : lha ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--chip-bg)] text-[var(--chip-fg)]'}`}>{lha ? lhaWords(lha) : 'LHA not worked out'}</span>
+                <span>{provider ? `From ${provider.name || provider.tag}` : 'No provider set'}</span>
+                {p.status === 'void' && availabilityOf(p) !== 'confirmed' && <span className="text-[var(--note-fg)]">Not confirmed for {daysSinceConfirmed(p)} days</span>}
+                {p.not_ready_at && <span className="font-semibold text-[var(--danger)]">Not ready to send{p.not_ready_note ? `: ${p.not_ready_note}` : ''}</span>}
               </div>
+              {!many && <div className="flex flex-wrap items-center gap-2">
+                {open(p.id, 'Open the home')}
+                {directions([p.address_line, p.postcode].filter(Boolean).join(', '))}
+                {!focus && best && (
+                  <span className="min-w-0 text-[13px] text-[var(--ink-muted)]">
+                    Suits {fits.length === 1 ? '' : `${fits.length}, best `}<Link to={`/applicants/${best.id}`} className="font-medium text-[var(--link)] hover:underline">{fits.length === 1 ? best.full_name : firstName(best)}</Link>
+                  </span>
+                )}
+              </div>}
             </li>
           );
         })}

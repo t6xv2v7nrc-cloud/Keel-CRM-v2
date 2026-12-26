@@ -34,7 +34,7 @@ import { CHANNEL_LABEL, readNote } from '../../lib/contacts';
 import { LhaChip } from '../properties/Lha';
 import { rentShown } from '../../lib/lha';
 import { SentTag, WhatsAppLink } from '../properties/WhatsApp';
-import { LazyMap, MapKey } from '../map/MapView';
+import { AreaKey, LazyMap } from '../map/MapView';
 import { NextStepRow, ProgressCard, StuckChip } from '../progress/Progress';
 import { RequestButton, RequestChip } from '../requests/RequestSheet';
 import { MoneyCard } from '../money/Money';
@@ -301,7 +301,7 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   const sent = useSentOnWhatsApp();
   const [showAll, setShowAll] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
-  const [pinned, setPinned] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string[] | null>(null);
   const available = useMemo(() => properties.filter((p) => p.status === 'void' || p.status === 'under_offer'), [properties]);
   const base = useMatchOptions();
   // the list is what fits; anything a rule holds back is a back-up under it
@@ -332,8 +332,8 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
       {(x) => <SuitableRow x={x} backup applicant={applicant} prospect={null} ctx={pctx} sent={sent.get(sentKey(applicant.id, x.property.address_line))} />}
     </Backups>
   );
-  const atPin = pinned ? available.filter((p) => placeKey(p) === pinned) : [];
-  const matches = pinned ? all.filter((x) => placeKey(x.property) === pinned) : showAll || !best.length ? all : best;
+  const onMap = useMemo(() => scored.map((x) => x.item.property), [scored]); // the map shows what the list does: homes that fit
+  const matches = pinned ? all.filter((x) => pinned.includes(placeKey(x.property) ?? '')) : showAll || !best.length ? all : best;
   const first = applicant.full_name.split(' ')[0];
   const fold = useFold(clientFold('suitable'), false);
   // the best few not yet sent to them: what wants doing here, while they are still being housed
@@ -360,13 +360,12 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
         <div className="flex flex-col gap-2 px-5 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
             <span className="text-[var(--accent-ink)]">{clientAreas(applicant).label}</span>
-            <MapKey client />
+            <AreaKey />
           </div>
-          <LazyMap properties={available} focus={applicant} selected={pinned} onSelect={setPinned} height={380} />
-          {pinned && (
+          <LazyMap properties={onMap} focus={applicant} selected={pinned} onSelect={setPinned} height={380} />
+          {pinned && matches.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-muted)]">
-              <span>{atPin.map((p) => p.address_line).join(' · ')}</span>
-              {matches.length === 0 && <span className="text-[var(--note-fg)]">Not a fit for {first}.</span>}
+              <span>{matches.map((x) => x.property.address_line).join(' · ')}</span>
               <button type="button" onClick={() => setPinned(null)} className="text-[var(--link)] hover:underline">Show the list again</button>
             </div>
           )}

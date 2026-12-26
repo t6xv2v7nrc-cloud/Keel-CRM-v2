@@ -110,6 +110,12 @@ src/
                       referral keeps its place only as a good match; `isStaleReferral`, `referralAgeDays` in search.ts;
                       "N days old" chip; also lowers the chance); `useProspectContext`; chips FitBadge,
                       ProspectTag, ProspectWhy in MatchBits.tsx; Properties' Order: Most money likely (standard)),
+              mapPins.ts (26 December 2026, his brief: the Properties map is readable on a phone: two pins only, a circle with a count and,
+                      from `RENTS_FROM` (zoom 11.5, about a borough), one home's rent; `gather` joins homes by how close they are on the
+                      screen (60 pixels), afresh at every zoom, so no two pins ever touch: keep that true, sizes in map.css must match;
+                      one colour, gold only for the one picked; opens on `LONDON`, never fitted to every home (`frameOf`), with a live
+                      "N outside London" button; a tap zooms (`zoomFor`), or lists homes at one address (`comesApart`); officers'
+                      squares only where there is room (`clearOf`), off as standard; scripts/test-map-pins.ts),
               geo.ts (placing postcodes via postcodes.io, cached per device; a client's areas as districts; `locateCouncils`:
                       a council at the middle of its districts, else by name from postcodes.io places),
               officerMap.ts (housing officers on the Properties map: `officerPlaces` groups the officer list and officers
@@ -358,9 +364,10 @@ src/
               drafted reply to the officer, also in the Bin's last step), PriorityChip, Conveyor; useTriage.ts has the hooks and `goToCard`;
               client page cards sit in `#card-<key>` wrappers so Go can scroll to them)
               dashboard/ bin/ pipeline/ (with the Housing officers and Possible duplicates boxes) calls/ applicants/ properties/ settings/ map/ (Leaflet, lazy-loaded;
-              December 2026 rework for touch: pins are rent pills coloured by best client, a district's homes gather into a
-              bubble below zoom 13, tapping a pin or council opens a panel over the map (PlaceSheet, CouncilSheet: LHA chip,
-              best 3 clients, Directions, Open the property), Full screen (hides the top bar) and Near me (geolocation, kept
+              December 2026 rework for touch: pins from mapPins.ts, tapping a pin or council opens a card over the map
+              (PlaceSheet: address, type, rent, LHA, provider, Directions, Open the home; CouncilSheet); in Map view on Properties
+              the map sits right under the search box and fills the screen (`--map-h`), and status, type, borough, LHA, provider,
+              Homes for one client (only what suits them) and Housing officers are behind Filters, the other cards under the map; Full screen (hides the top bar) and Near me (geolocation, kept
               on the device), 44px controls, no tooltips on touch; on touch screens a double tap zooms in (`doubleTapZoom` in
               PropertyMap.tsx: Leaflet's own wants both taps within 0.2 seconds and iPhones send no double click)) progress/ requests/ (request sheet, Awaiting providers) money/ (the Finances page at /finances: Owed, Potential, Calendar, Paid; invoice page at /finances/invoice/:id;
               client card, Home summary)
@@ -679,7 +686,7 @@ Never commit `.env.local`. Never expose the service role key or Anthropic key to
   machine; new tables only, RLS on, read by signed-in people, written by the server only). Then 0046 (council_emails: who, when and the
   subject of emails with councils for the map and Past mailers; a new table only, RLS on, signed-in only).
   Then 0051 to 0053 (applied by Claude 25 December 2026): 0051 merges undone for 30 days (`client_merges`), 0052
-  `not_duplicates` for the whole team, 0053 `tasks`. 0054 (deals can be 'added', not sent yet; merge knows it comes before sent). Before those, 0047 (team_members and the rule on every table that only the team may open it: restrictive `keel_guard_*` policies
+  `not_duplicates` for the whole team, 0053 `tasks`. 0054 (deals can be 'added', not sent yet; merge knows it comes before sent; applied by Claude 26 December 2026). Before those, 0047 (team_members and the rule on every table that only the team may open it: restrictive `keel_guard_*` policies
   beside the old ones; `keel_door`, `keel_accounts`, `keel_set_access`), 0048 (audit_log, `keel_note`) and 0049
   (`keel_person_record`, `keel_erase_client`, owner only), then 0050 (the limited level, where
   everyone new starts: `keel_on_team`, `keel_homes`; it replaces 0047's `keel_allowed`, `keel_door` and `keel_set_access`, so never

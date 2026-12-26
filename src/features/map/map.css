@@ -15,26 +15,20 @@
 /* Every marker is drawn centred on its point, whatever its width */
 .keel-marker > span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); }
 
-/* Pins: the rent, in a pill coloured by how well the property fits */
+/* Pins (lib/mapPins.ts sets their sizes, so that no two overlap): a circle with a count, or a pill with one home's rent.
+   All one colour; only the one picked is gold */
 .keel-pin {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  height: 30px; min-width: 30px; padding: 0 10px; border-radius: 999px; white-space: nowrap;
-  font: 700 13px/1 var(--font-body); cursor: pointer;
+  display: grid; place-items: center; box-sizing: border-box; height: 44px; border-radius: 999px; white-space: nowrap;
+  font: 700 15px/1 var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer;
   background: var(--accent); color: var(--on-accent); border: 2px solid var(--surface);
   box-shadow: 0 2px 6px rgba(11, 35, 66, 0.35);
-  transition: transform var(--dur-fast) var(--ease-out);
 }
+.keel-pin.is-rent { height: 32px; font-size: 14px; }
 /* a bigger target than it looks, for a thumb */
-.keel-pin::after, .keel-officer::after { content: ''; position: absolute; inset: -8px; }
-.keel-pin-good { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }
-[data-theme='dark'] .keel-pin-good { background: #17345A; }
-.keel-pin-possible { background: var(--surface); color: var(--ink); border-color: var(--ink-muted); }
-.keel-pin-none { background: var(--paper-2); color: var(--ink-muted); border-color: var(--line-strong); }
-.keel-pin.is-selected { outline: 3px solid var(--gold); outline-offset: 1px; transform: translate(-50%, -50%) scale(1.12); }
-/* zoomed out: a district's homes gathered into one bubble, the count over the district */
-.keel-gather { flex-direction: column; gap: 1px; width: 46px; height: 46px; padding: 0; }
-.keel-gather b { font-size: 15px; line-height: 1; }
-.keel-gather small { font-size: 10px; font-weight: 600; line-height: 1; opacity: 0.85; }
+.keel-pin.is-rent::after, .keel-officer::after { content: ''; position: absolute; inset: -6px; }
+.keel-pin.is-selected { background: var(--gold); color: #0A2342; border-color: #0A2342; }
+.leaflet-marker-icon:focus-visible { outline: none; }
+.leaflet-marker-icon:focus-visible > span { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* Housing officers: a square per council with how many officers; dark when someone there can be emailed */
 .keel-officer {

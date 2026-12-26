@@ -486,10 +486,12 @@ export const HELP = {
   map: {
     title: 'Map',
     body: [
-      'Every property in the list, placed by its postcode, each pin showing its rent and coloured by its best client. Filters above still apply. Tap a pin: the property, how its rent sits against the LHA, its best clients and directions open in a panel over the map. Zoomed out, a postcode district\'s homes gather into one bubble; tap it to zoom in.',
+      'The map opens on London. Homes close together are one circle with how many there are: tap it to zoom in. From about a borough across, each home on its own shows its rent. The button at the top says how many of the homes shown are outside London; tap it to see them all, and again to come back.',
+      'Tap a home for its address, type, rent, LHA and provider, with directions and a way to its full card. Homes at one address stay one circle, and a tap lists them. The one you picked turns gold.',
+      'What to show, the type, borough, LHA and provider are behind Filters, which counts how many are on.',
       'Full screen (the square button) gives the map the whole screen, for a phone; Near me (the target button) shows where you are, handy between viewings. Your location stays on your device.',
-      'Type a client\'s name to shade the places they asked for (darker) and the wider borough or region (lighter), and to colour each pin by how well it fits them. "Somewhere central" counts as central London.',
-      'Housing officers (tick the box) show as squares, one per council, with how many officers work there: dark when at least one can be emailed under the mailing list rules, light when none can. Click a square for its officers, how each stands, the clients they referred and how to reach them. A council sits at the middle of its postcode districts; one outside London is found by its name. Officers named only on clients show as not on the officer list.',
+      'Homes for one client, in Filters: type their name to see only the homes that suit them, with the places they asked for shaded (darker) and the wider borough or region (lighter). "Somewhere central" counts as central London.',
+      'Housing officers, in Filters, show as squares, one per council, with how many officers work there: dark when at least one can be emailed under the mailing list rules, light when none can. Where there is no room beside the homes, zoom in and they appear. Click a square for its officers, how each stands, the clients they referred and how to reach them. A council sits at the middle of its postcode districts; one outside London is found by its name. Officers named only on clients show as not on the officer list.',
       'Postcodes are placed using postcodes.io, a free public lookup; only property postcodes, postcode districts and council names are sent, never anything about a client or an officer. The map is from OpenStreetMap.',
     ],
   },
