@@ -5,9 +5,11 @@ import { Card, CardHeader, Help, Icon } from '../../components/ui';
 import { useOfficers } from '../../lib/hooks';
 import { officerPlaces } from '../../lib/officerMap';
 import type { OfficerPlace } from '../../lib/officerMap';
-import { shortDate } from '../../lib/format';
+import { poundsRounded, shortDate } from '../../lib/format';
 import { lhaCheck, lhaWords, rentShown } from '../../lib/lha';
 import { POSTCODE_PLACES } from '../../data/postcode-places';
+import { nearestWithHomes } from '../../lib/boroughMap';
+import { boroughOf } from '../../lib/councilPlaces';
 import { clientAreas, placeKey } from '../../lib/geo';
 import { overTheirLha } from '../../lib/matchRules';
 import type { RuledMatch } from '../../lib/matchRules';
@@ -16,6 +18,7 @@ import { providerFor } from '../../lib/requests';
 import { isActive } from '../../lib/search';
 import type { Applicant, Property, Provider } from '../../lib/types';
 import type { MapControls, PropertyMapProps } from './PropertyMap';
+import { homeRent } from './rent';
 
 // Leaflet only loads when a map is opened
 const PropertyMap = lazy(() => import('./PropertyMap'));
@@ -81,9 +84,15 @@ export function MapFilters({ choices, applicants }: { choices: MapChoices; appli
   );
 }
 
-/** Properties page, map view: the homes in the list on a map of London; tap one for a card over the foot of the map. */
-export function MapView({ properties, matches, applicants, providers, choices, renderCard }: {
+/** Properties page, map view: the homes in the list on a map of London. Tap a borough for its homes, or a home for its card,
+ *  over the foot of the map. The borough is the same one Filters and the list go by. */
+export function MapView({ properties, borough, onBorough, onList, matches, applicants, providers, choices, renderCard }: {
+  /** the homes to show, in every borough */
   properties: Property[];
+  borough: string | null;
+  onBorough: (name: string | null) => void;
+  /** the same homes as a list */
+  onList: () => void;
   matches: Map<string, RuledMatch[]>;
   applicants: Applicant[];
   providers: Provider[];
@@ -91,17 +100,26 @@ export function MapView({ properties, matches, applicants, providers, choices, r
   renderCard: (p: Property) => ReactNode;
 }) {
   const [selected, setSelected] = useState<string[] | null>(null);
+  const [one, setOne] = useState<string | null>(null); // a home picked from a borough's list: that one, not its neighbours at the address
   const [council, setCouncil] = useState<string | null>(null);
   const { officers: records } = useOfficers();
   const officers = useMemo(() => (choices.officers ? officerPlaces(records, applicants) : null), [choices.officers, records, applicants]);
   const picked = council ? officers?.places.find((p) => p.council === council) ?? null : null;
   const focus = clientNamed(applicants, choices.client);
   // one client: only the homes that suit them, by the same rules as everywhere else
-  const homes = useMemo(() => (focus ? properties.filter((p) => matches.get(p.id)?.some((m) => m.applicant.id === focus.id)) : properties), [properties, matches, focus]);
+  const everywhere = useMemo(() => (focus ? properties.filter((p) => matches.get(p.id)?.some((m) => m.applicant.id === focus.id)) : properties), [properties, matches, focus]);
+  const counts = useMemo(() => {
+    const c = new Map<string, number>();
+    for (const p of everywhere) { const b = boroughOf(p); if (b) c.set(b, (c.get(b) ?? 0) + 1); }
+    return c;
+  }, [everywhere]);
+  const homes = useMemo(() => (borough ? everywhere.filter((p) => boroughOf(p) === borough) : everywhere), [everywhere, borough]);
+  const boroughs = useMemo(() => ({ counts, picked: borough, onPick: onBorough }), [counts, borough]); // eslint-disable-line react-hooks/exhaustive-deps
   const unplaced = homes.filter((p) => !placeKey(p));
-  const here = selected ? homes.filter((p) => selected.includes(placeKey(p) ?? '')) : [];
-  const close = () => { setSelected(null); setCouncil(null); };
-  useEffect(close, [choices.client, choices.officers]);
+  const here = one ? homes.filter((p) => p.id === one) : selected ? homes.filter((p) => selected.includes(placeKey(p) ?? '')) : [];
+  const pick = (keys: string[] | null, id: string | null = null) => { setSelected(keys); setOne(id); if (keys) setCouncil(null); };
+  const close = () => { pick(null); setCouncil(null); };
+  useEffect(close, [choices.client, choices.officers, borough]); // eslint-disable-line react-hooks/exhaustive-deps
   // the full card below the map, brought into view
   const showCard = (id: string, c: MapControls) => {
     c.exitFullScreen();
@@ -112,29 +130,37 @@ export function MapView({ properties, matches, applicants, providers, choices, r
     <div className="flex flex-col gap-3">
       {focus && (
         <div className="flex items-center gap-x-4 rounded-md bg-[var(--accent-soft)] py-1 pl-3 pr-1 text-[13px] text-[var(--accent-ink)]">
-          <span className="min-w-0 flex-1"><strong>{homes.length} of {properties.length}</strong> homes suit <strong>{focus.full_name}</strong> · {clientAreas(focus).label}</span>
+          <span className="min-w-0 flex-1"><strong>{everywhere.length} of {properties.length}</strong> homes suit <strong>{focus.full_name}</strong> · {clientAreas(focus).label}</span>
           <span className="hidden md:block"><AreaKey /></span>
           <button type="button" onClick={() => choices.setClient('')} aria-label="Show every home" title="Show every home" className="grid h-10 w-10 shrink-0 place-items-center rounded-md hover:bg-[var(--surface)]"><Icon name="x" size={16} /></button>
         </div>
       )}
 
-      <LazyMap properties={homes} focus={focus} selected={selected} onSelect={(k) => { setSelected(k); if (k) setCouncil(null); }}
-        height={focus ? 'calc(var(--map-h) - 62px)' : 'var(--map-h)'} officers={officers?.places} selectedCouncil={council} onSelectCouncil={(c) => { setCouncil(c); if (c) setSelected(null); }}
+      <LazyMap properties={homes} focus={focus} selected={selected} onSelect={(k) => pick(k)} boroughs={boroughs}
+        height={focus ? 'calc(var(--map-h) - 62px)' : 'var(--map-h)'} officers={officers?.places} selectedCouncil={council} onSelectCouncil={(c) => { setCouncil(c); if (c) pick(null); }}
         sheet={picked ? (c) => <CouncilSheet place={picked} onClose={close} onMore={() => { c.exitFullScreen(); window.setTimeout(() => document.getElementById('map-council')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }} />
-          : here.length ? (c) => <PlaceSheet properties={here} matches={matches} providers={providers} focus={focus} onClose={close} onCard={(id) => showCard(id, c)} />
+          : here.length ? (c) => <PlaceSheet properties={here} matches={matches} providers={providers} focus={focus} onClose={close} onCard={(id) => showCard(id, c)}
+            back={borough ? `All ${homes.length} in ${borough}` : null} />
+          : borough ? (c) => <BoroughSheet name={borough} homes={homes} counts={counts} focus={focus} onClose={() => onBorough(null)} onBorough={onBorough}
+            onHome={(p) => pick([placeKey(p) ?? ''].filter(Boolean), p.id)} onList={() => { c.exitFullScreen(); onList(); }} />
           : undefined} />
 
       {picked ? <div id="map-council" className="scroll-mt-[var(--land)]"><CouncilOfficers place={picked} /></div> : here.length > 0 && (
         <div className="flex flex-col gap-4">{here.map((p) => <div key={p.id} id={`map-card-${p.id}`} className="scroll-mt-[var(--land)]">{renderCard(p)}</div>)}</div>
+      )}
+      {!borough && !here.length && !picked && (
+        <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+          Tap a borough to see its homes: the number is how many, and darker means more. Borough outlines contain OS and ONS data &copy; Crown copyright.
+        </p>
       )}
       {officers && officers.unplaced.length > 0 && (
         <p className="m-0 text-[13px] text-[var(--ink-muted)]" title={officers.unplaced.map((o) => o.name).join('\n')}>
           {officers.unplaced.length} housing {officers.unplaced.length === 1 ? 'officer has' : 'officers have'} no council recorded, so {officers.unplaced.length === 1 ? 'is' : 'are'} not on the map (add it on Councils).
         </p>
       )}
-      {unplaced.length > 0 && (
+      {!borough && unplaced.length > 0 && (
         <p className="m-0 text-[13px] text-[var(--ink-muted)]" title={unplaced.map((p) => p.address_line).join('\n')}>
-          {unplaced.length} {unplaced.length === 1 ? 'home has' : 'homes have'} no postcode, so {unplaced.length === 1 ? 'it is' : 'they are'} not on the map. Switch to the list to see {unplaced.length === 1 ? 'it' : 'them'}.
+          {unplaced.length} {unplaced.length === 1 ? 'home has' : 'homes have'} no postcode, so {unplaced.length === 1 ? 'it has' : 'they have'} no pin. Open {unplaced.length === 1 ? 'its' : 'their'} borough or the list to see {unplaced.length === 1 ? 'it' : 'them'}.
         </p>
       )}
     </div>
@@ -143,11 +169,79 @@ export function MapView({ properties, matches, applicants, providers, choices, r
 
 const firstName = (a: Applicant) => a.full_name.split(' ')[0];
 
+/** Over the foot of the map, after a tap on a borough: its homes, cheapest first, each a tap from its card and its pin. With
+ *  none there, the nearest boroughs that have some. */
+function BoroughSheet({ name, homes, counts, focus, onClose, onBorough, onHome, onList }: {
+  name: string; homes: Property[]; counts: ReadonlyMap<string, number>; focus: Applicant | null;
+  onClose: () => void; onBorough: (name: string) => void; onHome: (p: Property) => void; onList: () => void;
+}) {
+  const list = useMemo(() => homes.map((p) => ({ p, rent: homeRent(p) })).sort((a, b) => (a.rent ?? Infinity) - (b.rent ?? Infinity) || a.p.address_line.localeCompare(b.p.address_line)), [homes]);
+  const rents = list.map((x) => x.rent).filter((r): r is number => r !== null);
+  const near = homes.length ? [] : nearestWithHomes(name, counts);
+  const who = focus ? ` that ${homes.length === 1 ? 'suits' : 'suit'} ${firstName(focus)}` : '';
+  return (
+    <div className="flex flex-col">
+      <div className="sticky top-0 z-10 flex items-center gap-1 border-b border-[var(--line)] bg-[var(--surface)] py-2 pl-4 pr-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 truncate text-[15px] font-semibold leading-tight text-[var(--ink)]">{name}</h2>
+          <div className="truncate text-[13px] text-[var(--ink-muted)]">
+            {homes.length} {homes.length === 1 ? 'home' : 'homes'}{who}{rents.length > 0 && ` · ${poundsRounded(rents[0])}${rents.length > 1 && rents[rents.length - 1] !== rents[0] ? ` to ${poundsRounded(rents[rents.length - 1])}` : ''}`}
+          </div>
+        </div>
+        {homes.length > 0 && !focus && (
+          <button type="button" onClick={onList} className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-[var(--link)] hover:bg-[var(--surface-2)]">
+            <Icon name="list" size={15} />As a list
+          </button>
+        )}
+        <button type="button" onClick={onClose} aria-label={`Close ${name}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={18} /></button>
+      </div>
+      {homes.length === 0 && (
+        <div className="flex flex-col gap-2 px-4 py-3 text-[14px] text-[var(--ink)]">
+          <p className="m-0">None of the homes you are showing are in {name}.{near.length > 0 && ' The nearest are in:'}</p>
+          {near.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {near.map((b) => (
+                <button key={b.name} type="button" onClick={() => onBorough(b.name)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
+                  {b.name}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{b.n}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
+        {list.map(({ p }) => {
+          const lha = lhaCheck(p);
+          return (
+            <li key={p.id}>
+              <button type="button" onClick={() => onHome(p)} className="flex min-h-[56px] w-full items-center gap-2 px-4 py-2 text-left hover:bg-[var(--surface-2)]">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-medium text-[var(--ink)]">{p.address_line}</span>
+                  <span className="block text-[13px] text-[var(--ink-muted)]">
+                    <strong className="text-[var(--ink)]">{rentShown(p)}</strong> · {p.property_type || 'Type not stated'}
+                    {lha && lha.status !== 'unknown' && <> · <span className={lha.status === 'over' ? 'text-[var(--danger)]' : ''}>{lhaWords(lha)}</span></>}
+                    {p.status === 'under_offer' && ' · Under offer'}
+                    {p.not_ready_at && <span className="font-medium text-[var(--danger)]"> · Not ready</span>}
+                  </span>
+                </span>
+                <Icon name="chevronRight" size={16} className="shrink-0 text-[var(--ink-muted)]" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /** Over the foot of the map, after a tap on a home: its address, type, rent, LHA and provider, and the way to it. Homes at
  *  one address are a list of the same. */
-function PlaceSheet({ properties, matches, providers, focus, onClose, onCard }: {
+function PlaceSheet({ properties, matches, providers, focus, onClose, onCard, back }: {
   properties: Property[]; matches: Map<string, RuledMatch[]>; providers: Provider[]; focus: Applicant | null;
   onClose: () => void; onCard: (id: string) => void;
+  /** the way back to the borough's list, in words */
+  back: string | null;
 }) {
   const many = properties.length > 1;
   const place = placeKey(properties[0]);
@@ -166,6 +260,11 @@ function PlaceSheet({ properties, matches, providers, focus, onClose, onCard }: 
   const closeButton = <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={18} /></button>;
   return (
     <div className="flex flex-col">
+      {back && (
+        <button type="button" onClick={onClose} className="flex min-h-[40px] items-center gap-1 border-b border-[var(--line)] px-3 text-left text-[13px] font-medium text-[var(--link)] hover:bg-[var(--surface-2)]">
+          <Icon name="chevronLeft" size={15} />{back}
+        </button>
+      )}
       {many && (
         <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-4 py-1.5">
           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[var(--ink)]">

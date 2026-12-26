@@ -18,8 +18,8 @@ export const PILL = 32;
 const CLEAR = 6;
 /** As far in as tapping a circle goes: homes still together here are at the same place, near enough. */
 export const DEEPEST = 17;
-/** Greater London, as far as homes go: the map opens here. */
-export const LONDON: [LatLng, LatLng] = [[51.3, -0.5], [51.68, 0.29]];
+/** Greater London, edge to edge: the map opens here. */
+export const LONDON: [LatLng, LatLng] = [[51.286, -0.511], [51.693, 0.336]];
 
 /** Homes at one place (one postcode, or one district where that is all Keel has). */
 export interface Spot<T> { key: string; pt: LatLng; homes: T[] }
@@ -52,11 +52,12 @@ const tooClose = (a: Box, b: Box) => touches(a, b) || Math.hypot(a.x - b.x, a.y 
 /** How wide a pill is drawn for its words: never narrower than on the screen, so the sums hold. */
 export const pillWidth = (label: string) => Math.max(ROUND, 26 + label.length * 8.6);
 
-/** The pins to draw at a zoom. `rentOf` is the words on a home's own pill. */
-export function gather<T>(spots: Spot<T>[], zoom: number, rentOf: (home: T) => string): Pin<T>[] {
+/** The pins to draw at a zoom. `rentOf` is the words on a home's own pill; `rentsFrom` the zoom they start at (a borough that
+ *  has been picked shows its rents whatever its size). */
+export function gather<T>(spots: Spot<T>[], zoom: number, rentOf: (home: T) => string, rentsFrom = RENTS_FROM): Pin<T>[] {
   const make = (group: Spot<T>[], x: number, y: number): Pin<T> => {
     const homes = group.flatMap((s) => s.homes);
-    const rent = homes.length === 1 && zoom >= RENTS_FROM ? rentOf(homes[0]) : null;
+    const rent = homes.length === 1 && zoom >= rentsFrom ? rentOf(homes[0]) : null;
     return { pt: group.length === 1 ? group[0].pt : unproject(x, y, zoom), x, y, kind: rent === null ? 'count' : 'rent', label: rent ?? String(homes.length),
       w: rent === null ? ROUND : pillWidth(rent), h: rent === null ? ROUND : PILL, homes, spots: group };
   };

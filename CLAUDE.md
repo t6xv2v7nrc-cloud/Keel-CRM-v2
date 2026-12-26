@@ -116,6 +116,14 @@ src/
                       one colour, gold only for the one picked; opens on `LONDON`, never fitted to every home (`frameOf`), with a live
                       "N outside London" button; a tap zooms (`zoomFor`), or lists homes at one address (`comesApart`); officers'
                       squares only where there is room (`clearOf`), off as standard; scripts/test-map-pins.ts),
+              boroughMap.ts (26 December 2026, his ask: "click on each borough and see the relevant units"): on the Properties map each
+                      London borough is outlined, shaded by how many homes, with the number on it (`boroughNumbers`: all 33 fit, none
+                      touch, inside their own; sizes in map.css must match) from `BOROUGHS_FROM` to `BOROUGHS_TO`, where only homes with
+                      no outline are pins; a tap (`boroughAt`, forgiving for a thumb; held 0.3 seconds in case it is a double tap)
+                      sets the page's own borough filter, so the map, the list and Filters always agree; `boxOf` fits it clear of its
+                      list (BoroughSheet in MapView.tsx, cheapest first, As a list); an empty one names the nearest with homes; a home's
+                      borough is always `boroughOf` (councilPlaces.ts: "Kingston" is Kingston upon Thames, "Thurrock (Essex)" is
+                      Thurrock), never `p.borough`; /properties?borough=Harrow opens one; scripts/test-borough-map.ts),
               geo.ts (placing postcodes via postcodes.io, cached per device; a client's areas as districts; `locateCouncils`:
                       a council at the middle of its districts, else by name from postcodes.io places),
               officerMap.ts (housing officers on the Properties map: `officerPlaces` groups the officer list and officers

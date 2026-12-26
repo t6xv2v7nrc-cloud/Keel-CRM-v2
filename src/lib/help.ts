@@ -486,7 +486,8 @@ export const HELP = {
   map: {
     title: 'Map',
     body: [
-      'The map opens on London. Homes close together are one circle with how many there are: tap it to zoom in. From about a borough across, each home on its own shows its rent. The button at the top says how many of the homes shown are outside London; tap it to see them all, and again to come back.',
+      'The map opens on London, each borough with how many homes it has: darker means more. Tap a borough and it fills the map, with its homes listed, cheapest first, and pinned. Tap one for its card; tap the next borough to move on, or Back to London. A borough with none names the nearest that have some. As a list shows the same homes on the Properties list.',
+      'Outside London, and closer in, homes near each other are one circle with how many there are: tap it to zoom in. From about a borough across, each home on its own shows its rent. The button at the top says how many of the homes shown are outside London; tap it to see them all, and again to come back.',
       'Tap a home for its address, type, rent, LHA and provider, with directions and a way to its full card. Homes at one address stay one circle, and a tap lists them. The one you picked turns gold.',
       'What to show, the type, borough, LHA and provider are behind Filters, which counts how many are on.',
       'Full screen (the square button) gives the map the whole screen, for a phone; Near me (the target button) shows where you are, handy between viewings. Your location stays on your device.',

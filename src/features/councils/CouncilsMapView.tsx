@@ -385,7 +385,7 @@ function CouncilSheet({ c, asOf, onClose }: { c: CouncilActivity; asOf: string |
 
       <div className="flex flex-wrap gap-2 border-t border-[var(--line)] pt-3">
         {!c.next && c.homes.length > 0 && c.sendable.length > 0 && <Link to={send} className={quiet}><Icon name="send" size={14} />Send them the list</Link>}
-        {c.homes.length > 0 && <Link to={`/properties?q=${encodeURIComponent(c.homes[0].borough ?? c.homes[0].area ?? c.council.name)}`} className={quiet}><Icon name="building" size={14} />See {plural(c.homes.length, 'home')}</Link>}
+        {c.homes.length > 0 && <Link to={`/properties?borough=${encodeURIComponent(c.council.name)}`} className={quiet}><Icon name="building" size={14} />See {plural(c.homes.length, 'home')}</Link>}
         <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${c.council.office}, ${c.council.postcode}`)}`} target="_blank" rel="noreferrer" className={quiet}><Icon name="route" size={14} />Directions</a>
       </div>
       <p className="m-0 text-[12px] text-[var(--ink-muted)]">{c.council.office}, {c.council.postcode}</p>
