@@ -1709,6 +1709,8 @@ async function updateDeal(id: string, patch: Record<string, unknown>) {
   return supabase.from('deals').update(Object.fromEntries(Object.entries(patch).filter(([k]) => !OUTCOME_COLUMNS.includes(k)))).eq('id', id);
 }
 
+const NOT_SENT_UPDATE = 'Adding a home without sending it needs a one-off database update: run supabase/migrations/0054_not_sent_yet.sql in the Supabase SQL Editor.';
+
 type DealProperty = { id?: string; address_line: string };
 const dealPropertyId = (p: DealProperty) => (p.id && !isLocalProperty(p.id) ? p.id : null);
 
@@ -1721,8 +1723,13 @@ export function useAddDeals() {
     }): Promise<Deal[]> => {
       const rows = properties.map((p) => ({ applicant_id: applicantId, property_id: dealPropertyId(p), address: p.address_line, status }));
       const { data, error } = await supabase.from('deals').upsert(rows, { onConflict: 'applicant_id,address', ignoreDuplicates: true }).select();
-      if (error) throw missingTable(error) ? new Error(PROGRESS_UPDATE) : error;
+      if (error) throw missingTable(error) ? new Error(PROGRESS_UPDATE) : status === 'added' && error.code === '23514' ? new Error(NOT_SENT_UPDATE) : error;
       const added = (data ?? []) as Deal[];
+      // one that was only added for them has now reached them
+      if (status !== 'added') {
+        const { error: e } = await supabase.from('deals').update({ status }).eq('applicant_id', applicantId).eq('status', 'added').in('address', rows.map((r) => r.address));
+        if (e) throw e;
+      }
       if (added.length && !quiet) {
         await supabase.from('activities').insert({
           entity_type: 'applicant', entity_id: applicantId, kind: 'progress',

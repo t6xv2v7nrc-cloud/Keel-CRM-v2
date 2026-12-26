@@ -24,6 +24,7 @@ import { activeSettings } from './settings';
 import { periodOf } from './targets';
 import type { Period, TargetLine } from './targets';
 import { isoDay } from './calls';
+import { wasSent } from './progress';
 import { shortDay } from './format';
 
 export interface KpiData {
@@ -125,7 +126,7 @@ export function kpisFor(p: Pick<Period, 'from' | 'to'>, data: KpiData, now = new
   // properties sent in the period, to clients or in the Mailer, and how many were within LHA
   const sentIds = new Set<string>();
   const byAddress = new Map(data.properties.map((x) => [x.address_line, x.id]));
-  for (const d of data.deals) if (within(d.created_at, p)) { const id = d.property_id ?? byAddress.get(d.address); if (id) sentIds.add(id); }
+  for (const d of data.deals) if (wasSent(d) && within(d.created_at, p)) { const id = d.property_id ?? byAddress.get(d.address); if (id) sentIds.add(id); }
   for (const s of data.sends) if (within(s.sent_at, p)) for (const id of s.property_ids ?? []) sentIds.add(id);
   let w = 0, over = 0, unknown = 0;
   for (const id of sentIds) {

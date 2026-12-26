@@ -76,8 +76,8 @@ src/
                            one-line reason (`line`), expected income (`incomeFor`: provider fee + incentive on Finances, else
                            the scheme's max, else "likely" for an officer referral); on a property, incentive-bearing first;
                            `hiddenForApplicant` counts what the rules hid; UI bits in features/properties/MatchBits.tsx;
-                           the matching brief (0028 to 0036): a single or couple who asked for a bedroom never gets a studio or
-                           room (`wants_1bed`); two or more adults moving in (`rateOf(...).adults`: recorded above the standard 1, a couple, else
+                           the matching brief (0028 to 0036): a single who asked for a 1 bed never gets a room, but gets studios after the 1 beds
+                           (26 December 2026; not with `noStudio`, "no studios", or 2 beds; `wants_1bed`); two or more adults moving in (`rateOf(...).adults`: recorded above the standard 1, a couple, else
                            read from their words) never get a studio or room, whatever they asked (`one_room`); step-free clients never see an upper floor with no lift recorded, and a floor nobody
                            recorded shows with an amber "ask first" (`accessOf`, `floorOf` reads the notes and address; `askTheFloor` puts it in the message); over
                            LHA is fine within `max_top_up` ("£50 over LHA, within their £200 top-up") or, with PIP, LCWRA or work, their budget (`budgetReach`); `too_far` from their
@@ -87,7 +87,13 @@ src/
                            (self-contained, en-suite, room; exempt housing association first for PIP/ESA; nearest; photos;
                            most room under LHA); a client's page suggests the best 1 to 3 (`bestForClient`, used by the client page, Bin and triage: made up to 3 for
                            `outOfArea` clients); `closeMatches`: when nothing fits, homes with one thing in the way and what to ask, never
-                           counted or recommended; page switches `showStudios`, `showElsewhere`; scripts/test-nothing-fits.ts),
+                           counted or recommended; scripts/test-nothing-fits.ts; `bestForClient` always keeps one home their LHA covers
+                           by itself when the rest need a top-up or budget; BACK-UPS (26 December 2026, his ask: "the rules shouldn't be deal
+                           breakers"): with `everything` no rule stops, each is noted in `match.stops` (`scoreAnyway` for the scores'
+                           own); `backupsForApplicant`, `backupsForProperty`, `letGo`; the panel is features/properties/Backups.tsx on the
+                           client page, the Bin's Homes step and each property card, let go for that client and visit only; never counted,
+                           recommended or sent in one go; a new rule needs `RULE_LABEL` and must go through `hide()` or `no()`, never a
+                           bare return; scripts/test-backups.ts),
               buildings.ts (`buildingOf`, `sameBuilding`: flats at one address are one building; `turnedDown`: said no
                       at the viewing, or fell through over the place, landlord or money; not let to someone else, landlord
                       pulled out, client quiet or housed elsewhere); matchRules hides every unit in a building the client
@@ -109,7 +115,8 @@ src/
               officerMap.ts (housing officers on the Properties map: `officerPlaces` groups the officer list and officers
                       named only on clients by council, with send status from `mailingList`, clients referred; squares
                       on the map (features/map), a council's officers in a panel under it; no call or email to one who left),
-              progress.ts (deals: each property a client is going for; stage follows deals, next steps, stuck, gone cold,
+              progress.ts (deals: each property a client is going for; 'added' (0054, "Not sent yet") is chosen by hand and not sent: use
+                           `wasSent` and `isGoing`, never `status !== 'sent'`; sending it makes it 'sent'; stage follows deals, next steps, stuck, gone cold,
                            the move-in checklist on accepted and moved-in deals (`deals.checklist`, items in Settings)),
               viewings.ts (0022: how a viewing went (viewed, no_show, offered, declined, signed; `outcomeForMove` writes it as
                            deals move), why a deal was lost (`LOST_REASONS` grouped by `reason_lost`; old ones read by
@@ -435,14 +442,14 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   nested list, never "LHA: the 1 bed rate in ..." sentences.
 - Matching rules (Step 6, matchRules.ts) decide what anyone is offered: within the LHA the client is paid there (wins
   over the premium rule), in an LHA area they want, a kind of place that suits them; out-of-London never to a London
-  officer's client by default. What the rules hide is counted under each list, with Show over LHA and Show outside
-  London switches (personal settings set the default). Needed for matching (Profile): postcode area, age band, who is
+  officer's client by default. What the rules hold back waits in Back-up homes or clients under each list (personal settings
+  Show over LHA and Show outside London start those two let go). Needed for matching (Profile): postcode area, age band, who is
   moving in, UC, benefit cap, PIP or LCWRA (`matchingGaps`).
 - Properties are ready to send by default: the suppliers see to their safety checks. Missing papers or photos never hold
   one back (recorded ones that have lapsed show amber); only Ridwan's Mark not ready (0025, with a reason, logged) does:
   a banner across the card, a red "Not ready to send" on every match, never in a client's best 3 or any WhatsApp send.
-  Do not make papers or photos block again unless he says. Over LHA (£1 or more, `overLha`) is hidden from clients
-  unless Show over LHA, but Ridwan can send it from the Mailer: it shows red and the message says how far over.
+  Do not make papers or photos block again unless he says. Over LHA (£1 or more, `overLha`) is a back-up for clients
+  (or shown in red with Show over LHA on Properties), but Ridwan can send it from the Mailer: it shows red and the message says how far over.
 - PIP exempts a client from every cap and the shared rate, whatever else is recorded (`benefitCapOf`, `sharedRateExempt`
   in search.ts, the one rule everywhere): no benefit cap, no UC-only limit, the 1 bed rate at any age (age not needed).
   LCWRA lifts the benefit cap and the UC-only limit, not the shared rate. PIP clients are still held to LHA (Step 6).
@@ -450,6 +457,9 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   leaver under 25, domestic abuse, MAPPA, PIP, other), set on Client details; exempt is paid the 1 bed rate (`rateOf`).
   Keel suggests it (hostel, or notes naming an exemption, `sarSuggestion`) and never sets it by itself; marked not exempt,
   notes never override it.
+- No matching rule is a deal breaker (26 December 2026, his ask: "let me remove them if I need to to see back up options"): what fits is the
+  list and is all Keel recommends; everything else waits in Back-up homes with its reasons, one tap each to let go. Studios and 1 beds both go to
+  anyone paid the 1 bed rate who asked for a 1 bed, 1 beds first. Keel never says a home was sent unless it was.
 - Nobody sees nothing without being told why (25 December 2026, Ridwan: "nothing is recommended ... it's costing me sign ups").
   Missing facts about a home (its floor) are a check to make, never a reason to hide it: hardly any are recorded. A budget
   over the LHA counts as what they can add for PIP, LCWRA or work (`budgetOverLha`, Team settings, on as standard; a recorded
@@ -669,7 +679,7 @@ Never commit `.env.local`. Never expose the service role key or Anthropic key to
   machine; new tables only, RLS on, read by signed-in people, written by the server only). Then 0046 (council_emails: who, when and the
   subject of emails with councils for the map and Past mailers; a new table only, RLS on, signed-in only).
   Then 0051 to 0053 (applied by Claude 25 December 2026): 0051 merges undone for 30 days (`client_merges`), 0052
-  `not_duplicates` for the whole team, 0053 `tasks`. Before those, 0047 (team_members and the rule on every table that only the team may open it: restrictive `keel_guard_*` policies
+  `not_duplicates` for the whole team, 0053 `tasks`. 0054 (deals can be 'added', not sent yet; merge knows it comes before sent). Before those, 0047 (team_members and the rule on every table that only the team may open it: restrictive `keel_guard_*` policies
   beside the old ones; `keel_door`, `keel_accounts`, `keel_set_access`), 0048 (audit_log, `keel_note`) and 0049
   (`keel_person_record`, `keel_erase_client`, owner only), then 0050 (the limited level, where
   everyone new starts: `keel_on_team`, `keel_homes`; it replaces 0047's `keel_allowed`, `keel_door` and `keel_set_access`, so never

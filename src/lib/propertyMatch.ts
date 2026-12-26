@@ -99,6 +99,9 @@ export function peopleWords(p: Pick<PaidRooms, 'adults' | 'children' | 'children
   return `${adults} and ${p.children === 1 ? 'a child' : `${p.children} children`}`;
 }
 
+// "no studios", "I don't want a studio", "not a room or studio", "at least a 1 bed", "1 bed minimum"
+const NO_STUDIO = /\b(?:no|not|never|avoid|don['’]?t\s+want|do\s+not\s+want|(?:can['’]?t|cannot)\s+(?:live\s+in|do|take))\s+(?:(?:an?|any|another|the|more|hmos?|en-?suite|rooms?|bedsits?|shared|or|and)[\s,]+){0,4}studios?\b|\b(?:at\s+least|minimum(?:\s+of)?)\s+(?:an?\s+)?(?:1|one)\s*-?\s*bed|\b(?:1|one)\s*-?\s*bed(?:room)?s?\s+(?:flat\s+)?(?:minimum|only)\b/i;
+
 interface Needs {
   wantedAreas: string[];
   wantedDistricts: string[];
@@ -125,6 +128,8 @@ interface Needs {
   /** for a family, the bedrooms their LHA pays for (`paidRoomsOf`); null for anyone else */
   paid: PaidRooms | null;
   needsStepFree: boolean;
+  /** said no to a studio ("no studios", "at least a 1 bed"): then it is not offered beside the 1 beds */
+  noStudio: boolean;
   furnished: 'yes' | 'no' | null;
   budget: number | null;
   /** the rent they can reach over their LHA: their budget, when they have more than UC to pay it with (`budgetReach`) */
@@ -327,6 +332,7 @@ function readNeeds(a: Applicant): Needs {
     children,
     paid,
     needsStepFree: STEP_FREE.test(text),
+    noStudio: NO_STUDIO.test(text),
     furnished: /\bunfurnished\b/i.test(text) ? 'no' : /\bfurnished\b/i.test(text) ? 'yes' : null,
     budget: a.budget_pcm ?? null,
     budgetReach: budgetReach(a),
@@ -461,14 +467,33 @@ const householdWords = (x: Needs) =>
 
 // ── Scoring ────────────────────────────────────────────────────────
 
-/** `elsewhere`: areas they did not ask for are let through too, as possible (Show other areas on a client's page). */
-export function scoreMatch(p: PropertyLike, a: Applicant, elsewhere = false): Match | null {
+/** What stands between a home and a client when the scores say no. */
+export type ScoreStop = 'size' | 'too_big' | 'shared' | 'one_room' | 'over_lha' | 'over_budget' | 'area' | 'unsure';
+
+/** How well a home suits a client, or null when it does not. */
+export const scoreMatch = (p: PropertyLike, a: Applicant): Match | null => score(p, a, null);
+
+/** The same, whatever is in the way: the match all the same, with each thing that would have stopped it. Null only for a
+ *  client who is not being matched at all (housed, lost or on ice). */
+export function scoreAnyway(p: PropertyLike, a: Applicant): { match: Match; stops: Array<{ rule: ScoreStop; why: string }> } | null {
+  const stops: Array<{ rule: ScoreStop; why: string }> = [];
+  const match = score(p, a, stops);
+  return match && { match, stops };
+}
+
+function score(p: PropertyLike, a: Applicant, stops: Array<{ rule: ScoreStop; why: string }> | null): Match | null {
   if (!MATCHABLE_STAGES.has(a.stage) || isIced(a)) return null; // on ice: nothing offered until they are back
   const need = clientNeeds(a);
   const f = propertyFacts(p);
   const reasons: string[] = [];
   const cautions: string[] = [];
   let score = 0;
+  // true to stop here; when everything is wanted, what is in the way is noted instead and it carries on
+  const no = (rule: ScoreStop, why: string) => {
+    if (!stops) return true;
+    if (!stops.some((s) => s.rule === rule)) stops.push({ rule, why });
+    return false;
+  };
   const bedLabel = (b: number) => (b === 0 ? (f.kind === 'room' ? 'Room' : 'Studio') : `${b} bed`);
   const askLabel = (min: number, max: number) =>
     min === max ? (min === 0 ? 'studio' : `${min} bed`) : min === 0 ? `studio or ${max} bed` : `${min}-${max} bed`;
@@ -479,9 +504,9 @@ export function scoreMatch(p: PropertyLike, a: Applicant, elsewhere = false): Ma
 
   // Size (a room for a family or a couple, or a studio for a family, never works)
   const isFamily = need.household === 'family' || need.children > 0;
-  if (f.kind === 'room' && (isFamily || need.household === 'couple')) return null;
-  if (f.kind === 'studio' && isFamily) return null;
-  if (f.shared && need.selfContained) return null; // they want nothing shared
+  if (f.kind === 'room' && need.household === 'couple' && no('one_room', 'A room: a couple moving in')) return null;
+  if ((f.kind === 'room' || f.kind === 'studio') && isFamily && no('size', `${f.kind === 'room' ? 'A room' : 'A studio'}: too small for a family`)) return null;
+  if (f.shared && need.selfContained && no('shared', 'Shared kitchen or bathroom: they want nothing shared')) return null;
   if (f.beds == null) {
     cautions.push('Size not stated');
   } else if (need.beds) {
@@ -489,8 +514,18 @@ export function scoreMatch(p: PropertyLike, a: Applicant, elsewhere = false): Ma
     if (f.beds >= min && f.beds <= max) {
       score += 25;
       reasons.push(`${bedLabel(f.beds)} suits ${asked ? `their ask (${askLabel(min, max)})` : householdWords(need)}`);
+    } else if (f.beds === 0 && f.kind === 'studio' && min === 1 && asked && !isFamily && !need.noStudio) {
+      // a studio is paid at the 1 bed rate too, so whoever qualifies for one qualifies for the other: just after the 1 beds
+      if (f.shared) {
+        // an en-suite studio is paid the same, but the kitchen is not their own: worth asking, after the rest
+        score += 8;
+        cautions.push('En-suite studio, they asked for a 1 bed');
+      } else {
+        score += 18;
+        reasons.push('Studio suits as well as a 1 bed');
+      }
     } else if (f.beds < min) {
-      if (isFamily) return null; // too small for a family
+      if (isFamily && no('size', `${bedLabel(f.beds)}: they need ${min} bedrooms`)) return null; // too small for a family
       score += 3;
       cautions.push(`Smaller than asked (${askLabel(min, max)})`);
     } else if (f.beds - max === 1) {
@@ -498,7 +533,7 @@ export function scoreMatch(p: PropertyLike, a: Applicant, elsewhere = false): Ma
       cautions.push('Bigger than needed');
     } else if (premiumFit) {
       cautions.push('Much bigger than needed');
-    } else {
+    } else if (no('too_big', `${bedLabel(f.beds)}: they need ${askLabel(min, max)}`)) {
       return null; // far too big to be affordable or suitable
     }
   }
@@ -509,7 +544,7 @@ export function scoreMatch(p: PropertyLike, a: Applicant, elsewhere = false): Ma
   // On UC alone: over the limit is not affordable, so not a match
   // (following their LHA, a property whose LHA is known is judged against it in matchRules instead)
   const flatCap = need.rentCap !== null && !(need.capFollowsLha && lha) ? need.rentCap : null;
-  if (flatCap !== null && rent != null && rent > flatCap) return null;
+  if (flatCap !== null && rent != null && rent > flatCap && no('over_lha', `${money(rent)} is over the ${money(flatCap)} limit for UC alone`)) return null;
   let judgedOnLha = false;
   if (premiumFit) {
     score += 15;
@@ -576,16 +611,14 @@ export function scoreMatch(p: PropertyLike, a: Applicant, elsewhere = false): Ma
   else if (hasWants && f.borough) {
     const names = need.askNames.slice(0, 3);
     const wants = `Wants ${names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0] ?? 'another area'}`;
-    if (elsewhere || (need.openToOthers && !need.strictArea)) {
+    if (need.openToOthers && !need.strictArea) {
       score += 3;
-      cautions.push(`${wants}, this is ${f.borough}${elsewhere ? '' : ' (says they are open to other areas)'}`);
+      cautions.push(`${wants}, this is ${f.borough} (says they are open to other areas)`);
     } else {
       areaFit = false;
       score -= 30;
       cautions.push(`${wants}, this is ${f.borough}`);
     }
-  } else if (elsewhere) {
-    score += 3;
   } else {
     areaFit = false;
   }
@@ -613,14 +646,23 @@ export function scoreMatch(p: PropertyLike, a: Applicant, elsewhere = false): Ma
 
   const rentFit = reasons.some((r) => /within|rent, on benefits|under their LHA|At their LHA/.test(r));
   if (!premiumFit) { // the premium rule always offers it
-    if (!areaFit && !rentFit && !isUrgent(a)) return null;
-    if (score < 30) return null;
+    const elsewhere = () => cautions.find((c) => /^Wants /.test(c)) ?? (need.councilBorough && f.borough ? `Their council is ${need.councilBorough}, this is ${f.borough}` : 'Not known to be where they want');
+    if (!areaFit && !rentFit && !isUrgent(a) && no('area', elsewhere())) return null;
+    if (score < 30) {
+      const is = (re: RegExp) => cautions.find((c) => re.test(c));
+      const budget = is(/ over budget$/), lhaOver = is(/over their LHA/), small = is(/^Smaller than asked/), big = is(/igger than needed$/);
+      const [rule, why]: [ScoreStop, string] = !areaFit ? ['area', elsewhere()] : budget ? ['over_budget', budget] : lhaOver ? ['over_lha', lhaOver]
+        : small ? ['size', small] : big ? ['too_big', big] : ['unsure', 'Not enough known to say it fits'];
+      if ((!stops || !stops.length) && no(rule, why)) return null;
+    }
   }
   // Good and strong mean the area fits: an unknown or different area is never better than possible
-  const areaOff = areaUnknown || (elsewhere && !askedArea && !askedDistrict && !boroughWant && !ownCouncil && !nextToWant && !nextToCouncil) || !areaFit || cautions.some((c) => /open to other areas|\(shown as they are/.test(c));
+  const areaOff = areaUnknown || !areaFit || cautions.some((c) => /open to other areas|\(shown as they are/.test(c));
   // and so does the size, when they asked for one: a place nobody has recorded the size of is only a maybe
-  const sizeOff = f.beds == null && need.beds?.asked === true;
-  const strength: Strength = areaOff || sizeOff ? 'possible' : score >= 70 ? 'strong' : score >= 45 ? 'good' : 'possible';
+  const sizeOff = (f.beds == null && need.beds?.asked === true) || cautions.some((c) => /^En-suite studio, they asked/.test(c));
+  // a studio for someone who asked for a 1 bed fits, but the 1 beds come first
+  const studioToo = reasons.some((r) => /^Studio suits as well/.test(r));
+  const strength: Strength = areaOff || sizeOff ? 'possible' : score >= 70 && !studioToo ? 'strong' : score >= 45 ? 'good' : 'possible';
   return { applicant: a, score, strength, reasons, cautions };
 }
 

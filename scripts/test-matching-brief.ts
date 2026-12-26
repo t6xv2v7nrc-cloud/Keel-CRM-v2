@@ -39,16 +39,16 @@ const property = (p: Partial<RuleProperty>): RuleProperty => ({
   created_at: '2026-10-25T10:00:00Z', ...p,
 });
 
-// ── B1: asked for a 1 bed: no studio or room ──
+// ── B1: asked for a 1 bed: studios too, after the 1 beds (Ridwan, 26 December 2026); never a room ──
 const oneBed = client({ notes: 'Looking for a 1 bed in Harrow' });
 const studio = property({ property_type: 'Studio', bedrooms: 0 });
 const r1 = ruledMatch(studio, oneBed, { today });
-check('B1: a single who asked for a 1 bed is not offered a studio', r1.hidden === 'wants_1bed' && /A studio: they asked for a 1 bed/.test(r1.why ?? ''), JSON.stringify(r1));
+check('B1: a single who asked for a 1 bed is offered a studio too, and told why', !!r1.match && r1.match.reasons.includes('Studio suits as well as a 1 bed') && r1.match.strength !== 'strong', JSON.stringify(r1));
 check('B1: nor a room', ruledMatch(property({ property_type: 'HMO Room', bedrooms: 0, accommodation_type: 'hmo_room', rent_pcm: Math.floor(nwl1 - 200) }), oneBed, { today }).hidden === 'wants_1bed');
 check('B1: a 1 bed is still offered', !!ruledMatch(property({}), oneBed, { today }).match);
 check('B1: "studio or 1 bed" still gets the studio', !!ruledMatch(studio, client({ notes: 'studio or 1 bed in Harrow' }), { today }).match);
-check('B1: a couple who asked for a 1 bed is not offered a studio', ruledMatch(studio, client({ household_type: 'couple', adults: 2, notes: '1 bed in Harrow for me and my partner' }), { today }).hidden === 'wants_1bed');
-check('B1: recorded bedrooms needed counts as the ask', ruledMatch(studio, client({ bedrooms_needed: 1 }), { today }).hidden === 'wants_1bed');
+check('B1: a couple who asked for a 1 bed is not offered a studio', ruledMatch(studio, client({ household_type: 'couple', adults: 2, notes: '1 bed in Harrow for me and my partner' }), { today }).hidden === 'one_room');
+check('B1: recorded bedrooms needed counts as the ask: a studio for 1, not for 2', !!ruledMatch(studio, client({ bedrooms_needed: 1 }), { today }).match && ruledMatch(studio, client({ bedrooms_needed: 2 }), { today }).hidden === 'wants_1bed');
 
 // ── Two or more adults: never a studio or room, whatever they asked for (Ridwan, December 2026) ──
 const coupleAny = client({ household_type: 'couple', adults: 2, notes: 'Studio or 1 bed in Harrow for me and my partner' });

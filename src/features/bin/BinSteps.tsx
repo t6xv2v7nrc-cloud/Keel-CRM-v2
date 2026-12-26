@@ -1,22 +1,23 @@
 // What happens to a client once their details are saved from the Bin: the homes they qualify for, best few ticked, or
 // why Keel cannot help; then the message to them, and to the officer who sent them. The steps are src/lib/binProcess.ts.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, Icon, useToast } from '../../components/ui';
 import { useAddDeals, useAddNote, useCloseReferral, useLogWhatsApp, useMatchOptions, usePeople, useProperties, useSentOnWhatsApp, useUpdateTriage, sentKey } from '../../lib/hooks';
 import { sizeKnown, stepsOf } from '../../lib/binProcess';
 import type { BinStep, OpenInBin } from '../../lib/binProcess';
-import { askTheFloor, bestForClient, closeMatches, hiddenForApplicant, hiddenWords, lhaFitOf, matchesForApplicant, overTheirLha } from '../../lib/matchRules';
+import { askTheFloor, backupsForApplicant, bestForClient, closeMatches, lhaFitOf, matchesForApplicant, overTheirLha } from '../../lib/matchRules';
 import { matchingGaps } from '../../lib/clientProfile';
-import { activeSettings } from '../../lib/settings';
 import { clientMessage, waitingMessage } from '../../lib/whatsapp';
 import { rentShown } from '../../lib/lha';
 import { shortAddress } from '../../lib/progress';
 import { fromHousingOfficer } from '../../lib/money';
 import { closeLine, tellsClient } from '../../lib/closeReferral';
 import { replyState } from '../../lib/viewings';
+import type { RuledPropertyMatch } from '../../lib/matchRules';
 import { CloseList, FitBadge, RuleWarnings } from '../properties/MatchBits';
+import { Backups, sizeNote, StopChips } from '../properties/Backups';
 import { SentTag } from '../properties/WhatsApp';
 import { ClientMessage } from '../applicants/ClientMessage';
 import type { SentBy } from '../applicants/ClientMessage';
@@ -24,6 +25,7 @@ import { ReasonPicker, TellThem } from '../applicants/CloseReferral';
 import { ReplyButtons } from '../triage/Triage';
 import { useTriage } from '../triage/useTriage';
 import { Questions } from './Questions';
+import type { SentOnWhatsApp } from '../../lib/hooks';
 import type { Applicant, Property } from '../../lib/types';
 
 /** The three steps across the top, and a way out. */
@@ -112,9 +114,8 @@ function HomesStep({ applicant, picked, move }: { applicant: Applicant; picked: 
   const answer = useUpdateTriage();
   const { toast } = useToast();
   const available = useMemo(() => properties.filter((p) => p.status === 'void' || p.status === 'under_offer'), [properties]);
-  const opts = useMemo(() => ({ ...base, showOverLha: false, showOutsideLondon: activeSettings().showOutsideLondon }), [base]);
+  const opts = useMemo(() => ({ ...base, showOverLha: false, showOutsideLondon: false }), [base]);
   const fits = useMemo(() => matchesForApplicant(applicant, available, opts).filter((x) => !x.property.not_ready_at && !overTheirLha(x.match)), [applicant, available, opts]);
-  const hidden = useMemo(() => hiddenForApplicant(applicant, available, opts), [applicant, available, opts]);
   const sure = fits.filter((x) => sizeKnown(x.match)), maybe = fits.length - sure.length;
   const best = bestForClient(applicant, sure.length ? sure : fits);
   // nothing fits: what comes close, and what to ask
@@ -124,7 +125,9 @@ function HomesStep({ applicant, picked, move }: { applicant: Applicant; picked: 
   // the best few not sent before, until someone ticks for themselves
   const [ticked, setTicked] = useState<string[] | null>(picked.length ? picked : null);
   const on = ticked ?? best.filter((x) => sizeKnown(x.match) && !wasSent(x.property.address_line)).map((x) => x.property.id);
-  const going = fits.filter((x) => on.includes(x.property.id));
+  // the ones a rule holds back, to tick as back-ups; those that come close are listed with what to ask
+  const loadBackups = useCallback(() => backupsForApplicant(applicant, available, opts).filter((x) => !x.property.not_ready_at), [applicant, available, opts]);
+  const going = available.filter((p) => on.includes(p.id) && !p.not_ready_at);
   const shown = all ? fits : fits.filter((x) => best.includes(x) || (ticked ?? []).includes(x.property.id));
   const toggle = (id: string) => setTicked(on.includes(id) ? on.filter((x) => x !== id) : [...on, id]);
   const first = applicant.full_name.trim().split(/\s+/)[0];
@@ -139,34 +142,13 @@ function HomesStep({ applicant, picked, move }: { applicant: Applicant; picked: 
           </h4>
           <p className="m-0 mt-0.5 text-[14px] text-[var(--ink-muted)]">
             {sure.length ? `The right size, area and rent for them. Tick the ones to send.${maybe ? ` ${maybe} more might: nobody has recorded their size.` : ''}`
-              : maybe ? `${maybe === 1 ? 'One home' : `${maybe} homes`} might fit, but nobody has recorded the size. Check before you tick.` : isSuccess ? `${available.length} available${hidden.total ? `: ${hiddenWords(hidden)}` : ''}.` : ''}
+              : maybe ? `${maybe === 1 ? 'One home' : `${maybe} homes`} might fit, but nobody has recorded the size. Check before you tick.` : isSuccess ? `${available.length} available, each with something in the way. The back-ups below say what.` : ''}
           </p>
         </div>
 
         {shown.length > 0 && (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {shown.map(({ property: p, match: m }) => {
-              const yes = on.includes(p.id);
-              return (
-                <li key={p.id}>
-                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 transition-colors"
-                    style={{ borderColor: yes ? 'var(--accent)' : 'var(--line)', background: yes ? 'color-mix(in srgb, var(--accent-soft) 60%, var(--surface))' : 'var(--surface)' }}>
-                    <input type="checkbox" checked={yes} onChange={() => toggle(p.id)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
-                        <SentTag sent={wasSent(p.address_line)} />
-                      </span>
-                      <span className="mt-0.5 block text-[14px] text-[var(--ink)]">{[p.property_type, rentShown(p)].filter(Boolean).join(' · ')}</span>
-                      {m.line && <span className="mt-0.5 block text-[13px] text-[var(--ink-muted)]">{m.line}</span>}
-                      {m.cautions.length > 0 && <span className="mt-0.5 block text-[13px] text-[var(--note-fg)]">{m.cautions.slice(0, 2).join('. ')}</span>}
-                      {m.warnings.length > 0 && <span className="mt-1.5 flex flex-wrap gap-1"><RuleWarnings warnings={m.warnings} brief /></span>}
-                    </span>
-                    <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={null} /></span>
-                  </label>
-                </li>
-              );
-            })}
+            {shown.map((x) => <li key={x.property.id}><HomeTick x={x} on={on.includes(x.property.id)} onToggle={() => toggle(x.property.id)} sent={wasSent(x.property.address_line)} /></li>)}
           </ul>
         )}
         {fits.length > shown.length && (
@@ -174,6 +156,12 @@ function HomesStep({ applicant, picked, move }: { applicant: Applicant; picked: 
         )}
 
         {isSuccess && close.length > 0 && <CloseList items={close} />}
+
+        {isSuccess && available.length > fits.length && (
+          <Backups key={applicant.id} what="homes" sub="held back by the rules" load={loadBackups} stopsOf={(x) => x.match.stops} idOf={(x) => x.property.id} startOpen={!fits.length}>
+            {(x) => <div className="py-1.5"><HomeTick x={x} backup on={on.includes(x.property.id)} onToggle={() => toggle(x.property.id)} sent={wasSent(x.property.address_line)} /></div>}
+          </Backups>
+        )}
 
         {gaps.length > 0 && (
           <div className="rounded-lg border border-[var(--line)] px-3 pt-3 sm:px-4">
@@ -186,11 +174,35 @@ function HomesStep({ applicant, picked, move }: { applicant: Applicant; picked: 
       </div>
       <StepFoot>
         <Button variant="ghost" className="min-h-[44px] px-2" onClick={() => move({ step: 'reject' })}>Can&apos;t help them</Button>
-        <Button variant="primary" disabled={!isSuccess} onClick={() => move({ step: 'message', homes: going.map((x) => x.property.id), reject: null })}>
+        <Button variant="primary" disabled={!isSuccess} onClick={() => move({ step: 'message', homes: going.map((p) => p.id), reject: null })}>
           {going.length ? `Write the message with ${going.length === 1 ? 'this home' : `these ${going.length}`}` : fits.length ? 'Write to them without homes' : "Tell them we're looking"}<Icon name="arrowRight" size={16} />
         </Button>
       </StepFoot>
     </>
+  );
+}
+
+/** One home to tick: what it is, why it fits, or for a back-up what is in the way. */
+function HomeTick({ x: { property: p, match: m }, on, onToggle, sent, backup = false }: {
+  x: RuledPropertyMatch<Property>; on: boolean; onToggle: () => void; sent: SentOnWhatsApp | undefined; backup?: boolean;
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 transition-colors"
+      style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'color-mix(in srgb, var(--accent-soft) 60%, var(--surface))' : 'var(--surface)' }}>
+      <input type="checkbox" checked={on} onChange={onToggle} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]" />
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
+          <SentTag sent={sent} />
+        </span>
+        <span className="mt-0.5 block text-[14px] text-[var(--ink)]">{[p.property_type, rentShown(p)].filter(Boolean).join(' · ')}</span>
+        {m.line && !backup && <span className="mt-0.5 block text-[13px] text-[var(--ink-muted)]">{m.line}</span>}
+        {backup && sizeNote(m) && <span className="mt-0.5 block text-[13px] text-[var(--note-fg)]">{sizeNote(m)}</span>}
+        {m.cautions.length > 0 && !backup && <span className="mt-0.5 block text-[13px] text-[var(--note-fg)]">{m.cautions.slice(0, 2).join('. ')}</span>}
+        {(backup || m.warnings.length > 0) && <span className="mt-1.5 flex flex-wrap gap-1">{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={m.warnings} brief /></span>}
+      </span>
+      {!backup && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={null} /></span>}
+    </label>
   );
 }
 

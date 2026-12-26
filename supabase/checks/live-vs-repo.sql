@@ -66,7 +66,8 @@ with expect(migration, kind, name) as (values
   ('0050', 'function', 'keel_on_team'), ('0050', 'function', 'keel_homes'),
   ('0051', 'table', 'client_merges'), ('0051', 'function', 'keel_undo_merge'),
   ('0052', 'table', 'not_duplicates'),
-  ('0053', 'table', 'tasks')
+  ('0053', 'table', 'tasks'),
+  ('0054', 'data', 'deals can be saved as added (not sent yet)')
 ), found as (
   select e.migration, e.kind, e.name, case e.kind
     when 'table' then exists (select 1 from information_schema.tables t

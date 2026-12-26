@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useNoteViewed } from '../../lib/securityHooks';
@@ -6,12 +6,13 @@ import { Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSk
 import { sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useRequests, useSaveSettings, useSentOnWhatsApp, useSettings, useTasks } from '../../lib/hooks';
 import { tierNeeds } from '../../lib/clientProfile';
 import { brief } from '../../lib/propertyMatch';
-import { bestForClient, closeMatches, heldToAreas, hiddenForApplicant, matchesForApplicant } from '../../lib/matchRules';
-import { AskChip, FitBadge, GapsNote, HiddenNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from '../properties/MatchBits';
+import { backupsForApplicant, bestForClient, closeMatches, matchesForApplicant, ruledMatch } from '../../lib/matchRules';
+import { AskChip, FitBadge, GapsNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from '../properties/MatchBits';
+import { Backups, sizeNote, StopChips } from '../properties/Backups';
 import { gapsOf, prospectFor } from '../../lib/prospects';
 import { billsWords } from '../../lib/whatsapp';
 import type { Prospect, ProspectContext } from '../../lib/prospects';
-import type { RuledPropertyMatch } from '../../lib/matchRules';
+import type { Hidden, RuledPropertyMatch } from '../../lib/matchRules';
 import { OfficerMatchesLink } from '../properties/ShareLinks';
 import { activeSettings } from '../../lib/settings';
 import { money, shortDate, timeAgo } from '../../lib/format';
@@ -287,7 +288,14 @@ function NextStepCard({ applicant, ready }: { applicant: Applicant; ready: boole
 // ── Suitable properties ────────────────────────────────────────────
 
 
-/** The available properties this client could suit: the best few first, the rest on request. */
+/** The rules My settings lets go from the start, in the back-ups. */
+const letGoAtStart = (): Hidden[] => {
+  const s = activeSettings();
+  return [...(s.showOverLha ? ['over_lha', 'over_budget'] as const : []), ...(s.showOutsideLondon ? ['outside_london'] as const : [])];
+};
+
+/** The available properties this client could suit: the best few first, the rest on request, and under them the ones the
+ *  rules hold back, for when nothing fits or a back-up is wanted. */
 function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   const { data: properties = [] } = useProperties();
   const sent = useSentOnWhatsApp();
@@ -296,11 +304,8 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   const [pinned, setPinned] = useState<string | null>(null);
   const available = useMemo(() => properties.filter((p) => p.status === 'void' || p.status === 'under_offer'), [properties]);
   const base = useMatchOptions();
-  const [overLha, setOverLha] = useState(() => activeSettings().showOverLha);
-  const [outside, setOutside] = useState(() => activeSettings().showOutsideLondon);
-  const [studios, setStudios] = useState(false);
-  const [elsewhere, setElsewhere] = useState(false);
-  const opts = useMemo(() => ({ ...base, showOverLha: overLha, showOutsideLondon: outside, showStudios: studios, showElsewhere: elsewhere }), [base, overLha, outside, studios, elsewhere]);
+  // the list is what fits; anything a rule holds back is a back-up under it
+  const opts = useMemo(() => ({ ...base, showOverLha: false, showOutsideLondon: false }), [base]);
   const pctx = useProspectContext();
   // who or what they must live near: its district and the properties' places, for how far each is (B6)
   const anchored = !!(applicant.anchor || applicant.anchor_postcode);
@@ -311,19 +316,24 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
     [applicant, available, opts, pctx, located]);
   const all = scored.map((x) => x.item);
   const prospectOf = new Map(scored.map((x) => [x.item.property.id, x.prospect]));
-  const hidden = useMemo(() => hiddenForApplicant(applicant, available, opts), [applicant, available, opts]);
   // the suggestion is the best 1 to 3, never the whole list (B11)
   // never a property marked not ready (damp, say), nor one over their LHA: both stay in Show all, marked red
   const best = bestForClient(applicant, all);
   const housing = isActive(applicant) && !isIced(applicant);
   // nothing fits: what comes close, and what to ask about each
   const close = useMemo(() => (housing && !scored.length ? closeMatches(applicant, available, opts) : []), [applicant, available, opts, scored.length, housing]);
-  const hiddenNote = (
-    <HiddenNote counts={hidden} overLha={overLha} onOverLha={setOverLha} outside={outside} onOutside={setOutside} studios={studios} onStudios={setStudios}
-      elsewhere={heldToAreas(applicant) || elsewhere ? elsewhere : null} onElsewhere={setElsewhere} />
+  // those that come close have their own list, with what to ask
+  const loadBackups = useCallback(() => backupsForApplicant(applicant, available, opts).filter((x) => !close.some((c) => c.property.id === x.property.id)),
+    [applicant, available, opts, close, located]); // eslint-disable-line react-hooks/exhaustive-deps
+  const held = useMemo(() => (housing ? available.filter((p) => !ruledMatch(p, applicant, opts).match).length - close.length : 0), [applicant, available, opts, close, housing, located]); // eslint-disable-line react-hooks/exhaustive-deps
+  const backups = held > 0 && (
+    <Backups key={applicant.id} what="homes" sub={`${held} with something in the way`} load={loadBackups} stopsOf={stopsOfMatch} idOf={idOfMatch}
+      start={letGoAtStart()} startOpen={scored.length === 0}>
+      {(x) => <SuitableRow x={x} backup applicant={applicant} prospect={null} ctx={pctx} sent={sent.get(sentKey(applicant.id, x.property.address_line))} />}
+    </Backups>
   );
   const atPin = pinned ? available.filter((p) => placeKey(p) === pinned) : [];
-  const matches = pinned ? all.filter((x) => placeKey(x.property) === pinned) : showAll ? all : best;
+  const matches = pinned ? all.filter((x) => placeKey(x.property) === pinned) : showAll || !best.length ? all : best;
   const first = applicant.full_name.split(' ')[0];
   const fold = useFold(clientFold('suitable'), false);
   // the best few not yet sent to them: what wants doing here, while they are still being housed
@@ -380,10 +390,10 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
               {gapsOf(applicant).length > 0 && <div><GapsNote gaps={gapsOf(applicant)} id={applicant.id} /></div>}
               {close.length > 0 && (
                 <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
-                  {close.map((x) => <SuitableRow key={x.property.id} x={x} ask={x.ask} applicant={applicant} prospect={null} ctx={pctx} sent={sent.get(sentKey(applicant.id, x.property.address_line))} />)}
+                  {close.map((x) => <li key={x.property.id}><SuitableRow x={x} ask={x.ask} applicant={applicant} prospect={null} ctx={pctx} sent={sent.get(sentKey(applicant.id, x.property.address_line))} /></li>)}
                 </ul>
               )}
-              {hiddenNote}
+              {backups}
             </div>
           )}
         </>
@@ -393,15 +403,18 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
             <div className="flex flex-wrap items-center gap-2 pt-2 text-[13px] text-[var(--ink-muted)]"><GapsNote gaps={gapsOf(applicant)} id={applicant.id} />These are a best guess until {first}&apos;s answers are filled in.</div>
           )}
           <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
-            {matches.map((x) => <SuitableRow key={x.property.id} x={x} applicant={applicant} prospect={prospectOf.get(x.property.id) ?? null} ctx={pctx}
-              sent={sent.get(sentKey(applicant.id, x.property.address_line))} />)}
+            {matches.map((x) => (
+              <li key={x.property.id}>
+                <SuitableRow x={x} applicant={applicant} prospect={prospectOf.get(x.property.id) ?? null} ctx={pctx} sent={sent.get(sentKey(applicant.id, x.property.address_line))} />
+              </li>
+            ))}
           </ul>
-          {!pinned && all.length > best.length && (
+          {!pinned && best.length > 0 && all.length > best.length && (
             <button onClick={() => setShowAll((v) => !v)} className="mt-1 text-[13px] text-[var(--link)] hover:underline">
-              {showAll ? 'Show only the best' : `Show all ${all.length} properties`}
+              {showAll ? 'Show only the best' : `Show all ${all.length} that fit`}
             </button>
           )}
-          {!pinned && <div className="mt-2">{hiddenNote}</div>}
+          {!pinned && <div className="mt-3">{backups}</div>}
         </div>
       )}
       </>)}
@@ -409,8 +422,13 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   );
 }
 
+const stopsOfMatch = (x: RuledPropertyMatch<Property>) => x.match.stops;
+const idOfMatch = (x: RuledPropertyMatch<Property>) => x.property.id;
+
 /** One property for this client: fit, the chance it ends in a placement (tap for why), what it could bring. */
-function SuitableRow({ x, applicant, prospect, ctx, sent, ask }: {
+function SuitableRow({ x, applicant, prospect, ctx, sent, ask, backup = false }: {
+  /** held back by the rules: what is in the way instead of how well it fits */
+  backup?: boolean;
   /** what to ask first, for a home that only comes close */
   ask?: string;
   x: RuledPropertyMatch<Property>; applicant: Applicant; prospect: Prospect | null; ctx: ProspectContext; sent: ReturnType<ReturnType<typeof useSentOnWhatsApp>['get']>;
@@ -418,14 +436,14 @@ function SuitableRow({ x, applicant, prospect, ctx, sent, ask }: {
   const [why, setWhy] = useState(false);
   const { property: p, match: m } = x;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-      {!ask && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+      {!ask && !backup && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
       <div className="min-w-0 flex-1 basis-[260px]" title={[m.line, ...m.warnings.map((w) => w.words), ...m.cautions.map((c) => `Check: ${c}`), m.income.words ? `Keel could expect: ${m.income.words}` : null].filter(Boolean).join('\n')}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {!ask && <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
+          {!ask && !backup && <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
           <span className="text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
           {/* the line under it, or what to ask, already says how far over */}
-          {!m.lha?.withinTopUp && !ask && <LhaChip property={p} />}
+          {!m.lha?.withinTopUp && !ask && !backup && <LhaChip property={p} />}
           <IncomeTag income={m.income} prospect={prospect} />
           {prospect && <ProspectTag prospect={prospect} open={why} onToggle={() => setWhy((v) => !v)} />}
           <SentTag sent={sent} />
@@ -433,16 +451,17 @@ function SuitableRow({ x, applicant, prospect, ctx, sent, ask }: {
         <div className="text-[13px] text-[var(--ink-muted)] sm:truncate">
           {[p.property_type, rentShown(p), billsWords(p)].filter(Boolean).join(' · ')}
           {m.line && <> · <span className="text-[var(--ink)]">{m.line}</span></>}
-          {!m.warnings.length && m.cautions[0] && <span className="text-[var(--note-fg)]"> · {brief(m.cautions[0])}</span>}
+          {backup && sizeNote(m) && <span className="text-[var(--note-fg)]"> · {brief(sizeNote(m)!)}</span>}
+          {!m.warnings.length && !backup && m.cautions[0] && <span className="text-[var(--note-fg)]"> · {brief(m.cautions[0])}</span>}
         </div>
-        {(m.warnings.length > 0 || ask) && <div className="mt-1 flex flex-wrap gap-1">{ask && <AskChip ask={ask} />}<RuleWarnings warnings={m.warnings} /></div>}
+        {(m.warnings.length > 0 || ask || backup) && <div className="mt-1 flex flex-wrap gap-1">{ask && <AskChip ask={ask} />}{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={m.warnings} /></div>}
         {why && prospect && <ProspectWhy prospect={prospect} ctx={ctx} />}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <RequestButton property={p} client={applicant} compact />
         <WhatsAppLink to={applicant} properties={[p]} icon />
       </div>
-    </li>
+    </div>
   );
 }
 

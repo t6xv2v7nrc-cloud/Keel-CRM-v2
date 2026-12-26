@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, Help, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useLandOn, useShowMore, useToast } from '../../components/ui';
 import {
@@ -15,9 +15,11 @@ import { parsePropertyList } from '../../lib/parseProperties';
 import type { ParsedProperty } from '../../lib/parseProperties';
 import { bestFew, brief, PROPERTY_TYPES, typeOf } from '../../lib/propertyMatch';
 import type { PropertyTypeKey, Strength } from '../../lib/propertyMatch';
-import { hiddenForProperty, hiddenWords, matchesForProperty, overTheirLha } from '../../lib/matchRules';
+import { backupsForProperty, matchesForProperty, overTheirLha } from '../../lib/matchRules';
 import type { RuledMatch } from '../../lib/matchRules';
 import { FitBadge, GapsNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from './MatchBits';
+import { Backups, sizeNote, StopChips } from './Backups';
+import { isGoing } from '../../lib/progress';
 import { chanceWords, gapsOf, prospectFor, ranked } from '../../lib/prospects';
 import type { Prospect, ProspectContext } from '../../lib/prospects';
 import { LandlordShareLink } from './ShareLinks';
@@ -160,8 +162,8 @@ export function PropertiesPage() {
   const notReady = useMemo(() => new Set(properties.filter((p) => p.not_ready_at).map((p) => p.id)), [properties]);
   // the best bet is someone it fits: never a client it is over the LHA for
   const bestBet = (id: string) => (notReady.has(id) ? null : scored.get(id)?.find((x) => !overTheirLha(x.item))?.prospect ?? null);
-  // why the rules held clients back from a property, said under its list ("6 over their LHA, 4 who is moving in not recorded")
-  const heldBack = (p: Property) => (isAvailable(p) ? hiddenWords(hiddenForProperty(p, applicants, matchOptions)) : '');
+  // the clients the rules hold back from a property, for its back-ups
+  const heldBack = useCallback((p: Property) => backupsForProperty(p, applicants, matchOptions), [applicants, matchOptions, located]); // eslint-disable-line react-hooks/exhaustive-deps
   // the order of the list, remembered on this device: most money likely first, as standard
   const [order, setOrderState] = useState<'money' | 'clients' | 'newest'>(() => {
     try { const v = localStorage.getItem('keel-properties-order'); return v === 'clients' || v === 'newest' ? v : 'money'; } catch { return 'money'; }
@@ -877,7 +879,7 @@ function NotReadyBanner({ p }: { p: Property }) {
 }
 
 function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, openRequests, isNew, folded, onFold, selected, onToggle, onStatus, onDelete }: {
-  p: Property; scored: Array<{ item: RuledMatch; prospect: Prospect }>; heldBack: (p: Property) => string; ctx: ProspectContext; deals: Deal[]; names: Map<string, string>; sent: Map<string, SentOnWhatsApp>; openRequests: number; isNew: boolean;
+  p: Property; scored: Array<{ item: RuledMatch; prospect: Prospect }>; heldBack: (p: Property) => RuledMatch[]; ctx: ProspectContext; deals: Deal[]; names: Map<string, string>; sent: Map<string, SentOnWhatsApp>; openRequests: number; isNew: boolean;
   folded: boolean; onFold: () => void; selected: boolean;
   onToggle: () => void; onStatus: (s: Property['status']) => void; onDelete: () => void;
 }) {
@@ -899,8 +901,7 @@ function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, openReques
     .filter(([, c]) => c > 0)
     .map(([st, c]) => `${c} ${st}`), ...(over ? [`${over} over their LHA`] : [])]
     .join(' · ');
-  // why nobody else is listed: worked out only when the card is open
-  const why = isAvailable(p) && !folded ? heldBack(p) : '';
+  const loadBackups = useCallback(() => heldBack(p), [heldBack, p]);
   const facts = [
     p.property_type,
     p.area && !/^london$/i.test(p.area) ? p.area : null,
@@ -990,8 +991,8 @@ function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, openReques
             <>
               {top && <BestBet top={top} />}
               <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
-                {shown.map((m) => <MatchRow key={m.applicant.id} m={m} p={p} sent={sent.get(sentKey(m.applicant.id, p.address_line))}
-                  deal={deals.find((d) => d.applicant_id === m.applicant.id)} prospect={prospectOf.get(m.applicant.id) ?? null} ctx={ctx} />)}
+                {shown.map((m) => <li key={m.applicant.id}><MatchRow m={m} p={p} sent={sent.get(sentKey(m.applicant.id, p.address_line))}
+                  deal={deals.find((d) => d.applicant_id === m.applicant.id)} prospect={prospectOf.get(m.applicant.id) ?? null} ctx={ctx} /></li>)}
               </ul>
               {hidden > 0 && (
                 <button onClick={() => setShowAll((v) => !v)} className="mt-1 text-[13px] text-[var(--link)] hover:underline">
@@ -1000,7 +1001,12 @@ function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, openReques
               )}
             </>
           )}
-          {why && <p className="m-0 mt-1 text-[12px] text-[var(--ink-muted)]">Not offered: {why}.</p>}
+          <div className="mb-1 mt-2">
+            <Backups what="clients" sub="held back by the rules" load={loadBackups} stopsOf={stopsOfClient} idOf={idOfClient}>
+              {(m) => <MatchRow m={m} p={p} backup sent={sent.get(sentKey(m.applicant.id, p.address_line))}
+                deal={deals.find((d) => d.applicant_id === m.applicant.id)} prospect={null} ctx={ctx} />}
+            </Backups>
+          </div>
         </div>
       )}
     </Card>
@@ -1011,7 +1017,7 @@ function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, openReques
 function FoldedSummary({ p, matches, deals, top }: { p: Property; matches: RuledMatch[]; deals: Deal[]; top?: { item: RuledMatch; prospect: Prospect } }) {
   const flags = checksFor(p).flags.filter((f) => f.tone === 'grey' || (f.tone === 'red' && f.key !== 'over_lha'));
   const strong = matches.filter((m) => m.strength === 'strong').length;
-  const going = deals.filter((d) => d.status !== 'sent' && d.status !== 'fell_through').length;
+  const going = deals.filter(isGoing).length;
   const words = [
     isAvailable(p) ? (matches.length ? `${matches.length} ${matches.length === 1 ? 'client fits' : 'clients fit'}${strong ? `, ${strong} strong` : ''}` : 'No matching clients yet') : null,
     going ? `${going} in play` : null,
@@ -1056,7 +1062,7 @@ function ProviderPicker({ property }: { property: Property }) {
 
 /** Who is going for this property beyond being sent it: "Anna (viewing Thu 2 Oct, 2pm) · Diana (offer made)". */
 function InPlay({ deals, names }: { deals: Deal[]; names: Map<string, string> }) {
-  const going = deals.filter((d) => d.status !== 'sent' && d.status !== 'fell_through');
+  const going = deals.filter(isGoing);
   if (going.length === 0) return null;
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
@@ -1083,7 +1089,10 @@ function BestBet({ top }: { top: { item: RuledMatch; prospect: Prospect } }) {
   );
 }
 
-function MatchRow({ m, p, sent, deal, prospect, ctx }: { m: RuledMatch; p: Property; sent: SentOnWhatsApp | undefined; deal: Deal | undefined; prospect: Prospect | null; ctx: ProspectContext }) {
+const stopsOfClient = (m: RuledMatch) => m.stops;
+const idOfClient = (m: RuledMatch) => m.applicant.id;
+
+function MatchRow({ m, p, sent, deal, prospect, ctx, backup = false }: { backup?: boolean; m: RuledMatch; p: Property; sent: SentOnWhatsApp | undefined; deal: Deal | undefined; prospect: Prospect | null; ctx: ProspectContext }) {
   const [why, setWhy] = useState(false);
   const a = m.applicant;
   const tier = effectiveTier(a);
@@ -1092,11 +1101,11 @@ function MatchRow({ m, p, sent, deal, prospect, ctx }: { m: RuledMatch; p: Prope
   const urgentWhy = m.reasons.find((r) => r.startsWith('Urgent:'));
   const detail = [...m.reasons, ...m.warnings.map((w) => w.words), ...m.cautions.map((c) => `Check: ${c}`), m.income.words ? `Keel could expect: ${m.income.words}` : null].filter(Boolean).join('\n');
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-      <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+      {!backup && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
       <div className="min-w-0 flex-1 basis-[260px]" title={detail}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>
+          {!backup && <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
           <Link to={`/applicants/${a.id}`} className="text-[15px] font-medium text-[var(--ink)] hover:underline">{a.full_name}</Link>
           <TierBadge tier={tier} needs={tierNeeds(a)} />
           {isFresh(a) && <NewBadge />}
@@ -1113,9 +1122,10 @@ function MatchRow({ m, p, sent, deal, prospect, ctx }: { m: RuledMatch; p: Prope
         </div>
         <div className="text-[13px] text-[var(--ink-muted)] sm:truncate">
           {reasons.join(' · ')}
-          {!m.warnings.length && m.cautions[0] && <span className="text-[var(--note-fg)]">{reasons.length ? ' · ' : ''}{brief(m.cautions[0])}</span>}
+          {backup && sizeNote(m) && <span className="text-[var(--note-fg)]">{reasons.length ? ' · ' : ''}{brief(sizeNote(m)!)}</span>}
+          {!m.warnings.length && !backup && m.cautions[0] && <span className="text-[var(--note-fg)]">{reasons.length ? ' · ' : ''}{brief(m.cautions[0])}</span>}
         </div>
-        {(m.warnings.length > 0 || gapsOf(a).length > 0) && <div className="mt-1 flex flex-wrap gap-1"><RuleWarnings warnings={gapsOf(a).includes('Age band') ? m.warnings.filter((w) => !w.words.startsWith('Age not known')) : m.warnings} /><GapsNote gaps={gapsOf(a)} id={a.id} /></div>}
+        {(backup || m.warnings.length > 0 || gapsOf(a).length > 0) && <div className="mt-1 flex flex-wrap gap-1">{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={gapsOf(a).includes('Age band') ? m.warnings.filter((w) => !w.words.startsWith('Age not known')) : m.warnings} /><GapsNote gaps={gapsOf(a)} id={a.id} /></div>}
         {why && prospect && <ProspectWhy prospect={prospect} ctx={ctx} />}
       </div>
       <div className="flex shrink-0 items-center gap-2">
@@ -1128,7 +1138,7 @@ function MatchRow({ m, p, sent, deal, prospect, ctx }: { m: RuledMatch; p: Prope
           </a>
         )}
       </div>
-    </li>
+    </div>
   );
 }
 
