@@ -24,6 +24,7 @@ import { chanceWords, gapsOf, prospectFor, ranked } from '../../lib/prospects';
 import type { Prospect, ProspectContext } from '../../lib/prospects';
 import { LandlordShareLink } from './ShareLinks';
 import { BOROUGHS } from '../../lib/london';
+import { boroughOf } from '../../lib/councilPlaces';
 import { activeSettings } from '../../lib/settings';
 import { lhaCheck, rentShown } from '../../lib/lha';
 import { LhaChip, LhaLine } from './Lha';
@@ -117,8 +118,7 @@ export function PropertiesPage() {
   const [only, setOnly] = useState<{ label: string; ids: Set<string> } | null>(null);
   // Data health opens the homes with one problem (?fix=provider): worked out live, so one put right leaves the list
   const [fix, setFix] = useState<PropertyFix | null>(() => { const k = new URLSearchParams(window.location.search).get('fix'); return PROPERTY_FIXES.find((x) => x.key === k)?.key ?? null; });
-  const [borough, setBorough] = useState('all');
-  // the Councils map links here with ?q=Harrow
+  const [borough, setBorough] = useState(() => new URLSearchParams(window.location.search).get('borough') || 'all'); // the Councils map links here with ?borough=Harrow
   const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const [lhaFilter, setLhaFilter] = useState<'any' | 'within' | 'over' | 'unknown'>('any');
   const [providerFilter, setProviderFilter] = useState<string>('any'); // 'any', 'none' or a provider id
@@ -172,7 +172,9 @@ export function PropertiesPage() {
 
   const counts = propertyCounts(properties);
   const totalMatches = [...matches.values()].reduce((s, m) => s + m.length, 0);
-  const boroughs = [...new Set(properties.map((p) => p.borough).filter((b): b is string => Boolean(b)))].sort();
+  // each home's borough or council by one name, however it was typed ("Kingston", "Thurrock (Essex)")
+  const boroughsOf = useMemo(() => new Map(properties.map((p) => [p.id, boroughOf(p)])), [properties]);
+  const boroughs = [...new Set([...boroughsOf.values(), borough === 'all' ? null : borough].filter((b): b is string => Boolean(b)))].sort();
 
   const inStatus = useMemo(() => properties.filter((p) => status === 'all' || (status === 'available' ? isAvailable(p) : p.status === status)), [properties, status]);
   // how many of each type in what is shown (Available, Let...), for the Type buttons
@@ -183,12 +185,12 @@ export function PropertiesPage() {
   }, [inStatus]);
 
   const toFix = useMemo(() => (fix ? new Set(homesToFix(fix, properties, { providers, deals }).map((p) => p.id)) : null), [fix, properties, providers, deals]);
-  const rows = useMemo(() => {
+  // everything but the borough: the map counts each borough's homes from these
+  const found = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return inStatus
       .filter((p) => (toFix ? toFix.has(p.id) : !only || only.ids.has(p.id)))
       .filter((p) => types.size === 0 || types.has(typeOf(p)))
-      .filter((p) => borough === 'all' || p.borough === borough)
       .filter((p) => {
         if (lhaFilter === 'any') return true;
         const c = lhaCheck(p);
@@ -207,7 +209,8 @@ export function PropertiesPage() {
         || (order === 'money' ? (bestBet(b.id)?.expected ?? 0) - (bestBet(a.id)?.expected ?? 0) || (bestBet(b.id)?.chance ?? 0) - (bestBet(a.id)?.chance ?? 0) : 0)
         || (order !== 'newest' ? (matches.get(b.id)?.length ?? 0) - (matches.get(a.id)?.length ?? 0) : 0)
         || b.created_at.localeCompare(a.created_at));
-  }, [inStatus, only, toFix, types, borough, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inStatus, only, toFix, types, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => (borough === 'all' ? found : found.filter((p) => boroughsOf.get(p.id) === borough)), [found, borough, boroughsOf]);
 
   // The map takes the room: what to show and the types join the filters behind the button, and the rest of the page goes
   // under it (his brief, 26 December 2026)
@@ -506,6 +509,14 @@ export function PropertiesPage() {
           )}
 
           <div id="property-list" className={`-mt-2 scroll-mt-[var(--land)] ${onMap && !fix && !only && !selectedRows.length ? '-mb-5' : ''}`} />
+          {!onMap && borough !== 'all' && (
+            <div className="flex">
+              <button type="button" onClick={() => setBorough('all')} title="Show every borough"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-[13px] font-medium text-[var(--accent-ink)]">
+                {borough} ({rows.length}) <Icon name="x" size={12} />
+              </button>
+            </div>
+          )}
           {fix && (
             <div className="flex">
               <button type="button" onClick={() => { setFix(null); setStatusFilter('available'); }}
@@ -523,7 +534,8 @@ export function PropertiesPage() {
             </div>
           )}
           {onMap ? (<>
-            <MapView properties={rows} matches={matches} applicants={applicants} providers={providers} choices={choices} renderCard={card} />
+            <MapView properties={found} borough={borough === 'all' ? null : borough} onBorough={(b) => setBorough(b ?? 'all')}
+              onList={() => { setView('list'); window.setTimeout(() => document.getElementById('property-list')?.scrollIntoView({ block: 'start' }), 60); }} matches={matches} applicants={applicants} providers={providers} choices={choices} renderCard={card} />
             <div className="flex flex-wrap gap-2">{actions}</div>
             {checkCards}
           </>

@@ -74,6 +74,10 @@ export function councilOfProperty(p: Where): Council | null {
   return countyOfDistrict(districtFor(p)) === 'Buckinghamshire' ? councilByName('Buckinghamshire') : null;
 }
 
+/** The borough or council a home is counted under, by one name however it was written ("Kingston", "Thurrock (Essex)"): the
+ *  Properties page's borough filter and the map's boroughs both go by it. */
+export const boroughOf = (p: Where): string | null => councilOfProperty(p)?.name ?? (p.borough?.trim() || null);
+
 /** The county a postcode district outside London is mostly in. */
 export function countyOfDistrict(district: string | null): string | null {
   const m = /^([A-Z]{1,2})(\d+)/.exec(district ?? '');
