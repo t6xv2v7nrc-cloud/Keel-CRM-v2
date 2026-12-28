@@ -12,6 +12,7 @@ import { autoFill, fillWords } from './autoFill';
 import type { BackfillRow } from './autoFill';
 import { forgetHere, pairKey, pairsOf, rememberedHere, rememberHere } from './duplicates';
 import { writeDropping } from './columns';
+import { asColour } from './providerColours';
 import { clockTime, moneyFee, shortDate } from './format';
 import type {
   Activity, Applicant, Call, CallOutcome, Deal, DealStatus, OutreachStatus, Profile, Property, Provider, ProviderRequest, Receivable, RequestStatus, RequestType,
@@ -2035,11 +2036,14 @@ export function useSaveProvider() {
       const row = {
         name: p.name.trim(), contact_first_name: p.contact_first_name?.trim() || null, company: p.company?.trim() || null, tag, whatsapp,
         email: p.email?.trim() || null, rules: p.rules ?? {}, fee_terms: p.fee_terms?.trim() || null, notes: p.notes?.trim() || null, active: p.active,
+        // 0055: left out until it is run
+        colour: asColour(p.colour), office_address: p.office_address?.trim() || null, office_postcode: p.office_postcode?.trim().toUpperCase() || null,
       };
       const before = p.id ? (await supabase.from('providers').select('active').eq('id', p.id).maybeSingle()).data as { active: boolean } | null : null;
-      const res = p.id
-        ? await supabase.from('providers').update(row).eq('id', p.id).select().single()
-        : await supabase.from('providers').insert(row).select().single();
+      const id = p.id;
+      const res = await writeDropping(row, (r) => (id
+        ? supabase.from('providers').update(r).eq('id', id).select().single()
+        : supabase.from('providers').insert(r).select().single()));
       if (res.error) {
         if (res.error.code === '42501') throw new Error('Only the owner can change providers.');
         if (res.error.code === '23505') throw new Error(`The tag ${tag} is already used by another provider.`);

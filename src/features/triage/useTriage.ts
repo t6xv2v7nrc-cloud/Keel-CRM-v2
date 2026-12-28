@@ -2,7 +2,7 @@
 // card a triage action is done on. Kept apart from the components so the page refreshes cleanly while editing.
 
 import { useMemo } from 'react';
-import { useDeals, useMatchOptions, usePeople, useProperties, useProspectContext } from '../../lib/hooks';
+import { useDeals, useLastContacts, useMatchOptions, usePeople, useProperties, useProspectContext } from '../../lib/hooks';
 import { activeSettings } from '../../lib/settings';
 import { triageOf } from '../../lib/triage';
 import type { ActionCard, Triage } from '../../lib/triage';
@@ -17,9 +17,10 @@ export function useTriageInputs() {
   const base = useMatchOptions();
   const ctx = useProspectContext();
   const { myName } = usePeople();
+  const contacts = useLastContacts();
   const available = useMemo(() => properties.filter((p) => p.status === 'void' || p.status === 'under_offer'), [properties]);
   const opts = useMemo(() => ({ ...base, showOverLha: activeSettings().showOverLha, showOutsideLondon: activeSettings().showOutsideLondon }), [base]);
-  return { properties: available, deals, opts, ctx, myName };
+  return { properties: available, deals, opts, ctx, myName, contacts };
 }
 
 export function useTriage(applicant: Applicant): Triage {

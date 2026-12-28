@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, Help, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useLandOn, useShowMore, useToast } from '../../components/ui';
+import { Button, Card, Help, Icon, NewBadge, PageHeader, PageSkeleton, UrgentChip, useLandOn, useShowMore, useToast } from '../../components/ui';
 import {
   NeedsDatabaseUpdate, PROPERTY_STATUS_LABEL, sentKey, useAddProperties, useApplicants, useDeleteProperties, useProperties,
   useDeals, useLocated, useMatchOptions, useProspectContext, useProviders, useRequests, useSentOnWhatsApp, useSetPropertyProvider, useSetPropertyStatus,
 } from '../../lib/hooks';
-import { tierNeeds } from '../../lib/clientProfile';
 import { TasksFor } from '../tasks/Tasks';
 import { anchorKey, placeKey } from '../../lib/geo';
 import { isLocalProperty, localProperties } from '../../lib/localProperties';
@@ -32,8 +31,11 @@ import { SentTag, WhatsAppLink } from './WhatsApp';
 import { clientNamed, MapFilters, MapView, useMapChoices } from '../map/MapView';
 import { DealChip } from '../progress/Progress';
 import { RequestButton } from '../requests/RequestSheet';
+import { lookOf } from '../../lib/providerColours';
+import { ProviderDot, ProviderTag } from './ProviderTag';
+import { NeedsBadge } from '../applicants/AskInfo';
 import { providerFor } from '../../lib/requests';
-import { effectiveTier, isFresh, isStaleReferral, isUrgent, receivedAt, referralAgeDays } from '../../lib/search';
+import { isFresh, isStaleReferral, isUrgent, receivedAt, referralAgeDays } from '../../lib/search';
 import { tierLabel } from '../../lib/tiering';
 import { dayWords, money, shortDate } from '../../lib/format';
 import { bedsOfType, TYPE_OPTIONS } from '../../lib/propertyEdit';
@@ -185,8 +187,8 @@ export function PropertiesPage() {
   }, [inStatus]);
 
   const toFix = useMemo(() => (fix ? new Set(homesToFix(fix, properties, { providers, deals }).map((p) => p.id)) : null), [fix, properties, providers, deals]);
-  // everything but the borough: the map counts each borough's homes from these
-  const found = useMemo(() => {
+  // everything but the provider and the borough: the map's key counts each provider's homes from these
+  const everyones = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return inStatus
       .filter((p) => (toFix ? toFix.has(p.id) : !only || only.ids.has(p.id)))
@@ -198,18 +200,15 @@ export function PropertiesPage() {
         if (!c || c.status === 'unknown') return false;
         return lhaFilter === 'over' ? c.status === 'over' : c.status !== 'over';
       })
-      .filter((p) => {
-        if (providerFilter === 'any') return true;
-        const who = providerFor(p, providers);
-        return providerFilter === 'none' ? !who : who?.id === providerFilter;
-      })
       .filter((p) => !needle || [p.address_line, p.area, p.borough, p.postcode, p.property_type, p.source_tag]
         .some((x) => x?.toLowerCase().includes(needle)))
       .sort((a, b) => Number(justAdded.has(b.id)) - Number(justAdded.has(a.id))
         || (order === 'money' ? (bestBet(b.id)?.expected ?? 0) - (bestBet(a.id)?.expected ?? 0) || (bestBet(b.id)?.chance ?? 0) - (bestBet(a.id)?.chance ?? 0) : 0)
         || (order !== 'newest' ? (matches.get(b.id)?.length ?? 0) - (matches.get(a.id)?.length ?? 0) : 0)
         || b.created_at.localeCompare(a.created_at));
-  }, [inStatus, only, toFix, types, q, justAdded, matches, lhaFilter, providerFilter, providers, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inStatus, only, toFix, types, q, justAdded, matches, lhaFilter, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
+  // everything but the borough: the map counts each borough's homes from these
+  const found = useMemo(() => (providerFilter === 'any' ? everyones : everyones.filter((p) => (providerFor(p, providers)?.id ?? 'none') === providerFilter)), [everyones, providerFilter, providers]);
   const rows = useMemo(() => (borough === 'all' ? found : found.filter((p) => boroughsOf.get(p.id) === borough)), [found, borough, boroughsOf]);
 
   // The map takes the room: what to show and the types join the filters behind the button, and the rest of the page goes
@@ -469,7 +468,7 @@ export function PropertiesPage() {
                   </label>
                 )}
                 </div>
-                {onMap && <MapFilters choices={choices} applicants={applicants} />}
+                {onMap && <MapFilters choices={choices} applicants={applicants} providers={providers} />}
                 <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] pt-3">
                   {activeFilters > 0 && (
                     <Button variant="ghost" className="min-h-0 px-3 py-1.5 text-[13px]"
@@ -534,7 +533,7 @@ export function PropertiesPage() {
             </div>
           )}
           {onMap ? (<>
-            <MapView properties={found} borough={borough === 'all' ? null : borough} onBorough={(b) => setBorough(b ?? 'all')}
+            <MapView properties={found} everyone={everyones} provider={providerFilter === 'any' ? null : providerFilter} onProvider={(k) => setProviderFilter(k ?? 'any')} borough={borough === 'all' ? null : borough} onBorough={(b) => setBorough(b ?? 'all')}
               onList={() => { setView('list'); window.setTimeout(() => document.getElementById('property-list')?.scrollIntoView({ block: 'start' }), 60); }} matches={matches} applicants={applicants} providers={providers} choices={choices} renderCard={card} />
             <div className="flex flex-wrap gap-2">{actions}</div>
             {checkCards}
@@ -941,13 +940,15 @@ function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, openReques
     .map(([st, c]) => `${c} ${st}`), ...(over ? [`${over} over their LHA`] : [])]
     .join(' · ');
   const loadBackups = useCallback(() => heldBack(p), [heldBack, p]);
+  const { providers } = useProviders();
+  const from = providerFor(p, providers) ? lookOf(p, providers) : null;
   const facts = [
     p.property_type,
     p.area && !/^london$/i.test(p.area) ? p.area : null,
     p.borough && p.borough.toLowerCase() !== p.area?.toLowerCase() ? p.borough : null,
     p.bills ? `Bills: ${p.bills}` : null, p.furnished,
     p.available_from ? `From ${shortDate(p.available_from)}` : null,
-    p.source_tag ? `Source: ${p.source_tag}` : null,
+    p.source_tag && !from ? `Source: ${p.source_tag}` : null,
   ].filter(Boolean);
   const added = dayWords(p.created_at);
 
@@ -973,6 +974,7 @@ function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, openReques
             {rentShown(p) && <strong className="mr-1 text-[16px] font-semibold text-[var(--ink)]">{rentShown(p)}</strong>}
             {facts.length > 0 && <>{rentShown(p) ? '· ' : ''}{facts.join(' · ')}</>}
             {!rentShown(p) && facts.length === 0 && 'No details'}
+            {from && <>{' · '}<span className="font-medium text-[var(--ink)]"><ProviderTag look={from} /></span></>}
             <span className="whitespace-nowrap" title={`Added ${shortDate(p.created_at)}`}>{' · '}<Icon name="clock" size={12} className="mr-1 inline align-[-1px]" />Added {added}</span>
           </div>
           {folded && <FoldedSummary p={p} matches={fits} deals={deals} top={top} />}
@@ -1081,7 +1083,7 @@ function ProviderPicker({ property }: { property: Property }) {
   const byTagOnly = who && !property.provider_id;
   return (
     <label className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
-      Provider
+      Provider {who && <ProviderDot hex={lookOf(property, providers).hex} />}
       <select value={who?.id ?? ''} disabled={setProvider.isPending} aria-label={`Provider of ${property.address_line}`}
         onChange={(e) => {
           const pr = providers.find((x) => x.id === e.target.value) ?? null;
@@ -1134,7 +1136,6 @@ const idOfClient = (m: RuledMatch) => m.applicant.id;
 function MatchRow({ m, p, sent, deal, prospect, ctx, backup = false }: { backup?: boolean; m: RuledMatch; p: Property; sent: SentOnWhatsApp | undefined; deal: Deal | undefined; prospect: Prospect | null; ctx: ProspectContext }) {
   const [why, setWhy] = useState(false);
   const a = m.applicant;
-  const tier = effectiveTier(a);
   // tier and urgency already show as badges; the one line says why it fits
   const reasons = m.line ? [m.line] : m.reasons.filter((r) => r !== tierLabel(1) && !r.startsWith('Urgent:')).map(brief);
   const urgentWhy = m.reasons.find((r) => r.startsWith('Urgent:'));
@@ -1146,7 +1147,7 @@ function MatchRow({ m, p, sent, deal, prospect, ctx, backup = false }: { backup?
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {!backup && <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
           <Link to={`/applicants/${a.id}`} className="text-[15px] font-medium text-[var(--ink)] hover:underline">{a.full_name}</Link>
-          <TierBadge tier={tier} needs={tierNeeds(a)} />
+          <NeedsBadge applicant={a} />
           {isFresh(a) && <NewBadge />}
           {isStaleReferral(a) && (
             <span title={`Referral received ${shortDate(receivedAt(a))}: older than ${activeSettings().staleReferralDays} days, so it sits lower unless it is a good match`}

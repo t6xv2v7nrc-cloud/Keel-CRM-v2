@@ -15,6 +15,7 @@ import { clientFold } from '../../lib/clientLayout';
 import { copyText } from '../../lib/clipboard';
 import { money, timeAgo } from '../../lib/format';
 import type { Applicant } from '../../lib/types';
+import { askForInfo } from '../applicants/AskInfo';
 import { OutlookSendButton } from '../outlook/Outlook';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
@@ -86,7 +87,7 @@ const ACTION_ICON: Record<TriageAction['kind'], IconName> = {
   send: 'send', ask: 'user', chase: 'phone', source: 'building', checkin: 'clock',
 };
 
-function ActionLine({ action, onGo }: { action: TriageAction; onGo: () => void }) {
+function ActionLine({ action, go, onGo }: { action: TriageAction; go: string; onGo: () => void }) {
   return (
     <li className="flex items-start gap-2.5 py-1.5">
       <Icon name={ACTION_ICON[action.kind] ?? 'arrowRight'} size={15} className={`mt-0.5 shrink-0 ${action.late ? 'text-[var(--gold-ink)]' : 'text-[var(--ink-muted)]'}`} />
@@ -94,7 +95,7 @@ function ActionLine({ action, onGo }: { action: TriageAction; onGo: () => void }
         <span className="text-[var(--ink)]">{action.words}</span>
         <span className={`block text-[12px] ${action.late ? 'font-semibold text-[var(--gold-ink)]' : 'text-[var(--ink-muted)]'}`}>{action.why}</span>
       </div>
-      <button type="button" onClick={onGo} className="shrink-0 rounded-md px-2 py-1 text-[13px] text-[var(--link)] hover:bg-[var(--surface-2)]">Go</button>
+      <button type="button" onClick={onGo} className="shrink-0 rounded-md px-2 py-1 text-[13px] text-[var(--link)] hover:bg-[var(--surface-2)]">{go}</button>
     </li>
   );
 }
@@ -127,6 +128,7 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
             <p className="m-0 mt-0.5 text-[13px] text-[var(--ink-muted)]">{next.why}</p>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               {next.kind === 'reply' && t.reply ? <ReplyButtons applicant={applicant} triage={t} />
+                : next.kind === 'ask' ? <Button variant="primary" className={small} onClick={() => askForInfo(applicant.id)}><Icon name="chat" size={14} />Ask on WhatsApp or by email</Button>
                 : <Button variant="primary" className={small} onClick={() => goToCard(next.card)}><Icon name="arrowRight" size={14} />{goWords(next)}</Button>}
             </div>
           </div>
@@ -140,7 +142,7 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
           <div>
             <p className="m-0 text-[12px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">After that</p>
             <ul className="m-0 list-none divide-y divide-[var(--line)] p-0">
-              {t.actions.slice(1, 5).map((a, i) => <ActionLine key={`${a.kind}${i}`} action={a} onGo={() => goToCard(a.card)} />)}
+              {t.actions.slice(1, 5).map((a, i) => <ActionLine key={`${a.kind}${i}`} action={a} go={a.kind === 'ask' ? 'Ask' : 'Go'} onGo={() => (a.kind === 'ask' ? askForInfo(applicant.id) : goToCard(a.card))} />)}
             </ul>
           </div>
         )}

@@ -113,9 +113,27 @@ src/
               mapPins.ts (26 December 2026, his brief: the Properties map is readable on a phone: two pins only, a circle with a count and,
                       from `RENTS_FROM` (zoom 11.5, about a borough), one home's rent; `gather` joins homes by how close they are on the
                       screen (60 pixels), afresh at every zoom, so no two pins ever touch: keep that true, sizes in map.css must match;
-                      one colour, gold only for the one picked; opens on `LONDON`, never fitted to every home (`frameOf`), with a live
+                      each provider its own colour (providerColours.ts), gold only for the one picked; opens on `LONDON`, never fitted to every home (`frameOf`), with a live
                       "N outside London" button; a tap zooms (`zoomFor`), or lists homes at one address (`comesApart`); officers'
                       squares only where there is room (`clearOf`), off as standard; scripts/test-map-pins.ts),
+              providerColours.ts (28 December 2026, his ask: "different providers different colours", "providers offices on the maps"; 0055
+                      `providers.colour`, `office_address`, `office_postcode`): twelve colours in order (`PROVIDER_COLOURS`, the same list as
+                      0055's SQL; the first eight are told apart by colour-blind people; white words read on all; none near gold), the
+                      provider's own else the next nobody has (`colourOf`, before 0055 too); `lookOf` a home's, `sharesOf`, `ringOf`,
+                      `barOf`; on the map a home or circle from one provider is in its colour, a mixed circle is ringed with shares, a
+                      borough is shaded in the colour of whoever has the most there (grey when level) with a bar under its number, and the
+                      key along the foot (`ProviderKey`, features/properties/ProviderTag.tsx) shows only one's homes on a tap (the page's own
+                      Provider filter); London is framed clear of the key. Offices (`officesOf`: switched on, full postcode only) are white
+                      signs; two too close share a sign with a 2 that zooms in; on as standard (Filters, `keel-map-offices`). Never guess an
+                      office address, never show providers or offices to homes-only people; scripts/test-provider-colours.ts),
+              askInfo.ts (28 December 2026, his ask: "when there's a need info give me the option to send an email or WhatsApp"): `questionsFor`
+                      turns `needsInfo` and `matchingGaps` into questions in the client's words (missing ones ticked, others offered),
+                      `askText` from Team settings `askMessage` with `{questions}`; the sheet is features/applicants/AskInfo.tsx
+                      (`askForInfo(id)`, mounted once in Shell; `NeedsBadge` wherever a client's tier shows; GapsNote, Triage's Ask, the Profile
+                      card and the Bin's last step open it too), sent by ClientMessage.tsx: WhatsApp, email or Outlook. Logged as contact,
+                      "Asked for: ..." (what was asked, never the answers); it never counts as homes sent (last_outreach_at untouched);
+                      `askedState` until they write back: "Asked 2d ago" on the badge, triage waits 2 days then says ask again. Meta AI
+                      carrying on the chat is a WhatsApp Business setting, not Keel's; scripts/test-ask-info.ts),
               boroughMap.ts (26 December 2026, his ask: "click on each borough and see the relevant units"): on the Properties map each
                       London borough is outlined, shaded by how many homes, with the number on it (`boroughNumbers`: all 33 fit, none
                       touch, inside their own; sizes in map.css must match) from `BOROUGHS_FROM` to `BOROUGHS_TO`, where only homes with
@@ -694,7 +712,7 @@ Never commit `.env.local`. Never expose the service role key or Anthropic key to
   machine; new tables only, RLS on, read by signed-in people, written by the server only). Then 0046 (council_emails: who, when and the
   subject of emails with councils for the map and Past mailers; a new table only, RLS on, signed-in only).
   Then 0051 to 0053 (applied by Claude 25 December 2026): 0051 merges undone for 30 days (`client_merges`), 0052
-  `not_duplicates` for the whole team, 0053 `tasks`. 0054 (deals can be 'added', not sent yet; merge knows it comes before sent; applied by Claude 26 December 2026). Before those, 0047 (team_members and the rule on every table that only the team may open it: restrictive `keel_guard_*` policies
+  `not_duplicates` for the whole team, 0053 `tasks`. 0054 (deals can be 'added', not sent yet; merge knows it comes before sent; applied by Claude 26 December 2026). 0055 (colour and office on providers; gives each provider a colour once; backs up providers; applied by Claude 28 December 2026). Before those, 0047 (team_members and the rule on every table that only the team may open it: restrictive `keel_guard_*` policies
   beside the old ones; `keel_door`, `keel_accounts`, `keel_set_access`), 0048 (audit_log, `keel_note`) and 0049
   (`keel_person_record`, `keel_erase_client`, owner only), then 0050 (the limited level, where
   everyone new starts: `keel_on_team`, `keel_homes`; it replaces 0047's `keel_allowed`, `keel_door` and `keel_set_access`, so never

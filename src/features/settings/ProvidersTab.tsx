@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { Button, Card, CardHeader, EmailProblem, Icon, UpdateNote, useToast } from '../../components/ui';
 import { useApplyRentRule, usePeople, useProperties, useProviders, useRequests, useSaveProvider } from '../../lib/hooks';
 import type { ProviderDraft } from '../../lib/hooks';
+import { placeKey } from '../../lib/geo';
+import { asColour, colourOf, nextColour, officeWords, PROVIDER_COLOURS, whoHas } from '../../lib/providerColours';
 import { providerFor, rentRuleChanges, rulesSummary } from '../../lib/requests';
 import { moneyFee } from '../../lib/format';
 import { BOROUGHS, canonicalBorough } from '../../lib/london';
@@ -14,6 +16,7 @@ const BENEFIT_CHOICES = ['PIP', 'LCWRA', 'UC', 'HB', 'Full-time'];
 const HOUSEHOLD_CHOICES = ['Single', 'Couple', 'Family'];
 const EMPTY: ProviderDraft = {
   name: '', contact_first_name: '', company: '', tag: '', whatsapp: '', email: '', rules: {}, fee_terms: '', notes: '', active: true,
+  colour: null, office_address: '', office_postcode: '',
 };
 /** "447700900123" shown as "+44 7700 900123" */
 const showNumber = (d: string | null) => (d ? (d.startsWith('44') && d.length === 12 ? `+44 ${d.slice(2, 6)} ${d.slice(6)}` : `+${d}`) : null);
@@ -48,7 +51,7 @@ export function ProvidersTab() {
         )}
       </div>
 
-      {editing === 'new' && <ProviderForm initial={EMPTY} onDone={() => setEditing(null)} />}
+      {editing === 'new' && <ProviderForm initial={{ ...EMPTY, colour: nextColour(providers) }} onDone={() => setEditing(null)} />}
 
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {sorted.map((p) => {
@@ -58,7 +61,7 @@ export function ProvidersTab() {
           return (
             <li key={p.id}>
               <Card className={`flex flex-wrap items-start gap-3 p-4 ${p.active ? '' : 'opacity-60'}`}>
-                <span className="grid h-10 min-w-10 place-items-center rounded-lg bg-[var(--accent-soft)] px-2 font-mono text-[14px] font-bold text-[var(--accent-ink)]">{p.tag}</span>
+                <span className="grid h-10 min-w-10 place-items-center rounded-lg px-2 font-mono text-[14px] font-bold text-white" style={{ background: colourOf(p, providers) }}>{p.tag}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-[16px] font-semibold text-[var(--ink)]">
                     {p.name}{!p.active && <span className="rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--chip-fg)]">Switched off</span>}
@@ -66,6 +69,8 @@ export function ProvidersTab() {
                   <div className="text-[13px] text-[var(--ink-muted)]">
                     {[p.contact_first_name, p.company, showNumber(p.whatsapp) ?? 'No WhatsApp number', p.email].filter(Boolean).join(' · ')}
                   </div>
+                  {officeWords(p) ? <div className="text-[13px] text-[var(--ink-muted)]"><Icon name="building" size={13} className="mr-1 inline align-[-2px]" />{officeWords(p)}</div>
+                    : canEdit && p.active && 'office_address' in p && <button type="button" onClick={() => setEditing(p.id)} className="text-[13px] text-[var(--link)] hover:underline">Add their office, to see it on the map</button>}
                   <div className="mt-1 text-[13px] text-[var(--ink)]">{rulesSummary(p.rules)}</div>
                   <div className="mt-1 text-[12px] text-[var(--ink-muted)]">
                     {count} available {count === 1 ? 'property' : 'properties'}{open ? ` · ${open} open ${open === 1 ? 'request' : 'requests'}` : ''}
@@ -127,6 +132,9 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
     rule(k, now.includes(v) ? now.filter((x) => x !== v) : [...now, v]);
   };
   const isNew = !('id' in initial) || !initial.id;
+  const mine = asColour(d.colour) ?? (isNew ? null : colourOf(initial as Provider, providers));
+  const office = !!(d.office_address?.trim() || d.office_postcode?.trim());
+  const placeable = !!placeKey({ postcode: d.office_postcode?.trim() || null, address_line: d.office_address ?? '' })?.includes(' ');
   const feeBasis: FeeBasis = d.rules.fee_basis ?? 'fixed';
   const due: DueRule | null = d.rules.fee_due ?? null;
   const setDue = (p: Partial<DueRule>) => rule('fee_due', { n: due?.n ?? 1, unit: due?.unit ?? 'months', from: due?.from ?? 'sign_up', ...p });
@@ -183,6 +191,12 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
         <Field label="Company"><input value={d.company ?? ''} onChange={(e) => set('company', e.target.value)} className={input} /></Field>
         <Field label="WhatsApp"><input value={d.whatsapp ?? ''} onChange={(e) => set('whatsapp', e.target.value)} placeholder="07700 900123" inputMode="tel" className={`${input} font-mono`} /></Field>
         <Field label="Email"><input value={d.email ?? ''} onChange={(e) => set('email', e.target.value)} type="email" className={input} /><EmailProblem value={d.email} onFix={(v) => set('email', v)} /></Field>
+        <Field label="Office address"><input value={d.office_address ?? ''} onChange={(e) => set('office_address', e.target.value)} placeholder="Number, building and street" autoComplete="off" className={input} /></Field>
+        <Field label="Office postcode">
+          <input value={d.office_postcode ?? ''} onChange={(e) => set('office_postcode', e.target.value)} placeholder="Puts the office on the map" autoComplete="off" className={`${input} uppercase placeholder:normal-case`} />
+          {office && !placeable && <span className="text-[13px] text-[var(--note-fg)]">Add the full postcode and their office shows on the map.</span>}
+        </Field>
+        <ColourPicker value={mine} providers={providers} id={isNew ? undefined : (initial as Provider).id} onPick={(hex) => set('colour', hex)} />
 
         <div className="flex flex-col gap-3 rounded-lg bg-[var(--surface-2)] p-4 sm:col-span-2">
           <div className="text-[15px] font-medium text-[var(--ink)]">What they will take</div>
@@ -297,6 +311,29 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
         </Button>
       </div>
     </Card>
+  );
+}
+
+/** Their colour on the map and on every home of theirs. One already taken says whose it is. */
+function ColourPicker({ value, providers, id, onPick }: { value: string | null; providers: Provider[]; id?: string; onPick: (hex: string) => void }) {
+  const theirs = PROVIDER_COLOURS.find((c) => c.hex === value);
+  const clash = value ? whoHas(value, providers, id) : null;
+  return (
+    <div className="flex flex-col gap-1.5 sm:col-span-2" role="radiogroup" aria-label="Their colour">
+      <span className="text-[13px] font-medium text-[var(--ink-muted)]">Their colour on the map{theirs ? `: ${theirs.name.toLowerCase()}` : ''}</span>
+      <div className="flex flex-wrap gap-1.5">
+        {PROVIDER_COLOURS.map((c) => {
+          const on = c.hex === value, other = whoHas(c.hex, providers, id);
+          return (
+            <button key={c.hex} type="button" role="radio" aria-checked={on} aria-label={other ? `${c.name}, ${other.tag} has it` : c.name} title={other ? `${c.name}: ${other.tag} has it` : c.name} onClick={() => onPick(c.hex)}
+              className={`grid h-10 min-w-10 place-items-center rounded-lg px-1.5 text-[12px] font-semibold text-white ${on ? 'ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--surface)]' : other ? 'opacity-55' : ''}`} style={{ background: c.hex }}>
+              {on ? <Icon name="check" size={16} strokeWidth={2.8} /> : other ? other.tag : null}
+            </button>
+          );
+        })}
+      </div>
+      {clash && <span className="text-[13px] text-[var(--note-fg)]">{clash.tag} has this colour too, so their homes will look the same on the map.</span>}
+    </div>
   );
 }
 

@@ -76,6 +76,13 @@ h1, h2, h3 { font-family: var(--font-display); }
 }
 @media print { .keel-frame::before { display: none; } }
 
+/* A provider's colour as a dot (lib/providerColours.ts): lifted a little on the dark page, where the deeper ones would sink */
+.keel-provider-dot { background: var(--p); }
+[data-theme='dark'] .keel-provider-dot { background: color-mix(in oklab, var(--p) 68%, #FFFFFF); }
+
+/* "Needs info" and "Missing: ...": small tags that open the message asking for it, with room round them for a thumb */
+.keel-ask::after { content: ''; position: absolute; inset: -9px -4px; }
+
 /* ── Glass ───────────────────────────────────────────────────────
    Tokens and thicknesses are in tokens.css, all worked out from --glass (the slider in My settings). In the components
    layer, so a colour given to one card still wins. Blur is only on what floats, one or two at a time, never on the long

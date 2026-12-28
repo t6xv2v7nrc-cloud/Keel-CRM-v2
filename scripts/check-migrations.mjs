@@ -554,6 +554,23 @@ check('0046: council emails kept once each, only the four kinds, RLS on', t46.n 
   check('0054: a home can be added without being sent; a merge keeps the one that got further', !both.error && /deals_status_check/.test(nonsense) && after54 === '1 Test Road sent, 2 Test Road sent, 3 Test Road added', `${both.error} ${nonsense} ${after54}`);
   await d.exec(`delete from deals; delete from client_merges; delete from activities; insert into applicants (id, full_name) values ('${G}', 'Same Name')`);
 
+  // 0055: a colour each, most homes first, never the same twice; one already set stays; only the owner changes them
+  await d.exec(`alter table providers drop column colour; delete from properties; delete from providers;
+    insert into providers (name, tag, active) values ('One', 'ONE', true), ('Two', 'TWO', true), ('Three', 'THREE', false);
+    insert into properties (address_line, status, provider_id, source_tag) select 'A' || g, 'void', (select id from providers where tag = 'TWO'), null from generate_series(1, 3) g;
+    insert into properties (address_line, status, source_tag) values ('B1', 'void', 'one'), ('B2', 'let', 'ONE');`);
+  const sql55 = readFileSync(dir + '0055_provider_colours_offices.sql', 'utf8');
+  await d.exec(sql55);
+  const coloursNow = async () => (await d.query(`select string_agg(tag || ' ' || coalesce(colour, 'none'), ', ' order by tag) s from providers`)).rows[0].s;
+  const first55 = await coloursNow();
+  await d.exec(`update providers set colour = '#1D8350' where tag = 'TWO'; insert into providers (name, tag) values ('Four', 'FOUR')`);
+  await d.exec(sql55);
+  const again55 = await coloursNow();
+  check('0055: each provider gets its own colour, most homes first; run again, set ones stay and a new one gets one nobody has',
+    first55 === 'ONE #C8368F, THREE #1D8350, TWO #046FC7' && again55 === 'FOUR #046FC7, ONE #C8368F, THREE #1D8350, TWO #1D8350', `${first55} | ${again55}`);
+  check('0055: a colour that is not one is refused, and only the owner changes a provider', !!(await as(OWN, `update providers set colour = 'blue' where tag = 'ONE'`)).error
+    && !((await as(CO, `update providers set office_postcode = 'N1 1AA' returning 1`)).rows?.length) && (await as(OWN, `update providers set office_postcode = 'N1 1AA' where tag = 'ONE' returning 1`)).rows?.length === 1);
+
   // every table, for a look-only person, a stranger, someone on homes only and a signed-out visitor
   const cols = (await d.query(`select c.table_name t, c.column_name c, c.data_type y, c.is_nullable = 'NO' and c.column_default is null and c.is_identity = 'NO' as need
     from information_schema.columns c join information_schema.tables x using (table_schema, table_name) where table_schema = 'public' and x.table_type = 'BASE TABLE' order by c.ordinal_position`)).rows;

@@ -2,9 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useNoteViewed } from '../../lib/securityHooks';
-import { Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSkeleton, StageBadge, TierBadge, UrgentChip, useToast } from '../../components/ui';
-import { sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useRequests, useSaveSettings, useSentOnWhatsApp, useSettings, useTasks } from '../../lib/hooks';
-import { tierNeeds } from '../../lib/clientProfile';
+import { Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSkeleton, StageBadge, UrgentChip, useToast } from '../../components/ui';
+import { sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, useLastContacts, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useRequests, useSaveSettings, useSentOnWhatsApp, useSettings, useTasks } from '../../lib/hooks';
 import { brief } from '../../lib/propertyMatch';
 import { backupsForApplicant, bestForClient, closeMatches, matchesForApplicant, ruledMatch } from '../../lib/matchRules';
 import { AskChip, FitBadge, GapsNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from '../properties/MatchBits';
@@ -35,6 +34,9 @@ import { LhaChip } from '../properties/Lha';
 import { rentShown } from '../../lib/lha';
 import { SentTag, WhatsAppLink } from '../properties/WhatsApp';
 import { AreaKey, LazyMap } from '../map/MapView';
+import { NeedsBadge } from './AskInfo';
+import { ProviderKey } from '../properties/ProviderTag';
+import { lookOf, sharesOf } from '../../lib/providerColours';
 import { NextStepRow, ProgressCard, StuckChip } from '../progress/Progress';
 import { RequestButton, RequestChip } from '../requests/RequestSheet';
 import { MoneyCard } from '../money/Money';
@@ -333,6 +335,9 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
     </Backups>
   );
   const onMap = useMemo(() => scored.map((x) => x.item.property), [scored]); // the map shows what the list does: homes that fit
+  const { providers } = useProviders();
+  const look = useMemo(() => (p: Property) => lookOf(p, providers), [providers]);
+  const whose = useMemo(() => sharesOf(onMap.map(look)), [onMap, look]);
   const matches = pinned ? all.filter((x) => pinned.includes(placeKey(x.property) ?? '')) : showAll || !best.length ? all : best;
   const first = applicant.full_name.split(' ')[0];
   const fold = useFold(clientFold('suitable'), false);
@@ -362,7 +367,8 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
             <span className="text-[var(--accent-ink)]">{clientAreas(applicant).label}</span>
             <AreaKey />
           </div>
-          <LazyMap properties={onMap} focus={applicant} selected={pinned} onSelect={setPinned} height={380} />
+          <LazyMap properties={onMap} focus={applicant} selected={pinned} onSelect={setPinned} height={380} look={look} />
+          {whose.length > 0 && <ProviderKey shares={whose} />}
           {pinned && matches.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-muted)]">
               <span>{matches.map((x) => x.property.address_line).join(' · ')}</span>
@@ -468,6 +474,7 @@ function SuitableRow({ x, applicant, prospect, ctx, sent, ask, backup = false }:
 
 /** Client header: who they are, where they are, and the quick actions. */
 function HeroCard({ applicant, activities }: { applicant: Applicant; activities: Activity[] }) {
+  const lastContact = useLastContacts().get(applicant.id);
   const tier = effectiveTier(applicant);
   const household = [
     applicant.adults ? `${applicant.adults} adult${applicant.adults > 1 ? 's' : ''}` : null,
@@ -496,7 +503,7 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="m-0 text-[28px] font-bold leading-tight text-[var(--ink)]">{applicant.full_name}</h1>
                 <StarButton applicant={applicant} size={20} className="-ml-1" />
-                <TierBadge tier={tier} needs={tierNeeds(applicant)} />
+                <NeedsBadge applicant={applicant} contact={lastContact} />
                 {isUrgent(applicant) && <UrgentChip reason={URGENCY_LABEL[applicant.urgency ?? '']} showReason />}
                 <StageBadge stage={applicant.stage} />
                 {isFresh(applicant) && <NewBadge />}

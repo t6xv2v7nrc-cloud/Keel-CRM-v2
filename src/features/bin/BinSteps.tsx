@@ -27,6 +27,8 @@ import { useTriage } from '../triage/useTriage';
 import { Questions } from './Questions';
 import type { SentOnWhatsApp } from '../../lib/hooks';
 import type { Applicant, Property } from '../../lib/types';
+import { questionsFor } from '../../lib/askInfo';
+import { askForInfo } from '../applicants/AskInfo';
 
 /** The three steps across the top, and a way out. */
 export function StepsHead({ step, rejecting, title, sub, onClose, closeWords }: {
@@ -216,6 +218,7 @@ function TellHomes({ applicant, homes }: { applicant: Applicant; homes: string[]
   const t = useTriage(applicant);
   const picked = homes.map((id) => properties.find((p) => p.id === id)).filter((p): p is Property => !!p && !p.not_ready_at);
   const first = applicant.full_name.trim().split(/\s+/)[0];
+  const missing = questionsFor(applicant).missing;
   // kept once it was owed when this opened, so the box does not vanish the moment it is answered
   const [owed] = useState(() => fromHousingOfficer(applicant) && !!replyState(applicant)?.waiting);
   const still = !!replyState(applicant)?.waiting;
@@ -232,6 +235,11 @@ function TellHomes({ applicant, homes }: { applicant: Applicant; homes: string[]
       <section className="flex flex-col gap-2">
         <h4 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{picked.length ? `Send ${first} ${picked.length === 1 ? 'this home' : `these ${picked.length} homes`}` : `Tell ${first} we are looking`}</h4>
         <ClientMessage key={homes.join()} applicant={applicant} draft={draft} subject={picked.length === 1 ? 'A home for you' : picked.length ? 'Homes for you' : 'Your enquiry with Keel Lettings'} what={picked.length ? 'the homes' : 'the message'} onSent={onSent} />
+        {missing.length > 0 && (
+          <button type="button" onClick={() => askForInfo(applicant.id)} className="inline-flex min-h-[40px] items-center gap-1.5 self-start text-left text-[13px] font-medium text-[var(--link)] hover:underline">
+            <Icon name="chat" size={14} className="shrink-0" />Still missing: {missing.map((q) => q.label).join(', ')}. Ask {first}
+          </button>
+        )}
       </section>
       {owed && t.reply && (
         <section className="flex flex-col gap-2">

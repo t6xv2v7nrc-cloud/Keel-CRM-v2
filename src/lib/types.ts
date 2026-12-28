@@ -255,6 +255,10 @@ export interface Provider {
   fee_terms: string | null;
   notes: string | null;
   active: boolean;
+  /** 0055: their own colour on the map (#RRGGBB), and their office. Missing before it is run. */
+  colour?: string | null;
+  office_address?: string | null;
+  office_postcode?: string | null;
   created_at: string;
   updated_at: string;
 }

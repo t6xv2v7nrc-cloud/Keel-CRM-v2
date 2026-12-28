@@ -23,9 +23,9 @@ check('every London borough has an outline, by the same name', all.length === 33
 
 // ── the numbers, with homes in every borough at once (busier than Keel will ever be) ──
 const bad = { gone: [] as string[], touch: [] as string[], out: [] as string[], names: [] as string[] };
-for (let z = BOROUGHS_FROM; z <= BOROUGHS_TO; z += 0.125) for (const [what, counts] of [['1 each', full(() => 1)], ['12 each', full(() => 12)], ['mixed', full((i) => 1 + (i * 7) % 23)]] as const) {
-  const list = boroughNumbers(counts, z);
-  const at = `zoom ${z}, ${what}`;
+for (let z = BOROUGHS_FROM; z <= BOROUGHS_TO; z += 0.125) for (const [what, counts] of [['1 each', full(() => 1)], ['12 each', full(() => 12)], ['mixed', full((i) => 1 + (i * 7) % 23)]] as const) for (const bar of [false, true]) {
+  const list = boroughNumbers(counts, z, [], bar);
+  const at = `zoom ${z}, ${what}${bar ? ', with whose they are under each' : ''}`;
   if (list.length !== 33) bad.gone.push(`${at}: ${all.filter((b) => !list.some((l) => l.name === b)).join(', ')}`);
   if (clashes(list).length) bad.touch.push(`${at}: ${clashes(list)[0]}`);
   for (const l of list) if (!insideBorough(l.name, l.pt)) bad.out.push(`${at}: ${l.name}`);
@@ -43,9 +43,9 @@ check('a borough with nothing shows no number', boroughNumbers(new Map([['Barnet
 // homes just outside London are pins of their own: the numbers keep clear of them
 const outside = [[51.668, -0.39], [51.475, 0.325], [51.51, -0.59], [51.7, -0.2], [51.39, 0.2]].map(([lat, lng], i) => ({ key: `T${i}`, pt: [lat, lng] as [number, number], homes: [1, 2, 3] }));
 let near = '';
-for (let z = BOROUGHS_FROM; z <= BOROUGHS_TO; z += 0.25) {
+for (let z = BOROUGHS_FROM; z <= BOROUGHS_TO; z += 0.25) for (const bar of [false, true]) {
   const pins = gather(outside, z, () => '');
-  const list = boroughNumbers(full(() => 12), z, pins);
+  const list = boroughNumbers(full(() => 12), z, pins, bar);
   if (list.length !== 33 || list.some((l) => pins.some((p) => overlap(l, p)))) near ||= `zoom ${z}, ${list.length}`;
 }
 check('and they keep clear of the pins outside London', !near, near);

@@ -15,12 +15,14 @@ const SENT_WORDS: Record<SentBy, string> = { whatsapp: 'on WhatsApp', email: 'by
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 const main = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md px-4 text-[15px] font-medium';
 
-export function ClientMessage({ applicant, draft, subject, what, onSent }: {
+export function ClientMessage({ applicant, draft, subject, what, onSent, sticky = false }: {
   applicant: Applicant; draft: string; subject: string;
   /** "the homes", "the message": for the Outlook question */
   what: string;
   /** once for each way it is sent: note it on their timeline */
   onSent: (by: SentBy) => void;
+  /** in a sheet: the buttons stay in sight at its foot, however long the message */
+  sticky?: boolean;
 }) {
   const { toast } = useToast();
   const [typed, setTyped] = useState<string | null>(null);
@@ -39,7 +41,7 @@ export function ClientMessage({ applicant, draft, subject, what, onSent }: {
     <div className="flex flex-col gap-3">
       <textarea ref={box} value={text} onChange={(e) => setTyped(e.target.value)} aria-label={`Message to ${first}`} rows={6}
         className="w-full resize-y rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={`flex flex-wrap items-center gap-2${sticky ? ' sticky bottom-0 z-10 -mx-2 rounded-xl bg-[var(--surface)] p-2 shadow-[var(--shadow-card)]' : ''}`}>
         {(number || !email) && (
           <a href={waLink(number, text)} target="_blank" rel="noreferrer" onClick={() => mark('whatsapp')} className={`${main} ${sent.length ? plain : primary} grow sm:grow-0`}
             title={number ? undefined : `No mobile number saved for ${first}: WhatsApp will ask who to send it to`}>
@@ -47,7 +49,7 @@ export function ClientMessage({ applicant, draft, subject, what, onSent }: {
           </a>
         )}
         {email && (
-          <a href={mailtoLink(email, { subject, body: withoutStars(text) })} onClick={() => mark('email')} className={`${main} ${number || sent.length ? plain : primary}`}>
+          <a href={mailtoLink(email, { subject, body: withoutStars(text) })} onClick={() => mark('email')} className={`${main} ${number || sent.length ? plain : primary} grow sm:grow-0`}>
             <Icon name="mail" size={17} />Email
           </a>
         )}
