@@ -25,6 +25,11 @@ check('a family is not asked their age, as it does not change what they are paid
 check('someone not on Universal Credit is not asked about the benefit cap', !keys({ ...full, on_uc: false, benefit_cap: null, pip: false }).includes('cap'));
 const everyWord = [...needsInfo(blank), ...matchingGaps(blank)];
 check('every gap Keel can name has a question', everyWord.length === 10 && new Set(questionsFor(blank).missing.map((q) => q.key)).size === 7, everyWord.join());
+const told = client({ notes: 'I am 41, single, on Universal Credit and PIP. Looking for a 1 bed in Harrow.' });
+const q = questionsFor(told);
+check('nobody is asked what their notes already say', !q.missing.some((x) => ['uc', 'health', 'cap', 'age', 'who', 'area'].includes(x.key)), q.missing.map((x) => x.key).join());
+check('it is offered to save instead, and can still be asked', q.found.some((s) => s.patch.on_uc === true) && q.found.some((s) => s.patch.pip === true) && q.more.some((x) => x.key === 'uc'), q.found.map((s) => s.id).join());
+check('what is truly missing is still asked', q.missing.map((x) => x.key).join() === 'council', q.missing.map((x) => x.key).join());
 const more = questionsFor(full).more.map((q) => q.key).join();
 check('other things nobody has answered can be added', more.includes('work') && more.includes('topup') && more.includes('email') && !more.includes('phone'), more);
 

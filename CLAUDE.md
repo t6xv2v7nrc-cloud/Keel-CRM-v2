@@ -127,7 +127,8 @@ src/
                       signs; two too close share a sign with a 2 that zooms in; on as standard (Filters, `keel-map-offices`). Never guess an
                       office address, never show providers or offices to homes-only people; scripts/test-provider-colours.ts),
               askInfo.ts (28 December 2026, his ask: "when there's a need info give me the option to send an email or WhatsApp"): `questionsFor`
-                      turns `needsInfo` and `matchingGaps` into questions in the client's words (missing ones ticked, others offered),
+                      turns `needsInfo` and `matchingGaps` into questions in the client's words (missing ones ticked, others offered; what their
+                      notes already say, `sureAnswersOf`, is never asked but offered to save),
                       `askText` from Team settings `askMessage` with `{questions}`; the sheet is features/applicants/AskInfo.tsx
                       (`askForInfo(id)`, mounted once in Shell; `NeedsBadge` wherever a client's tier shows; GapsNote, Triage's Ask, the Profile
                       card and the Bin's last step open it too), sent by ClientMessage.tsx: WhatsApp, email or Outlook. Logged as contact,

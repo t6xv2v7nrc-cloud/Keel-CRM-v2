@@ -2,19 +2,21 @@
 // email or WhatsApp"). One message with only the questions Keel has no answer to, in words a client understands, numbered so
 // that whoever carries on the chat (a person, or Meta AI in WhatsApp Business) can go through them one by one.
 //
-//   questionsFor   what is missing for this client (asked for them), and what else could be asked
+//   questionsFor   what is missing for this client (asked for them), what their notes already say (saved, not asked), and
+//                  what else could be asked
 //   askText        the message, from the team's wording (Team settings, WhatsApp message)
 //   askedNote      the line for their timeline: what was asked, never what they answered
 //   askedState     whether they were asked and have not been heard from since
 //
 // Pure: no React, no Supabase. Asking is not sending homes, so it never touches their WhatsApp outreach (0043).
 
-import { matchingGaps, needsInfo } from './clientProfile';
+import { matchingGaps, needsInfo, sureAnswersOf } from './clientProfile';
 import type { LastContact } from './contacts';
 import { clientNeeds } from './propertyMatch';
 import { activeSettings } from './settings';
 import { placeholder } from './template';
 import { signedOff } from './whatsapp';
+import type { Suggestion } from './readNotes';
 import type { Applicant } from './types';
 
 export type AskKey = 'who' | 'age' | 'uc' | 'health' | 'cap' | 'council' | 'area' | 'beds' | 'work' | 'topup' | 'moveby' | 'now' | 'phone' | 'email';
@@ -45,8 +47,13 @@ const FROM: Record<string, AskKey> = {
 };
 const ORDER: AskKey[] = ['who', 'age', 'uc', 'health', 'cap', 'council', 'area'];
 
-export function questionsFor(a: Applicant): { missing: AskQuestion[]; more: AskQuestion[] } {
-  const gone = new Set([...needsInfo(a), ...matchingGaps(a)].map((w) => FROM[w]).filter(Boolean));
+const gapsAsked = (a: Applicant) => new Set([...needsInfo(a), ...matchingGaps(a)].map((w) => FROM[w]).filter(Boolean));
+
+export function questionsFor(a: Applicant): { missing: AskQuestion[]; found: Suggestion[]; more: AskQuestion[] } {
+  // nobody is asked what they have already told Keel: what their notes say counts as answered, and is offered to save
+  const sure = sureAnswersOf(a);
+  const before = gapsAsked(a);
+  const gone = sure.length ? gapsAsked(Object.assign({}, a, ...sure.map((s) => s.patch)) as Applicant) : before;
   const more: Array<[AskKey, boolean]> = [
     ['beds', a.bedrooms_needed == null && !clientNeeds(a).beds],
     ['work', !a.work_status],
@@ -56,7 +63,10 @@ export function questionsFor(a: Applicant): { missing: AskQuestion[]; more: AskQ
     ['phone', !a.phone?.trim()],
     ['email', !a.email?.trim()],
   ];
-  return { missing: ORDER.filter((k) => gone.has(k)).map(question), more: more.filter(([, on]) => on).map(([k]) => question(k)) };
+  return {
+    missing: ORDER.filter((k) => gone.has(k)).map(question), found: sure,
+    more: [...ORDER.filter((k) => before.has(k) && !gone.has(k)), ...more.filter(([, on]) => on).map(([k]) => k)].map(question),
+  };
 }
 
 export const ASK_SUBJECT = 'A few details so we can find you a home';
