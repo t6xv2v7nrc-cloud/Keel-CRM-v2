@@ -486,8 +486,10 @@ export const HELP = {
   map: {
     title: 'Map',
     body: [
-      'The map opens on London, each borough with how many homes it has: darker means more. Tap a borough and it fills the map, with its homes listed, cheapest first, and pinned. Tap one for its card; tap the next borough to move on, or Back to London. A borough with none names the nearest that have some. As a list shows the same homes on the Properties list.',
+      'The map opens on London, each borough with how many homes it has, in the colour of the provider with the most there: darker means more, grey means two are level. The bar under a number shows each one\'s share. Tap a borough and it fills the map, with its homes listed, cheapest first, and pinned. Tap one for its card; tap the next borough to move on, or Back to London. A borough with none names the nearest that have some. As a list shows the same homes on the Properties list.',
       'Outside London, and closer in, homes near each other are one circle with how many there are: tap it to zoom in. From about a borough across, each home on its own shows its rent. The button at the top says how many of the homes shown are outside London; tap it to see them all, and again to come back.',
+      'Each provider has its own colour: a home on its own is in it, and a circle of several is ringed with each one\'s share. The key along the foot says whose is whose; tap one to see only their homes, and again for everyone\'s. Colours are chosen in Settings, Providers.',
+      'The small white signs with a building are the providers\' offices, edged in their colour. Tap one for the address, directions and a message to them. A sign with a 2 is two offices close together: tap it to zoom in. An office shows once its full postcode is filled in under Settings, Providers; turn them off in Filters.',
       'Tap a home for its address, type, rent, LHA and provider, with directions and a way to its full card. Homes at one address stay one circle, and a tap lists them. The one you picked turns gold.',
       'What to show, the type, borough, LHA and provider are behind Filters, which counts how many are on.',
       'Full screen (the square button) gives the map the whole screen, for a phone; Near me (the target button) shows where you are, handy between viewings. Your location stays on your device.',
@@ -609,6 +611,7 @@ export const HELP = {
     title: 'Providers',
     body: [
       'Who supplies your properties, by the tag on their stock lists (BP, SR, ZUB...). Properties from a list with that tag belong to them.',
+      'Each has a colour, for their homes on the map and the dot by their name. Keel gave everyone one to start with; pick another under Edit. Fill in their office address and postcode and the office shows on the Properties map.',
       'Rules are what they will take: benefits (any of those ticked), household, the councils they take clients from, a maximum rent and furnished or not. Requests warn you when a client does not fit.',
       'Switching a provider off keeps their history but stops new requests, and withdraws their available properties so they stop matching and cannot be sent (ones under offer or let are left alone). A list of theirs pasted while they are off comes in withdrawn. Switching them back on brings back the properties that switching off withdrew, but not ones you withdrew by hand. Only the owner can change providers.',
       'A property belongs to the provider whose tag is on its list. To change it, pick the provider on the property card, or tick several properties and use Set provider. The Provider filter on Properties shows who supplies what.',
@@ -745,6 +748,8 @@ export const HELP = {
       'Keel reads every referral and says how much it needs someone now: Hot (act now), Warm (today), Cool (keep warm) or Parked (on ice, housed or lost), with a score out of 100.',
       'The score goes up for being homeless tonight or urgent, an officer\'s referral, a reply or viewing outcome owed to the officer, a viewing or offer under way, good fits in stock and the money likely. It goes down for missing answers, nothing in stock that fits, and going quiet. Anything late makes a client Hot. Tap "Why" to see the reasons.',
       'The line shows where they are: received, details, replied (officer referrals), matched, sent, viewing, offer, housed. Do next is the one thing to do now; Go opens the card it is done on.',
+      'Needs info means answers are missing. Tap it (or Ask) and Keel writes the client a message with only those questions, to send on WhatsApp, by email or from your Outlook. It then says when you asked, so nobody is asked twice, and suggests asking again after 2 days. When they answer, put the chat or email in the Bin and Keel fills in their answers. The wording is in Team settings, WhatsApp message.',
+      'If Meta AI is switched on in your WhatsApp Business app, it can carry on the chat after your message. That is set in WhatsApp, not in Keel.',
       'For an officer\'s referral, Keel drafts the first reply from what fits them and what is missing, with the client\'s first name only. Email it, send it from Outlook or copy it; it is marked as replied when you do.',
     ],
   },

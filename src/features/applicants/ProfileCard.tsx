@@ -11,6 +11,7 @@ import { money } from '../../lib/format';
 import { HOUSEHOLD_LABEL } from '../../lib/tiering';
 import { sharedRateExempt } from '../../lib/search';
 import type { Applicant } from '../../lib/types';
+import { askForInfo } from './AskInfo';
 
 const SOURCE_WORDS: Record<Source, string> = { recorded: 'recorded', read: 'read from their message', 'worked out': 'worked out', 'not known': 'not known' };
 
@@ -77,6 +78,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
             <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
               <Icon name="alert" size={15} />
               <span className="min-w-0 flex-1 basis-[220px]">Needed for matching: {gaps.join(', ')}. Until then matches are a best guess.</span>
+              <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => askForInfo(a.id)}><Icon name="chat" size={14} />Ask {a.full_name.split(' ')[0]}</Button>
               <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={toDetails}>Fill in Client details</Button>
             </div>
           )}
@@ -141,6 +143,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
                   </li>
                 ))}
               </ul>
+              {gaps.length === 0 && <Button className="mt-2 min-h-0 px-3 py-1.5 text-[13px]" onClick={() => askForInfo(a.id)}><Icon name="chat" size={14} />Ask {a.full_name.split(' ')[0]}</Button>}
             </Block>
           )}
         </div>

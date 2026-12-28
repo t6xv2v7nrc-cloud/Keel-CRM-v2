@@ -5,11 +5,13 @@ import { dueWord } from '../../lib/tasks';
 import { copyText } from '../../lib/clipboard';
 import { daysSinceConfirmed, freshWords, recheckGroups, recheckMessage } from '../../lib/recheck';
 import type { RecheckGroup } from '../../lib/recheck';
+import { colourOf, NO_PROVIDER } from '../../lib/providerColours';
 import { providerNumber } from '../../lib/requests';
 import { activeSettings } from '../../lib/settings';
 import { addDays } from '../../lib/calls';
 import { waLink } from '../../lib/whatsapp';
 import type { Property, Provider } from '../../lib/types';
+import { ProviderDot } from './ProviderTag';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 const ASK_AGAIN = 'Ask again whether they are still available:';
@@ -27,13 +29,13 @@ export function RecheckCard({ properties, providers }: { properties: Property[];
       <CardHeader icon="clock" title="Still available?" help="recheck" badge={{ count: total, late: activeSettings().availability.longDays > 0 && oldest > activeSettings().availability.longDays, what: 'to check with suppliers' }}
         sub={`${homesWords(total)} not confirmed for over a week, from ${groups.length} ${groups.length === 1 ? 'supplier' : 'suppliers'}`} />
       <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
-        {groups.map((g) => <SupplierRow key={g.key} g={g} />)}
+        {groups.map((g) => <SupplierRow key={g.key} g={g} hex={g.provider ? colourOf(g.provider, providers) : NO_PROVIDER} />)}
       </ul>
     </Card>
   );
 }
 
-function SupplierRow({ g }: { g: RecheckGroup }) {
+function SupplierRow({ g, hex }: { g: RecheckGroup; hex: string }) {
   const { myName, meId } = usePeople();
   const { toast } = useToast();
   const confirm = useConfirmHomes();
@@ -58,7 +60,7 @@ function SupplierRow({ g }: { g: RecheckGroup }) {
     <li className="flex flex-col gap-3 px-5 py-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-[180px]">
-          <div className="text-[15px] font-medium text-[var(--ink)]">{g.name}</div>
+          <div className="flex items-center gap-1.5 text-[15px] font-medium text-[var(--ink)]"><ProviderDot hex={hex} />{g.name}</div>
           <div className="text-[13px] text-[var(--ink-muted)]">{homesWords(g.homes.length)} to check, longest wait {g.oldestDays} days. {freshWords(g)}.</div>
         </div>
         <a href={waLink(number, text)} target="_blank" rel="noreferrer" title={number ? undefined : 'No WhatsApp number saved for them: WhatsApp asks who to send it to'}

@@ -165,6 +165,8 @@ export interface AppSettings {
   rejectMessage: string;
   /** To a client nothing fits yet, so they know they are on the books (whatsapp.ts `waitingMessage`) */
   waitingMessage: string;
+  /** Asking a client for what is missing; {questions} is the numbered list (lib/askInfo.ts) */
+  askMessage: string;
   /** Wording to a client when their viewing moves or is cancelled ({first name}, {address}, {when}, {old when}, {my name}). */
   whatsappViewingMoved: string;
   whatsappViewingCancelled: string;
@@ -394,6 +396,16 @@ export const DEFAULT_WAITING = [
   '{my name}, Keel Lettings',
 ].join('\n');
 
+export const DEFAULT_ASK = [
+  'Hi {first name}, this is {my name} from Keel Lettings. To find you the right home, I need to know:',
+  '',
+  '{questions}',
+  '',
+  'Just reply here, a few words is fine. Once I have this I can send you homes that fit.',
+  '',
+  '{my name}, Keel Lettings',
+].join('\n');
+
 export const DEFAULT_REJECT = [
   'Hi {first name}, thank you for getting in touch with Keel Lettings. I am sorry, but we cannot help you with a home at the moment. {reason}',
   '',
@@ -436,6 +448,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   whatsappRecommend: DEFAULT_RECOMMEND,
   rejectMessage: DEFAULT_REJECT,
   waitingMessage: DEFAULT_WAITING,
+  askMessage: DEFAULT_ASK,
   whatsappViewingCancelled: DEFAULT_VIEWING_CANCELLED,
   requestFollowUpHours: 24,
   shareWithLandlordsByDefault: false,

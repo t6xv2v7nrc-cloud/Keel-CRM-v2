@@ -1,11 +1,13 @@
 import { Card, CardHeader } from '../../components/ui';
 import { usePeople } from '../../lib/hooks';
 import { useState } from 'react';
-import { DEFAULT_RECOMMEND, DEFAULT_REJECT, DEFAULT_VIEWING_CANCELLED, DEFAULT_VIEWING_MOVED, DEFAULT_WAITING, DEFAULT_WHATSAPP_MESSAGE, DEFAULT_WHATSAPP_REMINDER } from '../../lib/settings';
+import { DEFAULT_ASK, DEFAULT_RECOMMEND, DEFAULT_REJECT, DEFAULT_VIEWING_CANCELLED, DEFAULT_VIEWING_MOVED, DEFAULT_WAITING, DEFAULT_WHATSAPP_MESSAGE, DEFAULT_WHATSAPP_REMINDER } from '../../lib/settings';
 import type { AppSettings } from '../../lib/settings';
 import { clientMessage, viewingMessage, waitingMessage } from '../../lib/whatsapp';
 import { clientRejectText } from '../../lib/closeReferral';
 import { recommendText } from '../../lib/shareWhatsApp';
+import { askText, questionsFor } from '../../lib/askInfo';
+import type { Applicant } from '../../lib/types';
 
 type ViewingKey = 'whatsappReminder' | 'whatsappViewingMoved' | 'whatsappViewingCancelled';
 const VIEWING_KINDS: Array<[ViewingKey, string, string]> = [
@@ -14,9 +16,10 @@ const VIEWING_KINDS: Array<[ViewingKey, string, string]> = [
   ['whatsappViewingCancelled', 'Viewing cancelled', DEFAULT_VIEWING_CANCELLED],
 ];
 
-type AnswerKey = 'waitingMessage' | 'rejectMessage';
-/** What a new client is told when there is no home to send them */
+type AnswerKey = 'askMessage' | 'waitingMessage' | 'rejectMessage';
+/** Asking for what is missing, and what a new client is told when there is no home to send them */
 const ANSWER_KINDS: Array<[AnswerKey, string, string]> = [
+  ['askMessage', 'Asking for details', DEFAULT_ASK],
   ['waitingMessage', 'Nothing fits yet', DEFAULT_WAITING],
   ['rejectMessage', 'Keel cannot help', DEFAULT_REJECT],
 ];
@@ -25,6 +28,9 @@ const SAMPLE = {
   address_line: 'Ballards Lane, North Finchley N12 0DA', postcode: 'N12 0DA', borough: 'Barnet', property_type: 'Studio',
   bedrooms: 0, rent_pcm: 1100, rent_text: '£1,100 pcm', bills: 'Included', furnished: 'Furnished', available_from: null,
 };
+
+/** What someone with nothing recorded is asked, the first three */
+const sampleQuestions = () => questionsFor({ id: 'sample', full_name: '[Client]', stage: 'referred', created_at: '2026-01-01T00:00:00Z', benefit_cap: null } as Applicant).missing.slice(0, 3);
 
 const PLACEHOLDERS: Array<[string, string]> = [
   ['{first name}', "the client's first name"],
@@ -45,7 +51,7 @@ const RECOMMEND_PLACEHOLDERS: Array<[string, string]> = [
 export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => void }) {
   const { myName } = usePeople();
   const [viewingKind, setViewingKind] = useState<ViewingKey>('whatsappReminder');
-  const [answerKind, setAnswerKind] = useState<AnswerKey>('waitingMessage');
+  const [answerKind, setAnswerKind] = useState<AnswerKey>('askMessage');
   const [, answerLabel, answerDefault] = ANSWER_KINDS.find(([k]) => k === answerKind)!;
   const [, viewingLabel, viewingDefault] = VIEWING_KINDS.find(([k]) => k === viewingKind)!;
   return (
@@ -106,8 +112,8 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
         </div>
         <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-5 md:col-span-2 md:grid md:grid-cols-2 md:gap-5">
           <div className="flex flex-col gap-2">
-            <span className="text-[15px] font-medium text-[var(--ink)]">Answers to new clients</span>
-            <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--paper-2)] p-1" role="tablist" aria-label="Answer to a new client">
+            <span className="text-[15px] font-medium text-[var(--ink)]">Messages to new clients</span>
+            <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--paper-2)] p-1" role="tablist" aria-label="Message to a new client">
               {ANSWER_KINDS.map(([k, label]) => (
                 <button key={k} type="button" role="tab" aria-selected={answerKind === k} onClick={() => setAnswerKind(k)}
                   className={`flex-1 rounded-md px-3 py-1.5 text-[13px] font-medium ${answerKind === k ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)]'}`}>
@@ -119,15 +125,16 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
               className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
             <p className="m-0 text-[13px] text-[var(--ink-muted)]">
               <code className="font-mono text-[var(--ink)]">{'{first name}'}</code> the client, <code className="font-mono text-[var(--ink)]">{'{my name}'}</code> whoever sends it
-              {answerKind === 'rejectMessage' && <>, <code className="font-mono text-[var(--ink)]">{'{reason}'}</code> a kind sentence for the reason picked (your own notes never go in it)</>}.
-              Used in the Bin, and when a referral is rejected on a client's page.
+              {answerKind === 'rejectMessage' && <>, <code className="font-mono text-[var(--ink)]">{'{reason}'}</code> a kind sentence for the reason picked (your own notes never go in it)</>}
+              {answerKind === 'askMessage' && <>, <code className="font-mono text-[var(--ink)]">{'{questions}'}</code> only what is missing for that client, numbered</>}.
+              {answerKind === 'askMessage' ? ' Opened by tapping Needs info on a client.' : ' Used in the Bin, and when a referral is rejected on a client\'s page.'}
             </p>
             {draft[answerKind] !== answerDefault && (
               <button type="button" onClick={() => set(answerKind, answerDefault)} className="self-start text-[13px] text-[var(--link)] hover:underline">Use the standard wording</button>
             )}
           </div>
           <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
-            {answerKind === 'waitingMessage' ? waitingMessage('[Client]', myName ?? '[Your name]', draft.waitingMessage)
+            {answerKind === 'askMessage' ? askText('[Client]', sampleQuestions(), myName ?? '[Your name]', draft.askMessage) : answerKind === 'waitingMessage' ? waitingMessage('[Client]', myName ?? '[Your name]', draft.waitingMessage)
               : clientRejectText({ full_name: '[Client]' }, 'Outside the areas we cover', myName ?? '[Your name]', draft.rejectMessage)}
           </div>
         </div>

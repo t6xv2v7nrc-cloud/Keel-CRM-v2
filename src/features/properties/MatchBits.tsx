@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui';
 import { money } from '../../lib/format';
 import { rentShown } from '../../lib/lha';
 import type { CloseMatch, Income, RuleProperty, Warning } from '../../lib/matchRules';
+import { gapWords } from '../../lib/clientProfile';
+import { askForInfo } from '../applicants/AskInfo';
 import { chanceWords, whyWords } from '../../lib/prospects';
 import type { Ease, Prospect, ProspectContext } from '../../lib/prospects';
 import type { Strength } from '../../lib/propertyMatch';
@@ -111,10 +112,10 @@ export function ProspectTag({ prospect, open, onToggle }: { prospect: Prospect; 
 export function GapsNote({ gaps, id }: { gaps: string[]; id: string }) {
   if (!gaps.length) return null;
   return (
-    <Link to={`/applicants/${id}#details`} title="A best guess until these are answered: tap to fill them in"
-      className="inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold hover:underline" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
-      <Icon name="pencil" size={12} className="mt-[2px] shrink-0" />Missing: {gaps.map((g) => (/^(UC|PIP)/.test(g) ? g : g.toLowerCase())).join(', ')}
-    </Link>
+    <button type="button" onClick={() => askForInfo(id)} title="A best guess until these are answered: tap to ask them, or fill them in"
+      className="keel-ask relative inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-left text-[12px] font-semibold hover:underline" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+      <Icon name="chat" size={12} className="mt-[2px] shrink-0" />Missing: {gapWords(gaps)}
+    </button>
   );
 }
 

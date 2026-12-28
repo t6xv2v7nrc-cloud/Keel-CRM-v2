@@ -18,7 +18,9 @@ import { bestForClient, matchesForApplicant, overTheirLha } from './matchRules';
 import type { RuleOptions, RuleProperty, RuledPropertyMatch } from './matchRules';
 import { prospectFor } from './prospects';
 import type { Prospect, ProspectContext } from './prospects';
-import { matchingGaps, rateOf } from './clientProfile';
+import { gapWords, matchingGaps, rateOf } from './clientProfile';
+import { askedState } from './askInfo';
+import type { LastContact } from './contacts';
 import { clientNeeds } from './propertyMatch';
 import { replyState, outcomeBack, dueWords } from './viewings';
 import { coldDays, isLive, shortAddress, viewingShort, wasSent } from './progress';
@@ -104,6 +106,8 @@ export interface TriageInput {
   now?: Date;
   /** the person drafting the reply, for the sign-off */
   myName?: string | null;
+  /** the last word with each client: someone asked for their answers is waited for, not asked again the same day */
+  contacts?: ReadonlyMap<string, LastContact>;
 }
 
 const first = (name: string | null | undefined) => (name ?? '').trim().split(/\s+/)[0] || 'them';
@@ -114,6 +118,8 @@ const officerFirst = (a: Applicant) => {
 const AFTER_VIEWING: Deal['status'][] = ['viewed', 'offered', 'accepted', 'moved_in'];
 const OFFER_ON: Deal['status'][] = ['offered', 'accepted', 'moved_in'];
 const HOUR = 3_600_000;
+/** A client asked for their answers is given this long before Keel says to ask again. */
+const ASK_AGAIN_DAYS = 2;
 
 /** Who is moving in, in a few words: "Single, 35 plus", "Couple", "Family, 2 children". */
 export function whoWords(a: Applicant): string {
@@ -147,7 +153,7 @@ const kept = new WeakMap<Applicant, { key: unknown[]; triage: Triage }>();
 /** Triage one client. Kept until the client, the properties, their deals, the options, the context or the hour change. */
 export function triageOf(a: Applicant, x: TriageInput): Triage {
   const now = x.now ?? new Date();
-  const key = [x.properties, x.deals.length, ...x.deals, x.opts, x.ctx, Math.floor(now.getTime() / (5 * 60_000)), activeSettings(), x.myName];
+  const key = [x.properties, x.deals.length, ...x.deals, x.opts, x.ctx, Math.floor(now.getTime() / (5 * 60_000)), activeSettings(), x.myName, x.contacts?.get(a.id)];
   const hit = kept.get(a);
   if (hit && hit.key.length === key.length && hit.key.every((k, i) => k === key[i])) return hit.triage;
   const triage = triageNow(a, x, now);
@@ -258,8 +264,12 @@ function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
         why: best.map((b) => shortAddress(b.address)).join(', ') });
     }
     if (gaps.length) {
-      actions.push({ kind: 'ask', card: 'details', due: null, late: false,
-        words: `Ask ${name}: ${gaps.map((g) => g.toLowerCase()).join(', ')}`, why: 'Matching needs these answers' });
+      const asked = askedState(a, x.contacts?.get(a.id));
+      const days = asked ? daysSince(asked.at, now) : null;
+      actions.push(days !== null && days < ASK_AGAIN_DAYS
+        ? { kind: 'ask', card: 'details', due: null, late: false, words: `Wait for ${name}'s answers`, why: `Asked ${days < 1 ? 'in the last day' : 'yesterday'}: ${gapWords(gaps)}` }
+        : { kind: 'ask', card: 'details', due: null, late: false, words: `Ask ${name}${days === null ? '' : ' again'}: ${gapWords(gaps)}`,
+          why: days === null ? 'Matching needs these answers' : `Asked ${Math.floor(days)} days ago, no answer yet` });
     }
     const out = outreachOf(a, s.outreach.noReplyDays, now);
     if (!liveDeal && out?.status === 'no_reply') {
@@ -343,7 +353,7 @@ export function draftReply(a: Applicant, m: Pick<TriageMatches, 'best' | 'strong
     fitting
       ? `We have ${fitting} ${fitting === 1 ? 'home' : 'homes'} that ${fitting === 1 ? 'fits' : 'fit'} ${name} within their LHA${areas.length ? ` (${areas.join(', ')})` : ''}, and will send ${fitting === 1 ? 'it' : 'them'} to ${name} today.`
       : `Nothing in our current stock fits ${name} yet. We are asking our landlords for ${size ? `a ${sizeWords(size)}` : 'a home'} within their LHA.`,
-    ...(gaps.length ? ['', `To match ${name} properly, could you confirm: ${gaps.map((g) => g.toLowerCase()).join(', ')}?`] : []),
+    ...(gaps.length ? ['', `To match ${name} properly, could you confirm: ${gapWords(gaps)}?`] : []),
     '',
     `We will update you after any viewing.`,
     '',

@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { tierNeeds } from '../../lib/clientProfile';
 import { gapsOf } from '../../lib/prospects';
 import { useApplicants, useCalls, useDeals, useKeptEmails, useLastContacts, useLostLines, useMerges, useNotDuplicates, useOfficers, usePeople, useProviders, useRequests, useSettings } from '../../lib/hooks';
 import { CHANNEL_LABEL } from '../../lib/contacts';
+import { NeedsBadge } from '../applicants/AskInfo';
 import type { LastContact } from '../../lib/contacts';
-import { Button, Card, Help, IceBadge, Icon, NewBadge, PageHeader, PageSkeleton, TierBadge, UrgentChip, useLandOn, useShowMore } from '../../components/ui';
+import { Button, Card, Help, IceBadge, Icon, NewBadge, PageHeader, PageSkeleton, UrgentChip, useLandOn, useShowMore } from '../../components/ui';
 import { HousingOfficersBox } from './Officers';
 import { DuplicatesBox } from './Duplicates';
 import { EmailsToFixBox } from './EmailsToFix';
@@ -612,7 +612,7 @@ export function PipelinePage() {
                       <Link to={`/applicants/${a.id}`} className="text-left text-[15px] font-semibold text-[var(--ink)] hover:underline">
                         <Highlight text={a.full_name} terms={terms} />
                       </Link>
-                      <TierBadge tier={effectiveTier(a)} needs={tierNeeds(a)} />
+                      <NeedsBadge applicant={a} contact={contacts.get(a.id)} />
                       {triaged.get(a.id) && triaged.get(a.id)!.priority !== 'cool' && (
                         <PriorityChip priority={triaged.get(a.id)!.priority} score={triaged.get(a.id)!.score}
                           title={triaged.get(a.id)!.next ? `Do next: ${triaged.get(a.id)!.next!.words}` : undefined} />

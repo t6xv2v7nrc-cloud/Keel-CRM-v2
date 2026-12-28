@@ -76,13 +76,16 @@ export const shortBorough = (name: string) => name.replace(' upon Thames', '');
 
 export interface BoroughNumber extends Box { name: string; n: number; pt: LatLng; named: boolean }
 const hits = (a: Box, b: Box) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + GAP && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + GAP;
-/** How big a number is drawn, alone and with its name under it (map.css: 15px and 11px type). */
-const numberBox = (n: number) => ({ w: 6 + String(n).length * 9, h: 18 });
-const namedBox = (name: string, n: number) => ({ w: Math.max(numberBox(n).w, 6 + shortBorough(name).length * 6.4), h: 31 });
+/** How big a number is drawn, alone and with its name under it (map.css: 15px and 11px type). With `bar`, the bar of its
+ *  providers' colours sits under the number, so it is taller. */
+const numberBox = (n: number, bar: boolean) => ({ w: Math.max(6 + String(n).length * 9, bar ? BAR_WIDTH : 0), h: 18 + (bar ? 3 : 0) });
+const namedBox = (name: string, n: number, bar: boolean) => ({ w: Math.max(numberBox(n, bar).w, 6 + shortBorough(name).length * 6.4), h: 31 + (bar ? 3 : 0) });
+/** How wide that bar is, in pixels. */
+export const BAR_WIDTH = 18;
 
 /** The numbers to draw: one per borough with homes, inside it, none touching another or a pin (`taken`); its name too
  *  where that fits. The smallest boroughs choose first, as they have the least room. */
-export function boroughNumbers(counts: ReadonlyMap<string, number>, zoom: number, taken: Box[] = []): BoroughNumber[] {
+export function boroughNumbers(counts: ReadonlyMap<string, number>, zoom: number, taken: Box[] = [], bar = false): BoroughNumber[] {
   const k = 2 ** (zoom - AT);
   let list = [...measure().values()].filter((m) => (counts.get(m.name) ?? 0) > 0).sort((a, b) => a.size - b.size);
   let out: BoroughNumber[] = [];
@@ -91,7 +94,7 @@ export function boroughNumbers(counts: ReadonlyMap<string, number>, zoom: number
     const left: typeof list = [];
     for (const m of list) {
       const n = counts.get(m.name)!;
-      const spot = m.inside.map(([x, y]) => ({ x: x * k, y: y * k, ...numberBox(n) })).find((b) => ![...taken, ...placed].some((t) => hits(b, t)));
+      const spot = m.inside.map(([x, y]) => ({ x: x * k, y: y * k, ...numberBox(n, bar) })).find((b) => ![...taken, ...placed].some((t) => hits(b, t)));
       if (spot) placed.push({ ...spot, name: m.name, n, pt: unproject(spot.x, spot.y, zoom), named: false });
       else left.push(m);
     }
@@ -103,7 +106,7 @@ export function boroughNumbers(counts: ReadonlyMap<string, number>, zoom: number
   out.sort((a, b) => measure().get(a.name)!.size - measure().get(b.name)!.size);
   for (let i = out.length - 1; i >= 0 && zoom >= NAMES_FROM; i--) {
     const m = measure().get(out[i].name)!;
-    const size = namedBox(m.name, out[i].n);
+    const size = namedBox(m.name, out[i].n, bar);
     if (size.w * size.h > m.size * k * k) continue;
     const others = [...taken, ...out.filter((_, j) => j !== i)];
     for (let j = 0; j < m.inside.length && j < 150; j += 3) {

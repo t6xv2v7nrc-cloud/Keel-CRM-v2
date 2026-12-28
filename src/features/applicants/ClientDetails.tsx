@@ -22,6 +22,7 @@ import { stageAgeWords } from '../../lib/stageRules';
 import { SOURCES, sourceGroup, sourceWords } from '../../lib/newClient';
 import type { Evidence, Flag, Suggestion } from '../../lib/readNotes';
 import type { Applicant, SarReason } from '../../lib/types';
+import { askForInfo } from './AskInfo';
 import type { ApplicantStage } from '../../types/extraction';
 
 const STAGES: Array<[ApplicantStage, string]> = [
@@ -118,7 +119,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
                 {canSetTier && <button type="button" onClick={() => save({ tier: auto, tier_locked: false }, `Tier back to the logic (${tierLabel(auto)})`)}
                   className="text-[var(--link)] hover:underline">Use the logic</button>}</>
             ) : (
-              <>{needs.length > 0 && <strong className="text-[var(--note-fg)]">Needs info: {needs.join(', ')}. </strong>}From the answers below: {tierReason(a)} <Link to="/settings?tab=team" className="text-[var(--link)] hover:underline">See the logic</Link></>
+              <>{needs.length > 0 && <><strong className="text-[var(--note-fg)]">Needs info: {needs.join(', ')}. </strong><button type="button" onClick={() => askForInfo(a.id)} className="font-medium text-[var(--link)] hover:underline">Ask them</button>. </>}From the answers below: {tierReason(a)} <Link to="/settings?tab=team" className="text-[var(--link)] hover:underline">See the logic</Link></>
             )}
             {!canSetTier && <> Only {people.ownerName ?? 'the owner'} can set a tier by hand.</>}
           </p>

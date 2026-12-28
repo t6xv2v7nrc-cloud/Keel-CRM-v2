@@ -245,6 +245,9 @@ export function tierNeeds(a: Applicant, today = todayIso()): string[] {
   return needsInfo(a, today);
 }
 
+/** Those gaps inside a sentence: "age band, UC, PIP or LCWRA". */
+export const gapWords = (gaps: string[]) => gaps.map((g) => (/^(UC|PIP)/.test(g) ? g : g.toLowerCase())).join(', ');
+
 /** The answers matching needs (Step 6) that are still missing: where they want to live, age band, who is moving in,
  *  UC, the benefit cap and PIP or LCWRA. */
 export function matchingGaps(a: Applicant, today = todayIso()): string[] {

@@ -76,6 +76,10 @@ const passed = deal(viewer, { status: 'viewing', viewing_at: iso(14, 8) });
 const t3 = triageOf(viewer, { properties: stock, deals: [passed], now });
 check('a viewing that has passed is to be recorded, first, and late after 2 hours', t3.next?.kind === 'record' && t3.next.late, `${t3.next?.kind} ${t3.next?.late}`);
 check('the viewing station is late', t3.stations.find((s) => s.key === 'viewing')?.state === 'late');
+const askedAt = (days: number) => new Map([[thin.id, { at: new Date(now.getTime() - days * 86_400_000).toISOString(), channel: 'whatsapp' as const, text: 'Asked for: age', actor: null }]]);
+const askOf = (days: number) => triageOf(thin, { properties: [], deals: [], now, contacts: askedAt(days) }).actions.find((a) => a.kind === 'ask')!;
+check('asked today: wait for the answer, not ask again', /^Wait for .* answers$/.test(askOf(0.2).words) && /in the last day/.test(askOf(0.2).why), askOf(0.2).words);
+check('asked three days ago with no answer: ask again', / again: /.test(askOf(3).words) && askOf(3).why === 'Asked 3 days ago, no answer yet', `${askOf(3).words} (${askOf(3).why})`);
 check('with a live deal it does not ask to send more', !t3.actions.some((a) => a.kind === 'send'));
 
 // ── an upcoming viewing and an accepted offer ──
