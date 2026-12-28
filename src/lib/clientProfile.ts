@@ -245,6 +245,9 @@ export function tierNeeds(a: Applicant, today = todayIso()): string[] {
   return needsInfo(a, today);
 }
 
+/** Answers their notes give, sure enough to fill in with one tap; never one already answered. */
+export const sureAnswersOf = (a: Applicant): Suggestion[] => readNotes(a).suggestions.filter((s) => s.confidence >= 0.7 && !s.current);
+
 /** Those gaps inside a sentence: "age band, UC, PIP or LCWRA". */
 export const gapWords = (gaps: string[]) => gaps.map((g) => (/^(UC|PIP)/.test(g) ? g : g.toLowerCase())).join(', ');
 
@@ -356,7 +359,7 @@ export function profileOf(a: Applicant, opts: { properties?: Array<PropertyLike 
     opts.properties ? (fit ? `${fit} available ${fit === 1 ? 'property fits' : 'properties fit'} within their LHA.` : 'No available property fits within their LHA yet.') : null,
   ].filter(Boolean).join(' ');
 
-  const sureAnswers = readNotes(a).suggestions.filter((s) => s.confidence >= 0.7 && !s.current);
+  const sureAnswers = sureAnswersOf(a);
 
   return { household, age, ageBand, exemptions, rateType, size, benefits, wants, council: { name: councilName, route, incentive, incentiveMax: scheme?.max_incentive ?? null }, places, toAsk, summary, sureAnswers, householdCheck: householdCheck(a) };
 }

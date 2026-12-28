@@ -9,7 +9,7 @@ import type { AskKey, AskQuestion } from '../../lib/askInfo';
 import { tierNeeds } from '../../lib/clientProfile';
 import { CHANNEL_LABEL } from '../../lib/contacts';
 import { timeAgo } from '../../lib/format';
-import { useAddNote, useApplicant, useLastContacts, useOutlook, usePeople } from '../../lib/hooks';
+import { useAddNote, useApplicant, useLastContacts, useOutlook, usePeople, useUpdateTriage } from '../../lib/hooks';
 import { isEmail } from '../../lib/email';
 import { waNumber } from '../../lib/whatsapp';
 import { effectiveTier } from '../../lib/search';
@@ -63,7 +63,9 @@ function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () 
   const contact = useLastContacts().get(a.id);
   const outlook = useOutlook();
   // as they were when this opened, so nothing moves under the message while it is being sent
-  const [{ missing, more }] = useState(() => questionsFor(a));
+  const [{ missing, found, more }] = useState(() => questionsFor(a));
+  const update = useUpdateTriage();
+  const [saved, setSaved] = useState(false);
   const [before] = useState(() => askedState(a, contact));
   const [ticked, setTicked] = useState<Set<AskKey>>(() => new Set(missing.map((q) => q.key)));
   const [showMore, setShowMore] = useState(missing.length === 0);
@@ -71,6 +73,10 @@ function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () 
   const first = a.full_name.trim().split(/\s+/)[0] || 'them';
   const mobile = waNumber(a.phone), address = !!a.email && isEmail(a.email);
   const asking = useMemo(() => [...missing, ...more].filter((q) => ticked.has(q.key)), [missing, more, ticked]);
+  const foundWords = found.map((s) => `${s.field} ${s.value}`).join(', ');
+  const save = () => update.mutate({ applicant: a, patch: Object.assign({}, ...found.map((s) => s.patch)) as Partial<Applicant>, note: `Filled in from their notes: ${foundWords}` }, {
+    onSuccess: () => { setSaved(true); toast('Saved to their details', 'success'); }, onError: (e) => toast(`Could not save: ${(e as Error).message}`, 'danger'),
+  });
   const toggle = (k: AskKey) => setTicked((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const chip = (q: AskQuestion) => {
     const on = ticked.has(q.key);
@@ -93,6 +99,13 @@ function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () 
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="-mr-1.5 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]"><Icon name="x" size={18} /></button>
       </div>
+      {found.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-[14px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+          <Icon name={saved ? 'check' : 'sparkle'} size={15} className="shrink-0" />
+          <span className="min-w-0 flex-1 basis-[180px]"><strong>{saved ? 'Saved from their notes' : 'Already in their notes'}:</strong> {foundWords}</span>
+          {!saved && <Button busy={update.isPending} disabled={update.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" onClick={save}>Save {found.length === 1 ? 'it' : 'them'}</Button>}
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="What to ask">
         {missing.map(chip)}
         {showMore ? more.map(chip) : more.length > 0 && (
@@ -103,7 +116,7 @@ function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () 
         <ClientMessage applicant={a} draft={askText(a.full_name, asking, myName)} subject={ASK_SUBJECT} what="the questions" sticky
           onSent={(by) => { setSent(true); note.mutate({ applicantId: a.id, channel: by, text: askedNote(asking) }, { onError: (e) => toast(`Not noted on their timeline: ${(e as Error).message}`, 'danger') }); }} />
       ) : (
-        <p className="m-0 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[14px] text-[var(--ink-muted)]">Tick what to ask, and Keel writes the message.</p>
+        <p className="m-0 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[14px] text-[var(--ink-muted)]">{missing.length === 0 && found.length > 0 ? 'Nothing else is missing. To ask something anyway, tick it and Keel writes the message.' : 'Tick what to ask, and Keel writes the message.'}</p>
       )}
       {(!mobile || !address) && (
         <p className="m-0 text-[13px] text-[var(--ink-muted)]">
