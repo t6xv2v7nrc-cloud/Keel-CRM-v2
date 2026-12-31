@@ -123,6 +123,7 @@ export const TIPS = {
   mailer: 'Pick what goes and who gets it: the email shown is the real one, changing as you tick. Tap a council on the small map to leave it out. With Outlook connected, Send from Outlook sends it with your logo and signature.',
   bin: 'Press Start on anyone waiting: check their details, pick the homes to send or say why not, and Keel writes the message. To add someone, paste a screenshot (Ctrl or Cmd and V) or the words of their message.',
   pipeline: 'Star a client to pin them to the top, or tap their initials to give them a colour of your own. Sort by Recently received for the newest referrals, or Recently contacted to see who has gone quiet.',
+  buckets: 'Everyone still being housed is in one bucket, so the numbers add up. Tap one to see who is in it and the one thing to do for each. Classic, at the top, is the list as it was.',
   client: 'Every card starts folded: the number by a title is what wants you there, gold when it is late. Arrange, at the top, puts the cards in your own order. Share sends their details to a landlord once they have agreed.',
   councilMap: 'Gold means they wrote last and are waiting for you. Tap a council for its emails, contacts, homes and the next thing to do. Connect your Outlook to keep it up to date.',
   councils: 'Paste officers adds a whole list at once, from a spreadsheet, an email or signatures. One click marks an officer opted out or left, and every email list keeps to it.',

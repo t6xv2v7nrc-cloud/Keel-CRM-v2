@@ -546,19 +546,27 @@ export function useTasks() {
 const NO_TASKS: Task[] = [];
 
 /** When every client was last contacted (notes, calls, WhatsApp sends), for the Pipeline. */
+const contactQuery = {
+  queryKey: ['activities', 'contacts'],
+  queryFn: async () => {
+    const { data, error } = await supabase.from('activities').select('entity_type, entity_id, kind, body, created_at, actor')
+      .eq('entity_type', 'applicant').in('kind', [...CONTACT_KINDS]).order('created_at', { ascending: false }).limit(5000);
+    if (error) throw error;
+    return data as ContactRow[];
+  },
+};
+type ContactRow = Pick<Activity, 'entity_type' | 'entity_id' | 'kind' | 'body' | 'created_at' | 'actor'>;
+const NO_CONTACTS: ContactRow[] = [];
 export function useLastContacts() {
   const { calls } = useCalls();
-  const q = useQuery({
-    queryKey: ['activities', 'contacts'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('activities').select('entity_type, entity_id, kind, body, created_at, actor')
-        .eq('entity_type', 'applicant').in('kind', [...CONTACT_KINDS]).order('created_at', { ascending: false }).limit(5000);
-      if (error) throw error;
-      return data as Array<Pick<Activity, 'entity_type' | 'entity_id' | 'kind' | 'body' | 'created_at' | 'actor'>>;
-    },
-  });
-  const rows = q.data;
+  const rows = useQuery(contactQuery).data;
   return useMemo(() => keptLastContacts(rows, calls), [rows, calls]);
+}
+/** The same contacts line by line, with the calls: what a warm-up's tries are read from (warmUp.ts). */
+export function useContactLines(): { rows: ContactRow[]; calls: Call[]; isLoading: boolean } {
+  const { calls } = useCalls();
+  const q = useQuery(contactQuery);
+  return { rows: q.data ?? NO_CONTACTS, calls, isLoading: q.isLoading };
 }
 
 /** Most recent activity across all entities — for the dashboard feed. */
