@@ -93,7 +93,7 @@ export const HELP = {
     body: [
       'Tap a client\'s initials to give them a colour of your choosing (blue, sky, teal, green, gold, orange, red, pink or purple), or pick your own colour. Say what each colour means to you in the same box (Gold could be "Ready to sign"). Only you see your colours; your co-worker keeps their own.',
       'The colours you use sit above the list with how many clients have each. Tap one to see only those clients, and again to see everyone.',
-      'Shade (next to Sort by) tints each row from the left. How hot: hot or late referrals glow gold, warm ones blue, and the further the glow reaches the hotter they are. How new: referrals from the last few days glow blue and fade over a month; old referrals (older than the age set in Team settings, 60 days as standard) look grey. No shading turns it off.',
+      'Shade (next to Sort by) puts a strip down the right of each row. How hot: gold for hot or late referrals, blue for warm ones, and the stronger the blue the hotter they are. How new: blue for referrals from the last few days, paler over a month, and grey once old. It is your own choice, and No shading turns it off.',
     ],
   },
   pipelineCalls: {

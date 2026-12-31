@@ -98,16 +98,6 @@
   --dur:      200ms;
   --dur-slow: 320ms;
 
-  /* The page's soft glow (December 2026): sky top left, a breath of gold top right, royal blue low down.
-     Behind everything, fixed to the screen: it is what the glass picks up. */
-  --glow-1: rgba(122, 178, 244, 0.62);
-  --glow-2: rgba(227, 178, 60, 0.26);
-  --glow-3: rgba(29, 96, 217, 0.20);
-  /* Pipeline row shading (clientColours.ts): hot, warm, a new referral, an old one */
-  --wash-hot: rgba(227, 178, 60, 0.30);
-  --wash-warm: rgba(61, 155, 233, 0.17);
-  --wash-new: rgba(29, 96, 217, 0.15);
-  --wash-old: rgba(110, 120, 140, 0.14);
   /* Finances charts (financeCharts.ts), each set checked with the dataviz validator against the card surface:
      came in, late, due; the road from a viewing (1) to money in (4); who gets what (Keel, then partners) */
   --viz-in: #1d60d9;      --viz-late: #d08f12;    --viz-due: #519ced;
@@ -163,13 +153,6 @@
   --chip-fg: #CCD8E8;              --chip-bg: rgba(234, 241, 251, 0.10);
   --urgent-fg: #0A2342;            --urgent-bg: #EAF1FB;
 
-  --glow-1: rgba(29, 96, 217, 0.40);
-  --glow-2: rgba(227, 178, 60, 0.12);
-  --glow-3: rgba(142, 190, 244, 0.13);
-  --wash-hot: rgba(227, 178, 60, 0.17);
-  --wash-warm: rgba(96, 160, 240, 0.14);
-  --wash-new: rgba(96, 150, 240, 0.17);
-  --wash-old: rgba(170, 180, 200, 0.08);
   --viz-in: #5fa0ee;      --viz-late: #d28e05;    --viz-due: #2563c9;
   --viz-step-1: #24589f;  --viz-step-2: #3474d6;  --viz-step-3: #64a3ee;  --viz-step-4: #a6ccf6;
   --viz-cat-1: #5fa0ee;   --viz-cat-2: #e76624;   --viz-cat-3: #00a888;   --viz-cat-4: #9887ef;   --viz-cat-5: #e24d8b;
