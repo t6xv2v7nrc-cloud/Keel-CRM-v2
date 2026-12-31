@@ -386,7 +386,7 @@ export function useActivities(entityType: string, entityId: string | undefined) 
 
 /** Keel was in touch with a client just now (0037: last_contact_at): a contact note, a call, a WhatsApp send. Best
  *  effort, and quiet before 0037 is run; the timeline row is the record either way. */
-async function touchContact(applicantIds: string[], at = new Date().toISOString()) {
+export async function touchContact(applicantIds: string[], at = new Date().toISOString()) {
   for (const part of chunks([...new Set(applicantIds)])) {
     const { error } = await supabase.from('applicants').update({ last_contact_at: at }).in('id', part);
     if (error && !isMissingColumn(error)) throw error;
@@ -849,7 +849,7 @@ export function useWebsiteCount(): number | null {
 export function useConfirmHomes() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ free, gone }: { free: Property[]; gone: Property[] }) => {
+    mutationFn: async ({ free, gone, why = 'supplier says it has gone' }: { free: Property[]; gone: Property[]; /** why they came off, for their history */ why?: string }) => {
       const patch = { availability_confirmed_at: new Date().toISOString() };
       localProperties.update(free.filter((p) => isLocalProperty(p.id)).map((p) => p.id), patch);
       localProperties.setStatus(gone.filter((p) => isLocalProperty(p.id)).map((p) => p.id), 'withdrawn');
@@ -865,7 +865,7 @@ export function useConfirmHomes() {
       }
       const lines = [
         ...kept.map((p) => ({ entity_type: 'property', entity_id: p.id, kind: 'updated', body: `${p.address_line}: confirmed still available` })),
-        ...off.map((p) => ({ entity_type: 'property', entity_id: p.id, kind: 'updated', body: `${p.address_line}: ${PROPERTY_STATUS_LABEL[p.status]} → ${PROPERTY_STATUS_LABEL.withdrawn} (supplier says it has gone)` })),
+        ...off.map((p) => ({ entity_type: 'property', entity_id: p.id, kind: 'updated', body: `${p.address_line}: ${PROPERTY_STATUS_LABEL[p.status]} → ${PROPERTY_STATUS_LABEL.withdrawn} (${why})` })),
       ];
       if (lines.length) await supabase.from('activities').insert(lines);
     },
@@ -925,7 +925,7 @@ const missingTable = (e: { message?: string; code?: string }) =>
   e.code === '42P01' || e.code === 'PGRST205' || /could not find the table|does not exist|schema cache/i.test(e.message ?? '');
 
 const myKey = (userId: string) => `user:${userId}`;
-const currentUserId = async () => (await supabase.auth.getSession()).data.session?.user.id ?? null;
+export const currentUserId = async () => (await supabase.auth.getSession()).data.session?.user.id ?? null;
 
 /** Team rules with the signed-in person's own settings on top. `ready` is
  *  false until the 0005 update has been run. */
@@ -1038,7 +1038,7 @@ export function useSetPostcodeBrma() {
 export const COUNCILS_UPDATE = 'Send status and council schemes need a one-off database update: run 0020_council_contacts.sql in the Supabase SQL Editor.';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** activities.entity_id is a uuid: an officer's own id when it is one, else the person doing it (the body names the officer). */
-async function officerActivity(o: Pick<OfficerRecord, 'id'> | null, body: string, kind = 'updated') {
+export async function officerActivity(o: Pick<OfficerRecord, 'id'> | null, body: string, kind = 'updated') {
   const id = o && UUID.test(String(o.id)) ? String(o.id) : await currentUserId();
   if (id) await supabase.from('activities').insert({ entity_type: 'officer', entity_id: id, kind, body });
 }
@@ -1344,7 +1344,7 @@ export function usePlacements() {
       return { placements: rows, full };
     },
   });
-  return { placements: q.data?.placements ?? [], full: q.data?.full ?? false };
+  return { placements: q.data?.placements ?? [], full: q.data?.full ?? false, isLoading: q.isLoading };
 }
 
 const placementWords = (k: string, v: unknown): string => {
@@ -2306,7 +2306,7 @@ export function useReceivables() {
       };
     },
   });
-  return { receivables: q.data?.receivables ?? [], ready: q.data?.ready ?? false, full: q.data?.full ?? false };
+  return { receivables: q.data?.receivables ?? [], ready: q.data?.ready ?? false, full: q.data?.full ?? false, isLoading: q.isLoading };
 }
 
 /** Add or change a letting fee or incentive, and note it on the client's timeline. */

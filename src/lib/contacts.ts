@@ -70,3 +70,14 @@ export function keptLastContacts(rows: Parameters<typeof lastContacts>[0] | unde
   if (rows) kept = { rows, calls, map };
   return map;
 }
+
+/** When a chat nobody wrote down goes on the timeline: now if it was today, else in the middle of that day, and always after
+ *  their own message if that came the same day, so it reads as the answer to it. */
+export function whenSpoken(day: string, theirs: string | null | undefined, now = new Date()): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const start = new Date(y, m - 1, d), next = new Date(y, m - 1, d + 1);
+  if (now < next) return now.toISOString();
+  const wrote = theirs ? Date.parse(theirs) : NaN;
+  const noon = start.getTime() + 12 * 3_600_000;
+  return new Date(wrote >= start.getTime() && wrote < next.getTime() && wrote >= noon ? Math.min(wrote + 60_000, next.getTime() - 1000) : noon).toISOString();
+}

@@ -320,9 +320,11 @@ export const HELP = {
   dataHealth: {
     title: 'Data health',
     body: [
-      'What is missing or wrong in Keel\'s records, in one place. Tap a line and it opens the very list it counts, so once you put something right the number drops.',
-      'Homes whose status does not fit its clients can be put right here: an accepted offer means under offer, a move-in means let. Keel never changes one by itself.',
-      'Splits to record goes through each incentive whose split nobody has written down. Keel never guesses one.',
+      'Everything wrong or missing in Keel, how much it matters, and putting it right without leaving the page. Costing you stops a match, a send or a payment. Slowing you down is work you do twice. Tidying can wait.',
+      'Tap a line to see who or what it is about. Type the answer, pick it from a list or take Keel\'s suggestion, and the count drops. Fix these one by one goes through them, with Skip and Next.',
+      'Keel never changes a record by itself. If it has got something wrong, press That\'s right and it stops asking until that answer changes. Every fix goes on the timeline.',
+      'The score looks at each record that could be wrong. Clients still being housed and available homes count the most, clients you have closed barely count.',
+      'More shows a count beside Data health only when something in Keel itself needs a look: the LHA rates, the website or the automatic checks.',
     ],
   },
   workload: {

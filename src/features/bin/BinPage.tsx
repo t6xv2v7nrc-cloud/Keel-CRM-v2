@@ -52,7 +52,12 @@ export function BinPage() {
   }, []);
 
   // ── One client at a time: Start, their details, their homes (or why not), the message ──
-  const [open, setOpen] = useState<OpenInBin | null>(() => { try { return readOpen(localStorage.getItem(OPEN_KEY)); } catch { return null; } });
+  const [open, setOpen] = useState<OpenInBin | null>(() => {
+    // /bin?item=... opens that one at its first step (Data health)
+    const item = new URLSearchParams(window.location.search).get('item');
+    if (item) return { item, client: null, step: 'details', homes: [], reject: null, at: Date.now() };
+    try { return readOpen(localStorage.getItem(OPEN_KEY)); } catch { return null; }
+  });
   useEffect(() => { try { if (open) localStorage.setItem(OPEN_KEY, JSON.stringify(open)); else localStorage.removeItem(OPEN_KEY); } catch { /* private window: it only means starting again */ } }, [open]);
   const move = useCallback((patch: Partial<OpenInBin>) => setOpen((o) => (o ? { ...o, ...patch, at: Date.now() } : o)), []);
   const start = (item: string) => setOpen({ item, client: null, step: 'details', homes: [], reject: null, at: Date.now() });

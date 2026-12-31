@@ -1,12 +1,11 @@
 // Data health (December 2026, DATA-1; the full set of checks 31 December 2026): what is missing or wrong in Keel's records.
 //
-//   healthRows    today's page: a count and the page it opens, each worked out by the same function as that list
 //   healthChecks  every check with the very records it is about, so its count is the length of its list and nothing else.
-//                 Each has a level: costing (stops a match, a send or a payment), slowing, or tidying
+//                 Each has a level: costing (stops a match, a send or a payment), slowing, or tidying. Where another page has
+//                 the same list, `href` opens it there, and both come from the same function
 //   healthScore   out of 100 (HOW_SCORED), and a bar for Clients, Homes, Money, Councils and Keel itself
 //   keelFacts     when the LHA rates were loaded, the last website enquiry and the last automatic checks
-//   "That's right" is a line on the record's timeline (`okLine`), read back by `readOk`. It carries a mark of the answer it
-//                 was said about, so a new wrong answer is asked about again
+//   "That's right" is a line on the record's timeline (healthOk.ts), left out here by its `okKey`
 //
 // Nothing here changes a record: a check may carry a suggestion, and someone presses it. Pure.
 
@@ -32,38 +31,14 @@ import { quietOf } from './buckets';
 import { lhaLooksRounded, lhaSourceWords, lhaTable, lhaVerified } from './lha';
 import type { LhaTable } from './lha';
 import { sensitiveIn, sensitiveWords } from './sensitive';
+import { okKey } from './healthOk';
 import { shortAddress } from './progress';
 import { waNumber } from './whatsapp';
 import { isoDay, todayIso } from './calls';
 import { grouped, money, poundsRounded, shortDate, toE164 } from './format';
 
-export interface HealthRow { key: string; group: 'Clients' | 'Homes' | 'Money' | 'Councils'; label: string; why: string; count: number; href: string }
-
-export interface HealthInput {
-  applicants: Applicant[]; deals: Deal[]; properties: Property[]; providers: Provider[]; officers: OfficerRecord[];
-  placements: PlacementView[]; duplicates: number; binWaiting: number; contactGaps: ContactGap[]; keptEmails?: ReadonlySet<string>; today?: string;
-}
-
 /** Active clients missing an answer matching needs: the Pipeline's "Missing answers" filter. */
 export const missingAnswers = (applicants: Applicant[]) => applicants.filter((a) => isActive(a) && gapsOf(a).length > 0);
-
-export function healthRows(x: HealthInput): HealthRow[] {
-  const splits = splitsToRecord(x.placements);
-  const none = x.contactGaps.filter((g) => g.why === 'none').length;
-  const rows: HealthRow[] = [
-    { key: 'bin', group: 'Clients', label: 'Waiting in the Bin', why: 'New messages nobody has confirmed or discarded', count: x.binWaiting, href: '/bin' },
-    { key: 'gaps', group: 'Clients', label: 'Missing answers matching needs', why: 'Their matches are a best guess until these are filled in', count: missingAnswers(x.applicants).length, href: '/pipeline?missing=1' },
-    { key: 'duplicates', group: 'Clients', label: 'Possible duplicates', why: 'The same person twice: merge them, or say they are not the same', count: x.duplicates, href: '/pipeline?duplicates=1' },
-    { key: 'emails', group: 'Clients', label: 'Emails to fix', why: 'Addresses that would not arrive', count: emailsToFix(x.applicants, x.officers, x.keptEmails).length, href: '/pipeline?emails=1' },
-    { key: 'unassigned', group: 'Clients', label: 'Not assigned to anyone', why: 'Nobody has them as theirs', count: x.applicants.filter((a) => isActive(a) && !a.assigned_to).length, href: '/pipeline?owner=none' },
-    ...PROPERTY_FIXES.map((f): HealthRow => ({ key: `home_${f.key}`, group: 'Homes', label: f.label, why: f.why, count: homesToFix(f.key, x.properties, x).length, href: `/properties?fix=${f.key}` })),
-    { key: 'splits', group: 'Money', label: 'Splits to record', why: `Who gets what of ${money(splits.amount)} in incentives`, count: splits.views.length, href: '/finances?view=placements&splits=1' },
-    { key: 'signups', group: 'Money', label: 'Sign-ups to finish', why: 'The partner, how Keel is paid or who invoices is missing', count: x.placements.filter((v) => placementToDo(v).length > 0).length, href: '/finances?view=placements&flagged=signup' },
-    { key: 'no_contact', group: 'Councils', label: 'Homes there, no contact yet', why: 'Nobody from the council is on the officer list', count: none, href: '/councils?show=contacts' },
-    { key: 'not_allowed', group: 'Councils', label: 'Homes there, nobody you may email', why: 'Officers are listed, but none has opted in or sent a client', count: x.contactGaps.length - none, href: '/councils?show=contacts' },
-  ];
-  return rows;
-}
 
 // ── Every check, with the records it is about ───────────────────────
 
@@ -87,7 +62,7 @@ export interface HealthItem {
   detail: string;
   /** Keel's suggestion, to accept with one press */
   suggest?: { words: string; patch: Partial<Applicant> | Partial<Property> };
-  /** the other records it is about: the second address, the second placement */
+  /** the other records it is about: the second address, the second placement, which of their emails */
   also?: string[];
   /** what "That's right" is said about (`okKey`): a new answer has a new mark */
   mark: string;
@@ -96,9 +71,13 @@ export interface HealthCheck {
   key: string; group: HealthGroup; level: HealthLevel; label: string; why: string; items: HealthItem[];
   /** Keel could have this wrong, so it offers "That's right" */
   mayBeRight: boolean;
+  /** the page with the same list, when there is one */
+  href?: string;
 }
 
-export interface FullHealthInput extends Omit<HealthInput, 'duplicates' | 'binWaiting'> {
+export interface HealthInput {
+  applicants: Applicant[]; deals: Deal[]; properties: Property[]; providers: Provider[]; officers: OfficerRecord[];
+  placements: PlacementView[]; contactGaps: ContactGap[]; keptEmails?: ReadonlySet<string>; today?: string;
   duplicateGroups: DuplicateGroup[];
   /** the Bin and the website's enquiries: newest or not, only these */
   inbox: Array<{ id: string; status: string; created_at: string; source_hint: string | null }>;
@@ -117,6 +96,13 @@ export interface FullHealthInput extends Omit<HealthInput, 'duplicates' | 'binWa
   now?: Date;
 }
 
+/** The page that has the same list, from the same function. */
+const HREF: Record<string, string> = {
+  gaps: '/pipeline?missing=1', duplicates: '/pipeline?duplicates=1', emails: '/pipeline?emails=1', unassigned: '/pipeline?owner=none',
+  splits: '/finances?view=placements&splits=1', signups: '/finances?view=placements&flagged=signup', no_contact: '/councils?show=contacts', not_allowed: '/councils?show=contacts',
+  ...Object.fromEntries(PROPERTY_FIXES.map((f) => [`home_${f.key}`, `/properties?fix=${f.key}`])),
+};
+
 const DAY = 86_400_000;
 const plural = (n: number, one: string, many = `${one}s`) => `${grouped(n)} ${n === 1 ? one : many}`;
 /** A short mark of an answer, so "That's right" is about that answer and not the next one. Not reversible to it. */
@@ -124,17 +110,6 @@ function markOf(...parts: Array<string | number | null | undefined>): string {
   let h = 0x811c9dc5;
   for (const c of parts.map((p) => String(p ?? '')).join('|')) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
   return h.toString(36);
-}
-
-// ── "That's right" ──────────────────────────────────────────────────
-
-export const OK_KIND = 'health_ok';
-export const okKey = (check: string, item: Pick<HealthItem, 'id' | 'mark'>) => `${check}:${item.id}:${item.mark}`;
-/** The line on the record's timeline: what was looked at, never the answer itself. */
-export const okLine = (check: Pick<HealthCheck, 'key' | 'label'>, item: Pick<HealthItem, 'mark'>) => `Checked on Data health, and right as it is: ${check.label} [${check.key} ${item.mark}]`;
-export function readOk(line: Pick<Activity, 'entity_id' | 'body'>): string | null {
-  const m = /\[([a-z_]+) ([0-9a-z]+)\]$/.exec(line.body);
-  return m ? `${m[1]}:${line.entity_id}:${m[2]}` : null;
 }
 
 // ── The tests behind the new checks ─────────────────────────────────
@@ -197,8 +172,9 @@ export function namesTwoWays(officers: OfficerRecord[]): Array<{ council: string
     .sort((x, y) => x.council.localeCompare(y.council));
 }
 
-/** Officers on the list twice: the same email, or the same name at the same council. */
-export function officersTwice(officers: OfficerRecord[]): OfficerRecord[][] {
+/** Officers on the list twice: the same email, or the same name at the same council. One marked as left is off the list. */
+export function officersTwice(all: OfficerRecord[]): OfficerRecord[][] {
+  const officers = all.filter((o) => o.status !== 'left');
   const by = new Map<string, OfficerRecord[]>();
   const seen = new Map<string, OfficerRecord[]>();
   for (const o of officers) {
@@ -211,6 +187,11 @@ export function officersTwice(officers: OfficerRecord[]): OfficerRecord[][] {
     by.set(String(officers.indexOf(group[0])), group);
   }
   return [...new Set(by.values())].filter((g) => g.length > 1);
+}
+
+/** Someone marked as left whose other record is still in use: a second record tidied away, not a leaver. */
+function stillHere(left: OfficerRecord, officers: OfficerRecord[]): boolean {
+  return officersTwice([{ ...left, status: 'active' }, ...officers.filter((o) => o.id !== left.id)]).some((g) => g.some((o) => o.id === left.id));
 }
 
 // ── Keel itself ─────────────────────────────────────────────────────
@@ -226,7 +207,7 @@ const agoWords = (iso: string, now: Date) => {
 };
 
 /** What Keel runs on, and whether any of it has gone quiet or out of date. */
-export function keelFacts(x: Pick<FullHealthInput, 'inbox' | 'lastTick' | 'lha' | 'now'>): KeelFact[] {
+export function keelFacts(x: Pick<HealthInput, 'inbox' | 'lastTick' | 'lha' | 'now'>): KeelFact[] {
   const now = x.now ?? new Date(), today = isoDay(now);
   const t = x.lha ?? lhaTable();
   const ends = Number(/to (\d{4})/.exec(t.year)?.[1] ?? 0);
@@ -244,10 +225,11 @@ export function keelFacts(x: Pick<FullHealthInput, 'inbox' | 'lastTick' | 'lha' 
 
 // ── The checks ──────────────────────────────────────────────────────
 
+const STATUS_WORDS: Record<Property['status'], string> = { void: 'available', under_offer: 'under offer', let: 'let', withdrawn: 'withdrawn' };
 const HOME_LEVEL: Record<PropertyFix, HealthLevel> = { status: 'costing', long: 'costing', stale: 'slowing', provider: 'slowing', type: 'costing', rent: 'costing', area: 'costing' };
 
 /** Every check with what it found, the ones with nothing wrong too. */
-export function healthChecks(x: FullHealthInput): HealthCheck[] {
+export function healthChecks(x: HealthInput): HealthCheck[] {
   const now = x.now ?? new Date(), today = isoDay(now);
   const people = x.applicants.filter((a) => stillToHouse(a));
   const active = people.filter((a) => isActive(a, now));
@@ -258,7 +240,7 @@ export function healthChecks(x: FullHealthInput): HealthCheck[] {
   const o = (r: OfficerRecord, detail: string, also?: string[]): HealthItem => ({ entity: 'officer', id: String(r.id), name: r.name?.trim() || r.council?.trim() || 'An officer', detail, mark: markOf(detail, ...(also ?? [])), ...(also ? { also } : {}) });
   const out: HealthCheck[] = [];
   const add = (group: HealthGroup, key: string, level: HealthLevel, label: string, why: string, items: HealthItem[], mayBeRight = false) => {
-    out.push({ key, group, level, label, why, mayBeRight, items: mayBeRight && x.ok?.size ? items.filter((i) => !x.ok!.has(okKey(key, i))) : items });
+    out.push({ key, group, level, label, why, mayBeRight, ...(HREF[key] ? { href: HREF[key] } : {}), items: mayBeRight && x.ok?.size ? items.filter((i) => !x.ok!.has(okKey(key, i))) : items });
   };
 
   // Clients
@@ -273,7 +255,7 @@ export function healthChecks(x: FullHealthInput): HealthCheck[] {
     return w ? [c(a, w, markOf(a.phone), meant ? { words: `Change to ${meant}`, patch: { phone: meant } } : undefined)] : [];
   }), true);
   add('Clients', 'emails', 'costing', 'Emails to fix', 'Addresses that would not arrive', emailsToFix(x.applicants, x.officers, x.keptEmails).map((b): HealthItem => ({
-    entity: b.applicant ? 'applicant' : 'officer', id: b.applicant?.id ?? String(b.officer?.id), name: b.who, detail: `${b.what}: ${b.wrong}`, mark: markOf(b.value) })), true);
+    entity: b.applicant ? 'applicant' : 'officer', id: b.applicant?.id ?? String(b.officer?.id), name: b.who, detail: `${b.what}: ${b.wrong}`, also: [b.key], mark: markOf(b.value) })));
   add('Clients', 'birth', 'costing', 'Date of birth that cannot be right', 'Their age decides the rate they are paid', people.flatMap((a) => { const w = birthProblem(a.date_of_birth, today); return w ? [c(a, w, markOf(a.date_of_birth))] : []; }), true);
   add('Clients', 'age_band', 'costing', 'Date of birth and age group disagree', 'One of them gives the wrong LHA rate', people.flatMap((a) => {
     if (!a.date_of_birth || !a.age_band || birthProblem(a.date_of_birth, today)) return [];
@@ -304,9 +286,10 @@ export function healthChecks(x: FullHealthInput): HealthCheck[] {
 
   // Homes
   const pounds = (n: number) => `${poundsRounded(n)} pcm`;
-  const clash = new Map(statusClashes(x.properties, x.deals).map((k) => [k.property.id, k.why]));
-  for (const f of PROPERTY_FIXES) add('Homes', `home_${f.key}`, HOME_LEVEL[f.key], f.label, f.why, homesToFix(f.key, x.properties, { providers: x.providers, deals: x.deals, today }).map((p) => h(p,
-    f.key === 'status' ? clash.get(p.id) ?? f.why : f.key === 'stale' || f.key === 'long' ? `Not confirmed for ${plural(daysSinceConfirmed(p, today), 'day')}` : f.key === 'rent' && p.rent_text ? `It says "${p.rent_text}"` : f.label)));
+  const clash = new Map(statusClashes(x.properties, x.deals).map((k) => [k.property.id, k]));
+  for (const f of PROPERTY_FIXES) add('Homes', `home_${f.key}`, HOME_LEVEL[f.key], f.label, f.why, homesToFix(f.key, x.properties, { providers: x.providers, deals: x.deals, today }).map((p) => ({ ...h(p,
+    f.key === 'status' ? clash.get(p.id)?.why ?? f.why : f.key === 'stale' || f.key === 'long' ? `Not confirmed for ${plural(daysSinceConfirmed(p, today), 'day')}` : f.key === 'rent' && p.rent_text ? `It says "${p.rent_text}"` : f.label),
+    ...(f.key === 'status' && clash.has(p.id) ? { suggest: { words: `Mark as ${STATUS_WORDS[clash.get(p.id)!.to]}`, patch: { status: clash.get(p.id)!.to } } } : {}) })));
   add('Homes', 'home_twice', 'slowing', 'The same address twice', 'Clients could be sent the same home as two', sameAddress(x.properties).map((g) => h(g[0], `On the list ${g.length === 2 ? 'twice' : `${g.length} times`}${hasNumber(g[0]) ? '' : ', with no door number: if they are two homes, add their numbers'}`, markOf(...g.map((p) => p.id).sort()), g.slice(1).map((p) => p.id))), true);
   add('Homes', 'home_odd_rent', 'costing', 'Rent far from others like it', 'Usually a typing mistake, and it hides the home from the right clients', oddRents(x.properties).map((r) => h(r.property, `${pounds(r.rent)}, others like it are about ${pounds(r.usual)}`, markOf(r.rent))), true);
   add('Homes', 'home_kitchen', 'slowing', 'Kind of kitchen not recorded', 'Own or shared decides who it suits', noKitchen(x.properties).map((p) => h(p, 'Own kitchen, shared kitchen or a room')));
@@ -342,7 +325,7 @@ export function healthChecks(x: FullHealthInput): HealthCheck[] {
   add('Councils', 'not_allowed', 'costing', 'Homes there, nobody you may email', 'Officers are listed, but none has opted in or sent a client', x.contactGaps.filter((g) => g.why === 'not_allowed').map((g) => council(g.council.council.name, homes(g))));
   add('Councils', 'officer_bounced', 'costing', 'Officers whose email bounced', 'Nothing Keel sends them arrives', list.bounced.map((f) => o(f, 'Their email came back')), true);
   add('Councils', 'no_contact', 'slowing', 'Homes there, no contact yet', 'Nobody from the council is on the officer list', none.map((g) => council(g.council.council.name, homes(g))));
-  add('Councils', 'officer_left', 'tidying', 'Officers who have left', 'Someone else may have their clients now', list.left.map((f) => o(f, f.status_date ? `Left ${shortDate(f.status_date)}` : 'Marked as left')), true);
+  add('Councils', 'officer_left', 'tidying', 'Officers who have left', 'Someone else may have their clients now', list.left.filter((f) => !stillHere(f, x.officers)).map((f) => o(f, f.status_date ? `Left ${shortDate(f.status_date)}` : 'Marked as left')), true);
   add('Councils', 'officer_twice', 'tidying', 'Officers listed twice', 'They could be sent the same list twice', officersTwice(x.officers).map((g) => o(g[0], `On the list ${g.length === 2 ? 'twice' : `${g.length} times`}`, g.slice(1).map((k) => String(k.id)))), true);
   add('Councils', 'council_names', 'tidying', 'A council written two ways', 'Its officers and figures can be split between them', namesTwoWays(x.officers).map((n) => council(n.council, n.ways.map((w) => `"${w}"`).join(', '), markOf(...n.ways), n.ids)), true);
 
@@ -357,7 +340,7 @@ export function healthChecks(x: FullHealthInput): HealthCheck[] {
 }
 
 /** Whose notes look to hold a number that should not be kept, and what kind. Never the number. */
-export function sensitiveNotes(x: Pick<FullHealthInput, 'applicants' | 'properties' | 'notes'>): HealthItem[] {
+export function sensitiveNotes(x: Pick<HealthInput, 'applicants' | 'properties' | 'notes'>): HealthItem[] {
   const lines = new Map<string, string[]>();
   for (const n of x.notes ?? []) if (n.entity_type === 'applicant') { const l = lines.get(n.entity_id); if (l) l.push(n.body); else lines.set(n.entity_id, [n.body]); }
   const find = (texts: Array<string | null | undefined>) => {
@@ -377,10 +360,14 @@ export const HOW_SCORED = 'Every record starts at 100 and loses 50 for each thin
 const LOSS: Record<HealthLevel, number> = { costing: 50, slowing: 20, tidying: 5 };
 const GROUP_WEIGHT: Record<HealthGroup, number> = { Clients: 40, Homes: 30, Money: 15, Councils: 10, 'Keel itself': 5 };
 
-export interface HealthScore { score: number; toFix: number; groups: Array<{ group: HealthGroup; score: number; toFix: number }> }
+export interface HealthScore {
+  score: number; toFix: number; groups: Array<{ group: HealthGroup; score: number; toFix: number }>;
+  /** what each check takes off the score, by its key: what matters most comes first */
+  cost: ReadonlyMap<string, number>;
+}
 
 /** One score out of 100, how many things there are to fix, and the five bars. */
-export function healthScore(checks: HealthCheck[], x: Pick<FullHealthInput, 'applicants' | 'properties' | 'officers' | 'placements' | 'contactGaps' | 'now'>): HealthScore {
+export function healthScore(checks: HealthCheck[], x: Pick<HealthInput, 'applicants' | 'properties' | 'officers' | 'placements' | 'contactGaps' | 'now'>): HealthScore {
   const now = x.now ?? new Date();
   const client = (a: Applicant) => (isActive(a, now) ? 1 : stillToHouse(a) ? 0.5 : isHoused(a) ? 0.25 : 0.05);
   // every record a group is about, and how much each counts
@@ -392,7 +379,7 @@ export function healthScore(checks: HealthCheck[], x: Pick<FullHealthInput, 'app
     'Keel itself': new Map(['keel:lha', 'keel:website', 'keel:checks', 'keel:sensitive'].map((k) => [k, 1])),
   };
   const lost = new Map<HealthGroup, Map<string, number>>(HEALTH_GROUPS.map((g) => [g, new Map()]));
-  const toFix = new Map<HealthGroup, number>();
+  const toFix = new Map<HealthGroup, number>(), cost = new Map<string, number>();
   for (const k of checks) {
     toFix.set(k.group, (toFix.get(k.group) ?? 0) + k.items.length);
     // notes holding numbers are one thing to put right in Keel, however many there are
@@ -400,6 +387,7 @@ export function healthScore(checks: HealthCheck[], x: Pick<FullHealthInput, 'app
       if (!all[k.group].has(key)) all[k.group].set(key, 1);
       const l = lost.get(k.group)!;
       l.set(key, (l.get(key) ?? 0) + LOSS[k.level]);
+      cost.set(k.key, (cost.get(k.key) ?? 0) + LOSS[k.level] * all[k.group].get(key)!);
     }
   }
   const groups = HEALTH_GROUPS.map((group) => {
@@ -410,9 +398,11 @@ export function healthScore(checks: HealthCheck[], x: Pick<FullHealthInput, 'app
     return { group, score: fix && raw > 99 ? 99 : Math.round(raw), toFix: fix };
   });
   const total = groups.reduce((s, g) => s + GROUP_WEIGHT[g.group], 0);
+  // in points off the score
+  for (const k of checks) { let w = 0; for (const v of all[k.group].values()) w += v; if (cost.has(k.key)) cost.set(k.key, (cost.get(k.key)! / w) * (GROUP_WEIGHT[k.group] / total)); }
   const fix = groups.reduce((s, g) => s + g.toFix, 0);
   const raw = groups.reduce((s, g) => s + g.score * GROUP_WEIGHT[g.group], 0) / total;
-  return { score: fix && raw > 99 ? 99 : Math.round(raw), toFix: fix, groups };
+  return { score: fix && raw > 99 ? 99 : Math.round(raw), toFix: fix, groups, cost };
 }
 
 /** What is missing most, for the bar chart: each check with something in it, biggest first. */

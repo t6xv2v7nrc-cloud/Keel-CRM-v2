@@ -1,6 +1,7 @@
 // Numbers that should not be kept in notes (31 December 2026, his brief): what looks like a National Insurance, passport,
 // bank card, sort code or account number. This says only what KIND of number is there, and how many. It never returns the
-// number, or where in the text it was, so no page, log or timeline line can print one. Pure.
+// number, or where in the text it was, so no page, log or timeline line can print one. `redact` takes them out of a text,
+// for someone who has pressed the button. Pure.
 
 export type SensitiveKind = 'ni' | 'passport' | 'card' | 'sort_code' | 'account';
 export const SENSITIVE_WORDS: Record<SensitiveKind, string> = {
@@ -46,4 +47,17 @@ export function sensitiveIn(text: string | null | undefined): Array<{ kind: Sens
 export function sensitiveWords(kinds: SensitiveKind[]): string {
   const w = [...new Set(kinds)].map((k) => `a ${SENSITIVE_WORDS[k]}`);
   return w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`;
+}
+
+export const TAKEN_OUT = '[number taken out]';
+/** The same text with those numbers gone, and every other word left as it was: "sort code [number taken out]". */
+export function redact(text: string): string {
+  const digits = (m: string, re: RegExp) => m.replace(re, TAKEN_OUT);
+  return text
+    .replace(CARD, (m) => (isCard(m) ? TAKEN_OUT : m))
+    .replace(SORT_THEN_ACCOUNT, (m) => digits(m, /(?<!\d)(?:\d{2}[ -]\d{2}[ -]\d{2}|\d{8})(?!\d)/g))
+    .replace(SORT_NAMED, (m) => digits(m, /\d{2}[ -]?\d{2}[ -]?\d{2}$/))
+    .replace(ACCOUNT, (m) => digits(m, /\d{8}$/))
+    .replace(PASSPORT, (m) => digits(m, /\b(?:\d{9}|[A-Z]{1,2}\d{7,8})$/i))
+    .replace(NI, TAKEN_OUT);
 }

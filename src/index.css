@@ -83,6 +83,11 @@ h1, h2, h3 { font-family: var(--font-display); }
 }
 @media print { .keel-frame::before { display: none; } }
 
+/* Data health and Buckets (his brief, 31 December 2026): the plain page, no glow and no cream. A caution inside keeps its
+   words and its mark, on the page's own grey instead of the pale gold. */
+.keel-frame:has(.keel-flat)::before { display: none; }
+.keel-flat { --gold-soft: var(--surface-2); --note-bg: var(--surface-2); --note-fg: var(--ink); --wash-hot: transparent; }
+
 /* A provider's colour as a dot (lib/providerColours.ts): lifted a little on the dark page, where the deeper ones would sink */
 .keel-provider-dot { background: var(--p); }
 [data-theme='dark'] .keel-provider-dot { background: color-mix(in oklab, var(--p) 68%, #FFFFFF); }

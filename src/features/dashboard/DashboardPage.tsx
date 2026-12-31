@@ -1,3 +1,4 @@
+import { OK_KIND, okWords } from '../../lib/healthOk';
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -215,7 +216,7 @@ function Home() {
                     <Icon name={activityIcon(act)} size={15} />
                   </span>
                   <div className="min-w-0">
-                    <div className="truncate text-[15px] text-[var(--ink)]">{name && (act.kind === 'call' || act.kind === 'whatsapp') ? `${name}: ${act.body}` : act.body}</div>
+                    <div className="truncate text-[15px] text-[var(--ink)]">{name && (act.kind === 'call' || act.kind === 'whatsapp') ? `${name}: ${act.body}` : act.kind === OK_KIND ? okWords(act.body) : act.body}</div>
                     <div className="text-[13px] text-[var(--ink-muted)]">{timeAgo(act.created_at)}{people.whoOf(act.actor) ? ` · by ${people.whoOf(act.actor)}` : ''}</div>
                   </div>
                 </>
