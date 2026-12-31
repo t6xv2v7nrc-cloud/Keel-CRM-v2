@@ -357,8 +357,31 @@ src/
               funnel.ts (Weekly numbers: how far clients get by source, why clients were lost, FunnelCard.tsx),
               propertyHealth.ts (`statusClashes`: a status that does not fit the home's deals, never changed by itself; `homesToFix`,
                         opened as /properties?fix=provider|type|rent|area|stale|long|status),
-              dataHealth.ts, workload.ts (Data health at /data-health, under More: every count is worked out by the same
-                        function as the list it opens, keep it so; Who has what: each person's clients, overdue, tasks due),
+              dataHealth.ts, healthOk.ts, sensitive.ts, workload.ts (Data health at /data-health, under More, features/health; his brief of
+                        31 December 2026): `healthChecks`, each check with the very records it is about, worked out by the same function as
+                        the list it opens, keep it so; levels costing, slowing, tidying; `healthScore` out of 100 (`HOW_SCORED`), five bars;
+                        every fix is made in place (ClientFixes, HomeFixes, MoneyFixes, CouncilFixes, healthHooks.ts), one by one with Skip
+                        and Next; "That's right" is a line on the timeline and lasts until that answer changes; `sensitiveIn` finds card, bank,
+                        passport and National Insurance numbers left in notes and says whose and what kind, never the number. A score kept week by week would need a
+                        table: ask him first. Who has what is each person's clients, overdue, tasks due; scripts/test-data-health.ts),
+              pipelineView.ts, buckets.ts (31 December 2026, his brief: the Pipeline opens as Buckets, with Classic (the list) one tap away;
+                        personal setting `pipelineView`, ?view=). `bucketsOf`: everyone still being housed in exactly one of six, first match
+                        wins (On ice, Do today, In play, Cooled off, Missing info, Ready to match), adding up to Active plus On ice
+                        (`addsUp`). Quiet is `quietOf` (last contact, their last message, last outreach, else received), never `coldDays`;
+                        "Quiet for 34 days" and "No reply from us logged, 34 days" are different things, never mix them up; Team setting
+                        `quietDays` (30). A link with filters opens Classic for that visit (`visitView`), so old links land on the same list;
+                        ?bucket=, ?warm=, ?pick= open a bucket, a client in Warm up, the people behind part of a picture. No kanban, no cream
+                        (`keel-flat`), gold only for tier 1 and late (tierMark.ts); scripts/test-buckets.ts, test-pipeline-view.ts),
+              warmUp.ts (Warm up, features/pipeline/WarmUp.tsx: a cooled off client, one at a time): `warmUp` says where they stand (never
+                        answered, never OK to close; worth warming; one more try; OK to close) and what is needed; a try is a contact line
+                        opening "Warm-up 1 of 2: ..." (`tryNote`, `readTry`, no migration) and does not end the quiet by itself; only a reply
+                        (kind "replied", `useTheyReplied`), a chat noted or a next step does; drafts (`warmUpMessages`) and the tries and wait (`warmUp`) are Team
+                        settings, never health or notes; a home is mentioned only when the matching rules found one; `closeCheck`, `closedEarly`,
+                        `sureAbout` for closing. Never sends by itself, never several at once, no bulk closing; scripts/test-warm-up.ts),
+              pipelineCharts.ts (features/pipeline/Pictures.tsx: the bar, the bubble map (`pack`: no two dots touch, and the same people always
+                        land in the same places) and Numbers). Every part is a list of clients, so a tap (`pickOf`) opens exactly who it
+                        counted; `bulkOf` marks 15 or more within minutes of each other so an import is not a busy week; a week's Housed is
+                        Weekly numbers' (the day they moved in). First name, tier, council and days only; scripts/test-pipeline-charts.ts),
               glass.ts (the see-through slider, per device: `--glass` 0 to 1, features/settings/GlassCard.tsx; see Styling),
               recheck.ts (Still available? on Properties: homes not confirmed for a week by supplier, one WhatsApp message
                         each, then tick the ones gone; `availabilityOf`: confirmed within 7 days, due a check, or too long (Team settings
@@ -399,7 +422,8 @@ src/
               counts and late, the Do next queue, "Ticked" from machine_ticks), ReplyButtons (the
               drafted reply to the officer, also in the Bin's last step), PriorityChip, Conveyor; useTriage.ts has the hooks and `goToCard`;
               client page cards sit in `#card-<key>` wrappers so Go can scroll to them)
-              dashboard/ bin/ pipeline/ (Duplicates, Emails to fix, Housing officers and the outreach paste box open from its Tools menu, one at a time;
+              dashboard/ bin/ pipeline/ (PipelinePage.tsx: the search, stages, filters and Tools both views share, then Buckets.tsx or
+              Classic.tsx, the list as it was; Duplicates, Emails to fix, Housing officers and the outreach paste box open from its Tools menu, one at a time;
               Awaiting reply is one line that opens) calls/ applicants/ properties/ settings/ map/ (Leaflet, lazy-loaded;
               December 2026 rework for touch: pins from mapPins.ts, tapping a pin or council opens a card over the map
               (PlaceSheet: address, type, rent, LHA, provider, Directions, Open the home; CouncilSheet); in Map view on Properties
