@@ -4,8 +4,8 @@
 import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
-import { currentUserId, officerActivity, touchContact } from './hooks';
-import { noteActivity, whenSpoken } from './contacts';
+import { currentUserId, officerActivity, touchContact, touchInbound } from './hooks';
+import { CHANNEL_LABEL, noteActivity, whenSpoken } from './contacts';
 import type { Channel } from './contacts';
 import { OK_KIND, okLine, readOk } from './healthOk';
 import type { HealthCheck, HealthItem } from './dataHealth';
@@ -56,6 +56,21 @@ export function useSpokenAlready() {
       const { error } = await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: applicant.id, ...noteActivity(channel, text), created_at: at });
       if (error) throw error;
       if (!applicant.last_contact_at || Date.parse(applicant.last_contact_at) < Date.parse(at)) await touchContact([applicant.id], at);
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['activities'] }); void qc.invalidateQueries({ queryKey: ['applicants'] }); },
+  });
+}
+
+/** They replied somewhere Keel cannot see (Warm up): when, how, and what they said if anyone wants it kept. It is their word
+ *  and not ours, so it never counts as us answering them: Awaiting reply on the Pipeline picks it up from here. */
+export function useTheyReplied() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ applicant, day, channel, text }: { applicant: Applicant; day: string; channel: Exclude<Channel, 'note'>; text: string }) => {
+      const at = whenSpoken(day, null), said = text.trim();
+      const { error } = await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: applicant.id, kind: 'replied', body: `They replied (${CHANNEL_LABEL[channel]})${said ? `: ${said}` : ''}`, created_at: at });
+      if (error) throw error;
+      if (!applicant.last_inbound_at || Date.parse(applicant.last_inbound_at) < Date.parse(at)) await touchInbound(applicant.id, at);
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['activities'] }); void qc.invalidateQueries({ queryKey: ['applicants'] }); },
   });

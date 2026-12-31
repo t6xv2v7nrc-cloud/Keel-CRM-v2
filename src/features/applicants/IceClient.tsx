@@ -6,11 +6,11 @@ import { shortDate } from '../../lib/format';
 import type { Applicant } from '../../lib/types';
 
 const QUICK: Array<[string, number]> = [['2 weeks', 14], ['1 month', 30], ['3 months', 91]];
-const chip = (on: boolean) => `inline-flex min-h-[36px] items-center rounded border px-3 text-[13px] font-medium ${on
+const chip = (on: boolean) => `inline-flex min-h-[36px] pointer-coarse:min-h-[44px] items-center rounded border px-3 text-[13px] font-medium ${on
   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
 
 /** Put a client on ice: paused until they are ready, or until a date when they come back by themselves. */
-export function IcePanel({ applicant, onClose }: { applicant: Applicant; onClose: () => void }) {
+export function IcePanel({ applicant, onClose, plain = false }: { applicant: Applicant; onClose: () => void; /** already inside a card: no box of its own */ plain?: boolean }) {
   const ice = useSetIce();
   const { toast } = useToast();
   const [until, setUntil] = useState<string>(addDays(30));
@@ -24,11 +24,11 @@ export function IcePanel({ applicant, onClose }: { applicant: Applicant; onClose
   });
 
   return (
-    <div className="mt-5 flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4">
+    <div className={`flex flex-col gap-3 ${plain ? '' : 'mt-5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4'}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[15px] font-semibold text-[var(--ink)]">Put {first} on ice</span>
         <Help topic="ice" />
-        <button type="button" onClick={onClose} aria-label="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]">
+        <button type="button" onClick={onClose} aria-label="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-md pointer-coarse:h-11 pointer-coarse:w-11 text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]">
           <Icon name="x" size={16} />
         </button>
       </div>
@@ -41,7 +41,7 @@ export function IcePanel({ applicant, onClose }: { applicant: Applicant; onClose
           ))}
           <button type="button" className={chip(!until)} onClick={() => setUntil('')}>When I take them off</button>
           <input type="date" value={until} min={addDays(1)} onChange={(e) => setUntil(e.target.value)} aria-label="Return date"
-            className="h-9 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
+            className="h-9 rounded-md border pointer-coarse:h-11 border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
         </div>
       </div>
       <label className="flex flex-col gap-1.5">

@@ -23,9 +23,10 @@ import { quietOf } from './buckets';
 import type { Quiet } from './buckets';
 import { gapWords } from './clientProfile';
 import { gapsOf } from './prospects';
-import { bestForClient, HIDDEN_WORDS, hiddenForApplicant, matchesForApplicant } from './matchRules';
+import { bestForClient, HIDDEN_WORDS, hiddenForApplicant, matchesForApplicant, overTheirLha } from './matchRules';
 import type { Hidden, RuleOptions, RuleProperty } from './matchRules';
 import { outOfAreaOf } from './propertyMatch';
+import { sizeKnown } from './binProcess';
 import { fromHousingOfficer } from './money';
 import { wasSent } from './progress';
 import { isEmail } from './email';
@@ -65,9 +66,13 @@ export function triesOf(lines: Line[]): Map<string, Try[]> {
   return out;
 }
 
+/** Homes sent in a warm-up leave a WhatsApp line each, as any send does: part of that try, not a conversation. */
+const partOfTry = (l: Line, tries: Map<string, Try[]>) => l.kind === 'whatsapp' && (tries.get(l.entity_id) ?? []).some((t) => Math.abs(Date.parse(t.at) - Date.parse(l.created_at)) < 5 * 60_000);
 /** Keel's newest real contact with each client: every contact but the warm-up tries. */
-export const realContacts = (lines: Line[], calls: Array<Pick<Call, 'applicant_id' | 'created_at' | 'notes'>> = []): Map<string, LastContact> =>
-  lastContacts(lines.filter((l) => !readTry(l)), calls);
+export function realContacts(lines: Line[], calls: Array<Pick<Call, 'applicant_id' | 'created_at' | 'notes'>> = []): Map<string, LastContact> {
+  const tries = triesOf(lines);
+  return lastContacts(lines.filter((l) => !readTry(l) && !partOfTry(l, tries)), calls);
+}
 
 /** The tries that count now: since they last spoke to us, or we to them. An old spell's are over. */
 export const triesNow = (tries: Try[], quiet: Pick<Quiet, 'since'>): Try[] => tries.filter((t) => Date.parse(t.at) > Date.parse(quiet.since));
@@ -90,8 +95,11 @@ export interface Stock<P extends RuleProperty = RuleProperty> {
 /** The homes that fit one client now, from the matching rules; when none do, what is most in the way. For someone on
  *  screen only: it runs the matching. */
 export function stockFor<P extends RuleProperty>(a: Applicant, available: P[], opts: RuleOptions = {}): Stock<P> {
-  const homes = bestForClient(a, matchesForApplicant(a, available, opts)).map((m) => m.property);
+  const fits = matchesForApplicant(a, available, opts).filter((m) => !m.property.not_ready_at && !overTheirLha(m.match));
+  const homes = bestForClient(a, fits.filter((m) => sizeKnown(m.match))).map((m) => m.property);
   if (homes.length) return { homes, inTheWay: null };
+  // one nobody has recorded the size of is only a maybe: never offered in a message
+  if (fits.length) return { homes, inTheWay: fits.length === 1 ? 'one might, but its size is not recorded' : `${fits.length} might, but their size is not recorded` };
   const { total, ...by } = hiddenForApplicant(a, available, opts);
   const top = total ? (Object.entries(by) as Array<[Hidden, number]>).sort((x, y) => y[1] - x[1])[0] : null;
   return { homes, inTheWay: top ? HIDDEN_WORDS[top[0]] : null };

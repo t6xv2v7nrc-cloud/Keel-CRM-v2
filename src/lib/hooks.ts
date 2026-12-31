@@ -220,9 +220,11 @@ export function useMoveStage() {
 export function useCloseReferral() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ applicant, to, body }: { applicant: Applicant; to: ApplicantStage; body: string }) => {
+    /** `also`: one more line, under the closing one (closed before the warm-up was done) */
+    mutationFn: async ({ applicant, to, body, also }: { applicant: Applicant; to: ApplicantStage; body: string; also?: string }) => {
       await updateApplicant(applicant.id, { stage: to, stage_changed_at: new Date().toISOString() });
-      const { error } = await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: applicant.id, kind: 'stage_change', body });
+      const line = { entity_type: 'applicant', entity_id: applicant.id };
+      const { error } = await supabase.from('activities').insert([{ ...line, kind: 'stage_change', body }, ...(also ? [{ ...line, kind: 'updated', body: also }] : [])]);
       if (error) throw error;
     },
     onSuccess: (_d, { applicant }) => {
@@ -395,7 +397,7 @@ export async function touchContact(applicantIds: string[], at = new Date().toISO
 
 /** A client got in touch just now (0037: last_inbound_at): a call Keel missed. Best effort, quiet before 0037.
  *  It answers Keel's WhatsApp too (0043). */
-async function touchInbound(applicantId: string, at = new Date().toISOString()) {
+export async function touchInbound(applicantId: string, at = new Date().toISOString()) {
   const { error } = await supabase.from('applicants').update({ last_inbound_at: at }).eq('id', applicantId);
   if (error && !isMissingColumn(error)) throw error;
   const r = await supabase.from('applicants').update({ outreach_status: 'replied' }).eq('id', applicantId).in('outreach_status', ['sent', 'no_reply']);
