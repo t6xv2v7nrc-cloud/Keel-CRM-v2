@@ -58,7 +58,7 @@
   --stage-placed-fg: var(--on-accent); --stage-placed-bg: var(--accent);
   --stage-fee_invoiced-fg: var(--on-accent); --stage-fee_invoiced-bg: var(--accent);
   --stage-fee_paid-fg: var(--on-accent);     --stage-fee_paid-bg: var(--accent);
-  --stage-lost-fg: #7D8AA0;        --stage-lost-bg: #EDF0F4;
+  --stage-lost-fg: #5D6C86;        --stage-lost-bg: #EDF0F4;
 
   /* Tiers: Tier 1 is gold, Tier 2 blue */
   --tier-1-fg: var(--on-gold);     --tier-1-bg: var(--gold);
@@ -102,6 +102,7 @@
   --viz-cat-1: #1d60d9;   --viz-cat-2: #f47230;   --viz-cat-3: #00b894;   --viz-cat-4: #6a4ce2;   --viz-cat-5: #ee7fac;
   --viz-none: #c3ccd8;    --viz-on: #ffffff;      --viz-on-none: #0a2342;
   --viz-grid: #e3e8ef;    --viz-axis: #c2cad6;    --viz-edge: #6f829d;
+  --viz-on-cat-1: #ffffff; --viz-on-cat-2: #0a2342; --viz-on-cat-3: #0a2342; --viz-on-cat-4: #ffffff; --viz-on-cat-5: #0a2342;  /* words on each of those */
   --viz-on-strong: #ffffff; --viz-on-soft: #0a2342;  /* words on steps 3 and 4, and on steps 1 and 2 (4.5 to 1 or more) */
 
   --track:    #D5DEEA;                      /* the part of a progress line still to come */
@@ -140,7 +141,7 @@
   --stage-lead-fg: #C3D0E2;        --stage-lead-bg: rgba(234, 241, 251, 0.07);
   --stage-referred-fg: #D3DEED;    --stage-referred-bg: rgba(234, 241, 251, 0.11);
   --stage-viewing-fg: #E2EAF5;     --stage-viewing-bg: rgba(234, 241, 251, 0.17);
-  --stage-lost-fg: #8193AD;        --stage-lost-bg: rgba(234, 241, 251, 0.05);
+  --stage-lost-fg: #8C9EB8;        --stage-lost-bg: rgba(234, 241, 251, 0.05);
 
   --tier-3-fg: #C3D0E2;            --tier-3-bg: rgba(234, 241, 251, 0.10);
   --possible-fg: #C3D0E2;          --possible-bg: rgba(234, 241, 251, 0.10);
@@ -152,6 +153,7 @@
   --viz-cat-1: #5fa0ee;   --viz-cat-2: #e76624;   --viz-cat-3: #00a888;   --viz-cat-4: #9887ef;   --viz-cat-5: #e24d8b;
   --viz-none: #3c5374;    --viz-on: #ffffff;      --viz-on-none: #eaf1fb;
   --viz-grid: #1d3657;    --viz-axis: #33507a;    --viz-edge: #6f829d;
+  --viz-on-cat-1: #061222; --viz-on-cat-2: #061222; --viz-on-cat-3: #061222; --viz-on-cat-4: #061222; --viz-on-cat-5: #061222;
   --viz-on-strong: #0a2342; --viz-on-soft: #ffffff;
 
   --track:    #2A3D59;

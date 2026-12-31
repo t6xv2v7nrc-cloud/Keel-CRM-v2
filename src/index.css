@@ -173,7 +173,7 @@ h1, h2, h3 { font-family: var(--font-display); }
 .keel-door { background: var(--bar); }
 
 /* Accessibility floor (§7.4) */
-:focus-visible {
+:focus-visible, input[type='time']:focus, input[type='date']:focus, input[type='datetime-local']:focus {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
