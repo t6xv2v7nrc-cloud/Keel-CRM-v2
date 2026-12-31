@@ -101,8 +101,8 @@ export default function Shell() {
 
   return (
     <div className="keel-frame flex min-h-screen flex-col">
-      {/* Below lg the pages are in the dock at the foot of the screen (Dock). The bar's top padding (below the clock) and
-          its glass on a computer are in index.css. */}
+      {/* Below lg the pages are in the dock at the foot of the screen (Dock). The bar's top padding (below the clock) is in
+          index.css. */}
       <header className="keel-bar sticky top-0 z-30 flex flex-wrap print:hidden items-center gap-x-1 gap-y-1 px-4 pb-1.5 lg:pb-2">
         {/* Clickable home / brand: the Keel Lettings logo, in white for the navy bar */}
         <Link to="/" aria-label="Keel Lettings: Home" title="Home" className="flex shrink-0 items-center rounded-md p-1 transition-opacity hover:opacity-90 min-[360px]:mr-2">
@@ -198,7 +198,7 @@ function MoreInBar() {
 
 const inDock = (on: boolean) => `relative flex min-h-[50px] w-full flex-col items-center justify-center gap-1 rounded text-[10.5px] leading-none min-[360px]:text-[11.5px] ${on ? 'font-semibold text-white' : 'font-medium text-[#DCE6F4]'}`;
 
-/** The pages on a phone: a navy glass dock by your thumb, with a lens that glides to the page you are on. The same four
+/** The pages on a phone: a navy dock by your thumb, with a paler patch that glides to the page you are on. The same four
  *  pages and More as on a computer (lib/places.ts). */
 function Dock() {
   const { pathname } = useLocation();
@@ -266,7 +266,7 @@ function UserMenu({ email, name, onSignOut }: { email: string | null; name: stri
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="keel-panel absolute right-0 top-11 z-50 w-64 overflow-hidden keel-glass rounded-lg"
+          className="keel-panel absolute right-0 top-11 z-50 w-64 overflow-hidden keel-float rounded-lg"
         >
           <div className="border-b border-[var(--line)] px-4 py-3">
             <div className="text-[13px] text-[var(--ink-muted)]">Signed in as</div>

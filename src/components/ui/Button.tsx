@@ -4,7 +4,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'brass';
 
 const styles: Record<Variant, string> = {
   primary:
-    'keel-lit bg-[var(--accent)] text-[var(--on-accent)] border border-[var(--accent)] hover:bg-[var(--accent-strong)] hover:border-[var(--accent-strong)]',
+    'bg-[var(--accent)] text-[var(--on-accent)] border border-[var(--accent)] hover:bg-[var(--accent-strong)] hover:border-[var(--accent-strong)]',
   secondary:
     'bg-[var(--surface)] text-[var(--ink)] border border-[var(--line-strong)] hover:border-[var(--accent)]',
   ghost:
@@ -13,7 +13,7 @@ const styles: Record<Variant, string> = {
     'bg-transparent text-[var(--danger)] border border-[var(--danger)] hover:bg-[var(--danger-soft)]',
   // same as primary now there is one accent; kept so existing call sites work
   brass:
-    'keel-lit bg-[var(--accent)] text-[var(--on-accent)] border border-[var(--accent)] hover:bg-[var(--accent-strong)] hover:border-[var(--accent-strong)]',
+    'bg-[var(--accent)] text-[var(--on-accent)] border border-[var(--accent)] hover:bg-[var(--accent-strong)] hover:border-[var(--accent-strong)]',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -36,7 +36,7 @@ export function Button({ variant = 'secondary', className = '', busy = false, di
   const lifts = variant === 'primary' || variant === 'secondary' || variant === 'brass';
   return (
     <button
-      className={`inline-flex ${sizeFor(className)} cursor-pointer items-center justify-center gap-2 font-medium transition-all duration-200 ease-[var(--ease-out)] disabled:cursor-not-allowed disabled:opacity-40 rounded-md ${lifts ? 'enabled:hover:-translate-y-px enabled:hover:shadow-[var(--shadow-card)]' : ''} ${styles[variant]} ${className}`}
+      className={`inline-flex ${sizeFor(className)} cursor-pointer items-center justify-center gap-2 font-medium transition-all duration-200 ease-[var(--ease-out)] disabled:cursor-not-allowed disabled:opacity-40 rounded-md ${lifts ? 'enabled:hover:-translate-y-px' : ''} ${styles[variant]} ${className}`}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       {...rest}

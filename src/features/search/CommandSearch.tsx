@@ -91,7 +91,7 @@ export function CommandSearch() {
     <div className="fixed inset-0 z-50 grid place-items-start justify-center bg-[var(--scrim)] pt-[14vh]" onClick={() => setOpen(false)}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex w-[min(600px,94vw)] flex-col overflow-hidden keel-glass rounded-xl"
+        className="flex w-[min(600px,94vw)] flex-col overflow-hidden keel-float rounded-xl"
       >
         <div className="flex items-center gap-3 border-b border-[var(--line)] px-4">
         <Icon name="search" size={20} className="text-[var(--ink-muted)]" />

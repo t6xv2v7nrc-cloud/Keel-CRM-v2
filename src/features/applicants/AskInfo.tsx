@@ -58,7 +58,7 @@ function AskSheet({ id, noteAs, line, onClose }: { id: string; noteAs?: Asking['
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Ask ${live.full_name} for what is missing`} onClick={(e) => e.stopPropagation()}
-        className="keel-rise max-h-[92dvh] w-full overflow-y-auto overscroll-contain keel-glass rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:max-w-[580px] sm:rounded-2xl sm:p-5">
+        className="keel-rise max-h-[92dvh] w-full overflow-y-auto overscroll-contain keel-float rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:max-w-[580px] sm:rounded-2xl sm:p-5">
         <AskForm applicant={live} noteAs={noteAs} line={line} onClose={onClose} />
       </div>
     </div>

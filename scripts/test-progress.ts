@@ -55,7 +55,8 @@ check('10 days at Referred with nothing sent is stuck (limit 7)', stuckDays(clie
 check('a deal moved 2 days ago means moving', stuckDays(client(), [deal('interested', { updated_at: daysAgo(2) })]) === null);
 check('a viewing coming up is never stuck', stuckDays(client({ stage: 'viewing' }), [deal('viewing', { viewing_at: at.toISOString(), updated_at: daysAgo(20) })]) === null);
 check('placed and lost clients are never stuck', stuckDays(client({ stage: 'placed' }), []) === null && stuckDays(client({ stage: 'lost' }), []) === null);
-check('before the update, the stage age falls back to when they arrived', lastMoved(client({ stage_changed_at: undefined }), []) === client({ stage_changed_at: undefined }).created_at);
+const undated = client({ stage_changed_at: undefined });
+check('before the update, the stage age falls back to when they arrived', lastMoved(undated, []) === undated.created_at);
 
 // This week
 const start = new Date(); start.setHours(0, 0, 0, 0);

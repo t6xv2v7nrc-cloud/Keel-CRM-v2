@@ -16,7 +16,7 @@
     <!-- the navy top bar runs up under the phone's clock (it pads itself by the safe area) -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0A2342" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#050F1D" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#0A1C36" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-title" content="Keel" />
     <!-- Private: only the team signs in. Search engines are told to leave it alone, here and in netlify.toml -->
     <meta name="robots" content="noindex, nofollow, noarchive" />
@@ -28,9 +28,6 @@
           var t = localStorage.getItem('keel-theme');
           if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
           document.documentElement.setAttribute('data-theme', t);
-          // and how see-through the glass is (src/lib/glass.ts)
-          var g = localStorage.getItem('keel-glass');
-          if (g !== null && g !== '' && !isNaN(g)) document.documentElement.style.setProperty('--glass', String(Math.min(100, Math.max(0, +g)) / 100));
         } catch (e) {}
       })();
     </script>

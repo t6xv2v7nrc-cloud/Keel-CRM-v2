@@ -179,8 +179,7 @@ export function Classic({
 
       <ColourLegend colours={inUse} active={filters.colour} onPick={(colour) => update({ colour })} />
 
-      {/* solid, not glass: a long list has to stay easy to read */}
-      <Card className="keel-plain overflow-hidden">
+      <Card className="overflow-hidden">
         {/* Column names on wide screens; the blocks stack on narrower ones, so there is never any sideways scrolling */}
         <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] gap-x-5 bg-[var(--surface-2)] px-5 py-2 text-[13px] text-[var(--ink-muted)] xl:grid">
           <SortLabel k="name" sortKey={sortKey} dir={dir} onSort={toggleSort}>Client</SortLabel>

@@ -99,7 +99,7 @@ function Panel({ button, items, onClose }: { button: RefObject<HTMLButtonElement
 
   return createPortal(
     <div ref={panel} role="menu" onKeyDown={onKey}
-      className="keel-pop keel-glass fixed z-[950] flex flex-col overflow-y-auto rounded-lg py-1 print:hidden"
+      className="keel-pop keel-float fixed z-[950] flex flex-col overflow-y-auto rounded-lg py-1 print:hidden"
       style={at ? { left: at.left, top: at.top, bottom: at.bottom, width: at.width, maxHeight: at.max } : { visibility: 'hidden', left: 0, top: 0, width: WIDTH }}>
       {items.map((item) => <Row key={item.key} item={item} onClose={onClose} />)}
     </div>,
