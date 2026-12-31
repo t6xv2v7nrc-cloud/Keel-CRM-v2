@@ -322,8 +322,8 @@ src/
                         `clientColours`, `colourNames`: palette key or "#rrggbb"; nine in the palette, red (#e03b3b, Ridwan asked for it,
                         kept apart from the brick delete red) among them), shown as a bar down the Pipeline row
                         and on the initials (tap them: features/pipeline/Colour.tsx, also on the client page), the legend
-                        with counts filters `?colour=`; `pipelineShading` how hot (triage) / how new / off: `washOf`,
-                        `washCss` on the --wash-* tokens; scripts/test-colours.ts),
+                        with counts filters `?colour=`; `pipelineShading` how hot (triage) / how new / off, a solid strip
+                        down the right (`shadeFor`, `shadeColour`); scripts/test-colours.ts),
               triage.ts (December 2026, "a ticking machine": every client still being housed read by `triageOf`: priority Hot /
                         Warm / Cool / Parked from a score of 0 to 100 (`factors`: homeless tonight, urgent, officer referral,
                         reply or outcome owed, viewing, offer, fits in stock, money likely; missing answers, nothing fits,
@@ -370,8 +370,8 @@ src/
                         (`addsUp`). Quiet is `quietOf` (last contact, their last message, last outreach, else received), never `coldDays`;
                         "Quiet for 34 days" and "No reply from us logged, 34 days" are different things, never mix them up; Team setting
                         `quietDays` (30). A link with filters opens Classic for that visit (`visitView`), so old links land on the same list;
-                        ?bucket=, ?warm=, ?pick= open a bucket, a client in Warm up, the people behind part of a picture. No kanban, no cream
-                        (`keel-flat`), gold only for tier 1 and late (tierMark.ts); scripts/test-buckets.ts, test-pipeline-view.ts),
+                        ?bucket=, ?warm=, ?pick= open a bucket, a client in Warm up, the people behind part of a picture. No kanban, no
+                        cream, gold only for tier 1 and late (tierMark.ts); scripts/test-buckets.ts, test-pipeline-view.ts),
               warmUp.ts (Warm up, features/pipeline/WarmUp.tsx: a cooled off client, one at a time): `warmUp` says where they stand (never
                         answered, never OK to close; worth warming; one more try; OK to close) and what is needed; a try is a contact line
                         opening "Warm-up 1 of 2: ..." (`tryNote`, `readTry`, no migration) and does not end the quiet by itself; only a reply
@@ -382,7 +382,6 @@ src/
                         land in the same places) and Numbers). Every part is a list of clients, so a tap (`pickOf`) opens exactly who it
                         counted; `bulkOf` marks 15 or more within minutes of each other so an import is not a busy week; a week's Housed is
                         Weekly numbers' (the day they moved in). First name, tier, council and days only; scripts/test-pipeline-charts.ts),
-              glass.ts (the see-through slider, per device: `--glass` 0 to 1, features/settings/GlassCard.tsx; see Styling),
               recheck.ts (Still available? on Properties: homes not confirmed for a week by supplier, one WhatsApp message
                         each, then tick the ones gone; `availabilityOf`: confirmed within 7 days, due a check, or too long (Team settings
                         `availability.longDays`, 30); `freshWords` per supplier; No answer adds a task; `availability.holdBack`, off as
@@ -405,11 +404,11 @@ src/
               blank screen; main.tsx also reloads once when an old copy asks for code a deploy removed, `vite:preloadError`),
               ui primitives on tokens (Button (lifts on hover, `busy` spinner; every button gives a little on press,
               index.css; a size given in className, "min-h-0 px-3 py-1.5 text-[13px]", replaces the standard 44px one,
-              and such small buttons stay 40px tall on touch screens), StageBadge, Card, Field, Toast (icon, slide in, close, countdown bar), Icon,
+              and such small buttons are 44px tall on touch screens), StageBadge, Card, Field, Toast (icon, slide in, close, countdown bar), Icon,
               Visuals: avatars, page headers, stat tiles (numbers count up), PageSkeleton, Empty (with `action`),
               SVG charts, UpdateNote for "run this migration"; Menu.tsx (`Menu`, `MenuButton`: one button for the things put away behind it, drawn at
               the end of the page so nothing sits over it) and CountBadge.tsx, the one square count, hidden at 0, gold when late). Motion tokens (--ease-*, --dur-*) and keel-* animations
-              in index.css (keel-page, keel-stagger, keel-rise, keel-pop, keel-skeleton, keel-ping); all off with reduced motion
+              in index.css (keel-page, keel-stagger, keel-rise, keel-pop, keel-skeleton); all off with reduced motion
   features/   councils/ (the Councils page at /councils, everything for councils; opens on Who needs you first (WhoNeedsYou.tsx: state buttons,
               councils in the order they need you, one opened in place; no map fetched), the rest in one menu at the top: Map
               (?tab=map, CouncilsMapView.tsx, pieces shared with the first page in parts.tsx: Outlook line, five state tiles that filter, CouncilMap.tsx (Leaflet, lazy: boroughs filled, offices pinned,
@@ -458,25 +457,39 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
 - Commit per phase with `phase-N:` prefix; work since the phases finished reads `Area: what changed`.
 - Styling: Tailwind utilities + CSS custom-property tokens from `src/styles/tokens.css`. No component libraries.
   Palette (December 2026, the Keel Lettings logo): navy (`--navy`, `--bar` for the top bar, `--ink`), royal blue accent
-  (`--accent`), sky and pale blue, and gold (`--gold`, `--gold-soft`, `--gold-ink`: Hot, late and tier 1); brick red only
+  (`--accent`), sky and pale blue, and gold (`--gold`, `--on-gold`: Hot, late and tier 1); brick red only
   for delete and errors. The top bar is `.keel-bar` (white and gold tokens on navy); pop-ups inside it carry `.keel-panel`
   to get the page tokens back. The logo is src/assets/brand (keel-lettings.webp navy, -white.webp on navy); icons in
   public/ were made from it (favicon.svg is a simplified mark). Bump `?v=` on the icon links and `CACHE` in sw.js when
   they change.
-  Glass (25 December 2026, after iOS 27, in navy and gold): `.keel-pane` for cards (tint, no blur: `Card` does it), `.keel-glass`
-  for what floats (pop-ups, sheets, toasts, search), `.keel-dock` for the phone's pages, and the bar on a computer; all from
-  `--glass` (tokens.css). `.keel-plain` keeps the long lists solid: always on the Pipeline list. Never put `backdrop-filter`
-  on something that holds a pop-up or on a scrim behind a sheet (the inner one then blurs nothing, and `fixed` breaks): the
-  bar's is on `::before`. Blur only what floats, one or two layers at a time. scripts/test-glass.ts works out the contrast
-  at every point of the slider: raise the tint, never lower the bar. On phones and tablets the bar stays solid navy.
-  The navy glass is frosted, not shiny (25 December 2026, his ask: "frosted navy glass instead of plasticky glass"): an even haze
-  (`--frost-rgb`, `--frost-a`), fine grain (`--frost-grain`), a strong blur and a hairline edge; never a top light, gloss or
-  gradient on it. The dock sits `--dock-lift` above the foot of the screen, 24px in the iPhone app so it clears the home line.
+  THE LOOK (31 December 2026, his look brief: "make it stop looking AI-made, without losing anything it does"). scripts/test-look.ts
+  fails when any of it comes back; an exception goes on its list there, with the reason. The rules:
+  - Solid surfaces. No blur, haze, grain or see-through, no slider. `.keel-pane` (a card, drawn by `Card`: white, one thin line, no shadow;
+    in the dark a step lighter than the page), `.keel-float` (pop-ups, sheets, toasts, search: one line and one small shadow), `.keel-bar`
+    and `.keel-dock` solid navy. The dock sits `--dock-lift` above the foot of the screen, 24px in the iPhone app so it clears the home line.
+  - A flat page: one colour (`--paper`), no glow, no gradient behind anything. A gradient only where it is data (shares on the map, stripes
+    on a chart).
+  - No cream, no pale yellow, and no brown in the dark. A caution is plain, with a solid gold mark, dark text and clear words ("Late by 3
+    days"): `.keel-note` (a sentence), `.keel-due` (a few words on a line), `.keel-flag` (a small tag), `.keel-mark` (the gold tile an icon
+    sits in). Gold only for Hot, late and tier 1; red only for errors, delete and a rent over the LHA. Words always say it too, never colour alone.
+  - No sparkles. What the computer read or suggested says so ("Read from their notes, please check").
+  - Nothing pulses, flashes or loops. "New" is a label.
+  - One typeface: no code font for numbers, references or typing boxes; `tabular-nums` where figures sit in a column.
+  - Sentence case, normal spacing. Capitals only where right (UC, LHA, PIP, postcodes, a box that turns typing into capitals).
+  - One box deep: never a card in a card or a box in a card. A heading and a gap, no line under it; thin lines only between rows in a list or table.
+  - Pills only for what decides something: tier, stage, urgent, hot, late, needs info, council, new, on ice. Everything else is words on the
+    row (stuck, benefits, LHA, chance and money, sent, requests). Three pills at most on a row; the rest in words (`pilled`, `inWords` in Classic.tsx).
+    Filters that are buttons stay buttons.
+  - Plain words: no full stop on a heading or button, no slogans, no cheer, no line that repeats the heading. An empty page says what is
+    empty and what to press next.
+  - A thumb gets 44px: on touch screens a smaller button is given room round it (the `::after` rule in index.css, base layer), so space
+    small links apart; a row's `truncate` link clips it and needs its own padding.
+  The invoice, emails (mailerFormat.ts) and the logo keep their own look.
   Square corners (31 December 2026, his words: "I don't like rounded boxes"): one corner everywhere, 2px, set by the `--radius-*` values in
   `@theme` (index.css). Never a corner of your own (`rounded-[8px]`, `border-radius: 8px`, `rx={6}`), never `rounded-full` on a chip,
   badge, bar or button: only what is really a circle is round (initials, status dots, radio buttons, map pins, the bubble map).
   Emails (mailerFormat.ts), invoices and the logo keep their own. scripts/test-square.ts checks every file; add a real circle there.
-  Use the semantic tokens (`--note-*` for cautions, `--chip-*` for tags, `--strong/good/possible-*`, `--tier-N-*`), not stage colours.
+  Use the semantic tokens (`--chip-*` for tags, `--tier-N-*`, `--viz-*` for charts), not stage colours.
 - Rules that change behaviour (tiers, urgency, premium rent, call follow-ups) live in Settings (`lib/settings.ts`), not constants.
   Tiers are data (`tierLogic`: any number of tiers, conditions on client answers); never assume 3 tiers, use `tierNumbers()`/`tierLabel()`.
   The database works tiers out too (0029, `keel_tier_for`, `keel_canonical_borough`): a change to tiering.ts FIELDS or
@@ -545,7 +558,7 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
 - Short lists, not endless ones: each property shows only its best few clients (`bestFew`), one line each. No kanban.
 - Nothing scrolls sideways, on a phone especially.
 - Keel should feel alive but quiet: things rise into place, buttons give and spin while busy, toasts slide in; nothing
-  flashes or loops except a soft ping on New and unread. Notifications (the bell, pop-ups, push) are worked out from the
+  flashes or loops. Notifications (the bell, pop-ups, push) are worked out from the
   data by notifications.ts, never typed in, and carry first names only. New features get a What's new entry, and a page's
   first-time tip if it needs one; empty pages say what to do next.
 - Cards fold away: `<Card fold="page.name">` (startsFolded for Settings, which reads as a list of sections) folds from its
@@ -616,8 +629,7 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
 - Notes: each client page has Notes and contact (how you were in touch, what was said, who, when); the Pipeline shows
   last contact per client and sorts by Recently contacted.
 - Colours (December 2026): each person gives their own clients colours of their choosing on the Pipeline (personal, never
-  shared, no migration), names them, and filters by them; rows glow softly by how hot the referral is, or how new (Shade).
-  The page background is a soft blue and gold glow (`.keel-frame` in index.css, `--glow-*` tokens).
+  shared, no migration), names them, and filters by them; a strip down the right of a row says how hot the referral is, or how new (Shade).
 - Stars: each person stars their own clients (personal setting `starredClients`, saved by `useStarClient`, no migration);
   starred ones sit at the top of their Pipeline under a Starred label (`starredFirst`), `?starred=1` shows only them, and
   the star is by the name on the Pipeline row and the client page (features/pipeline/Star.tsx). Each row and the client
@@ -773,7 +785,7 @@ it answers every Supabase request from sample rows in memory.
    fake session with `access_token: 'harness'`, then renders `<App />`. No `.env.local` is needed: without one the
    app uses `placeholder.supabase.co`, which the stub answers.) Extra query options: `&missing=receivables` makes a
    table look missing, `&nocols=1` makes the 0013 and 0015 columns look missing, `&theme=dark`, `&out=1` signed out, `&door=code|setup|out` the other sign-in steps, `&view=1`
-   look only, `&homes=1` homes only, `&glass=0` to `100`, `&slow=2500` slow data, `&outlook=0`.
+   look only, `&homes=1` homes only, `&slow=2500` slow data, `&outlook=0`.
 2. Start the preview (`keel-v2` in `.claude/launch.json`) and open `http://localhost:5173/harness.html?path=/pipeline`
    (any route after `path=`). A plain reload loads the real app, so always go back through `harness.html`.
 3. New table or column? Add sample rows to `db` in the harness copy, and save the improved copy back to `.harness/`.
