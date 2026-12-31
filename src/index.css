@@ -110,7 +110,7 @@ h1, h2, h3 { font-family: var(--font-display); }
   width: 8px;
   height: 8px;
   margin-right: 6px;
-  border-radius: 1px;
+  border-radius: 2px;
   background: var(--gold);
 }
 .keel-note:not(.flex)::before { width: 10px; height: 10px; margin-right: 8px; }
