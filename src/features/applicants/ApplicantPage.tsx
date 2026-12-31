@@ -255,7 +255,7 @@ function DuplicateNote({ applicant }: { applicant: Applicant }) {
         ))}
         {' '}({group.reasons.join(', ')}).
       </span>
-      <Link to="/pipeline?duplicates=1" className="font-medium underline">Review and merge</Link>
+      <Link to="/pipeline?duplicates=1" className="inline-block font-medium underline">Review and merge</Link>
     </div>
   );
 }
@@ -511,7 +511,7 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
                 {stuck !== null && <StuckChip days={stuck} />}
                 {latestRequest && <RequestChip request={latestRequest} providers={providers} />}
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-[var(--ink-muted)]">
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-[var(--ink-muted)] pointer-coarse:mt-3.5">
                 {applicant.phone && <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 tabular-nums hover:text-[var(--link)]"><Icon name="phone" size={15} />{applicant.phone}</a>}
                 {applicant.email && <a href={`mailto:${applicant.email}`} className="inline-flex items-center gap-1.5 hover:text-[var(--link)]"><Icon name="inbox" size={15} />{applicant.email}</a>}
                 {(applicant.council || applicant.referring_borough) && <span className="inline-flex items-center gap-1.5"><Icon name="pin" size={15} />{applicant.council || applicant.referring_borough}</span>}

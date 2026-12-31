@@ -271,7 +271,7 @@ function FeedRow({ f, council, onPick }: { f: FeedItem; council?: string; onPick
       <span className="min-w-0 flex-1 text-[13px] text-[var(--ink)]">
         {council && <button type="button" onClick={onPick} className="font-semibold text-[var(--ink)] hover:underline">{council}</button>}{council && ' · '}
         <span className="break-words">{feedLead(f)}</span> <span className="text-[var(--ink-muted)]">{agoWords(f.at, Date.now())}</span>
-        <span className="block break-words text-[12px] text-[var(--ink-muted)]">
+        <span className="block break-words text-[12px] text-[var(--ink-muted)] pointer-coarse:mt-3 pointer-coarse:pb-1.5">
           {f.applicantId ? <Link to={`/applicants/${f.applicantId}`} className="text-[var(--link)] hover:underline">{f.words}</Link>
             : f.link ? <a href={f.link} target="_blank" rel="noreferrer" className="text-[var(--link)] hover:underline">{f.words}</a> : f.words}
         </span>

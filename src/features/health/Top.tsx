@@ -59,7 +59,7 @@ export function Top({ score, checks, group, onGroup, onCheck }: { score: HealthS
             <div role="group" aria-label="Show as" className="flex rounded-md border border-[var(--line-strong)] p-0.5">
               {([[false, 'Charts'], [true, 'Figures']] as const).map(([v, label]) => (
                 <button key={label} type="button" aria-pressed={figures === v} onClick={() => setFigures(v)}
-                  className={`rounded px-3 py-1 text-[13px] font-medium pointer-coarse:min-h-[40px] ${figures === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>{label}</button>
+                  className={`rounded px-3 py-1 text-[13px] font-medium pointer-coarse:min-h-[44px] ${figures === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>{label}</button>
               ))}
             </div>
           </div>

@@ -92,8 +92,8 @@ export function useMoneyActions(r: Receivable, provider: Provider | null, client
 }
 type MoneyActions = ReturnType<typeof useMoneyActions>;
 
-const linkPrimary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] pointer-coarse:min-h-[40px]';
-const linkSecondary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)] pointer-coarse:min-h-[40px]';
+const linkPrimary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] pointer-coarse:min-h-[44px]';
+const linkSecondary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)] pointer-coarse:min-h-[44px]';
 
 /** The button for the one thing to do next (`moneyStep`); nothing when only Paid is left. */
 export function StepAction({ step, r, a }: { step: MoneyStep; r: Receivable; a: MoneyActions }) {

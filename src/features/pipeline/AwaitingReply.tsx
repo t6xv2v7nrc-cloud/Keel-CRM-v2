@@ -71,7 +71,7 @@ export function AwaitingReply({ applicants, contacts }: { applicants: Applicant[
             <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 sm:px-5">
               {old && <input type="checkbox" checked={ticked.has(a.id)} onChange={() => tick(a.id)} aria-label={`Pick ${a.full_name}`} className="h-4 w-4 shrink-0 accent-[var(--accent)]" />}
               <span className="min-w-0 flex-1 basis-[170px]">
-                <Link to={`/applicants/${a.id}#notes`} className="block truncate text-[15px] font-medium text-[var(--ink)] hover:underline">{a.full_name}</Link>
+                <Link to={`/applicants/${a.id}#notes`} className="block truncate text-[15px] font-medium text-[var(--ink)] hover:underline pointer-coarse:-my-2 pointer-coarse:py-2.5">{a.full_name}</Link>
                 <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-[var(--ink-muted)]">
                   <span className={`inline-flex items-center gap-1 ${tab === 'overdue' ? 'font-semibold text-[var(--danger)]' : ''}`}><Icon name={tab === 'overdue' ? 'alert' : 'clock'} size={12} />{waitWords(w)}</span>
                   <span>· {owner}</span>
