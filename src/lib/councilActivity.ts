@@ -36,7 +36,7 @@ export const STATE_HINT: Record<CouncilState, string> = {
 };
 export const STATES: CouncilState[] = ['waiting', 'talking', 'no_reply', 'quiet', 'none'];
 
-const RECENT_DAYS = 30;
+export const RECENT_DAYS = 30;
 export const WINDOW_DAYS = 90;
 export const WEEKS = 12;
 
@@ -231,6 +231,16 @@ export function councilActivity(input: ActivityInput): CouncilActivity[] {
     };
   });
 }
+
+const URGENCY: Record<NextStep['kind'], number> = { reply: 0, add_contact: 1, send_list: 2, bounced: 3, follow_up: 4, check_in: 5, introduce: 6 };
+/** Who needs something first: a reply owed, then homes with nobody to tell, then the rest; focus boroughs lead. */
+export const byNeed = (a: CouncilActivity, b: CouncilActivity) =>
+  (a.next ? URGENCY[a.next.kind] : 9) - (b.next ? URGENCY[b.next.kind] : 9) || a.focus - b.focus || b.homes.length - a.homes.length || a.council.name.localeCompare(b.council.name);
+
+/** How many councils wrote last and are waiting: the count on More and on Councils. The same reading as the page's own, so
+ *  the last RECENT_DAYS of emails are all it needs. */
+export const councilsWaiting = (mail: CouncilMailRow[], officers: OfficerRecord[], sends: OfficerSend[], now = Date.now()): number =>
+  (mail.length ? councilActivity({ mail, officers, sends, applicants: [], properties: [], now }).filter((c) => c.state === 'waiting').length : 0);
 
 const whoOf = (r: CouncilMailRow) => r.name ?? nameFromAddress(r.address) ?? r.address;
 

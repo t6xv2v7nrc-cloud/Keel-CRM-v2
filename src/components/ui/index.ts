@@ -1,7 +1,10 @@
 export { Button, Spinner } from './Button';
 export { IceBadge, NewBadge, StageBadge } from './Badge';
 export { Card, CardHeader } from './Card';
-export type { CardBadge } from './Card';
+export { CountBadge } from './CountBadge';
+export type { CardBadge } from './CountBadge';
+export { Menu, MenuButton } from './Menu';
+export type { MenuItem } from './Menu';
 export { useShowMore } from './showMore';
 export { useLandOn } from './landOn';
 export { Field } from './Field';

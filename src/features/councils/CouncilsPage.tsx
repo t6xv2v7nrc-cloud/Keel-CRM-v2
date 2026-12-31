@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Card, Empty, Icon, PageHeader, UpdateNote, useToast } from '../../components/ui';
+import { Button, Card, Empty, Icon, Menu, PageHeader, UpdateNote, useToast } from '../../components/ui';
+import type { IconName } from '../../components/ui';
 import { copyText } from '../../lib/clipboard';
 import { isEmail } from '../../lib/email';
 import { shortDate } from '../../lib/format';
@@ -21,31 +22,32 @@ import { PasteOfficers } from './PasteOfficers';
 import { Tip } from '../guide/Guide';
 import { MailerView } from '../mailer/MailerPage';
 import { OldMailer } from '../mailer/parts';
+import { councilsTab } from '../../lib/places';
+import type { CouncilsTab } from '../../lib/places';
 import { CouncilsMapView } from './CouncilsMapView';
+import { WhoNeedsYou } from './WhoNeedsYou';
 import { useCouncilActivity } from './useCouncilActivity';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
 
-type Tab = 'map' | 'mailer' | 'officers' | 'schemes';
-const TABS: Array<{ k: Tab; label: string; blurb: string }> = [
-  { k: 'map', label: 'Map', blurb: 'Every council where it really is, coloured by how things stand between you.' },
-  { k: 'mailer', label: 'Mailer', blurb: 'Your homes in the Keel layout, to the right councils, with the real email beside you as you build it.' },
-  { k: 'officers', label: 'Officers', blurb: 'The officer list: who may be emailed, opt-outs and leavers, and adding new ones.' },
-  { k: 'schemes', label: 'Schemes', blurb: "Each council's procurement or landlord scheme." },
-];
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-/** The tab a link asks for. Older links still land: alerts, digest and all are the Mailer (which reads which one was
- *  asked for), who and old are the officer list. */
-const tabFrom = (asked: string | null): Tab => (asked === 'who' || asked === 'old' ? 'officers' : asked === 'alerts' || asked === 'digest' || asked === 'all' ? 'mailer' : TABS.find((t) => t.k === asked)?.k ?? 'map');
+/** The pages of Councils, in its one menu. It opens on who needs you first. */
+const PAGES: Array<{ k: CouncilsTab; label: string; icon: IconName; blurb: string }> = [
+  { k: 'first', label: 'Who needs you', icon: 'users', blurb: 'Councils in the order they need you' },
+  { k: 'map', label: 'Map', icon: 'pin', blurb: 'Every council where it really is' },
+  { k: 'mailer', label: 'Mailer', icon: 'send', blurb: 'Send your homes to the right councils' },
+  { k: 'officers', label: 'Officers', icon: 'user', blurb: 'Who may be emailed, opt-outs and leavers' },
+  { k: 'schemes', label: 'Schemes', icon: 'file', blurb: "Each council's landlord scheme" },
+];
 
-/** Councils: everything to do with councils and their housing officers on one page. Map is where things stand with each,
- *  from Outlook (December 2026); Mailer sends homes to them in the Keel layout; Officers is the list with who may be
+/** Councils: everything to do with councils and their housing officers. It opens on who needs you first; the rest is in
+ *  one menu at the top (31 December 2026): Map is where things stand with each, from Outlook; Mailer sends homes to them in the Keel layout; Officers is the list with who may be
  *  emailed; Schemes is each council's landlord scheme. /mailer lands on the Mailer. */
 export function CouncilsPage() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('tab');
-  const tab = tabFrom(asked);
+  const tab = councilsTab(asked);
   useEffect(() => { if (asked === 'old') openCard('mailer.old'); }, [asked]);
   const { data: properties = [] } = useProperties();
   const { officers } = useOfficers();
@@ -56,27 +58,24 @@ export function CouncilsPage() {
   const data = useCouncilActivity();
   const ok = list.filter((s) => s.blockers.length === 0);
   const waiting = data.councils.filter((c) => c.state === 'waiting').length;
-  const blurb = TABS.find((t) => t.k === tab)!.blurb;
-  const guide = tab === 'mailer' ? 'mailer' : tab === 'map' ? 'councilMap' : 'councils';
+  const here = PAGES.find((t) => t.k === tab)!;
+  const guide = tab === 'mailer' ? 'mailer' : tab === 'map' || tab === 'first' ? 'councilMap' : 'councils';
 
   return (
     <div className={`mx-auto flex flex-col gap-5 p-4 pb-24 sm:p-6 ${tab === 'map' || tab === 'mailer' ? 'max-w-[1280px]' : 'max-w-[1100px]'}`}>
       <PageHeader icon="users" title="Councils" help={guide}
-        sub={`${waiting ? `${plural(waiting, 'council')} waiting for you · ` : ''}${plural(ok.length, 'home')} ready to send · ${plural(mailing.to.length, 'contact')} can be sent lists`} />
+        sub={tab === 'mailer' || tab === 'officers' ? `${plural(ok.length, 'home')} ready to send · ${plural(mailing.to.length, 'contact')} can be sent lists`
+          : waiting ? `${plural(waiting, 'council')} waiting for you` : 'Nobody is waiting for you'}>
+        {/* the pages put away here; who is waiting stays counted on the others */}
+        <Menu label={here.label} name="Councils page" icon={here.icon} items={PAGES.map((t) => ({
+          key: t.k, label: t.label, sub: t.blurb, icon: t.icon, on: tab === t.k,
+          badge: t.k === 'first' && tab !== 'first' ? { count: waiting, what: waiting === 1 ? 'council waiting for you' : 'councils waiting for you' } : undefined,
+          onPick: () => setParams(t.k === 'first' ? {} : { tab: t.k }),
+        }))} />
+      </PageHeader>
       <Tip key={guide} id={guide} />
 
-      <div className="flex flex-col gap-2">
-        <div role="tablist" aria-label="Councils" className="grid w-full grid-cols-4 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper-2)] p-1 sm:flex sm:w-fit">
-          {TABS.map((t) => (
-            <button key={t.k} role="tab" type="button" aria-selected={tab === t.k} onClick={() => setParams(t.k === 'map' ? {} : { tab: t.k }, { replace: true })}
-              className={`flex min-w-0 items-center justify-center gap-1.5 rounded-md px-1 py-2 text-[13px] font-medium sm:px-4 sm:text-[14px] ${tab === t.k ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <p className="m-0 text-[14px] text-[var(--ink-muted)]">{blurb}</p>
-      </div>
-
+      {tab === 'first' && <WhoNeedsYou key={params.get('council') ?? ''} data={data} />}
       {tab === 'map' && <CouncilsMapView data={data} />}
       {tab === 'mailer' && <MailerView list={list} data={data} />}
       {tab === 'officers' && <OfficersView sendable={list} canSend={mailerReady().ok} />}

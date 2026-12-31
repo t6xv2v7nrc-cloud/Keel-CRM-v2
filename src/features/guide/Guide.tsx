@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardHeader, Icon, PageHeader } from '../../components/ui';
 import { useOfficers, useOutlook, usePeople, useProperties, useSettings } from '../../lib/hooks';
+import { openCard } from '../../lib/collapse';
 import { lhaVerified } from '../../lib/lha';
 import { missingBusiness } from '../../lib/business';
 import { pushState } from '../../lib/push';
@@ -9,16 +10,15 @@ import { gettingStarted, TIPS, WHATS_NEW } from '../../lib/guide';
 import { useAccess } from '../auth/session';
 import type { TipId } from '../../lib/guide';
 import { fullDate } from '../../lib/format';
+import { readSeen, sawNews, seenNews, writeSeen } from './news';
 
 // what each person has seen or put away, kept on this device
-const read = (key: string): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(key) ?? '[]') as string[]); } catch { return new Set(); } };
-const write = (key: string, set: Set<string>) => { try { localStorage.setItem(key, JSON.stringify([...set])); } catch { /* fine */ } };
 const TIPS_KEY = 'keel.tips.seen';
-const NEW_KEY = 'keel.whatsnew.seen';
 const GUIDE_KEY = 'keel.guide.hidden';
 
-/** Show the Getting started list again (from the account menu). */
-export function showGettingStarted() { try { localStorage.removeItem(GUIDE_KEY); } catch { /* fine */ } }
+/** Show the Getting started list again (from the account menu), opened. */
+export function showGettingStarted() { try { localStorage.removeItem(GUIDE_KEY); } catch { /* fine */ } openCard('home.v2.gettingstarted'); }
+
 
 // ── Getting started (Home) ─────────────────────────────────────────
 
@@ -81,10 +81,10 @@ export function GettingStarted() {
 
 /** On Home while there is something new this person has not seen: the newest few, and Got it. */
 export function WhatsNewCard() {
-  const [seen, setSeen] = useState(() => read(NEW_KEY));
+  const [seen, setSeen] = useState(seenNews);
   const unseen = WHATS_NEW.filter((n) => !seen.has(n.id));
   if (!unseen.length) return null;
-  const gotIt = () => { const all = new Set(WHATS_NEW.map((n) => n.id)); write(NEW_KEY, all); setSeen(all); };
+  const gotIt = () => setSeen(sawNews());
   return (
     <Card fold="home.v2.whatsnew" startsFolded>
       <CardHeader icon="gift" title="What's new in Keel"
@@ -105,9 +105,9 @@ export function WhatsNewCard() {
   );
 }
 
-/** Everything new, newest first (from the account menu). Opening it counts as seen. */
+/** Everything new, newest first (under More). Opening it counts as seen. */
 export function WhatsNewPage() {
-  useEffect(() => write(NEW_KEY, new Set(WHATS_NEW.map((n) => n.id))), []);
+  useEffect(() => { sawNews(); }, []);
   const days = [...new Set(WHATS_NEW.map((n) => n.date))];
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-5 p-4 pb-24 sm:p-6">
@@ -141,9 +141,9 @@ export function WhatsNewPage() {
 
 /** What to know first on a page, shown until Got it (then never again on this device). */
 export function Tip({ id }: { id: TipId }) {
-  const [seen, setSeen] = useState(() => read(TIPS_KEY).has(id));
+  const [seen, setSeen] = useState(() => readSeen(TIPS_KEY).has(id));
   if (seen) return null;
-  const gotIt = () => { const s = read(TIPS_KEY); s.add(id); write(TIPS_KEY, s); setSeen(true); };
+  const gotIt = () => { const s = readSeen(TIPS_KEY); s.add(id); writeSeen(TIPS_KEY, s); setSeen(true); };
   return (
     <div role="note" className="keel-rise flex items-start gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow-card)]">
       <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded bg-[var(--note-bg)] text-[var(--note-fg)]"><Icon name="bulb" size={15} /></span>

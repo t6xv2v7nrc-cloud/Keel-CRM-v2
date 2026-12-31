@@ -30,7 +30,7 @@ const CIRCLES: Record<string, RegExp> = {
   'src/components/ui/Visuals.tsx': /place-items-center rounded-full font-semibold"$/, // Avatar
   'src/features/pipeline/Colour.tsx': /group relative shrink-0 rounded-full/, // the button round a client's initials
   'src/Shell.tsx': /h-9 w-9 .*font-semibold/, // your own initials
-  'src/features/councils/CouncilsMapView.tsx': /width: size, height: size/, // a council's status dot
+  'src/features/councils/parts.tsx': /width: size, height: size/, // a council's status dot
   'src/features/properties/ProviderTag.tsx': /keel-provider-dot/, // a provider's dot, like their pins
 };
 const small = (s: string) => {

@@ -419,18 +419,18 @@ export const HELP = {
     ],
   },
   councilMap: {
-    title: 'The map of councils',
+    title: 'Who needs you first',
     body: [
-      'Every council at its main office, London boroughs filled in. The colour is how things stand: gold when they wrote last and nobody has answered, dark blue when you are talking, light blue when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
-      'Tap a council for its emails lately, who you know there, your homes in its area and the next thing worth doing. The boxes at the top count each kind: tap one to see only those.',
+      'Every council in the order it needs you: a reply owed, homes in an area where you may email nobody, then a list worth sending. Tap one to open it: its emails lately, who you know there, your homes in its area and the next thing worth doing.',
+      'The Map, from the button at the top, puts every council at its main office, London boroughs filled in. The colour is how things stand: gold when they wrote last and nobody has answered, dark blue when you are talking, light blue when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
+      'The buttons with a coloured dot count each kind: tap one to see only those.',
       'It is fed by your Outlook, once connected (Settings, My settings), and looks back a year. Keel keeps only who, when and the subject of emails with councils: never the email itself, and nothing from anyone else. A mailer going out does not count as answering them.',
-      'The list beside the map puts who needs you first: a reply owed, homes in an area where you may email nobody, then a list worth sending.',
     ],
   },
   councils: {
     title: 'Councils',
     body: [
-      'Everything to do with councils and their housing officers, on one page. Map is where things stand with each; Mailer sends them homes; Officers is the list of who may be emailed; Schemes is each council\'s scheme.',
+      'Everything to do with councils and their housing officers. It opens on who needs you first. The button at the top holds the rest: Map is where things stand with each; Mailer sends them homes; Officers is the list of who may be emailed; Schemes is each council\'s scheme.',
       'Officers: your housing officer list. Each officer is active, left, on leave, opted out or bounced. Mark as opted out and Mark as left are one click; More has on leave (until a day), bounced, the route, a shared mailbox and how they came to be on the list.',
       'The mailing list leaves out everyone who has left, is on leave, opted out or bounced, and any housing officer who has not opted in or sent you a client. When a shared mailbox is set (rental.alert@islington.gov.uk, say), that is the only address used. Every list Keel copies for officers follows this rule.',
       'Record a bulk email after you send one: Keel keeps who was sent what and when, and warns when someone would get a second bulk email or digest inside 30 days.',
@@ -502,7 +502,7 @@ export const HELP = {
     title: 'Finances',
     body: [
       'What Keel is owed and what could come in. The top shows three figures: Owed now (every letting fee and council incentive for clients who have signed up, still to come in; anything past its due date is overdue), Coming (offers waiting for sign up, and fees from clients at a viewing or offer) and Came in this month. Tap one to open its list. Under them, Do next says what to do: chase, raise an invoice, claim, check a first rent, or finish a sign-up.',
-      'Keel\'s share: an incentive split with a partner shows what Keel keeps ("Keel keeps £2,200 (44%), SLE £2,800"), from the placement\'s split. Set the split on the Placements tab or the client\'s Finances card. While an incentive has no split recorded it counts whole, so the figure says "up to" with the amount still to record beside it. Placements, Record them one by one, goes through each.',
+      'Keel\'s share: an incentive split with a partner shows what Keel keeps ("Keel keeps £2,200 (44%), SLE £2,800"), from the placement\'s split. Set the split under Placements or the client\'s Finances card. While an incentive has no split recorded it counts whole, so the figure says "up to" with the amount still to record beside it. Placements, Record them one by one, goes through each.',
       'Each row leads with the one thing to do next (Mark signed up, Raise invoice, Mark claim submitted, Chase, First rent paid), then Mark paid and the invoice. The pencil changes anything, the status included.',
       'When a client is marked as moved in on their Progress, the letting fee is added by itself: from the property\'s provider (Watermint, Zuber...) at their usual fee, or from the landlord. Add an incentive from the client\'s page if the council pays one.',
       'An incentive that came with a housing officer\'s referral is owed from sign up, with nothing to claim: Keel sets that up for clients who came through a housing officer, and asks for it once they are placed. Any other incentive is claimed from the council and falls due on the rule in Settings. Change which it is with How it is paid when you edit it.',

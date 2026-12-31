@@ -6,7 +6,7 @@ import { keelByMonth, moneyStages, owedByPayer, splitSince } from '../../lib/fin
 import type { MonthColumn, MoneyStage, PayerOwed, SplitChart, SplitPart } from '../../lib/financeCharts';
 import type { Potential } from '../../lib/money';
 import type { Receivable } from '../../lib/types';
-import { useKeelParts } from './Money';
+import { useKeelParts } from './useFinanceTasks';
 
 // The pictures on Finances. Colours are the --viz-* tokens (tokens.css), each set checked with the dataviz validator
 // in light and dark. Every value is also in the Figures view (tables), so nothing hangs on hover or on colour alone.
@@ -28,7 +28,7 @@ export function FinanceCharts({ receivables, pots }: { receivables: Receivable[]
   const split = useMemo(() => splitSince(receivables, partOf), [receivables, partOf]);
   const cameInYear = stages.find((s) => s.key === 'came_in')?.amount ?? 0;
   return (
-    <Card fold="finances.v2.charts">
+    <Card>
       <CardHeader icon="trend" title="At a glance" help="financeCharts" sub={`Keel's part · ${money(cameInYear)} in since 6 April`}>
         <div role="group" aria-label="Show as" className="flex rounded-md border border-[var(--line-strong)] bg-[var(--surface-2)] p-0.5">
           {([[false, 'Charts'], [true, 'Figures']] as const).map(([v, label]) => (

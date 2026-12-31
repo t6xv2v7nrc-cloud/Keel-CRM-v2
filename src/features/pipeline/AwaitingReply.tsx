@@ -22,6 +22,7 @@ export function AwaitingReply({ applicants, contacts }: { applicants: Applicant[
   const groups = useMemo(() => replyGroups(applicants, (id) => contacts.get(id)?.at ?? null), [applicants, contacts]);
   const [picked, setPicked] = useState<keyof ReplyGroups | null>(null);
   const [more, setMore] = useState(false);
+  const [open, setOpen] = useState(false); // one line until it is opened
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const total = groups.overdue.length + groups.waiting.length + groups.unrecorded.length;
   if (!total) return null;
@@ -45,10 +46,11 @@ export function AwaitingReply({ applicants, contacts }: { applicants: Applicant[
   const tick = (id: string) => setTicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
-    <Card fold="pipeline.awaiting">
-      <CardHeader icon="chat" title="Awaiting reply" help="awaitingReply"
+    <Card>
+      <CardHeader icon="chat" title="Awaiting reply" help="awaitingReply" open={open} onToggle={() => setOpen((v) => !v)}
         sub={[groups.overdue.length ? `${groups.overdue.length} over 24 hours` : null, groups.waiting.length ? `${groups.waiting.length} today` : null, groups.unrecorded.length ? `${groups.unrecorded.length} with no reply recorded` : null].filter(Boolean).join(' · ')}
         badge={{ count: groups.overdue.length + groups.waiting.length, late: groups.overdue.length > 0, what: 'waiting for a reply' }} />
+      {open && (<>
       <div className="flex flex-wrap items-center gap-1.5 px-4 pb-1 pt-3 sm:px-5" role="tablist" aria-label="Awaiting reply">
         {TABS.filter((t) => groups[t.key].length > 0).map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => { setPicked(t.key); setMore(false); setTicked(new Set()); }}
@@ -99,6 +101,7 @@ export function AwaitingReply({ applicants, contacts }: { applicants: Applicant[
           {old && chosen.length > 0 && <Button className="min-h-0 px-3 py-1.5 text-[13px]" busy={answered.isPending} onClick={() => mark(chosen)}>Mark {chosen.length} as answered</Button>}
         </div>
       )}
+      </>)}
     </Card>
   );
 }
