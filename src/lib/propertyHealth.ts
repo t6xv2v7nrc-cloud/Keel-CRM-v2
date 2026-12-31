@@ -4,7 +4,8 @@
 
 import type { Deal, Property, Provider } from './types';
 import { providerFor } from './requests';
-import { typeOf } from './propertyMatch';
+import { accessOf, typeOf } from './propertyMatch';
+import { hasMedia } from './matchRules';
 import { lhaAreaFor, lhaCheck } from './lha';
 import { availabilityOf } from './recheck';
 import { shortAddress } from './progress';
@@ -53,6 +54,50 @@ export function homesToFix(key: PropertyFix, properties: Property[], x: { provid
     long: (p) => availabilityOf(p, x.today) === 'long',
   };
   return properties.filter((p) => p.status === 'void' && test[key](p));
+}
+
+// ── More about the available homes (31 December 2026) ───────────────
+
+const free = (properties: Property[]) => properties.filter((p) => p.status === 'void');
+/** Nobody has set what kind of kitchen it has: own, shared, or a room in a shared house. */
+export const noKitchen = (properties: Property[]) => free(properties).filter((p) => !p.accommodation_type);
+/** Nobody has said which floor it is on, or that there is a lift: someone who cannot do stairs has to ask first. */
+export const noFloor = (properties: Property[]) => free(properties).filter((p) => accessOf(p) === 'unknown');
+export const noMedia = (properties: Property[]) => free(properties).filter((p) => !hasMedia(p));
+
+const flat = (s: string) => s.toLowerCase().replace(/\b(?:london|the)\b/g, ' ').replace(/[^a-z0-9]+/g, '');
+/** Whether an address has a door number: a street and a postcode alone could be two different homes. */
+export const hasNumber = (p: Pick<Property, 'address_line'>) => /\d/.test(p.address_line.replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*(?:\d[A-Z]{2})?\b/gi, ''));
+/** The same address on two available homes: the same flat, not two flats in one building. */
+export function sameAddress(properties: Property[]): Property[][] {
+  const by = new Map<string, Property[]>();
+  for (const p of free(properties)) {
+    const code = (p.postcode ?? '').replace(/\s+/g, '').toLowerCase();
+    const line = flat(p.address_line);
+    const k = code && !line.includes(code) ? line + code : line;
+    by.set(k, [...(by.get(k) ?? []), p]);
+  }
+  return [...by.values()].filter((l) => l.length > 1);
+}
+
+export interface OddRent { property: Property; rent: number; usual: number; high: boolean }
+/** Rents far away from others of the same type in the same LHA area: more than 1.6 times the middle one, or under 0.6 of
+ *  it, with at least 3 others to go by. With fewer, the middle of that type everywhere, and only if it is double or half. */
+export function oddRents(properties: Property[]): OddRent[] {
+  const homes = free(properties).flatMap((p) => {
+    const rent = p.rent_pcm ?? lhaCheck(p)?.rent ?? null, type = typeOf(p);
+    return rent == null || type === 'unknown' ? [] : [{ p, rent: Number(rent), type, area: lhaAreaFor(p)?.brma ?? null }];
+  });
+  const middle = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  return homes.flatMap((h) => {
+    const others = homes.filter((o) => o !== h && o.type === h.type);
+    const near = others.filter((o) => o.area && o.area === h.area);
+    const local = near.length >= 3, group = local ? near : others;
+    if (group.length < 3) return [];
+    const usual = middle(group.map((o) => o.rent)), times = h.rent / usual;
+    const high = times > (local ? 1.6 : 2), low = times < (local ? 0.6 : 0.5);
+    return high || low ? [{ property: h.p, rent: h.rent, usual, high }] : [];
+  });
 }
 
 export const clashWords = (c: StatusClash) => `${shortAddress(c.property.address_line)}: ${c.why.charAt(0).toLowerCase()}${c.why.slice(1)}`;

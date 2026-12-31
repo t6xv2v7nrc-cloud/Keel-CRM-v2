@@ -348,7 +348,7 @@ function adultsOf(a: Applicant, read: ReturnType<typeof readHouseholdText>): num
 
 /** In temporary accommodation or homeless tonight: urgency says so, or their situation is temporary or emergency
  *  accommodation. Councils often place them out of borough, so they are not held to their areas. */
-function outOfAreaOf(a: Applicant): Needs['outOfArea'] {
+export function outOfAreaOf(a: Pick<Applicant, 'urgency' | 'housing_situation'>): Needs['outOfArea'] {
   if (a.urgency === 'homeless_tonight') return 'homeless tonight';
   if (a.urgency === 'temp_accommodation' || /\b(?:temporary|emergency)\s+accommodation\b|\btemp\s+accommodation\b/i.test(a.housing_situation ?? '')) return 'temporary accommodation';
   return null;
