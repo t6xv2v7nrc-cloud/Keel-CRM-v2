@@ -317,7 +317,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
   );
 }
 
-// ── Found in their notes ───────────────────────────────────────────
+// ── Read from their notes ───────────────────────────────────────────
 
 function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p: Partial<Applicant>, note: string) => void; busy: boolean }) {
   const reading = useMemo(() => readNotes(applicant), [applicant]);
@@ -338,8 +338,8 @@ function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p
   return (
     <div className="mt-1 rounded-lg border border-[var(--line)] bg-[var(--surface-2)]">
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-4 py-2.5">
-        <Icon name="sparkle" size={16} className="text-[var(--accent)]" />
-        <span className="text-[15px] font-semibold text-[var(--ink)]">Found in their notes</span>
+        <Icon name="file" size={16} className="text-[var(--ink-muted)]" />
+        <span className="text-[15px] font-semibold text-[var(--ink)]">Read from their notes, please check</span>
         <Help topic="readNotes" />
         <span className="text-[13px] text-[var(--ink-muted)]">{suggestions.length ? `${suggestions.length} to check` : ''}</span>
         {high.length > 1 && (

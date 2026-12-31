@@ -27,7 +27,7 @@ export function BackfillCard() {
 
   return (
     <Card fold="settings.backfill" startsFolded>
-      <CardHeader icon="sparkle" title="Fill in from their notes" help="backfill"
+      <CardHeader icon="file" title="Fill in from their notes" help="backfill"
         sub={rows.length ? `${changes} empty ${changes === 1 ? 'answer' : 'answers'} for ${rows.length} ${rows.length === 1 ? 'client' : 'clients'}` : 'Nothing to fill in'} />
       <div className="flex flex-col gap-3 p-5">
         <p className="m-0 text-[15px] text-[var(--ink-muted)]">

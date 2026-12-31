@@ -41,7 +41,7 @@ export function PushCard() {
             ['inbox', 'Something new in the Bin, like a nomination from Outlook'],
             ['mail', 'A nomination waiting on its first reply, and officers emailing about a client'],
             ['calendar', 'A viewing within the hour, then asking how it went'],
-            ['sparkle', 'A client back from ice, and a short summary each working morning'],
+            ['clock', 'A client back from ice, and a short summary each working morning'],
           ].map(([icon, words]) => (
             <li key={words} className="flex items-start gap-2"><Icon name={icon as 'inbox'} size={15} className="mt-[3px] text-[var(--accent)]" />{words}</li>
           ))}

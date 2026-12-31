@@ -251,9 +251,9 @@ export function Classic({
                         {req && <RequestChip request={req} providers={providers} />}
                         <OutreachChip applicant={a} />
                         {found > 0 && (
-                          <Link to={`/applicants/${a.id}#details`} title="Answers Keel found in their notes"
+                          <Link to={`/applicants/${a.id}#details`} title="Answers Keel read from their notes. Nobody has confirmed them yet"
                             className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--accent-ink)] hover:underline">
-                            <Icon name="sparkle" size={12} /> {found} found in notes
+                            {found} read from notes, to check
                           </Link>
                         )}
                         {a.assigned_to && (

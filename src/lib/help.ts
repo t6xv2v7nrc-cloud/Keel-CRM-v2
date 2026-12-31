@@ -179,7 +179,7 @@ export const HELP = {
     ],
   },
   readNotes: {
-    title: 'Found in their notes',
+    title: 'Read from their notes',
     body: [
       'Some clients write everything in the message box instead of the form. Keel reads what they wrote and suggests answers for the form.',
       'Each suggestion shows the words it came from and an accuracy rating: High (80% or more) is usually right, Medium is worth a quick check, Low is a guess.',

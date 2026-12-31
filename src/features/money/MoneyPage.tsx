@@ -30,7 +30,7 @@ type View = FinancesView;
 const VIEWS: Array<{ key: View; label: string; icon: IconName; blurb: string }> = [
   { key: 'owed', label: 'Owed', icon: 'pound', blurb: 'What is owed, and what to do next' },
   { key: 'glance', label: 'At a glance', icon: 'trend', blurb: 'Keel\'s money in pictures' },
-  { key: 'potential', label: 'Potential', icon: 'sparkle', blurb: 'Offers and viewings, if they come good' },
+  { key: 'potential', label: 'Potential', icon: 'trend', blurb: 'Offers and viewings, if they come good' },
   { key: 'paid', label: 'Paid', icon: 'check', blurb: 'What came in, and the accountant\'s file' },
   { key: 'placements', label: 'Placements', icon: 'home', blurb: 'Every move-in and its split' },
   { key: 'calendar', label: 'Calendar', icon: 'calendar', blurb: 'When money falls due' },

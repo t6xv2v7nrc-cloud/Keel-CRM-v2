@@ -110,8 +110,8 @@ function AskForm({ applicant: a, noteAs = (words) => words, line, onClose }: { a
       </div>
       {found.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-[14px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-          <Icon name={saved ? 'check' : 'sparkle'} size={15} className="shrink-0" />
-          <span className="min-w-0 flex-1 basis-[180px]"><strong>{saved ? 'Saved from their notes' : 'Already in their notes'}:</strong> {foundWords}</span>
+          <Icon name={saved ? 'check' : 'file'} size={15} className="shrink-0" />
+          <span className="min-w-0 flex-1 basis-[180px]"><strong>{saved ? 'Saved from their notes' : 'Read from their notes, please check'}:</strong> {foundWords}</span>
           {!saved && <Button busy={update.isPending} disabled={update.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" onClick={save}>Save {found.length === 1 ? 'it' : 'them'}</Button>}
         </div>
       )}

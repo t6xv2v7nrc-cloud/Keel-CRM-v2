@@ -181,7 +181,7 @@ function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
       <Card fold="settings.yourmatches" startsFolded>
         <CardHeader icon="building" title="Your property matches" help="matchStrength" />
         <div className="flex flex-col gap-5 p-5">
-          <Row icon="sparkle" title="Show Possible matches" text="Possible matches are a looser fit (another area, or area not stated). Turn off to see only Good and Strong.">
+          <Row icon="search" title="Show Possible matches" text="Possible matches are a looser fit (another area, or area not stated). Turn off to see only Good and Strong.">
             <Switch on={draft.showPossibleMatches} onChange={(v) => set('showPossibleMatches', v)} label="Show Possible matches" />
           </Row>
           <Row icon="pound" title="Show properties over a client's LHA" text="As standard these wait in Back-up homes on the client's page. Turn on and that rule starts let go there, and on Properties such clients are listed in red after everyone it fits.">
