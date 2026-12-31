@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import { useSetOutreach } from '../../lib/hooks';
-import { useFold } from '../../lib/collapse';
 import { activeSettings } from '../../lib/settings';
 import { hasOutreach, OUTREACH_STATUSES, OUTREACH_WORDS, outreachOf, readOutreachPaste } from '../../lib/outreach';
 import { shortDate } from '../../lib/format';
@@ -59,9 +58,8 @@ export function OutreachRow({ applicant: a }: { applicant: Applicant }) {
   );
 }
 
-/** On the Pipeline: results of outreach sent outside Keel, pasted one client a line, marked in one go. */
-export function OutreachPaste({ applicants }: { applicants: Applicant[] }) {
-  const fold = useFold('pipeline.outreach', false);
+/** On the Pipeline, under Tools: results of outreach sent outside Keel, pasted one client a line, marked in one go. */
+export function OutreachPaste({ applicants, onClose }: { applicants: Applicant[]; onClose: () => void }) {
   const set = useSetOutreach();
   const { toast } = useToast();
   const [text, setText] = useState('');
@@ -86,33 +84,33 @@ export function OutreachPaste({ applicants }: { applicants: Applicant[] }) {
   });
   return (
     <Card>
-      <CardHeader icon="chat" title="WhatsApp outreach results" help="outreach" open={fold.open} onToggle={fold.toggle}
-        sub={sub} />
-      {fold.open && (
-        <div className="flex flex-col gap-3 px-5 py-4">
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} aria-label="Names or mobile numbers, one a line"
-            placeholder={'One client a line: a mobile number, a name, or both\n07700 900123\nFirst Last'}
-            className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-[14px] text-[var(--ink)]">
-              Mark them
-              <select value={status} onChange={(e) => setStatus(e.target.value as OutreachStatus)}
-                className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
-                {OUTREACH_STATUSES.map((s) => <option key={s} value={s}>{OUTREACH_WORDS[s]}</option>)}
-              </select>
-            </label>
-            <Button busy={set.isPending} variant="primary" className={small} disabled={!read.matched.length || set.isPending} onClick={go}>
-              {read.matched.length ? `Mark ${read.matched.length} ${read.matched.length === 1 ? 'client' : 'clients'} ${OUTREACH_WORDS[status].toLowerCase()}` : 'Mark them'}
-            </Button>
-          </div>
-          {names.length > 0 && <p className="m-0 text-[13px] text-[var(--ink-muted)]">Found: {names.slice(0, 12).join(', ')}{names.length > 12 ? ` and ${names.length - 12} more` : ''}.</p>}
-          {read.unmatched.length > 0 && (
-            <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>
-              Not found, or more than one client fits: {read.unmatched.slice(0, 8).join('; ')}{read.unmatched.length > 8 ? ` and ${read.unmatched.length - 8} more` : ''}.
-            </p>
-          )}
+      <CardHeader icon="chat" title="WhatsApp outreach results" help="outreach" sub={sub}>
+        <button type="button" onClick={onClose} aria-label="Close outreach results" title="Close"
+          className="grid h-9 w-9 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={17} /></button>
+      </CardHeader>
+      <div className="flex flex-col gap-3 px-5 py-4">
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} aria-label="Names or mobile numbers, one a line"
+          placeholder={'One client a line: a mobile number, a name, or both\n07700 900123\nFirst Last'}
+          className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-[14px] text-[var(--ink)]">
+            Mark them
+            <select value={status} onChange={(e) => setStatus(e.target.value as OutreachStatus)}
+              className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+              {OUTREACH_STATUSES.map((s) => <option key={s} value={s}>{OUTREACH_WORDS[s]}</option>)}
+            </select>
+          </label>
+          <Button busy={set.isPending} variant="primary" className={small} disabled={!read.matched.length || set.isPending} onClick={go}>
+            {read.matched.length ? `Mark ${read.matched.length} ${read.matched.length === 1 ? 'client' : 'clients'} ${OUTREACH_WORDS[status].toLowerCase()}` : 'Mark them'}
+          </Button>
         </div>
-      )}
+        {names.length > 0 && <p className="m-0 text-[13px] text-[var(--ink-muted)]">Found: {names.slice(0, 12).join(', ')}{names.length > 12 ? ` and ${names.length - 12} more` : ''}.</p>}
+        {read.unmatched.length > 0 && (
+          <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>
+            Not found, or more than one client fits: {read.unmatched.slice(0, 8).join('; ')}{read.unmatched.length > 8 ? ` and ${read.unmatched.length - 8} more` : ''}.
+          </p>
+        )}
+      </div>
     </Card>
   );
 }

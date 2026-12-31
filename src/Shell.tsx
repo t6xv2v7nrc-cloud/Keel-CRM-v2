@@ -5,7 +5,7 @@ import { supabase } from './lib/supabase';
 import { useAuth } from './features/auth/useAuth';
 import { keepSignOutHours, useAccess } from './features/auth/session';
 import { LOOK_ONLY, passwordProblem } from './lib/security';
-import { Icon, PageSkeleton } from './components/ui';
+import { CountBadge, Icon, MenuButton, PageSkeleton } from './components/ui';
 import type { IconName } from './components/ui';
 import { CommandSearch, openSearch } from './features/search/CommandSearch';
 import { RequestSheetHost } from './features/requests/RequestSheet';
@@ -22,6 +22,8 @@ import { PageError } from './components/PageError';
 import { OutlookAutoSync } from './features/outlook/Outlook';
 import { Notifications } from './features/notifications/Notifications';
 import { showGettingStarted, WhatsNewPage } from './features/guide/Guide';
+import { useMoreItems } from './features/more/useMoreItems';
+import { MAIN, menuTotal, placeAt } from './lib/places';
 import logoWhite from './assets/brand/keel-lettings-white.webp';
 
 // Each page is its own piece of code: the one asked for comes first, the rest while nobody is waiting
@@ -42,15 +44,6 @@ const DataHealthPage = page(() => import('./features/dashboard/DataHealthPage'),
 const NumbersPage = page(() => import('./features/dashboard/NumbersPage'), 'NumbersPage');
 const InvoicePage = page(() => import('./features/money/InvoicePage'), 'InvoicePage');
 const CallsPage = page(() => import('./features/calls/CallsPage'), 'CallsPage');
-
-const NAV: Array<{ to: string; label: string; icon: IconName }> = [
-  { to: '/', label: 'Home', icon: 'home' },
-  { to: '/bin', label: 'Bin', icon: 'inbox' },
-  { to: '/pipeline', label: 'Pipeline', icon: 'list' },
-  { to: '/properties', label: 'Properties', icon: 'building' },
-  { to: '/finances', label: 'Finances', icon: 'pound' },
-  { to: '/councils', label: 'Councils', icon: 'users' },
-];
 
 /** The Mailer is part of Councils: old links and bookmarks land on the same tab there, else on the Mailer itself. */
 function MailerLands() {
@@ -91,8 +84,8 @@ export default function Shell() {
   useEffect(() => {
     if (started.current || settingsLoading) return;
     started.current = true;
-    if (location.pathname === '/' && settings.startPage !== '/') navigate(settings.startPage, { replace: true });
-  }, [settingsLoading, settings.startPage, location.pathname, navigate]);
+    if (location.pathname === '/' && !location.search && settings.startPage !== '/') navigate(settings.startPage, { replace: true });
+  }, [settingsLoading, settings.startPage, location.pathname, location.search, navigate]);
 
   // Keyboard shortcut: V jumps to the Bin ready to paste (ignored while typing).
   useEffect(() => {
@@ -116,24 +109,13 @@ export default function Shell() {
           <img src={logoWhite} alt="Keel Lettings" width={64} height={36} className="block h-9 w-auto lg:h-10" />
         </Link>
         <nav aria-label="Pages" className="hidden items-center gap-0.5 lg:flex">
-          {NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              title={item.label}
-              className={({ isActive }) =>
-                `flex items-center gap-2 rounded-md px-2.5 py-2 text-[15px] transition-colors ${
-                  isActive
-                    ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)] shadow-[inset_0_-2px_0_var(--gold)]'
-                    : 'text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'
-                }`
-              }
-            >
-              <Icon name={item.icon} size={18} />
+          {MAIN.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.to === '/'} title={item.label} className={({ isActive }) => inBar(isActive)}>
+              <Icon name={item.icon as IconName} size={18} />
               <span>{item.label}</span>
             </NavLink>
           ))}
+          <MoreInBar />
         </nav>
         <div className="ml-auto flex items-center gap-1 min-[360px]:gap-2">
           <button onClick={openSearch} title="Search (Ctrl K)"
@@ -143,11 +125,6 @@ export default function Shell() {
             <kbd className="hidden rounded border border-[var(--line)] px-1 font-mono text-[11px] lg:inline">Ctrl K</kbd>
           </button>
           <Notifications />
-          <NavLink to="/settings" title="Settings" aria-label="Settings"
-            className={({ isActive }) => `grid h-9 w-9 place-items-center rounded-md border transition-colors ${
-              isActive ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-            <Icon name="sliders" size={17} />
-          </NavLink>
           <ThemeToggle />
           <UserMenu email={email} name={myName} onSignOut={signOut} />
         </div>
@@ -201,22 +178,54 @@ export default function Shell() {
   );
 }
 
-/** The pages on a phone: a navy glass dock by your thumb, with a lens that glides to the page you are on. */
+const inBar = (on: boolean) => `flex items-center gap-2 rounded-md px-2.5 py-2 text-[15px] transition-colors ${on
+  ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)] shadow-[inset_0_-2px_0_var(--gold)]'
+  : 'text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'}`;
+
+/** More on a computer: everything that is not one of the four pages, with the total of what is waiting inside. */
+function MoreInBar() {
+  const items = useMoreItems();
+  return (
+    <MenuButton items={items} render={({ ref, open, toggle }) => (
+      <button ref={ref} type="button" aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={inBar(open || items.some((i) => i.on))}>
+        <Icon name="grid" size={18} />More
+        <CountBadge badge={menuTotal(items)} />
+        <Icon name="chevronDown" size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+    )} />
+  );
+}
+
+const inDock = (on: boolean) => `relative flex min-h-[50px] w-full flex-col items-center justify-center gap-1 rounded text-[10.5px] leading-none min-[360px]:text-[11.5px] ${on ? 'font-semibold text-white' : 'font-medium text-[#DCE6F4]'}`;
+
+/** The pages on a phone: a navy glass dock by your thumb, with a lens that glides to the page you are on. The same four
+ *  pages and More as on a computer (lib/places.ts). */
 function Dock() {
   const { pathname } = useLocation();
-  // a client's own page belongs to the Pipeline
-  const at = NAV.findIndex((n) => (n.to === '/' ? pathname === '/' : pathname.startsWith(n.to) || (n.to === '/pipeline' && pathname.startsWith('/applicants'))));
+  const here = placeAt(pathname);
+  const main = MAIN.findIndex((p) => p.to === here?.to);
+  const at = main >= 0 ? main : here ? MAIN.length : -1;
+  const across = MAIN.length + 1;
+  const items = useMoreItems();
   return (
     <nav aria-label="Pages" className="keel-dock print:hidden lg:hidden">
-      <div className="relative grid" style={{ gridTemplateColumns: `repeat(${NAV.length}, minmax(0, 1fr))` }}>
-        <span aria-hidden className="keel-lens absolute inset-y-0 left-0" style={{ width: `${100 / NAV.length}%`, transform: `translateX(${Math.max(0, at) * 100}%)`, opacity: at < 0 ? 0 : 1 }} />
-        {NAV.map((item, i) => (
-          <NavLink key={item.to} to={item.to} end={item.to === '/'}
-            className={`relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded text-[9px] leading-none min-[360px]:text-[10.5px] ${i === at ? 'font-semibold text-white' : 'font-medium text-[#DCE6F4]'}`}>
-            <span className={i === at ? 'text-[var(--gold)]' : ''}><Icon name={item.icon} size={20} /></span>
+      <div className="relative grid" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>
+        <span aria-hidden className="keel-lens absolute inset-y-0 left-0" style={{ width: `${100 / across}%`, transform: `translateX(${Math.max(0, at) * 100}%)`, opacity: at < 0 ? 0 : 1 }} />
+        {MAIN.map((item, i) => (
+          <NavLink key={item.to} to={item.to} end={item.to === '/'} className={inDock(i === at)}>
+            <span className={i === at ? 'text-[var(--gold)]' : ''}><Icon name={item.icon as IconName} size={21} /></span>
             <span>{item.label}</span>
           </NavLink>
         ))}
+        <MenuButton items={items} render={({ ref, open, toggle }) => (
+          <button ref={ref} type="button" aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={inDock(open || at === MAIN.length)}>
+            <span className={`relative ${at === MAIN.length ? 'text-[var(--gold)]' : ''}`}>
+              <Icon name="grid" size={21} />
+              <CountBadge badge={menuTotal(items)} className="absolute -top-1.5 left-3" />
+            </span>
+            <span>More</span>
+          </button>
+        )} />
       </div>
     </nav>
   );
@@ -299,15 +308,7 @@ function UserMenu({ email, name, onSignOut }: { email: string | null; name: stri
             className="block w-full border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
             My settings
           </Link>
-          <Link to="/data-health" onClick={() => setOpen(false)}
-            className="flex w-full items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
-            <Icon name="check" size={16} className="text-[var(--accent)]" />Data health
-          </Link>
-          <Link to="/whats-new" onClick={() => setOpen(false)}
-            className="flex w-full items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
-            <Icon name="gift" size={16} className="text-[var(--accent)]" />What's new
-          </Link>
-          <Link to="/" onClick={() => { showGettingStarted(); setOpen(false); }}
+          <Link to="/?more=1" onClick={() => { showGettingStarted(); setOpen(false); }}
             className="flex w-full items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
             <Icon name="flag" size={16} className="text-[var(--accent)]" />Getting started list
           </Link>

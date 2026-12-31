@@ -2589,30 +2589,35 @@ export const COUNCIL_MAIL_UPDATE = 'Showing council activity from Outlook needs 
 
 /** A year of emails with councils (who, when, subject). Before 0046, the officer emails already brought in stand in. */
 export function useCouncilMail() {
-  const q = useQuery({
-    queryKey: ['council_emails'],
-    staleTime: 60_000,
-    queryFn: async (): Promise<{ mail: CouncilMailRow[]; ready: boolean }> => {
-      const from = new Date(Date.now() - 365 * 86_400_000).toISOString();
-      const mail: CouncilMailRow[] = [];
-      let ready = true;
-      for (let i = 0; i < 20; i++) {
-        const { data, error } = await supabase.from('council_emails').select('message_id,address,direction,name,at,subject,kind,thread,link')
-          .gte('at', from).order('at', { ascending: false }).order('message_id').order('address').range(i * 1000, i * 1000 + 999);
-        if (error) { if (missingTable(error)) { ready = false; break; } throw error; }
-        mail.push(...(data ?? []) as CouncilMailRow[]);
-        if ((data ?? []).length < 1000) break;
-      }
-      // the officer emails Keel brought in for the Bin and timelines: the same ones are not counted twice
-      const have = new Set(mail.map((m) => m.message_id));
-      const { data } = await supabase.from('outlook_messages').select('message_id,from_address,from_name,subject,received_at').gte('received_at', from).order('received_at', { ascending: false }).limit(1000);
-      for (const r of (data ?? []) as Array<{ message_id: string; from_address: string; from_name: string | null; subject: string | null; received_at: string }>) {
-        if (!have.has(r.message_id)) mail.push({ message_id: r.message_id, address: r.from_address, direction: 'received', name: r.from_name, at: r.received_at, subject: r.subject, kind: 'email', thread: null, link: null });
-      }
-      return { mail, ready };
-    },
-  });
+  const q = useQuery({ queryKey: ['council_emails'], staleTime: 60_000, queryFn: () => readCouncilMail(365) });
   return { mail: q.data?.mail ?? NO_MAIL, ready: q.data?.ready ?? true, loading: q.isLoading };
+}
+
+/** Only the last few weeks of it, for the count of councils waiting that More carries on every page: a small read, made
+ *  once the page itself is up. */
+export function useRecentCouncilMail(days: number, enabled: boolean): CouncilMailRow[] {
+  const q = useQuery({ queryKey: ['council_emails', 'recent', days], staleTime: 300_000, enabled, queryFn: () => readCouncilMail(days) });
+  return q.data?.mail ?? NO_MAIL;
+}
+
+async function readCouncilMail(days: number): Promise<{ mail: CouncilMailRow[]; ready: boolean }> {
+  const from = new Date(Date.now() - days * 86_400_000).toISOString();
+  const mail: CouncilMailRow[] = [];
+  let ready = true;
+  for (let i = 0; i < 20; i++) {
+    const { data, error } = await supabase.from('council_emails').select('message_id,address,direction,name,at,subject,kind,thread,link')
+      .gte('at', from).order('at', { ascending: false }).order('message_id').order('address').range(i * 1000, i * 1000 + 999);
+    if (error) { if (missingTable(error)) { ready = false; break; } throw error; }
+    mail.push(...(data ?? []) as CouncilMailRow[]);
+    if ((data ?? []).length < 1000) break;
+  }
+  // the officer emails Keel brought in for the Bin and timelines: the same ones are not counted twice
+  const have = new Set(mail.map((m) => m.message_id));
+  const { data } = await supabase.from('outlook_messages').select('message_id,from_address,from_name,subject,received_at').gte('received_at', from).order('received_at', { ascending: false }).limit(1000);
+  for (const r of (data ?? []) as Array<{ message_id: string; from_address: string; from_name: string | null; subject: string | null; received_at: string }>) {
+    if (!have.has(r.message_id)) mail.push({ message_id: r.message_id, address: r.from_address, direction: 'received', name: r.from_name, at: r.received_at, subject: r.subject, kind: 'email', thread: null, link: null });
+  }
+  return { mail, ready };
 }
 const NO_MAIL: CouncilMailRow[] = [];
 

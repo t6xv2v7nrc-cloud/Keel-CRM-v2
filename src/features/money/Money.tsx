@@ -19,9 +19,9 @@ import type { MoneyStep, ReceivableDraft } from '../../lib/money';
 import { DEAL_LABEL, shortAddress } from '../../lib/progress';
 import { councilOf } from '../../lib/search';
 import { waLink } from '../../lib/whatsapp';
-import { keelPartOf, keelPartWords, placementForReceivable, placementsFrom } from '../../lib/placements';
-import type { KeelPart } from '../../lib/placements';
+import { keelPartWords, placementsFrom } from '../../lib/placements';
 import { PlacementPanel } from './Placement';
+import { useKeelParts } from './useFinanceTasks';
 import type { Applicant, DueFrom, FeeBasis, Provider, Receivable, ReceivableStatus } from '../../lib/types';
 
 const input = 'h-10 w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
@@ -62,16 +62,6 @@ function statusWords(r: Receivable): string | null {
   if (r.status === 'submitted') return `Claim submitted${r.claim_submitted_on ? ` ${shortDate(r.claim_submitted_on)}` : ''}`;
   if (r.status === 'to_claim' && !awaitingSignUp(r)) return 'Not claimed yet';
   return null;
-}
-
-/** Keel's part of each fee or incentive, from its placement's split; and whether the partner invoices it. */
-export function useKeelParts() {
-  const { placements } = usePlacements();
-  return useMemo(() => ({
-    partOf: (r: Receivable): KeelPart => keelPartOf(r, placementForReceivable(r, placements)),
-    // the partner invoicing is about the council's incentive; a letting fee is still Keel's own invoice
-    partnerInvoices: (r: Receivable) => r.kind === 'incentive' && placementForReceivable(r, placements)?.invoiced_by === 'partner',
-  }), [placements]);
 }
 
 /** Moving a fee or incentive on: a status, signed up today, the first month's rent in, and the WhatsApp chase. */

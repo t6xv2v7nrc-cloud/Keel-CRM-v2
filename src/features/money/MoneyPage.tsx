@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Card, CardHeader, Empty, Help, Icon, PageHeader, useLandOn } from '../../components/ui';
+import { Button, Card, CardHeader, Empty, Help, Icon, Menu, PageHeader } from '../../components/ui';
+import type { CardBadge, IconName } from '../../components/ui';
+import { financesView } from '../../lib/places';
+import type { FinancesView } from '../../lib/places';
 import { useApplicants, useDeals, usePlacements, useProperties, useProviders, useReceivables } from '../../lib/hooks';
 import { placementsFrom, placementToDo } from '../../lib/placements';
 import { PlacementPanel } from './Placement';
@@ -9,11 +12,12 @@ import { money, moneyFee, shortDay } from '../../lib/format';
 import { awaitingSignUp, financesCsv, fromHousingOfficer, ghostTotal, incentiveFor, isOpen, KIND_LABEL, lettingFeeFor, owed, periodDay, periods, placementOf, POTENTIAL_STEPS, potentials, potentialTotals, totals } from '../../lib/money';
 import { saveFile } from '../../lib/files';
 import type { ReceivableDraft } from '../../lib/money';
-import { financeTasks, keelKeepsWords, keelMoney, splitsToRecord } from '../../lib/financesToDo';
+import { keelKeepsWords, keelMoney, splitsToRecord } from '../../lib/financesToDo';
 import type { FinanceTask, KeelMoney } from '../../lib/financesToDo';
 import { councilOf, isActive } from '../../lib/search';
 import type { Applicant, Provider, Receivable, ReceivableKind } from '../../lib/types';
-import { FinancesNeedsUpdate, MoneyNeedsUpdate, MoneyRow, ReceivableForm, StepAction, useKeelParts, useMoneyActions } from './Money';
+import { FinancesNeedsUpdate, MoneyNeedsUpdate, MoneyRow, ReceivableForm, StepAction, useMoneyActions } from './Money';
+import { useFinanceTasks, useKeelParts } from './useFinanceTasks';
 import { PotentialList } from './Potential';
 import { MoneyCalendar } from './Calendar';
 import { Tip } from '../guide/Guide';
@@ -21,9 +25,15 @@ import { FinanceCharts } from './Charts';
 
 const select = 'min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]';
 
-type View = 'owed' | 'potential' | 'paid' | 'placements' | 'calendar';
-const VIEWS: Array<{ key: View; label: string }> = [
-  { key: 'owed', label: 'Owed' }, { key: 'potential', label: 'Potential' }, { key: 'paid', label: 'Paid' }, { key: 'placements', label: 'Placements' }, { key: 'calendar', label: 'Calendar' },
+type View = FinancesView;
+/** The pages of Finances, in its one menu. It opens on what is owed and what to do next. */
+const VIEWS: Array<{ key: View; label: string; icon: IconName; blurb: string }> = [
+  { key: 'owed', label: 'Owed', icon: 'pound', blurb: 'What is owed, and what to do next' },
+  { key: 'glance', label: 'At a glance', icon: 'trend', blurb: 'Keel\'s money in pictures' },
+  { key: 'potential', label: 'Potential', icon: 'sparkle', blurb: 'Offers and viewings, if they come good' },
+  { key: 'paid', label: 'Paid', icon: 'check', blurb: 'What came in, and the accountant\'s file' },
+  { key: 'placements', label: 'Placements', icon: 'home', blurb: 'Every move-in and its split' },
+  { key: 'calendar', label: 'Calendar', icon: 'calendar', blurb: 'When money falls due' },
 ];
 
 const firstName = (a: Applicant | null | undefined) => a?.full_name.trim().split(/\s+/)[0] ?? 'the client';
@@ -32,9 +42,9 @@ const firstName = (a: Applicant | null | undefined) => a?.full_name.trim().split
  *  incentives), then what to do next, then the lists: owed, potential (offers and viewings), paid, placements, calendar. */
 export function MoneyPage() {
   const [params, setParams] = useSearchParams();
-  const view: View = VIEWS.find((v) => v.key === params.get('view'))?.key ?? 'owed';
+  const view = financesView(params.get('view'));
   const openDeal = params.get('deal');
-  const setView = (v: View, extra: Record<string, string> = {}) => setParams(v === 'owed' && !Object.keys(extra).length ? {} : { view: v, ...extra }, { replace: true });
+  const setView = (v: View, extra: Record<string, string> = {}) => setParams(v === 'owed' && !Object.keys(extra).length ? {} : { view: v, ...extra });
   const { receivables, ready, full } = useReceivables();
   const { data: applicants = [] } = useApplicants();
   const { providers } = useProviders();
@@ -57,7 +67,7 @@ export function MoneyPage() {
   const keel = useMemo(() => keelMoney(receivables, partOf), [receivables, partOf]);
   const placed = useMemo(() => placementsFrom(deals, placements, receivables, providers), [deals, placements, receivables, providers]);
   const splits = useMemo(() => (placementsFull ? splitsToRecord(placed) : { views: [], amount: 0 }), [placed, placementsFull]);
-  const tasks = useMemo(() => financeTasks(receivables, placed, partnerInvoices, { full: placementsFull }), [receivables, placed, partnerInvoices, placementsFull]);
+  const tasks = useFinanceTasks();
   // active clients with no viewing booked yet: they have no fee to count
   const noViewing = applicants.filter((a) => isActive(a) && !deals.some((d) => d.applicant_id === a.id && POTENTIAL_STEPS.includes(d.status))).length;
   const waitingSignUp = useMemo(() => owed(receivables).filter((r) => awaitingSignUp(r)), [receivables]);
@@ -81,13 +91,27 @@ export function MoneyPage() {
     setAddOpen(false);
   };
   const addingFor = adding ? byId.get(adding.applicant_id) ?? null : null;
-  const counts: Record<View, number | null> = { owed: t.owedCount, potential: pt.count + waitingSignUp.length, paid: done.length, placements: placed.length, calendar: null };
+  // what is late or waiting on the pages put away, so the menu says so
+  const lateTasks = tasks.filter((x) => x.late).length;
+  const toFinish = placementsFull ? placed.filter((v) => placementToDo(v).length > 0) : [];
+  const badges: Partial<Record<View, CardBadge>> = {
+    // here it is on the page already, so it is only counted from the others
+    owed: view === 'owed' ? undefined : { count: tasks.length, late: lateTasks > 0, what: lateTasks ? `to do, ${lateTasks} late` : 'to do' },
+    potential: { count: waitingSignUp.length, what: 'waiting for sign up' },
+    placements: { count: toFinish.length, late: toFinish.some((v) => v.flags.some((f) => f.tone === 'red')), what: toFinish.length === 1 ? 'sign-up to finish' : 'sign-ups to finish' },
+  };
+  const here = VIEWS.find((v) => v.key === view)!;
 
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 pb-24 sm:p-6">
       <PageHeader icon="pound" title="Finances" help="money"
         sub={ready ? <>{money(t.owed)} owed{t.overdueCount > 0 && <> · <strong className="text-[var(--gold-ink)]">{money(t.overdue)} overdue</strong></>}{tasks.length > 0 && <> · {tasks.length} to do</>}</> : undefined}>
-        {ready && <Button variant="primary" onClick={() => setAddOpen((v) => !v)} aria-expanded={addOpen}><Icon name="plus" size={16} />Add a fee or incentive</Button>}
+        {ready && (<>
+          <Menu label={here.label} name="Finances page" icon={here.icon} items={VIEWS.map((v) => ({ key: v.key, label: v.label, sub: v.blurb, icon: v.icon, on: view === v.key, badge: badges[v.key],
+            // a sign-up to finish is one of Do next's too
+            counted: v.key === 'placements', onPick: () => setView(v.key) }))} />
+          <Button variant="primary" onClick={() => setAddOpen((v) => !v)} aria-expanded={addOpen}><Icon name="plus" size={16} />Add a fee or incentive</Button>
+        </>)}
       </PageHeader>
 
       {!ready && <MoneyNeedsUpdate />}
@@ -119,30 +143,17 @@ export function MoneyPage() {
             </div>
           )}
 
+          {view === 'owed' && (<>
           <KeelSummary k={keel} t={t} potential={pt.total} potentialCount={pt.count} ghost={ghost.total} ghostUnknown={ghost.unknown} noViewing={noViewing}
             waitingCount={waitingSignUp.length} onView={setView} />
 
           <DoNext tasks={tasks} byId={byId} providerOf={providerOf} partnerInvoices={partnerInvoices}
             onPlacement={(dealId) => setView('placements', dealId ? { deal: dealId } : { flagged: '1' })} />
 
-          <FinanceCharts receivables={receivables} pots={pots} />
-
           <Tip id="finances" />
+          </>)}
 
-          <div role="tablist" id="finance-list" aria-label="Finances" className="grid scroll-mt-[var(--land)] w-full grid-cols-3 gap-1 rounded-lg border border-[var(--line)] bg-[var(--paper-2)] p-1 sm:flex sm:w-fit">
-            {VIEWS.map((v) => {
-              const count = counts[v.key];
-              return (
-                <button key={v.key} role="tab" type="button" aria-selected={view === v.key} onClick={() => setView(v.key)}
-                  className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-[14px] font-medium sm:px-4 ${
-                    view === v.key ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-                  {v.label}
-                  {count ? <span className="rounded bg-[var(--chip-bg)] px-1.5 font-mono text-[11px] text-[var(--chip-fg)]">{count}</span> : null}
-                </button>
-              );
-            })}
-          </div>
-
+          {view === 'glance' && <FinanceCharts receivables={receivables} pots={pots} />}
           {view === 'potential' && (
             <div className="flex flex-col gap-4">
               {waitingSignUp.length > 0 && (
@@ -201,7 +212,7 @@ export function MoneyPage() {
             </Card>
           )}
 
-          <AccountantExport receivables={receivables} nameOf={(id) => byId.get(id)?.full_name ?? ''} />
+          {view === 'paid' && <AccountantExport receivables={receivables} nameOf={(id) => byId.get(id)?.full_name ?? ''} />}
         </>
       )}
     </div>
@@ -374,7 +385,6 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
   const [onlyFlagged, setOnlyFlagged] = useState(startFlagged);
   const [justSignUps, setJustSignUps] = useState(startUnfinished);
   const [guide, setGuide] = useState(startGuide);
-  useLandOn('finance-list', startGuide || startUnfinished);
   const [later, setLater] = useState<string[]>([]);
   useEffect(() => {
     if (!openDeal) return;

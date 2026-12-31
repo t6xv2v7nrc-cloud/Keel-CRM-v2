@@ -64,7 +64,7 @@ export class PageError extends Component<Props, State> {
         <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]">
           <h1 className="m-0 text-[20px] font-semibold text-[var(--ink)]">This page hit a problem</h1>
           <p className="m-0 text-[15px] leading-snug text-[var(--ink)]">
-            Keel stopped this page rather than freeze. {this.props.whole ? 'Reload to start again.' : 'The rest of Keel still works: use the top bar, or reload to try this page again.'}
+            Keel stopped this page rather than freeze. {this.props.whole ? 'Reload to start again.' : 'The rest of Keel still works: use the menu, or reload to try this page again.'}
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => location.reload()} className={`${button} bg-[var(--accent)] text-[var(--on-accent)]`}>Reload Keel</button>

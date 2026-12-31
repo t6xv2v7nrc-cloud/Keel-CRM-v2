@@ -5,7 +5,7 @@ import { useApplicants, useCalls, useDeals, useKeptEmails, useLastContacts, useL
 import { CHANNEL_LABEL } from '../../lib/contacts';
 import { NeedsBadge } from '../applicants/AskInfo';
 import type { LastContact } from '../../lib/contacts';
-import { Button, Card, Help, IceBadge, Icon, NewBadge, PageHeader, PageSkeleton, UrgentChip, useLandOn, useShowMore } from '../../components/ui';
+import { Button, Card, Help, IceBadge, Icon, Menu, NewBadge, PageHeader, PageSkeleton, UrgentChip, useLandOn, useShowMore } from '../../components/ui';
 import { HousingOfficersBox } from './Officers';
 import { DuplicatesBox } from './Duplicates';
 import { EmailsToFixBox } from './EmailsToFix';
@@ -17,7 +17,7 @@ import { AwaitingReply } from './AwaitingReply';
 import { useStageChange } from '../applicants/StageAsk';
 import { iceToReview, lostCounts, lostReasons, LOST_GROUPS, stageAgeWords } from '../../lib/stageRules';
 import { OutreachChip, OutreachPaste } from './Outreach';
-import { outreachOf } from '../../lib/outreach';
+import { hasOutreach, outreachOf } from '../../lib/outreach';
 import { activeSettings } from '../../lib/settings';
 import { duplicateGroups } from '../../lib/duplicates';
 import { callState, dayLabel, dayWord, lastCallMap, todayIso } from '../../lib/calls';
@@ -73,6 +73,11 @@ const CALLS_LABEL: Record<PipelineFilters['calls'], string> = {
 };
 
 const TYPE_SHORT: Record<string, string> = { single: 'Single', couple: 'Couple', family: 'Family', other: 'Other' };
+
+/** The boxes behind Tools. */
+const BOXES = ['duplicates', 'emails', 'officers', 'outreach'] as const;
+type ToolBox = (typeof BOXES)[number];
+const boxFrom = (p: URLSearchParams): ToolBox | null => BOXES.find((b) => p.get(b) === '1') ?? null;
 
 const SORT_KEYS: SortKey[] = SORT_OPTIONS.map(([k]) => k);
 
@@ -179,9 +184,8 @@ export function PipelinePage() {
   const [filters, setFilters] = useState<PipelineFilters>(() => filtersFromParams(params));
   const [sort, setSort] = useState(() => sortFromParams(params));
   const [moreOpen, setMoreOpen] = useState(false);
-  const [officersOpen, setOfficersOpen] = useState(() => params.get('officers') === '1');
-  const [dupesOpen, setDupesOpen] = useState(() => params.get('duplicates') === '1');
-  const [emailsOpen, setEmailsOpen] = useState(() => params.get('emails') === '1');
+  // the box open from Tools, or from a link (?duplicates=1, ?emails=1, ?officers=1, ?outreach=1): one at a time
+  const [box, setBox] = useState<ToolBox | null>(() => boxFrom(params));
   const { officers: officerList } = useOfficers();
   const keptEmails = useKeptEmails();
   const badEmails = useMemo(() => emailsToFix(applicants, officerList, keptEmails), [applicants, officerList, keptEmails]);
@@ -196,22 +200,18 @@ export function PipelinePage() {
     written.current = s;
     setFilters(filtersFromParams(params));
     setSort(sortFromParams(params));
-    setOfficersOpen(params.get('officers') === '1');
-    setDupesOpen(params.get('duplicates') === '1');
-    setEmailsOpen(params.get('emails') === '1');
+    setBox(boxFrom(params));
   }, [params]);
 
   useEffect(() => {
     const next = sortToParams(sort, filtersToParams(filters));
-    // the boxes a link can open stay in the address while open: the page draws afresh once when the LHA rates come in
-    if (officersOpen) next.set('officers', '1');
-    if (dupesOpen) next.set('duplicates', '1');
-    if (emailsOpen) next.set('emails', '1');
+    // the box a link can open stays in the address while open: the page draws afresh once when the LHA rates come in
+    if (box) next.set(box, '1');
     const s = next.toString();
     if (s === written.current) return;
     written.current = s;
     setParams(next, { replace: true });
-  }, [filters, sort, officersOpen, dupesOpen, emailsOpen, setParams]);
+  }, [filters, sort, box, setParams]);
 
   const { key: sortKey, dir } = sort;
   const update = (patch: Partial<PipelineFilters>) => setFilters((f) => ({ ...f, ...patch }));
@@ -343,37 +343,32 @@ export function PipelinePage() {
   // ── Row actions ──
 
   useLandOn('client-list', params.get('missing') === '1' || params.get('owner') === 'none', !isLoading);
-  useLandOn('pipeline-box', dupesOpen || emailsOpen, !isLoading);
+  useLandOn('pipeline-box', box === 'duplicates' || box === 'emails', !isLoading);
   if (isLoading) return <PageSkeleton />;
 
   return (
     <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-4 pb-24 sm:p-6 sm:pb-24">
       <PageHeader icon="list" title="Pipeline" help="pipeline" sub={<>{countWords(counts)} <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span></>}>
-        {(dupes.length > 0 || merges.length > 0 || dupesOpen) && (
-          <Button className="min-h-0 px-3 py-2 text-[14px]" aria-expanded={dupesOpen} onClick={() => setDupesOpen((v) => !v)}>
-            <Icon name="layers" size={16} />Duplicates{dupes.length ? ` (${dupes.length})` : ''}
-          </Button>
-        )}
-        {badEmails.length > 0 && (
-          <Button className="min-h-0 px-3 py-2 text-[14px]" aria-expanded={emailsOpen} onClick={() => setEmailsOpen((v) => !v)}>
-            <Icon name="mail" size={16} />Emails to fix ({badEmails.length})
-          </Button>
-        )}
-        <Button className="min-h-0 px-3 py-2 text-[14px]" aria-expanded={officersOpen} onClick={() => setOfficersOpen((v) => !v)}>
-          <Icon name="users" size={16} />Housing officers
-        </Button>
+        <Menu label="Tools" name="Pipeline" icon="cog" items={[
+          { key: 'duplicates', label: 'Duplicates', icon: 'layers', onPick: () => setBox('duplicates'), on: box === 'duplicates',
+            badge: { count: dupes.length, what: dupes.length === 1 ? 'person who may be here twice' : 'people who may be here twice' },
+            sub: dupes.length ? 'The same person twice: merge them' : merges.length ? 'None found. Undo a recent merge' : 'None found' },
+          { key: 'emails', label: 'Emails to fix', icon: 'mail', onPick: () => setBox('emails'), on: box === 'emails',
+            badge: { count: badEmails.length, what: badEmails.length === 1 ? 'address that would not arrive' : 'addresses that would not arrive' },
+            sub: badEmails.length ? 'Addresses that would not arrive' : 'All look right' },
+          { key: 'officers', label: 'Housing officers', icon: 'users', onPick: () => setBox('officers'), on: box === 'officers', sub: 'Who referred your clients, to copy' },
+          ...(applicants.some(hasOutreach) ? [{ key: 'outreach', label: 'Paste outreach results', icon: 'chat', onPick: () => setBox('outreach'), on: box === 'outreach', sub: 'Mark who replied on WhatsApp' }] : []),
+        ]} />
       </PageHeader>
       <Tip id="pipeline" />
 
+      {box && <div id="pipeline-box" className="-mb-4 scroll-mt-[var(--land)]" />}
+      {box === 'duplicates' && <DuplicatesBox groups={dupes} applicants={applicants} onClose={() => setBox(null)} />}
+      {box === 'emails' && <EmailsToFixBox list={badEmails} onClose={() => setBox(null)} />}
+      {box === 'officers' && <HousingOfficersBox applicants={applicants} onClose={() => setBox(null)} />}
+      {box === 'outreach' && <OutreachPaste applicants={applicants} onClose={() => setBox(null)} />}
+
       <AwaitingReply applicants={applicants} contacts={contacts} />
-      <OutreachPaste applicants={applicants} />
-
-      {(dupesOpen || emailsOpen) && <div id="pipeline-box" className="-mb-5 scroll-mt-[var(--land)]" />}
-      {dupesOpen && <DuplicatesBox groups={dupes} applicants={applicants} onClose={() => setDupesOpen(false)} />}
-
-      {emailsOpen && <EmailsToFixBox list={badEmails} onClose={() => setEmailsOpen(false)} />}
-
-      {officersOpen && <HousingOfficersBox applicants={applicants} onClose={() => setOfficersOpen(false)} />}
 
       {/* Search, the stage as chips, and every other filter behind one Filters button */}
       <div id="client-list" className="flex scroll-mt-[var(--land)] flex-col gap-3">

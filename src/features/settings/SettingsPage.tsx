@@ -286,7 +286,7 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           <Row icon="clock" title="Old referrals" text="On each property's list, a client referred longer ago than this sits below newer ones, unless they are a Good or Strong match. 0 turns it off.">
             <NumberField label="Days" value={draft.staleReferralDays} min={0} onChange={(v) => set('staleReferralDays', v)} />
           </Row>
-          <Row icon="trash" title="Old property lists" text="The Saved lists panel offers to purge lists older than this.">
+          <Row icon="trash" title="Old property lists" text="Properties, Tools, Saved lists offers to purge lists older than this.">
             <NumberField label="Days" value={draft.purgeAfterDays} min={1} onChange={(v) => set('purgeAfterDays', v)} />
           </Row>
         </div>
