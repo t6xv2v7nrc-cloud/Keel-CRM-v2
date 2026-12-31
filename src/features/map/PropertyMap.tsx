@@ -524,7 +524,7 @@ export default function PropertyMap({ properties, focus = null, selected = null,
           <div ref={legendBox} className={`pointer-events-none absolute inset-x-2 bottom-6 z-[600] flex-wrap items-end gap-1.5 ${shown ? 'hidden sm:flex sm:left-[402px]' : 'flex'}`}>{legend}</div>
         )}
         {shown && (
-          <div ref={sheetBox} className={`keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] overflow-y-auto overscroll-contain keel-glass rounded-xl sm:bottom-2.5 sm:left-2.5 sm:right-auto sm:w-[380px] sm:max-h-[calc(100%-6.5rem)] ${picked && !selected ? 'max-h-[44%]' : 'max-h-[62%]'}`}>
+          <div ref={sheetBox} className={`keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] overflow-y-auto overscroll-contain keel-float rounded-xl sm:bottom-2.5 sm:left-2.5 sm:right-auto sm:w-[380px] sm:max-h-[calc(100%-6.5rem)] ${picked && !selected ? 'max-h-[44%]' : 'max-h-[62%]'}`}>
             {shown}
           </div>
         )}

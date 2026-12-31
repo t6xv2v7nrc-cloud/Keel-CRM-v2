@@ -24,7 +24,6 @@ import { TeamTab } from './TeamTab';
 import { SecurityTab } from './SecurityTab';
 import { RequestTemplates } from './RequestTemplates';
 import { OutlookConnectCard, OutlookTeamCard } from '../outlook/Outlook';
-import { GlassCard } from './GlassCard';
 import { PushCard } from '../notifications/PushCard';
 import { isActive } from '../../lib/search';
 import { money } from '../../lib/format';
@@ -145,7 +144,6 @@ function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
   return (
     <>
       <WhoNote icon="user">These only change Keel for you. Your co-worker has their own.</WhoNote>
-      <GlassCard />
       <PushCard />
       <OutlookConnectCard />
       <Card id="you" fold="settings.you" startsFolded className="scroll-mt-[var(--land)]">
@@ -664,7 +662,7 @@ function SaveBar({ dirty, who, saving, disabled, onUndo, onStandard, standardLab
   standardLabel: string; isStandard: boolean; onSave: () => void; saveLabel: string;
 }) {
   return (
-    <div className={`${dirty ? 'keel-glass sticky bottom-[calc(var(--dock)+16px)] z-10' : 'keel-pane'} flex flex-wrap items-center justify-between gap-3 rounded-lg px-5 py-3`}>
+    <div className={`${dirty ? 'keel-float sticky bottom-[calc(var(--dock)+16px)] z-10' : 'keel-pane'} flex flex-wrap items-center justify-between gap-3 rounded-lg px-5 py-3`}>
       <span className="text-[15px] text-[var(--ink-muted)]">{dirty ? `Unsaved changes. Saving affects ${who}.` : 'All changes saved.'}</span>
       <div className="flex flex-wrap gap-2">
         <Button onClick={onStandard} disabled={isStandard}>{standardLabel}</Button>

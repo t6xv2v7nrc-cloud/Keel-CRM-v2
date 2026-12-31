@@ -6,10 +6,6 @@
    Brick red is kept only for delete and error.
    .keel-panel repeats the page's tokens so a pop-up opened from the navy top bar reads like the page, not the bar. */
 
-/* How see-through the glass is, 0 (solid) to 1 (clearest): the slider in My settings (lib/glass.ts, index.html). */
-:root { --glass: 0.6; }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), print { :root { --glass: 0 !important; } }
-
 :root, .keel-panel {
   /* Brand */
   --navy:      #0A2342;
@@ -121,37 +117,17 @@
   --viz-grid: #e3e8ef;    --viz-axis: #c2cad6;    --viz-edge: #6f829d;
   --viz-on-strong: #ffffff; --viz-on-soft: #0a2342;  /* words on steps 3 and 4, and on steps 1 and 2 (4.5 to 1 or more) */
 
-  /* Glass (December 2026, after iOS 27): a tint over a strong blur, a darker rim so layers stand apart, and a soft shine
-     along the top. Three thicknesses: panes (cards lying on the page, no blur needed), glass (what floats over other
-     things), and the navy bar and dock. The least tint each may have keeps every word readable over anything
-     (scripts/test-glass.ts works the contrast out). */
-  --pane-rgb: 255 255 255;
-  --pane-a:   calc(1 - var(--glass) * 0.42);
-  --glass-a:  calc(1 - var(--glass) * 0.30);
-  --bar-rgb:  10 35 66;
-  --bar-a:    calc(1 - var(--glass) * 0.14);   /* the bar on a computer, always properly navy */
-  --dock-a:   calc(1 - var(--glass) * 0.24);
-  /* the frost on the navy: an even pale haze (never a shine from the top), and how far it scatters what is behind */
-  --frost-rgb: 130 170 232;
-  --frost-a:   calc(var(--glass) * 0.10);
-  --frost-blur: calc(22px + var(--glass) * 22px);
-  --frost-line: rgb(190 212 244 / 0.20);
-  --glass-blur: calc(16px + var(--glass) * 18px);
   --track:    #D5DEEA;                      /* the part of a progress line still to come */
-  --glass-ink-muted: #374862;               /* the quiet words, a step darker on glass */
-  --glass-edge: rgba(10, 35, 66, 0.17);     /* the darker rim */
-  --glass-line: rgba(10, 35, 66, 0.12);
-  --glass-hi:   rgba(255, 255, 255, 0.95);  /* the light along the top edge */
-  --glass-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0) 72px);
 
-  /* Elevation: soft, navy-tinted */
-  --shadow-card: 0 1px 2px rgba(11, 35, 66, 0.05), 0 6px 20px -8px rgba(11, 35, 66, 0.14);
-  --shadow-pop:  0 18px 48px -8px rgba(11, 35, 66, 0.28), 0 3px 10px rgba(11, 35, 66, 0.10);
+  /* Solid surfaces (31 December 2026, his look brief): a card is a plain white panel with one thin line round it and no
+     shadow. What floats (pop-ups, sheets, toasts, search) has one stronger line and one small shadow. No blur, no haze */
+  --shadow-card: 0 0 #0000;
+  --shadow-pop:  0 6px 16px rgba(11, 35, 66, 0.18);
   --scrim: rgba(10, 35, 66, 0.32);  /* behind a sheet or the search box */
 }
 
 [data-theme='dark'], [data-theme='dark'] .keel-panel {
-  --bar:       #050F1D;
+  --bar:       #0A1C36;   /* a step up from the page, so it still reads as navy */
 
   --paper:     #071629;
   --paper-2:   #0B1E37;
@@ -201,19 +177,9 @@
   --viz-grid: #1d3657;    --viz-axis: #33507a;    --viz-edge: #6f829d;
   --viz-on-strong: #0a2342; --viz-on-soft: #ffffff;
 
-  --pane-rgb: 15 36 64;
-  --glass-a:  calc(1 - var(--glass) * 0.24);
-  --bar-rgb:  10 28 54;                     /* a lighter navy than the page, or the glass would read as black */
-  --frost-line: rgb(190 212 244 / 0.16);
   --track:    #2A3D59;
-  --glass-ink-muted: #C3D0E4;
-  --glass-edge: rgba(0, 0, 0, 0.55);
-  --glass-line: rgba(234, 241, 251, 0.13);
-  --glass-hi:   rgba(255, 255, 255, 0.16);
-  --glass-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 72px);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px -8px rgba(0, 0, 0, 0.4);
-  --shadow-pop:  0 18px 48px -8px rgba(0, 0, 0, 0.65), 0 3px 10px rgba(0, 0, 0, 0.35);
+  --shadow-pop:  0 6px 16px rgba(0, 0, 0, 0.55);
   --scrim: rgba(3, 10, 20, 0.6);
 }
 
