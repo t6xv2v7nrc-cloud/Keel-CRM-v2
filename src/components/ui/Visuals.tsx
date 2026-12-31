@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
+import { Spinner } from './Button';
 import type { IconName } from './Icon';
 import { Help } from './Help';
 import type { HelpTopic } from '../../lib/help';
@@ -80,13 +81,13 @@ export function CountUp({ value, format = grouped }: { value: number; format?: (
   return <>{format(shown)}</>;
 }
 
-/** Where a page will be, while it loads: soft shimmering bars, not a word. */
+/** Where a page will be, while it loads: plain bars, with a spinner that says so. */
 export function PageSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 sm:p-6" aria-busy="true" aria-label="Loading">
       <div className="flex items-center gap-3">
-        <div className="keel-skeleton h-12 w-12 rounded-xl" />
-        <div className="flex flex-1 flex-col gap-2"><div className="keel-skeleton h-6 w-48 max-w-full" /><div className="keel-skeleton h-4 w-72 max-w-full" /></div>
+        <Spinner size={20} />
+        <span className="text-[15px] text-[var(--ink-muted)]">Loading</span>
       </div>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex flex-col gap-2.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-5" style={{ opacity: 1 - i * 0.18 }}>

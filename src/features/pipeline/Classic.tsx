@@ -7,7 +7,7 @@ import { NeedsBadge } from '../applicants/AskInfo';
 import { Card, Help, IceBadge, Icon, NewBadge, UrgentChip, useShowMore } from '../../components/ui';
 import { StarButton } from './Star';
 import { ColourAvatar, ColourLegend, ShadeSelect } from './Colour';
-import { colourHex, coloursInUse, shadingOf, washCss, washOf } from '../../lib/clientColours';
+import { colourHex, coloursInUse, shadeColour, shadeFor, shadingOf } from '../../lib/clientColours';
 import { useStageChange } from '../applicants/StageAsk';
 import { stageAgeWords } from '../../lib/stageRules';
 import type { lostReasons } from '../../lib/stageRules';
@@ -204,11 +204,11 @@ export function Classic({
             const found = fromNotes(a);
             const chips = pr.stuck !== null || (pr.lead && pr.lead.status !== 'sent') || req || found > 0 || a.assigned_to
               || (outreach && outreach.status !== 'sent' && outreach.status !== 'replied');
-            // their colour as a bar down the left; the shading as a soft wash from the left
+            // their colour as a bar down the left; how hot or how new as a solid strip down the right
             const t = triaged.get(a.id);
             const line = lineOf(a);
             const hex = colourHex(colours[a.id]);
-            const wash = washCss(washOf(shading, shading === 'age'
+            const shade = shadeColour(shadeFor(shading, shading === 'age'
               ? { ageDays: referralAgeDays(a), staleDays: settings.staleReferralDays }
               : { priority: t?.priority ?? null, score: t?.score ?? null, late: t?.late }));
             return (
@@ -218,7 +218,7 @@ export function Classic({
                     {i === 0 && <Icon name="star" size={12} filled className="text-[var(--accent)]" />}{label}
                   </li>
                 )}
-              <li style={{ backgroundImage: wash, boxShadow: hex ? `inset 4px 0 0 ${hex}` : undefined }}
+              <li style={{ boxShadow: [hex && `inset 4px 0 0 ${hex}`, shade && `inset -4px 0 0 ${shade}`].filter(Boolean).join(', ') || undefined }}
                 className="grid gap-x-5 gap-y-2.5 border-t border-[var(--line)] px-4 py-3.5 first:border-t-0 hover:bg-[var(--surface-2)] sm:px-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] xl:first:border-t">
                 {/* Who: the star sits at the end on a phone (top right of the card), before the name on a wide screen */}
                 <div className="flex min-w-0 items-start gap-3">

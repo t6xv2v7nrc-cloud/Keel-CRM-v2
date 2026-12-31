@@ -290,7 +290,6 @@ export function MailerView({ list, data }: { list: Sendable[]; data: CouncilData
                 <>
                   <div className="relative" style={{ background: 'var(--paper-2)' }}>
                     <div className={`overflow-hidden ${whole ? '' : 'max-h-[min(54vh,600px)] lg:overflow-y-auto'}`}><EmailPreview html={html} view={view} min={mailMinWidth(doc.mixed)} /></div>
-                    {!whole && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-10 lg:hidden" style={{ background: 'linear-gradient(to top, rgba(255,255,255,0.95), rgba(255,255,255,0))' }} />}
                   </div>
                   <button type="button" onClick={() => setWhole((v) => !v)} aria-expanded={whole} className="flex w-full items-center justify-center gap-1 border-t border-[var(--line)] px-4 py-2 text-[13px] font-medium text-[var(--link)] hover:bg-[var(--surface-2)]">
                     <Icon name="chevronDown" size={14} className={whole ? 'rotate-180' : ''} />{whole ? 'Show less' : 'Show the whole email'}

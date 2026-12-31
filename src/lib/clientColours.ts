@@ -1,8 +1,8 @@
 // Colours each person gives their own clients on the Pipeline (personal setting `clientColours`, no migration), what
-// they call each colour (`colourNames`), and the soft shading behind every row (`pipelineShading`): how hot the
+// they call each colour (`colourNames`), and the strip down the side of every row (`pipelineShading`): how hot the
 // referral is (triage), or how new it is (when it was received).
 //
-// Pure: no React, no Supabase. The washes are CSS built on the --wash-* tokens, so they suit light and dark.
+// Pure: no React, no Supabase. The marks are solid colours from the tokens, so they suit light and dark.
 
 export interface ClientColour { key: string; name: string; hex: string }
 
@@ -68,7 +68,7 @@ export type Shading = 'heat' | 'age' | 'off';
 export const SHADING_WORDS: Record<Shading, string> = { heat: 'How hot', age: 'How new', off: 'No shading' };
 export const shadingOf = (v: unknown): Shading => (v === 'age' || v === 'off' ? v : 'heat');
 
-export interface WashInput {
+export interface ShadeInput {
   /** triage priority, when the client is still being housed */
   priority?: 'hot' | 'warm' | 'cool' | 'parked' | null;
   /** triage score, 0 to 100 */
@@ -80,33 +80,33 @@ export interface WashInput {
   staleDays?: number;
 }
 
-export interface Wash { token: 'hot' | 'warm' | 'new' | 'old'; strength: number; reach: number }
+export interface Shade { token: 'hot' | 'warm' | 'new' | 'old'; strength: number }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-/** How strong the shading is for a row (strength 0 to 100, reach as % of the row's width), or null for none. */
-export function washOf(mode: Shading, w: WashInput): Wash | null {
+/** The mark a row carries: gold for hot or late, blue for the rest, grey for an old referral, and how strong (0 to 100). */
+export function shadeFor(mode: Shading, w: ShadeInput): Shade | null {
   if (mode === 'off') return null;
   if (mode === 'heat') {
     if (!w.priority || w.priority === 'parked') return null;
-    const s = clamp(w.score ?? 0, 0, 100) / 100;
-    if (w.late || w.priority === 'hot') return { token: 'hot', strength: Math.round(70 + 30 * s), reach: Math.round(48 + 30 * s) };
-    if (w.priority === 'warm') return { token: 'warm', strength: Math.round(55 + 35 * s), reach: Math.round(34 + 22 * s) };
-    return { token: 'warm', strength: 30, reach: 22 }; // cool: barely there
+    if (w.late || w.priority === 'hot') return { token: 'hot', strength: 100 };
+    if (w.priority === 'warm') return { token: 'warm', strength: Math.round(55 + 45 * (clamp(w.score ?? 0, 0, 100) / 100)) };
+    return { token: 'warm', strength: 30 }; // cool
   }
   const days = w.ageDays;
   if (days === null || days === undefined || days < 0) return null;
   const stale = w.staleDays ?? 60;
-  if (stale > 0 && days > stale) return { token: 'old', strength: 100, reach: 70 };
-  if (days <= 2) return { token: 'new', strength: 100, reach: 70 };
+  if (stale > 0 && days > stale) return { token: 'old', strength: 100 };
+  if (days <= 2) return { token: 'new', strength: 100 };
   if (days >= 30) return null;
-  // fades over the first month
-  const f = 1 - (days - 2) / 28;
-  return { token: 'new', strength: Math.round(30 + 70 * f), reach: Math.round(30 + 40 * f) };
+  // paler over the first month
+  return { token: 'new', strength: Math.round(30 + 70 * (1 - (days - 2) / 28)) };
 }
 
-/** The wash as a CSS background-image (left to right), or undefined for none. */
-export function washCss(w: Wash | null): string | undefined {
+/** The mark's colour, one solid value, or undefined for none. */
+export function shadeColour(w: Shade | null): string | undefined {
   if (!w) return undefined;
-  return `linear-gradient(90deg, color-mix(in srgb, var(--wash-${w.token}) ${w.strength}%, transparent) 0%, transparent ${w.reach}%)`;
+  if (w.token === 'hot') return 'var(--gold)';
+  if (w.token === 'old') return 'var(--viz-none)';
+  return w.strength >= 100 ? 'var(--accent)' : `color-mix(in srgb, var(--accent) ${w.strength}%, var(--surface))`;
 }

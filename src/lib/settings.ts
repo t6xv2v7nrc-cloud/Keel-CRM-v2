@@ -206,7 +206,7 @@ export interface AppSettings {
   clientColours: Record<string, string>;
   /** What this person calls each colour ("Ready to sign"), by palette key or "#rrggbb". */
   colourNames: Record<string, string>;
-  /** The soft shading behind each Pipeline row: how hot the referral is, how new it is, or none. */
+  /** The strip down the side of each Pipeline row: how hot the referral is, how new it is, or none. */
   pipelineShading: 'heat' | 'age' | 'off';
   /** How the Pipeline opens for this person: the buckets, or the list as it always was (pipelineView.ts). */
   pipelineView: 'buckets' | 'classic';
