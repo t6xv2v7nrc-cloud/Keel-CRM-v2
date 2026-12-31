@@ -138,9 +138,9 @@ export function Notifications() {
           </div>
           {notices.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Icon name="check" size={22} strokeWidth={2.4} /></span>
-              <span className="text-[15px] font-semibold text-[var(--ink)]">All clear</span>
-              <span className="text-[13px] text-[var(--ink-muted)]">Nothing needs you right now. Replies due, viewings coming up and new things in the Bin show here.</span>
+              <Icon name="check" size={24} strokeWidth={2.2} className="text-[var(--ink-muted)]" />
+              <span className="text-[15px] font-semibold text-[var(--ink)]">No notifications</span>
+              <span className="text-[13px] text-[var(--ink-muted)]">Replies due, viewings coming up and new things in the Bin show here.</span>
             </div>
           ) : (
             <ul className="keel-stagger m-0 flex list-none flex-col overflow-y-auto p-1.5">

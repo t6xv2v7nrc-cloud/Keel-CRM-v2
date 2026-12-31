@@ -181,7 +181,7 @@ function TimelineCard({ activities }: { activities: Activity[] }) {
       {fold.open && (
         <div className="p-4 sm:p-5">
           {activities.length === 0 ? (
-            <p className="m-0 text-[15px] text-[var(--ink-muted)]">No activity yet.</p>
+            <p className="m-0 text-[15px] text-[var(--ink-muted)]">Nothing on their timeline yet. Save a note and it shows here.</p>
           ) : (
             <ul className="relative m-0 flex list-none flex-col gap-4 p-0">
               <span aria-hidden className="absolute bottom-1 left-[4px] top-1 w-px bg-[var(--line-strong)]" />

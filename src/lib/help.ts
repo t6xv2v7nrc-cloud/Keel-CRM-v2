@@ -739,7 +739,7 @@ export const HELP = {
       'Every client is in one group, and the groups add up to All. Active: a lead, referred, at a viewing or on an offer, and not on ice. On ice: the same, but paused until they are ready. Housed: moved in (Placed, and the older Fee invoiced and Fee paid). Lost: closed.',
       'The stages (Lead, Referred, Viewing, Offer) count active clients only, so together they make Active.',
       'Properties: Available, Under offer, Let and Withdrawn add up to All. On the website counts the available homes keellettings.com is showing.',
-      'Money: Owed is everything signed up and not paid yet. Coming is offers and viewings. The ghost total is both together, if every one of them came good.',
+      'Money: Owed is everything signed up and not paid yet. Coming is offers and viewings. The ghost total is both together, if every one of them goes ahead.',
       'These mean the same on Home, the Pipeline, Properties, Finances and Weekly numbers.',
     ],
   },
@@ -780,7 +780,7 @@ export const HELP = {
     body: [
       'Everyone still being housed, on one line: how many are at each station, and how many are late. Tap a station to see who is there.',
       'Do next lists the next thing to do for each client, late first, then the hottest.',
-      'Every 15 minutes Keel triages everyone again on its own, even with nobody signed in. A new referral that comes in hot, or a client who turns hot, gets a line on their timeline and a notification. "Ticked" says when it last ran.',
+      'Every 15 minutes Keel triages everyone again on its own, even with nobody signed in. A new referral that comes in hot, or a client who turns hot, gets a line on their timeline and a notification. "Checked" says when it last ran.',
     ],
   },
 } satisfies Record<string, HelpEntry>;

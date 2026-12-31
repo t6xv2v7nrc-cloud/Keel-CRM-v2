@@ -104,7 +104,7 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
     <Card fold={clientFold('triage')} startsFolded id="card-triage" className="scroll-mt-[var(--land)] overflow-hidden lg:scroll-mt-20">
       {/* folded, the header still says what to do next */}
       <CardHeader icon="bolt" title="Triage" help="triage"
-        sub={[t.priority === 'parked' ? 'Parked' : `${PRIORITY_HINT[t.priority]} · ${t.score}`, next ? `${next.late ? 'late' : 'next'}: ${next.words}` : null].filter(Boolean).join(' · ')}
+        sub={[t.priority === 'parked' ? 'Parked' : PRIORITY_HINT[t.priority], next ? `${next.late ? 'late' : 'next'}: ${next.words}` : null].filter(Boolean).join(' · ')}
         badge={{ count: t.actions.length, late: t.actions.some((a) => a.late), what: t.actions.some((a) => a.late) ? 'to do, one late' : 'to do' }}>
         <PriorityChip priority={t.priority} score={t.score} />
       </CardHeader>
@@ -127,7 +127,7 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
           </div>
         ) : (
           <p className="m-0 text-[14px] text-[var(--ink-muted)]">
-            {t.priority === 'parked' ? 'Nothing to do: they are not being housed right now.' : 'Nothing owed right now. Keel will say when something is.'}
+            {t.priority === 'parked' ? 'Nothing to do: they are not being housed right now.' : 'Nothing is due for them now.'}
           </p>
         )}
 
@@ -217,7 +217,7 @@ export function MachineCard() {
       <CardHeader icon="bolt" title="The machine" help="machine"
         badge={m.late ? { count: m.late, late: true, what: 'late' } : { count: m.byPriority.hot, what: 'hot' }}
         sub={[m.late ? `${m.late} late` : null, `${m.byPriority.hot} hot`, `${total} on the line`].filter(Boolean).join(' · ')}>
-        {last && <span className="text-[12px] text-[var(--ink-muted)]" title={last.summary ?? undefined}><Icon name="clock" size={12} className="mr-1 inline" />Ticked {timeAgo(last.ran_at)}</span>}
+        {last && <span className="text-[12px] text-[var(--ink-muted)]" title={last.summary ?? undefined}><Icon name="clock" size={12} className="mr-1 inline" />Checked {timeAgo(last.ran_at)}</span>}
       </CardHeader>
       <div className="flex flex-col gap-4 p-4 sm:p-5">
         {/* the line: tap a station to see who is there */}
@@ -245,7 +245,7 @@ export function MachineCard() {
           </p>
           {shown.length === 0 ? (
             <p className="m-0 text-[14px] text-[var(--ink-muted)]">
-              {station ? 'Nobody waiting here.' : 'Nothing owed right now. New referrals land here as soon as they arrive.'}
+              {station ? 'Nobody is waiting here. Tap it again to see everyone.' : 'Nobody is waiting on Keel. Put a new referral in the Bin and it shows here.'}
             </p>
           ) : (
             <ul className="m-0 grid list-none gap-x-6 p-0 md:grid-cols-2">

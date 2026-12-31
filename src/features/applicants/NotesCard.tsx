@@ -77,7 +77,7 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
             <Button busy={add.isPending} variant="primary" className="min-h-0 px-4 py-2 text-[14px]" disabled={!text.trim() || add.isPending} onClick={save}>
               {add.isPending ? 'Saving…' : channel === 'note' ? 'Save note' : `Save ${CHANNEL_LABEL[channel].toLowerCase()} note`}
             </Button>
-            <span className="text-[12px] text-[var(--ink-muted)]">Dated and signed with your name. Both of you can see it.</span>
+            <span className="text-[12px] text-[var(--ink-muted)]">Saved with the date and your name. Everyone on the team can see it.</span>
           </div>
         </div>
 

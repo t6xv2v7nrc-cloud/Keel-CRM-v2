@@ -48,7 +48,7 @@ export function FinanceCharts({ receivables, pots }: { receivables: Receivable[]
           )}
         </Section>
         <div className="grid gap-7 lg:grid-cols-2 lg:gap-8">
-          <Section title="From a viewing to money in" sub="Fees at a viewing or offer, if they come good">
+          <Section title="From a viewing to money in" sub="Fees at a viewing or offer, if they go ahead">
             {figures ? <StageTable stages={stages} /> : <StageBars stages={stages} />}
           </Section>
           <Section title="Who owes Keel" sub="Signed up, not paid yet, in full">
