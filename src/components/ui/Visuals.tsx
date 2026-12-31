@@ -211,7 +211,7 @@ export function Meter({ label, value, max, accent = false, onClick, right }: {
     </>
   );
   return onClick ? (
-    <button onClick={onClick} className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 hover:bg-[var(--surface-2)]">{body}</button>
+    <button onClick={onClick} className="flex w-full items-center gap-3 rounded-md px-2 py-1.5 pointer-coarse:min-h-[44px] hover:bg-[var(--surface-2)]">{body}</button>
   ) : (
     <div className="flex w-full items-center gap-3 px-2 py-1.5">{body}</div>
   );

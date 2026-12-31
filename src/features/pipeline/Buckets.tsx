@@ -264,7 +264,7 @@ function PastRow({ a }: { a: Applicant }) {
   return (
     <li className="flex items-center gap-x-3 border-t border-[var(--line)] px-4 py-3 sm:px-5">
       <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1.5fr)] md:items-center md:gap-x-5">
-        <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-semibold text-[var(--ink)] hover:underline pointer-coarse:py-1">{a.full_name}</Link>
+        <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-semibold text-[var(--ink)] hover:underline pointer-coarse:-my-2 pointer-coarse:py-2.5">{a.full_name}</Link>
         <div className="text-[13px] text-[var(--ink-muted)]"><TierKey brief tier={effectiveTier(a)} /></div>
         <div className="text-[14px] text-[var(--ink)]">{isHoused(a) ? 'Housed' : 'Closed'}</div>
       </div>
@@ -294,7 +294,7 @@ function ClientCard({ p, next, showBucket, onWarm }: { p: Placed; next: Triage['
   return (
     <li className="flex items-center gap-x-3 border-t border-[var(--line)] px-4 py-3 sm:px-5">
       <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1.5fr)] md:items-center md:gap-x-5">
-        <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-semibold text-[var(--ink)] hover:underline pointer-coarse:py-1">{a.full_name}</Link>
+        <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-semibold text-[var(--ink)] hover:underline pointer-coarse:-my-2 pointer-coarse:py-2.5">{a.full_name}</Link>
         <div className="flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--ink-muted)]">
           <TierKey brief tier={effectiveTier(a)} />
           <span>{p.quiet.words}</span>

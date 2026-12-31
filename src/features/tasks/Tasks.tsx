@@ -72,11 +72,11 @@ function TaskRow({ task: t, showAbout }: { task: Task; showAbout?: boolean }) {
       </button>
       <div className="min-w-0 flex-1">
         <button type="button" onClick={() => setEditing(true)} title="Change this task" className={`block max-w-full text-left text-[15px] [overflow-wrap:anywhere] hover:underline ${t.done_at ? 'text-[var(--ink-muted)] line-through' : 'text-[var(--ink)]'}`}>{t.title}</button>
-        <div className="text-[13px] text-[var(--ink-muted)]">
+        <p className="m-0 text-[13px] text-[var(--ink-muted)]">
           <span className={late ? 'font-semibold keel-due' : ''}>{t.done_at ? `Done ${timeAgo(t.done_at)}` : dueWord(t)}</span>
           {who && <> · {t.done_at ? `by ${who}` : `for ${who}`}</>}
           {of && <> · <Link to={of.href} className="text-[var(--link)] hover:underline">{of.words}</Link></>}
-        </div>
+        </p>
       </div>
     </li>
   );

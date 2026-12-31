@@ -39,6 +39,21 @@ a, button, input, select, textarea, label, summary { touch-action: manipulation;
    page can then be dragged about. On touch screens every typing box is 16px. */
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px !important; }
+  select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='hidden'], [type='file']) { min-height: 44px !important; }
+}
+
+/* A thumb needs 44px. On touch screens a smaller button or link keeps its size and is given room round it: the ::after
+   is part of the button, so a tap just above or below still counts. A class of its own (absolute, an after: of its own)
+   wins over these, as they sit in the base layer with no weight. */
+@layer base {
+  @media (pointer: coarse) {
+    :where(button, a) { position: relative; }
+    :where(button, a[class*='flex'], a[class*='grid'], a[class*='block'], a[class*='hover:underline']:not(p > a), a[href^='tel:'])::after {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2)) min(0px, calc((100% - 32px) / 2));
+    }
+  }
 }
 
 /* Opened from the home screen, Keel behaves like an app: no pinch zoom, no rubber-band bounce. */

@@ -183,7 +183,7 @@ export function ReplyButtons({ applicant, triage }: { applicant: Applicant; tria
     <>
       {to.address && (
         <a href={mailtoLink(to.address, { subject: draft.subject, body: draft.body })} onClick={mark}
-          className={`inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] pointer-coarse:min-h-[40px] ${small}`}>
+          className={`inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] pointer-coarse:min-h-[44px] ${small}`}>
           <Icon name="mail" size={14} />Email the reply
         </a>
       )}
@@ -271,7 +271,7 @@ export function MachineCard() {
             <p className="m-0 mt-1 px-2 text-[13px] text-[var(--ink-muted)]">and {queue.length - shown.length} more{station ? ' here' : ''}. <Link to="/pipeline?sort=triage" className="text-[var(--link)] hover:underline">Hottest first on the Pipeline</Link></p>
           )}
         </div>
-        {last?.summary && <p className="m-0 text-[12px] text-[var(--ink-muted)]">Last tick: {last.summary}</p>}
+        {last?.summary && <p className="m-0 text-[12px] text-[var(--ink-muted)]">Last check: {last.summary}</p>}
         {m.queue.some((q) => q.triage.expected) && (
           <p className="m-0 text-[12px] text-[var(--ink-muted)]">
             What the hot ones could bring: about {money(Math.round(m.queue.filter((q) => q.triage.priority === 'hot').reduce((s, q) => s + (q.triage.expected ?? 0), 0) / 50) * 50)}, from their best match and its chance.

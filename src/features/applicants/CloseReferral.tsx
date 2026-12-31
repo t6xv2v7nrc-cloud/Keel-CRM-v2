@@ -177,7 +177,7 @@ function TellOfficer({ applicant, kind, reason, owed }: { applicant: Applicant; 
       <div className="flex flex-wrap items-center gap-2">
         {to.address && (
           <a href={mailtoLink(to.address, draft)} onClick={told}
-            className={`inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] pointer-coarse:min-h-[40px] ${small}`}>
+            className={`inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] pointer-coarse:min-h-[44px] ${small}`}>
             <Icon name="mail" size={14} />Email {officer === 'the officer' ? 'the officer' : officer.split(' ')[0]}
           </a>
         )}

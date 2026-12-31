@@ -25,12 +25,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 /** Buttons say what they do ("Confirm and update [client]", not "Submit"). They lift a little under the pointer, give
  *  under a press (index.css), and spin while busy. */
 // A size given in className (a small button's "min-h-0 px-3 py-1.5 text-[13px]") replaces the standard one rather than
-// fighting it, which the stylesheet's order would otherwise decide. Small buttons stay at least 40px tall on touch screens.
+// fighting it, which the stylesheet's order would otherwise decide. Small buttons are 44px tall on touch screens.
 const SIZE: Array<[RegExp, string]> = [
   [/(^|\s)min-h-/, 'min-h-[44px]'], [/(^|\s)px-/, 'px-4'], [/(^|\s)py-/, 'py-2'], [/(^|\s)text-\[\d/, 'text-[15px]'],
 ];
 const sizeFor = (className: string) => SIZE.map(([given, standard]) => (given.test(className) ? '' : standard)).join(' ')
-  + (/(^|\s)min-h-/.test(className) ? ' pointer-coarse:min-h-[40px]' : '');
+  + (/(^|\s)min-h-/.test(className) ? ' pointer-coarse:min-h-[44px]' : '');
 
 export function Button({ variant = 'secondary', className = '', busy = false, disabled, children, ...rest }: ButtonProps) {
   const lifts = variant === 'primary' || variant === 'secondary' || variant === 'brass';

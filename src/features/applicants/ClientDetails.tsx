@@ -444,7 +444,7 @@ function NothingShared({ applicant, busy, onChange }: { applicant: Applicant; bu
   const from = selfContainedFrom(applicant);
   const on = from !== null;
   return (
-    <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1 pointer-coarse:mt-2 pointer-coarse:gap-y-2.5">
       <span className="flex min-w-0 items-center gap-1.5 text-[15px] text-[var(--ink)]">Shared accommodation <Help topic="nothingShared" /></span>
       <div className="ml-auto flex max-w-full flex-col items-end gap-1">
         <div className="inline-flex rounded-md border border-[var(--line-strong)] p-0.5" role="radiogroup" aria-label="Shared accommodation">
