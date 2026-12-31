@@ -271,10 +271,11 @@ function PayerTable({ payers }: { payers: PayerOwed[] }) {
 // ── Who gets what ───────────────────────────────────────────────────
 
 function partColour(p: SplitPart, partnerIndex: number): { fill: string; ink: string } {
-  if (p.kind === 'keel') return { fill: 'var(--viz-cat-1)', ink: 'var(--viz-on)' };
+  if (p.kind === 'keel') return { fill: 'var(--viz-cat-1)', ink: 'var(--viz-on-cat-1)' };
   if (p.kind === 'unknown') return { fill: 'var(--viz-none)', ink: 'var(--viz-on-none)' };
-  if (p.kind === 'others') return { fill: 'var(--viz-cat-5)', ink: 'var(--viz-on)' };
-  return { fill: `var(--viz-cat-${Math.min(4, partnerIndex + 2)})`, ink: 'var(--viz-on)' };
+  if (p.kind === 'others') return { fill: 'var(--viz-cat-5)', ink: 'var(--viz-on-cat-5)' };
+  const n = Math.min(4, partnerIndex + 2);
+  return { fill: `var(--viz-cat-${n})`, ink: `var(--viz-on-cat-${n})` };
 }
 
 const shareOf = (amount: number, total: number) => (total ? Math.round((amount / total) * 100) : 0);
