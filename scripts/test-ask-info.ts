@@ -48,6 +48,7 @@ const act = noteActivity('whatsapp', note);
 const last = { at: '2026-12-26T10:00:00Z', channel: 'whatsapp' as const, text: readNote(act)!.text, actor: null };
 check('read back: asked, and waiting', askedState(blank, last)?.at === last.at && askedState(blank, last)?.what.startsWith('who is moving in') === true);
 check('not once they have written back', askedState({ ...blank, last_inbound_at: '2026-12-27T10:00:00Z' }, last) === null && askedState({ ...blank, last_inbound_at: '2026-12-20T10:00:00Z' }, last) !== null);
+check('asked in a warm-up counts as asked', askedState(blank, { ...last, text: `Warm-up 1 of 2: a${last.text.slice(1)}` })?.what === askedState(blank, last)?.what);
 check('nor when something else was said since', askedState(blank, { ...last, text: 'Talked about Thursday' }) === null && askedState(blank, null) === null);
 
 console.log(failed ? `\n${failed} failed` : '\nAll asking checks pass');

@@ -121,8 +121,11 @@ export function PipelinePage() {
   // the view this address asked for, or the one tapped; null is the person's own setting
   const [visit, setVisit] = useState<PipelineView | null>(() => visitView(params));
   const [bucket, setBucket] = useState<BucketKey | null>(() => bucketFrom(params));
+  // Warm up: the cooled off client open, one at a time (?bucket=cooled&warm=)
+  const [warm, setWarm] = useState<string | null>(() => params.get('warm'));
   const mine: PipelineView = settings.pipelineView === 'classic' ? 'classic' : 'buckets';
   const view = viewOf(filters, visit, mine);
+  const warming = view === 'buckets' && !!warm; // one client to look at, and nothing else to choose
   const [moreOpen, setMoreOpen] = useState(false);
   // the box open from Tools, or from a link (?duplicates=1, ?emails=1, ?officers=1, ?outreach=1): one at a time
   const [box, setBox] = useState<ToolBox | null>(() => boxFrom(params));
@@ -143,6 +146,7 @@ export function PipelinePage() {
     setBox(boxFrom(params));
     setVisit(visitView(params));
     setBucket(bucketFrom(params));
+    setWarm(params.get('warm'));
   }, [params]);
 
   useEffect(() => {
@@ -151,11 +155,12 @@ export function PipelinePage() {
     // the box a link can open stays in the address while open: the page draws afresh once when the LHA rates come in
     if (box) next.set(box, '1');
     if (bucket && view === 'buckets') next.set('bucket', bucket);
+    if (warm && view === 'buckets') { next.set('bucket', 'cooled'); next.set('warm', warm); }
     const s = withView(next, visit, mine).toString();
     if (s === written.current) return;
     written.current = s;
     setParams(next, { replace: true });
-  }, [filters, sort, box, bucket, visit, view, mine, settingsLoading, setParams]);
+  }, [filters, sort, box, bucket, warm, visit, view, mine, settingsLoading, setParams]);
 
   const update = (patch: Partial<PipelineFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const clearAll = () => setFilters(DEFAULT_FILTERS);
@@ -163,6 +168,7 @@ export function PipelinePage() {
    *  going to Buckets from them starts at everyone still being housed. */
   const show = (v: PipelineView) => {
     setVisit(v);
+    setWarm(null);
     if (v === 'buckets' && !bucketsCanShow(filters)) update({ stage: 'active', lost: 'any' });
     if (v !== mine) saveMine.mutate(() => ({ pipelineView: v }));
   };
@@ -309,7 +315,7 @@ export function PipelinePage() {
           ...(applicants.some(hasOutreach) ? [{ key: 'outreach', label: 'Paste outreach results', icon: 'chat', onPick: () => setBox('outreach'), on: box === 'outreach', sub: 'Mark who replied on WhatsApp' }] : []),
         ]} />
       </PageHeader>
-      <Tip key={view} id={view === 'buckets' ? 'buckets' : 'pipeline'} />
+      {!warming && <Tip key={view} id={view === 'buckets' ? 'buckets' : 'pipeline'} />}
 
       {box && <div id="pipeline-box" className="-mb-4 scroll-mt-[var(--land)]" />}
       {box === 'duplicates' && <DuplicatesBox groups={dupes} applicants={applicants} onClose={() => setBox(null)} />}
@@ -317,10 +323,10 @@ export function PipelinePage() {
       {box === 'officers' && <HousingOfficersBox applicants={applicants} onClose={() => setBox(null)} />}
       {box === 'outreach' && <OutreachPaste applicants={applicants} onClose={() => setBox(null)} />}
 
-      <AwaitingReply applicants={applicants} contacts={contacts} />
+      {!warming && <AwaitingReply applicants={applicants} contacts={contacts} />}
 
       {/* Search, the stage as chips, and every other filter behind one Filters button */}
-      <div id="client-list" className="flex scroll-mt-[var(--land)] flex-col gap-3">
+      <div id="client-list" className={warming ? 'hidden' : 'flex scroll-mt-[var(--land)] flex-col gap-3'}>
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-0 flex-1 basis-[200px]">
             <span className="sr-only">Search</span>
@@ -466,7 +472,8 @@ export function PipelinePage() {
       ) : (
         <Buckets placed={placed} total={scopeCount} totalWords={everyone ? 'still being housed' : scopeLabel} searching={terms.length > 0} open={bucket ?? (filters.stage === 'iced' ? 'ice' : null)} onOpen={setBucket} triaged={triaged}
           pills={pills} setFilters={setFilters} clearAll={clearAll} elsewhere={elsewhere} onElsewhere={() => update({ stage: 'all' })}
-          starredCount={filters.starred ? 0 : starredCount} onStarred={() => update({ starred: true })} />
+          starredCount={filters.starred ? 0 : starredCount} onStarred={() => update({ starred: true })}
+          warm={warm} onWarm={(id) => { setWarm(id); setBucket('cooled'); }} warmWith={{ find: (id) => applicants.find((a) => a.id === id), placedOf: (id) => buckets?.of.get(id), lines, tx }} />
       )}
     </div>
   );

@@ -82,12 +82,15 @@ export function askText(clientName: string, questions: AskQuestion[], myName: st
 }
 
 const ASKED = 'Asked for: ';
+/** Read back, whether it was asked by itself or in a warm-up ("Warm-up 1 of 2: asked for: age"). */
+const ASKED_READ = /^(?:Warm-up \d+ of \d+: )?asked for: (.*)$/is;
 /** "Asked for: age, council": what goes on their timeline. */
 export const askedNote = (questions: AskQuestion[]) => ASKED + questions.map((q) => (/^(PIP|Universal)/.test(q.label) ? q.label : q.label.charAt(0).toLowerCase() + q.label.slice(1))).join(', ');
 
 /** Asked, and nothing heard or said since: when, how and for what; null otherwise. `last` is the newest contact with them. */
 export function askedState(a: Pick<Applicant, 'last_inbound_at'>, last: LastContact | null | undefined): { at: string; channel: LastContact['channel']; what: string } | null {
-  if (!last?.text.startsWith(ASKED)) return null;
+  const what = ASKED_READ.exec(last?.text ?? '')?.[1];
+  if (!last || what === undefined) return null;
   if (a.last_inbound_at && Date.parse(a.last_inbound_at) > Date.parse(last.at)) return null;
-  return { at: last.at, channel: last.channel, what: last.text.slice(ASKED.length) };
+  return { at: last.at, channel: last.channel, what };
 }

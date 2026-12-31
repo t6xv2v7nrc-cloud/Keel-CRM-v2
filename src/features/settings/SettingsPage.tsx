@@ -329,6 +329,10 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           <Row icon="clock" title="Clients count as cooled off after" text="Nobody has been in touch either way for this long, and no next step is booked. They go to Cooled off on the Pipeline, to be warmed up or closed.">
             <NumberField label="Days" value={draft.quietDays} min={1} onChange={(v) => set('quietDays', v)} />
           </Row>
+          <Row icon="clock" title="Enough tries before closing a cooled off client" text="Warm up says OK to close once they have been tried on this many different days, then given this many days to answer. The messages are under WhatsApp message.">
+            <NumberField label="Tries" value={draft.warmUp.tries} min={1} onChange={(v) => set('warmUp', { ...draft.warmUp, tries: v })} />
+            <NumberField label="Days to answer" value={draft.warmUp.waitDays} min={0} onChange={(v) => set('warmUp', { ...draft.warmUp, waitDays: v })} />
+          </Row>
           <Row icon="clock" title="Look again at clients on ice after" text="Someone on ice with no return date for this long is listed under On ice on the Pipeline, for you to set a date or close them (0 means never).">
             <NumberField label="Days" value={draft.iceReviewDays} min={0} onChange={(v) => set('iceReviewDays', v)} />
           </Row>

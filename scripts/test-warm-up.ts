@@ -129,6 +129,16 @@ check('a home that fits is found', stockFor(client(), [real]).homes.length === 1
 const dear = stockFor(client(), [{ ...real, id: 'p8', rent_pcm: rent + 900 } as RuleProperty]);
 check('none that fit: what is in the way', dear.homes.length === 0 && dear.inTheWay === 'over their LHA', dear);
 check('no homes at all', stockFor(client(), []).inTheWay === null);
+const unsized = stockFor(client(), [{ ...real, id: 'p7', bedrooms: null, property_type: null, notes: null } as RuleProperty]);
+check('a home nobody has recorded the size of is never offered', unsized.homes.length === 0, unsized);
+check('one marked not ready is never offered', stockFor(client(), [{ ...real, not_ready_at: at(1) } as RuleProperty]).homes.length === 0);
+
+// ── homes sent in a warm-up are part of the try, not a conversation ──
+const wa = (d: number): Line => ({ ...line(a, 'whatsapp', '', at(d)), kind: 'whatsapp', body: 'Sent Sample Road on WhatsApp' });
+const tryAt = line(a, 'whatsapp', tryNote(1, 2, 'told them about 1 home'), at(2));
+const spokeAt = line(a, 'whatsapp', 'Said hello', at(50));
+check('its WhatsApp line does not start the quiet count again', realContacts([tryAt, wa(2), spokeAt]).get(a.id)?.at === spokeAt.created_at, realContacts([tryAt, wa(2), spokeAt]).get(a.id));
+check('homes sent another day still do', realContacts([tryAt, wa(9), spokeAt]).get(a.id)?.at === wa(9).created_at);
 
 console.log(failed ? `\n${failed} FAILED` : '\nAll warm-up checks pass');
 process.exit(failed ? 1 : 0);

@@ -17,6 +17,8 @@ import { heatOf } from '../../lib/triage';
 import type { Triage } from '../../lib/triage';
 import { small, useSaid } from '../health/styles';
 import { tierMark } from './tierMark';
+import { WarmUp } from './WarmUp';
+import type { WarmUpProps } from './WarmUp';
 
 export interface BucketsProps {
   /** the clients the search and filters leave, each with their bucket */
@@ -35,6 +37,10 @@ export interface BucketsProps {
   onElsewhere: () => void;
   starredCount: number;
   onStarred: () => void;
+  /** the cooled off client being warmed up, and what that needs */
+  warm: string | null;
+  onWarm: (id: string | null) => void;
+  warmWith: Pick<WarmUpProps, 'find' | 'placedOf' | 'lines' | 'tx'>;
 }
 
 const NOBODY: Record<BucketKey, string> = {
@@ -43,7 +49,9 @@ const NOBODY: Record<BucketKey, string> = {
 };
 const people = (n: number) => `${n} ${n === 1 ? 'client' : 'clients'}`;
 
-export function Buckets({ placed, total, totalWords, searching, open, onOpen, triaged, pills, setFilters, clearAll, elsewhere, onElsewhere, starredCount, onStarred }: BucketsProps) {
+export function Buckets({ placed, total, totalWords, searching, open, onOpen, triaged, pills, setFilters, clearAll, elsewhere, onElsewhere, starredCount, onStarred, warm, onWarm, warmWith }: BucketsProps) {
+  const [sort, setSort] = useState<BucketSort>('best');
+  const heat = (a: Placed['applicant']) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; };
   const by = useMemo(() => {
     const m = new Map<BucketKey, Placed[]>(BUCKETS.map((b) => [b.key, []]));
     for (const p of placed) m.get(p.bucket)!.push(p);
@@ -60,6 +68,8 @@ export function Buckets({ placed, total, totalWords, searching, open, onOpen, tr
     if (!el || el.getBoundingClientRect().top < window.innerHeight * 0.55) return; // already in view
     el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [open]);
+
+  if (warm) return <WarmUp order={sortPlaced(by.get('cooled')!, sort, heat).map((p) => p.applicant.id)} at={warm} onAt={onWarm} onBack={() => onWarm(null)} {...warmWith} />;
 
   return (
     <>
@@ -86,7 +96,7 @@ export function Buckets({ placed, total, totalWords, searching, open, onOpen, tr
       </div>
 
       {/* a search is for someone: who it found comes first, above the buckets */}
-      {!open && searching && <BucketList key="found" bucket={null} list={placed} triaged={triaged} narrowed={narrowed} onClear={clearAll} />}
+      {!open && searching && <BucketList key="found" bucket={null} list={placed} triaged={triaged} narrowed={narrowed} onClear={clearAll} sort={sort} onSort={setSort} onWarm={onWarm} />}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {BUCKETS.map((b) => (
@@ -95,7 +105,7 @@ export function Buckets({ placed, total, totalWords, searching, open, onOpen, tr
       </div>
 
       <div ref={under} className="scroll-mt-[var(--land)]">
-        {open && <BucketList key={open} bucket={open} list={by.get(open)!} triaged={triaged} narrowed={narrowed} onClose={() => onOpen(null)} onClear={clearAll} />}
+        {open && <BucketList key={open} bucket={open} list={by.get(open)!} triaged={triaged} narrowed={narrowed} onClose={() => onOpen(null)} onClear={clearAll} sort={sort} onSort={setSort} onWarm={onWarm} />}
       </div>
     </>
   );
@@ -135,8 +145,10 @@ function LateMark({ children }: { children: ReactNode }) {
   return <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-[var(--ink)]"><span aria-hidden className="h-2.5 w-2.5 rounded-full border-[3px] border-[var(--gold)]" />{children}</span>;
 }
 
-function BucketList({ bucket, list, triaged, narrowed, onClose, onClear }: { bucket: BucketKey | null; list: Placed[]; triaged: Map<string, Triage>; narrowed: boolean; onClose?: () => void; onClear: () => void }) {
-  const [by, setBy] = useState<BucketSort>('best');
+function BucketList({ bucket, list, triaged, narrowed, onClose, onClear, sort: by, onSort: setBy, onWarm }: {
+  bucket: BucketKey | null; list: Placed[]; triaged: Map<string, Triage>; narrowed: boolean; onClose?: () => void; onClear: () => void;
+  sort: BucketSort; onSort: (s: BucketSort) => void; onWarm: (id: string) => void;
+}) {
   const sorted = useMemo(() => sortPlaced(list, by, (a) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; }), [list, by, triaged]);
   const { limit, more, ref, showAll } = useShowMore(sorted.length, 10, 20);
   const title = bucket ? BUCKET_LABEL[bucket] : 'Found';
@@ -144,6 +156,7 @@ function BucketList({ bucket, list, triaged, narrowed, onClose, onClear }: { buc
     <Card className="keel-rise overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
         <h2 className="m-0 min-w-0 flex-1 basis-[180px] text-[17px] font-semibold text-[var(--ink)]">{title}<span className="pl-2 text-[15px] font-normal text-[var(--ink-muted)]">{people(sorted.length)}</span></h2>
+        {bucket === 'cooled' && sorted.length > 1 && <Button variant="primary" className={`${small} pointer-coarse:min-h-[44px]`} onClick={() => onWarm(sorted[0].applicant.id)}>Warm up all</Button>}
         {sorted.length > 1 && (
           <label className="order-last inline-flex items-center gap-2 text-[13px] text-[var(--ink-muted)] sm:order-none">
             Sort by
@@ -161,7 +174,7 @@ function BucketList({ bucket, list, triaged, narrowed, onClose, onClear }: { buc
         </Empty>
       ) : (
         <ul className="m-0 list-none p-0">
-          {sorted.slice(0, limit).map((p) => <ClientCard key={p.applicant.id} p={p} next={triaged.get(p.applicant.id)?.next ?? null} showBucket={!bucket} />)}
+          {sorted.slice(0, limit).map((p) => <ClientCard key={p.applicant.id} p={p} next={triaged.get(p.applicant.id)?.next ?? null} showBucket={!bucket} onWarm={onWarm} />)}
           {more && (
             <li ref={ref} className="border-t border-[var(--line)] px-5 py-3 text-center text-[13px] text-[var(--ink-muted)]">
               Showing {limit} of {sorted.length}. <button type="button" onClick={showAll} className="min-h-[32px] font-medium text-[var(--link)] hover:underline pointer-coarse:min-h-[44px]">Show all {sorted.length}</button>
@@ -174,7 +187,7 @@ function BucketList({ bucket, list, triaged, narrowed, onClose, onClear }: { buc
 }
 
 /** One client: who, their tier, how long it has been quiet, why they are here, and the one thing to do. */
-function ClientCard({ p, next, showBucket }: { p: Placed; next: Triage['next']; showBucket: boolean }) {
+function ClientCard({ p, next, showBucket, onWarm }: { p: Placed; next: Triage['next']; showBucket: boolean; onWarm: (id: string) => void }) {
   const a = p.applicant;
   const go = useNavigate();
   const ice = useSetIce();
@@ -185,7 +198,7 @@ function ClientCard({ p, next, showBucket }: { p: Placed; next: Triage['next']; 
   const act = () => {
     if (p.bucket === 'ice') return ice.mutate({ applicant: a, on: false }, said(`${first} is back from ice, with a check in due today`));
     if (p.bucket === 'missing') return askForInfo(a.id);
-    if (p.bucket === 'cooled') return open('notes');
+    if (p.bucket === 'cooled') return onWarm(a.id);
     if (p.bucket === 'ready') return open('suitable');
     if (p.bucket === 'today' && next?.kind === 'ask') return askForInfo(a.id);
     return open(next?.card ?? 'progress');

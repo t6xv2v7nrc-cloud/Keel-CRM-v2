@@ -18,7 +18,9 @@ import type { LastContact } from '../../lib/contacts';
 import { ClientMessage } from './ClientMessage';
 
 const EVENT = 'keel:ask-info';
-export const askForInfo = (id: string) => { window.dispatchEvent(new CustomEvent<string>(EVENT, { detail: id })); };
+/** `note`: how it goes on their timeline, when it is part of something else (a warm-up try). */
+interface Asking { id: string; note?: (words: string) => string }
+export const askForInfo = (id: string, note?: Asking['note']) => { window.dispatchEvent(new CustomEvent<Asking>(EVENT, { detail: { id, note } })); };
 
 /** A client's tier; while answers are missing, "Needs info" (or "Asked 2d ago"), which opens the message asking for them. */
 export function NeedsBadge({ applicant, contact }: { applicant: Applicant; contact?: LastContact | null }) {
@@ -28,35 +30,36 @@ export function NeedsBadge({ applicant, contact }: { applicant: Applicant; conta
 }
 
 export function AskInfoHost() {
-  const [id, setId] = useState<string | null>(null);
+  const [ask, setAsk] = useState<Asking | null>(null);
+  const id = ask?.id ?? null;
   useEffect(() => {
-    const on = (e: Event) => setId((e as CustomEvent<string>).detail);
+    const on = (e: Event) => setAsk((e as CustomEvent<Asking>).detail);
     window.addEventListener(EVENT, on);
     return () => window.removeEventListener(EVENT, on);
   }, []);
   useEffect(() => {
     if (!id) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setId(null); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAsk(null); };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [id]);
-  return id ? <AskSheet key={id} id={id} onClose={() => setId(null)} /> : null;
+  return ask ? <AskSheet key={ask.id} id={ask.id} noteAs={ask.note} onClose={() => setAsk(null)} /> : null;
 }
 
-function AskSheet({ id, onClose }: { id: string; onClose: () => void }) {
+function AskSheet({ id, noteAs, onClose }: { id: string; noteAs?: Asking['note']; onClose: () => void }) {
   const { data: live } = useApplicant(id);
   if (!live) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Ask ${live.full_name} for what is missing`} onClick={(e) => e.stopPropagation()}
         className="keel-rise max-h-[92dvh] w-full overflow-y-auto overscroll-contain keel-glass rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:max-w-[580px] sm:rounded-2xl sm:p-5">
-        <AskForm applicant={live} onClose={onClose} />
+        <AskForm applicant={live} noteAs={noteAs} onClose={onClose} />
       </div>
     </div>
   );
 }
 
-function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () => void }) {
+function AskForm({ applicant: a, noteAs = (words) => words, onClose }: { applicant: Applicant; noteAs?: Asking['note']; onClose: () => void }) {
   const { myName } = usePeople();
   const { toast } = useToast();
   const note = useAddNote();
@@ -114,7 +117,7 @@ function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () 
       </div>
       {asking.length ? (
         <ClientMessage applicant={a} draft={askText(a.full_name, asking, myName)} subject={ASK_SUBJECT} what="the questions" sticky
-          onSent={(by) => { setSent(true); note.mutate({ applicantId: a.id, channel: by, text: askedNote(asking) }, { onError: (e) => toast(`Not noted on their timeline: ${(e as Error).message}`, 'danger') }); }} />
+          onSent={(by) => { setSent(true); note.mutate({ applicantId: a.id, channel: by, text: noteAs(askedNote(asking)) }, { onError: (e) => toast(`Not noted on their timeline: ${(e as Error).message}`, 'danger') }); }} />
       ) : (
         <p className="m-0 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[14px] text-[var(--ink-muted)]">{missing.length === 0 && found.length > 0 ? 'Nothing else is missing. To ask something anyway, tick it and Keel writes the message.' : 'Tick what to ask, and Keel writes the message.'}</p>
       )}
