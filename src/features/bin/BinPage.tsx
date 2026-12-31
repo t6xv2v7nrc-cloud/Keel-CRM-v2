@@ -266,7 +266,6 @@ export function BinPage() {
         {n > 0 && (
           <a href="#bin-review" className="inline-flex min-h-[36px] items-center gap-1.5 rounded px-3 text-[14px] font-semibold no-underline"
             style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-            <span className="keel-ping relative h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden />
             {n} to review
           </a>
         )}
