@@ -60,7 +60,7 @@ export function LongerTargets() {
       <CardHeader icon="trend" title="Monthly and annual targets" sub={fold.open ? undefined : summary} help="targets" open={fold.open} onToggle={fold.toggle} />
       {fold.open && shown.map((p) => (
         <div key={p.period.key} className="border-b border-[var(--line)] last:border-b-0">
-          <div className="px-5 pt-3 text-[13px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{p.period.label}</div>
+          <div className="px-5 pt-3 text-[13px] font-semibold text-[var(--ink-muted)]">{p.period.label}</div>
           <PeriodBars period={p.period} lines={p.lines} />
         </div>
       ))}

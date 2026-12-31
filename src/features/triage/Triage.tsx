@@ -121,7 +121,7 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
 
         {next ? (
           <div className={`keel-rise rounded-lg border px-4 py-3 ${next.late ? 'border-[var(--gold)] bg-[var(--gold-soft)]' : 'border-[var(--accent)] bg-[var(--accent-soft)]'}`}>
-            <p className={`m-0 text-[12px] font-semibold uppercase tracking-wider ${next.late ? 'text-[var(--gold-ink)]' : 'text-[var(--accent-ink)]'}`}>
+            <p className={`m-0 text-[12px] font-semibold ${next.late ? 'text-[var(--gold-ink)]' : 'text-[var(--accent-ink)]'}`}>
               {next.late ? 'Late: do this now' : 'Do next'}
             </p>
             <p className="m-0 mt-0.5 text-[17px] font-semibold leading-snug text-[var(--ink)]">{next.words}</p>
@@ -140,7 +140,7 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
 
         {t.actions.length > 1 && (
           <div>
-            <p className="m-0 text-[12px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">After that</p>
+            <p className="m-0 text-[12px] font-semibold text-[var(--ink-muted)]">After that</p>
             <ul className="m-0 list-none divide-y divide-[var(--line)] p-0">
               {t.actions.slice(1, 5).map((a, i) => <ActionLine key={`${a.kind}${i}`} action={a} go={a.kind === 'ask' ? 'Ask' : 'Go'} onGo={() => (a.kind === 'ask' ? askForInfo(applicant.id) : goToCard(a.card))} />)}
             </ul>
@@ -247,7 +247,7 @@ export function MachineCard() {
         </ol>
 
         <div>
-          <p className="m-0 mb-1 text-[12px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+          <p className="m-0 mb-1 text-[12px] font-semibold text-[var(--ink-muted)]">
             {station ? `Do next at ${m.stations.find((s) => s.key === station)?.label}` : 'Do next'}
           </p>
           {shown.length === 0 ? (

@@ -155,7 +155,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
 function Fact<T>({ label, known, value, extra, hideSource = false }: { label: string; known: Known<T>; value: string | null; extra?: string; hideSource?: boolean }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <dt className="text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{label}</dt>
+      <dt className="text-[12px] font-semibold text-[var(--ink-muted)]">{label}</dt>
       <dd className="m-0 text-[15px] text-[var(--ink)]">
         {value ?? <span className="text-[var(--ink-muted)]">Not known</span>}
         {extra && <span className="text-[13px] text-[var(--ink-muted)]"> · {extra}</span>}
@@ -170,7 +170,7 @@ function Fact<T>({ label, known, value, extra, hideSource = false }: { label: st
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5 border-t border-[var(--line)] pt-3">
-      <div className="text-[13px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{title}</div>
+      <div className="text-[13px] font-semibold text-[var(--ink-muted)]">{title}</div>
       {children}
     </div>
   );

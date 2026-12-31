@@ -106,7 +106,7 @@ function Home() {
     <div className="keel-stagger mx-auto flex max-w-[1120px] flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="m-0 text-[13px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
+          <p className="m-0 text-[13px] font-medium text-[var(--ink-muted)]">
             {longDay(new Date())}
           </p>
           <div className="mt-1 flex items-center gap-2">
