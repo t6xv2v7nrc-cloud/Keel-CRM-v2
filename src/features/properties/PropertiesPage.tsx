@@ -1130,15 +1130,15 @@ function MatchRow({ m, p, sent, deal, prospect, ctx, backup = false }: { backup?
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       {!backup && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
       <div className="min-w-0 flex-1 basis-[260px]" title={detail}>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           {!backup && <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
           <Link to={`/applicants/${a.id}`} className="text-[15px] font-medium text-[var(--ink)] hover:underline">{a.full_name}</Link>
           <NeedsBadge applicant={a} />
           {isFresh(a) && <NewBadge />}
           {isStaleReferral(a) && (
             <span title={`Referral received ${shortDate(receivedAt(a))}: older than ${activeSettings().staleReferralDays} days, so it sits lower unless it is a good match`}
-              className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-medium" style={{ background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
-              <Icon name="clock" size={11} />{referralAgeDays(a)} days old
+              className="whitespace-nowrap text-[13px] text-[var(--ink-muted)]">
+              {referralAgeDays(a)} days old
             </span>
           )}
           {isUrgent(a) && <UrgentChip reason={urgentWhy?.replace(/^Urgent:\s*/, '')} />}
@@ -1151,7 +1151,7 @@ function MatchRow({ m, p, sent, deal, prospect, ctx, backup = false }: { backup?
           {backup && sizeNote(m) && <>{reasons.length ? ' · ' : ''}<span className="keel-due">{brief(sizeNote(m)!)}</span></>}
           {!m.warnings.length && !backup && m.cautions[0] && <>{reasons.length ? ' · ' : ''}<span className="keel-due">{brief(m.cautions[0])}</span></>}
         </div>
-        {(backup || m.warnings.length > 0 || gapsOf(a).length > 0) && <div className="mt-1 flex flex-wrap gap-1">{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={gapsOf(a).includes('Age band') ? m.warnings.filter((w) => !w.words.startsWith('Age not known')) : m.warnings} /><GapsNote gaps={gapsOf(a)} id={a.id} /></div>}
+        {(backup || m.warnings.length > 0 || gapsOf(a).length > 0) && <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={gapsOf(a).includes('Age band') ? m.warnings.filter((w) => !w.words.startsWith('Age not known')) : m.warnings} /><GapsNote gaps={gapsOf(a)} id={a.id} /></div>}
         {why && prospect && <ProspectWhy prospect={prospect} ctx={ctx} />}
       </div>
       <div className="flex shrink-0 items-center gap-2">

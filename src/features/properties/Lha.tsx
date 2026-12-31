@@ -25,10 +25,9 @@ export function LhaChip({ property }: { property: PropertyForLha }) {
   const t = tone(c);
   const overLeeway = c.status === 'over' && (c.diff ?? 0) > activeSettings().lhaLeeway;
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] ${overLeeway ? 'font-semibold' : 'font-medium'}`}
-      style={{ background: t.bg, color: t.fg }}
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-[13px] ${overLeeway ? 'font-semibold' : 'font-medium'}`} style={{ color: t.fg }}
       title={`${sizeWords(c.size)} LHA in ${c.area.brma}: ${pounds(c.rate)} pcm${c.area.how === 'estimated' ? ' (area estimated)' : ''}. Rates: ${lhaSourceWords()}`}>
-      {lhaWords(c)}
+      {c.status === 'over' && <Icon name="alert" size={13} />}{lhaWords(c)}
     </span>
   );
 }

@@ -69,8 +69,8 @@ export function dealWords(d: Deal): string {
 export function DealChip({ deal }: { deal: Deal }) {
   const strong = deal.status === 'offered' || deal.status === 'accepted' || deal.status === 'moved_in' || deal.status === 'viewing';
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-medium ${
-      deal.status === 'fell_through' ? 'bg-[var(--chip-bg)] text-[var(--chip-fg)] line-through decoration-1' : strong ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'}`}>
+    <span className={`inline-flex items-center gap-1 text-[13px] ${
+      deal.status === 'fell_through' ? 'text-[var(--ink-muted)] line-through decoration-1' : strong ? 'font-semibold text-[var(--accent-ink)]' : 'text-[var(--ink)]'}`}>
       {deal.status === 'viewing' && <Icon name="calendar" size={12} />}{dealWords(deal)}
     </span>
   );
@@ -78,10 +78,7 @@ export function DealChip({ deal }: { deal: Deal }) {
 
 export function StuckChip({ days }: { days: number }) {
   return (
-    <span className="keel-flag inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold"
-      title={`Nothing has moved for ${days} days`}>
-      <Icon name="clock" size={12} strokeWidth={2.2} /> Stuck {days}d
-    </span>
+    <span className="keel-due inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold" title={`Nothing has moved for ${days} days`}>Stuck {days} days</span>
   );
 }
 

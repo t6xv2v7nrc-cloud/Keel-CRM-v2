@@ -11,7 +11,7 @@ import { todayIso } from '../../lib/calls';
 import { money, moneyExact, moneyFee, shortDate } from '../../lib/format';
 import { BOROUGHS } from '../../lib/london';
 import {
-  amountWords, awaitingFirstRent, awaitingSignUp, BASIS_LABEL, basisWords, cameWithReferral, dueOn, dueWords, feeChaseText, feeFrom, firstRentExpected, firstRentLate, gapFor,
+  amountWords, awaitingSignUp, BASIS_LABEL, basisWords, cameWithReferral, dueOn, dueWords, feeChaseText, feeFrom, firstRentExpected, firstRentLate, gapFor,
   fromHousingOfficer, incentiveFor, incentiveStatuses, isOpen, KIND_LABEL, LANDLORD, lettingFeeFor, moneyStep, overdueDays, owed, placementOf, potentials, potentialTotals, ruleWords, signUpPatch,
   STATUS_LABEL, STATUSES, totals, usualFee,
 } from '../../lib/money';
@@ -45,10 +45,8 @@ function DueChip({ r }: { r: Receivable }) {
   const late = overdueDays(r) !== null || firstRentLate(r) !== null;
   const paid = r.status === 'paid';
   return (
-    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold ${late ? 'keel-flag' : ''}`}
-      style={late ? undefined : paid ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' } : { background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
+    <span className={late ? 'keel-flag inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold' : `text-[13px] ${paid ? 'font-medium text-[var(--accent-ink)]' : 'text-[var(--ink)]'}`}>
       {late && <Icon name="alert" size={11} strokeWidth={2.2} />}
-      {!late && (awaitingFirstRent(r) || awaitingSignUp(r)) && <Icon name="clock" size={11} strokeWidth={2.2} />}
       {paid ? `Paid${r.paid_on ? ` ${shortDate(r.paid_on)}` : ''}` : r.status === 'declined' ? 'Declined' : dueWords(r)}
     </span>
   );
@@ -151,7 +149,7 @@ export function MoneyRow({ r, client, provider, showClient = true }: { r: Receiv
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <DueChip r={r} />
-          {status && <span className="rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--chip-fg)]">{status}</span>}
+          {status && <span className="text-[13px] text-[var(--ink-muted)]">· {status}</span>}
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <StepAction step={step} r={r} a={a} />

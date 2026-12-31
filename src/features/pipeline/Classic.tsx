@@ -202,10 +202,13 @@ export function Classic({
               ? (i === 0 ? `Starred (${starredShown})` : 'Everyone else') : null;
             const outreach = outreachOf(a, activeSettings().outreach.noReplyDays);
             const found = fromNotes(a);
-            const chips = pr.stuck !== null || (pr.lead && pr.lead.status !== 'sent') || req || found > 0 || a.assigned_to
-              || (outreach && outreach.status !== 'sent' && outreach.status !== 'replied');
             // their colour as a bar down the left; how hot or how new as a solid strip down the right
             const t = triaged.get(a.id);
+            // the tier and the two most pressing of these are pills; what is left over is said in words under the name
+            const flags = [isUrgent(a) && 'urgent', t?.priority === 'hot' && 'hot', isIced(a) && 'ice', isFresh(a) && 'new'].filter(Boolean) as Array<'urgent' | 'hot' | 'ice' | 'new'>;
+            const pilled = flags.slice(0, 2), inWords = flags.slice(2);
+            const chips = pr.stuck !== null || (pr.lead && pr.lead.status !== 'sent') || req || found > 0 || a.assigned_to || inWords.length > 0
+              || (outreach && outreach.status !== 'sent' && outreach.status !== 'replied');
             const line = lineOf(a);
             const hex = colourHex(colours[a.id]);
             const shade = shadeColour(shadeFor(shading, shading === 'age'
@@ -230,13 +233,10 @@ export function Classic({
                         <Highlight text={a.full_name} terms={terms} />
                       </Link>
                       <NeedsBadge applicant={a} contact={contacts.get(a.id)} />
-                      {triaged.get(a.id) && triaged.get(a.id)!.priority !== 'cool' && (
-                        <PriorityChip priority={triaged.get(a.id)!.priority} score={triaged.get(a.id)!.score}
-                          title={triaged.get(a.id)!.next ? `Do next: ${triaged.get(a.id)!.next!.words}` : undefined} />
-                      )}
-                      {isFresh(a) && <NewBadge />}
-                      {isIced(a) && <IceBadge until={a.iced_until ? shortDate(a.iced_until) : null} />}
-                      {isUrgent(a) && <UrgentChip reason={URGENCY_LABEL[a.urgency ?? '']} />}
+                      {pilled.map((k) => (k === 'urgent' ? <UrgentChip key={k} reason={URGENCY_LABEL[a.urgency ?? '']} />
+                        : k === 'ice' ? <IceBadge key={k} until={a.iced_until ? shortDate(a.iced_until) : null} />
+                          : k === 'new' ? <NewBadge key={k} /> : null))}
+                      {t && t.priority !== 'cool' && !inWords.includes('hot') && <PriorityChip priority={t.priority} score={t.score} title={t.next ? `Do next: ${t.next.words}` : undefined} />}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--ink-muted)]">
                       <span className="inline-flex items-center gap-1" title={`${shortDate(receivedAt(a))}, ${clockTime(receivedAt(a))}`}>
@@ -245,20 +245,21 @@ export function Classic({
                       {a.phone && <a href={`tel:${a.phone}`} className="tabular-nums hover:text-[var(--link)]">{a.phone}</a>}
                     </div>
                     {chips && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-[var(--ink)]">
+                        {inWords.map((k) => <span key={k}>{k === 'hot' ? `Hot ${t?.score ?? ''}` : k === 'ice' ? `On ice${a.iced_until ? ` until ${shortDate(a.iced_until)}` : ''}` : 'New'}</span>)}
                         {pr.stuck !== null && <StuckChip days={pr.stuck} />}
                         {pr.lead && pr.lead.status !== 'sent' && <span title={pr.lead.address}><DealChip deal={pr.lead} /></span>}
                         {req && <RequestChip request={req} providers={providers} />}
                         <OutreachChip applicant={a} />
                         {found > 0 && (
                           <Link to={`/applicants/${a.id}#details`} title="Answers Keel read from their notes. Nobody has confirmed them yet"
-                            className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--accent-ink)] hover:underline">
+                            className="keel-ask relative text-[var(--link)] hover:underline">
                             {found} read from notes, to check
                           </Link>
                         )}
                         {a.assigned_to && (
-                          <span className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
-                            <Icon name="user" size={12} />{people.whoOf(a.assigned_to) === 'you' ? 'You' : people.nameOf(a.assigned_to)}
+                          <span className="inline-flex items-center gap-1 text-[var(--ink-muted)]">
+                            <Icon name="user" size={13} />{people.whoOf(a.assigned_to) === 'you' ? 'You' : people.nameOf(a.assigned_to)}
                           </span>
                         )}
                       </div>
@@ -276,12 +277,8 @@ export function Classic({
 
                 {/* Looking for */}
                 <div className="min-w-0 pl-[46px] text-[14px] md:pl-0">
-                  <div className="flex flex-wrap items-center gap-1">
-                    {needs && <span className="text-[var(--ink)]">{needs}</span>}
-                    {benefits.map((b) => (
-                      <span key={b.key} className="rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--chip-fg)]">{b.label}</span>
-                    ))}
-                    {!needs && benefits.length === 0 && <span className="text-[var(--ink-muted)]">Type and benefits not known</span>}
+                  <div className="text-[var(--ink)]">
+                    {[needs, benefits.map((b) => b.label).join(', ')].filter(Boolean).join(' · ') || <span className="text-[var(--ink-muted)]">Type and benefits not known</span>}
                   </div>
                   <div className="mt-0.5 line-clamp-2 text-[13px] text-[var(--ink-muted)]" title={areaOf(a) || undefined}>
                     {areaOf(a) || 'Area not given'}

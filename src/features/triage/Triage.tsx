@@ -22,20 +22,13 @@ const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 
 // ── Pieces ─────────────────────────────────────────────────────────
 
-const PRIORITY_TONE: Record<Priority, string> = {
-  hot: 'bg-[var(--gold)] text-[var(--on-gold)]',
-  warm: 'bg-[var(--accent-soft)] text-[var(--accent-ink)]',
-  cool: 'bg-[var(--surface-2)] text-[var(--ink-muted)]',
-  parked: 'bg-[var(--surface-2)] text-[var(--ink-faint)]',
-};
-
-/** "Hot 82": how much this client needs someone now. */
+/** "Hot 82": how much this client needs someone now. Only Hot is a pill, as it is the one to act on; the rest are words. */
 export function PriorityChip({ priority, score, title }: { priority: Priority; score?: number; title?: string }) {
   return (
     <span title={title ?? PRIORITY_HINT[priority]}
-      className={`inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[12px] font-semibold leading-5 ${PRIORITY_TONE[priority]}`}>
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap ${priority === 'hot' ? 'rounded bg-[var(--gold)] px-2 py-0.5 text-[12px] font-semibold leading-5 text-[var(--on-gold)]' : 'text-[13px] text-[var(--ink-muted)]'}`}>
       {priority === 'hot' && <Icon name="bolt" size={12} />}
-      {PRIORITY_WORDS[priority]}{score != null && priority !== 'parked' ? <span className="tabular-nums font-medium opacity-80">{score}</span> : null}
+      {PRIORITY_WORDS[priority]}{score != null && priority !== 'parked' ? <span className="tabular-nums">{score}</span> : null}
     </span>
   );
 }
@@ -153,10 +146,10 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
               {showWhy ? 'Hide why' : `Why ${PRIORITY_WORDS[t.priority].toLowerCase()}`}
             </button>
             {showWhy && (
-              <ul className="keel-rise m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0">
+              <ul className="keel-rise m-0 mt-2 grid list-none gap-x-6 gap-y-1 p-0 text-[13px] sm:grid-cols-2">
                 {t.factors.map((f) => (
-                  <li key={f.words} className={`rounded px-2.5 py-1 text-[12px] ${f.points > 0 ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--surface-2)] text-[var(--ink-muted)]'}`}>
-                    {f.points > 0 ? '+' : '−'}{Math.abs(f.points)} {f.words}
+                  <li key={f.words} className={`flex gap-2 ${f.points > 0 ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>
+                    <span className="w-8 shrink-0 text-right font-semibold tabular-nums">{f.points > 0 ? '+' : '−'}{Math.abs(f.points)}</span>{f.words}
                   </li>
                 ))}
               </ul>
