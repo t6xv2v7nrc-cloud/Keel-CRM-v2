@@ -106,17 +106,12 @@ function Home() {
     <div className="keel-stagger mx-auto flex max-w-[1120px] flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="m-0 text-[13px] font-medium text-[var(--ink-muted)]">
-            {longDay(new Date())}
-          </p>
-          <div className="mt-1 flex items-center gap-2">
-            <h1 className="m-0 text-[24px] font-bold leading-tight text-[var(--ink)] sm:text-[30px]">
-              {greeting()}{people.myName ? `, ${people.myName}` : ''}
-            </h1>
+          <div className="flex items-center gap-2">
+            <h1 className="m-0 text-[24px] font-bold leading-tight text-[var(--ink)] sm:text-[30px]">Home</h1>
             <Help topic="home" />
           </div>
           <p className="m-0 mt-1 text-[15px] text-[var(--ink-muted)]">
-            {active.length} active {active.length === 1 ? 'client' : 'clients'}
+            {longDay(new Date())} · {active.length} active {active.length === 1 ? 'client' : 'clients'}
             {urgent > 0 && <> · <Link to="/pipeline?urgency=urgent" className="font-medium text-[var(--ink)] underline decoration-[var(--line-strong)] underline-offset-2 hover:decoration-[var(--accent)]">{urgent} urgent</Link></>}
             {stepsDue.length > 0 && ` · ${stepsDue.length} ${stepsDue.length === 1 ? 'next step' : 'next steps'} due`}{' '}
             <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span>
@@ -137,7 +132,7 @@ function Home() {
         <Link to="/finances"><StatTile icon="pound" label="Owed" value={moneyReady ? money(owedNow.owed) : '·'}
           hint={!moneyReady ? 'Finances not set up yet' : owedNow.overdueCount ? `${money(owedNow.overdue)} overdue` : `${owedNow.owedCount} ${owedNow.owedCount === 1 ? 'item' : 'items'}, none overdue`} /></Link>
         <Link to="/finances?view=potential"><StatTile icon="trend" label="Ghost total" value={moneyReady ? money(ghost.total) : '·'} accent={moneyReady && ghost.total > 0}
-          hint="The whole pipeline, if it all came in" /></Link>
+          hint="Owed, plus every viewing and offer" /></Link>
       </div>
 
       <Section title="Needs you now">
@@ -203,7 +198,7 @@ function Home() {
       <Card fold="home.v2.activity" startsFolded>
         <CardHeader icon="clock" title="Recent activity" />
         {recent.length === 0 ? (
-          <Empty icon="inbox" title="Nothing yet" action={<Button variant="primary" onClick={() => navigate('/bin')}><Icon name="inbox" size={16} />Open the Bin</Button>}>
+          <Empty icon="inbox" title="No activity yet" action={<Button variant="primary" onClick={() => navigate('/bin')}><Icon name="inbox" size={16} />Open the Bin</Button>}>
             Paste a screenshot or a website enquiry into the Bin to begin: Keel reads it and files the client.
           </Empty>
         ) : (
@@ -260,11 +255,4 @@ function activityIcon(a: Activity): IconName {
   if (a.entity_type === 'property') return 'building';
   if (a.kind === 'created') return a.inbox_item_id || a.body.includes('screenshot') ? 'inbox' : 'plus';
   return 'pencil';
-}
-
-function greeting(): string {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
 }

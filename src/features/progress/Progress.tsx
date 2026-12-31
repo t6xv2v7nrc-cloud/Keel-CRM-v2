@@ -143,7 +143,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
 
         {isPlaced(applicant.stage) && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-[var(--ink-muted)]">
-            <span className="min-w-0 flex-1 basis-[200px]">Settled in? Friends of happy clients are the best referrals.</span>
+            <span className="min-w-0 flex-1 basis-[200px]">They may know someone else who needs a home.</span>
             <RecommendKeelLink applicant={applicant} />
           </div>
         )}

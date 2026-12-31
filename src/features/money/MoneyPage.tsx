@@ -29,8 +29,8 @@ type View = FinancesView;
 /** The pages of Finances, in its one menu. It opens on what is owed and what to do next. */
 const VIEWS: Array<{ key: View; label: string; icon: IconName; blurb: string }> = [
   { key: 'owed', label: 'Owed', icon: 'pound', blurb: 'What is owed, and what to do next' },
-  { key: 'glance', label: 'At a glance', icon: 'trend', blurb: 'Keel\'s money in pictures' },
-  { key: 'potential', label: 'Potential', icon: 'trend', blurb: 'Offers and viewings, if they come good' },
+  { key: 'glance', label: 'At a glance', icon: 'trend', blurb: 'Charts of what came in and what is owed' },
+  { key: 'potential', label: 'Potential', icon: 'trend', blurb: 'Offers and viewings, if they go ahead' },
   { key: 'paid', label: 'Paid', icon: 'check', blurb: 'What came in, and the accountant\'s file' },
   { key: 'placements', label: 'Placements', icon: 'home', blurb: 'Every move-in and its split' },
   { key: 'calendar', label: 'Calendar', icon: 'calendar', blurb: 'When money falls due' },
@@ -201,7 +201,7 @@ export function MoneyPage() {
                 <Empty icon="check" title={receivables.length === 0 ? 'Nothing recorded yet' : view === 'paid' ? 'Nothing paid yet' : shown.length ? 'Nothing in this view' : 'Nothing owed right now'}>
                   {receivables.length === 0
                     ? 'When a client is marked as moved in on their Progress, the letting fee is added here by itself, with its due date. Add incentives from the client\'s page, or with Add a fee or incentive.'
-                    : shown.length ? 'Change the filters above to see more.'
+                    : shown.length ? 'Pick All, or anyone paying, above to see more.'
                       : view === 'owed' ? 'Everything signed up has been paid. Offers waiting for sign up are under Potential.' : 'Paid fees and incentives show here.'}
                 </Empty>
               ) : (
@@ -256,7 +256,7 @@ function KeelSummary({ k, t, potential, potentialCount, ghost, ghostUnknown, noV
             `${money(k.paidYear)} since 6 April`].filter(Boolean).join(' · ')} />
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-4 pt-1 text-[13px] text-[var(--ink-muted)] max-sm:pt-0 sm:px-5">
-        <span>Ghost total <strong className="tabular-nums text-[var(--ink)]">{money(ghost)}</strong>: owed plus every offer and viewing, if they all came good.</span>
+        <span>Ghost total <strong className="tabular-nums text-[var(--ink)]">{money(ghost)}</strong>: owed, plus every offer and viewing if they all go ahead.</span>
         {ghostUnknown > 0 && <span>{ghostUnknown} {ghostUnknown === 1 ? 'fee' : 'fees'} not known yet.</span>}
         {noViewing > 0 && <span>{noViewing} active {noViewing === 1 ? 'client has' : 'clients have'} no viewing yet.</span>}
         <Help topic="ghost" />
