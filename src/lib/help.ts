@@ -41,6 +41,25 @@ export const HELP = {
       'Make a client from it, or add it to one: sends the note back to the review list at the top of the Bin, where you can choose Create new client or Update.',
     ],
   },
+  buckets: {
+    title: 'Buckets',
+    body: [
+      'Everyone still being housed is in one bucket, the first that fits: On ice, Do today, In play, Cooled off, Missing info, then Ready to match. So the six add up to everyone active or on ice.',
+      'Do today is anything late, a reply owed to an officer, or a next step due. Cooled off is nobody in touch for 30 days (Team settings can change it) and no next step booked.',
+      'Quiet for 34 days means you have been in touch and it has gone quiet. No reply from us logged means Keel has nothing from you at all, though you may have spoken on WhatsApp.',
+      'On the dots, one is one client. The colour is their tier, a gold ring means something is late, and a bigger one was referred by a housing officer. Group them by bucket, tier, council or LHA area. A client\'s LHA area is the first one they asked for, or their council\'s.',
+      'Classic is the list as it was. Keel remembers which you like, and links to a filtered list still open Classic.',
+    ],
+  },
+  warmUp: {
+    title: 'Warm up',
+    body: [
+      'For clients who have cooled off: what still needs doing before you let them go. Keel ticks off what it already knows, writes the message, and you press send. It never sends by itself, and never to more than one person at a time.',
+      'Each message is noted as a try. After 2 tries on different days and 3 days with no answer, you have done your part. Both numbers, and the words of the messages, are in Team settings.',
+      'They leave Cooled off when they reply, when you note a chat, or when you book a next step. A try on its own does not move them.',
+      'You can close someone at any time. If something is still to do, Keel shows it first and notes that they were closed early. It asks once more for anyone homeless tonight or in temporary accommodation.',
+    ],
+  },
   pipelineNumbers: {
     title: 'Numbers',
     body: [
@@ -53,7 +72,7 @@ export const HELP = {
   pipeline: {
     title: 'Pipeline',
     body: [
-      'Every client in one table. Search by name, phone, area or anything in their notes. Put words in quotes to match a phrase, like "north finchley".',
+      'Every client in one list. Search by name, phone, area or anything in their notes. Put words in quotes to match a phrase, like "north finchley".',
       'Filters add up: UC plus Tier 1 plus "Due a call now" shows only clients who are all three. Assigned lets you see just your own clients.',
       'Click a column heading to sort. Your search is kept in the web address, so you can bookmark it or send it to each other.',
       'Star a client (the star by their name, here or on their page) to pin them to the top of your Pipeline. Stars are your own: your co-worker keeps theirs. Tap "starred" above the list to see only them.',

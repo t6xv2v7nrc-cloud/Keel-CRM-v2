@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, Icon, PageSkeleton } from '../../components/ui';
+import { Button, Card, Help, Icon, PageSkeleton } from '../../components/ui';
 import { askForInfo } from '../applicants/AskInfo';
 import { ClientMessage } from '../applicants/ClientMessage';
 import type { SentBy } from '../applicants/ClientMessage';
@@ -75,6 +75,7 @@ function Queue({ order, at, onAt, onBack, find, placedOf, lines, tx }: WarmUpPro
       <div ref={top} className="flex scroll-mt-[var(--land)] flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--line)] px-4 py-2 sm:px-5">
         <Button variant="ghost" className="-ml-3 min-h-[44px] px-3 text-[14px]" onClick={onBack}><Icon name="chevronLeft" size={16} />Back to the list</Button>
         <span className="ml-auto text-[14px] tabular-nums text-[var(--ink-muted)]" aria-live="polite">Warm up: <strong className="font-semibold text-[var(--ink)]">{i + 1} of {queue.length}</strong></span>
+        <Help topic="warmUp" />
         {before && <button type="button" onClick={() => onAt(before)} className="min-h-[44px] px-1 text-[14px] font-medium text-[var(--link)] hover:underline">Previous</button>}
       </div>
       {a ? <One key={a.id} a={a} placed={placedOf(a.id) ?? null} lines={lines} tx={tx} next={next} onNext={() => (next ? onAt(next) : onBack())} />
