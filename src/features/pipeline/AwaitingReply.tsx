@@ -52,7 +52,7 @@ export function AwaitingReply({ applicants, contacts }: { applicants: Applicant[
       <div className="flex flex-wrap items-center gap-1.5 px-4 pb-1 pt-3 sm:px-5" role="tablist" aria-label="Awaiting reply">
         {TABS.filter((t) => groups[t.key].length > 0).map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => { setPicked(t.key); setMore(false); setTicked(new Set()); }}
-            className={`inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 text-[13px] font-medium ${tab === t.key
+            className={`inline-flex min-h-[32px] items-center gap-1 rounded border px-2.5 text-[13px] font-medium ${tab === t.key
               ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
             {t.label} {groups[t.key].length}
           </button>

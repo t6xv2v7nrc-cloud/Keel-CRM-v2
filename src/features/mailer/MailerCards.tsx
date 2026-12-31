@@ -145,7 +145,7 @@ export function PastMailers({ results, officers }: { results: MailerResult[]; of
     <Card fold="mailer.past">
       <CardHeader icon="trend" title="Past mailers" help="pastMailers" sub={`Last one ${agoWords(last.at, Date.now())}: ${plural(last.replied.length, 'reply', 'replies')}`} />
       <div className="flex flex-wrap gap-x-4 gap-y-1 px-5 pt-3 text-[12px] text-[var(--ink-muted)]">
-        {[['var(--viz-in)', 'Wrote back'], ['var(--viz-none)', 'No answer yet'], ['var(--viz-late)', 'Not delivered']].map(([c, w]) => <span key={w} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />{w}</span>)}
+        {[['var(--viz-in)', 'Wrote back'], ['var(--viz-none)', 'No answer yet'], ['var(--viz-late)', 'Not delivered']].map(([c, w]) => <span key={w} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded" style={{ background: c }} />{w}</span>)}
       </div>
       <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
         {shown.map((r) => {
@@ -156,7 +156,7 @@ export function PastMailers({ results, officers }: { results: MailerResult[]; of
             <li key={r.key} className="px-5 py-3">
               <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.key)} className="flex w-full flex-col gap-1.5 text-left">
                 <span className="flex flex-wrap items-baseline gap-x-2 text-[14px] text-[var(--ink)]"><strong className="font-semibold">{shortDate(r.at)}</strong><span className="min-w-0 break-words text-[var(--ink-muted)]">{r.subject}</span><Icon name="chevronDown" size={14} className={`ml-auto shrink-0 text-[var(--ink-muted)] ${isOpen ? 'rotate-180' : ''}`} /></span>
-                <span aria-hidden className="flex h-3 w-full gap-[2px] overflow-hidden rounded-[4px]">
+                <span aria-hidden className="flex h-3 w-full gap-[2px] overflow-hidden rounded">
                   {back > 0 && <span style={{ flexGrow: back, background: 'var(--viz-in)' }} />}{silent > 0 && <span style={{ flexGrow: silent, background: 'var(--viz-none)' }} />}{failed > 0 && <span style={{ flexGrow: failed, background: 'var(--viz-late)' }} />}
                 </span>
                 <span className="text-[13px] text-[var(--ink)]">{plural(total, 'address', 'addresses')}{r.councils.length ? ` at ${plural(r.councils.length, 'council')}` : ''} · <strong className="font-semibold">{back} wrote back</strong>{failed ? ` · ${failed} not delivered` : ''}{r.away ? ` · ${plural(r.away, 'automatic reply', 'automatic replies')}` : ''}</span>

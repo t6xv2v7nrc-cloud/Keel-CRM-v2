@@ -137,7 +137,7 @@ export function MoneyPage() {
                   className={`flex items-center justify-center gap-1.5 rounded-md px-2 py-2 text-[14px] font-medium sm:px-4 ${
                     view === v.key ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                   {v.label}
-                  {count ? <span className="rounded-full bg-[var(--chip-bg)] px-1.5 font-mono text-[11px] text-[var(--chip-fg)]">{count}</span> : null}
+                  {count ? <span className="rounded bg-[var(--chip-bg)] px-1.5 font-mono text-[11px] text-[var(--chip-fg)]">{count}</span> : null}
                 </button>
               );
             })}
@@ -303,7 +303,7 @@ function DoNext({ tasks, byId, providerOf, partnerInvoices, onPlacement }: {
 
 function TaskIcon({ late }: { late: boolean }) {
   return (
-    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full"
+    <span className="grid h-7 w-7 shrink-0 place-items-center rounded"
       style={late ? { background: 'var(--gold-soft)', color: 'var(--gold-ink)' } : { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
       <Icon name={late ? 'alert' : 'arrowRight'} size={14} strokeWidth={2.2} />
     </span>

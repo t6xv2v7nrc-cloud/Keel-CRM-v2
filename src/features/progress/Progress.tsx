@@ -37,7 +37,7 @@ function StageStrip({ stage }: { stage: ApplicantStage }) {
     <ol className="m-0 grid list-none grid-cols-5 gap-1 p-0" aria-label={`Stage: ${STAGE_NAME[stage]}`}>
       {STRIP.map((s, i) => (
         <li key={s} className="flex flex-col gap-1">
-          <span className={`h-1.5 rounded-full ${stage !== 'lost' && i <= at ? 'bg-[var(--accent)]' : 'bg-[var(--paper-2)]'}`} />
+          <span className={`h-1.5 rounded ${stage !== 'lost' && i <= at ? 'bg-[var(--accent)]' : 'bg-[var(--paper-2)]'}`} />
           <span className={`text-[12px] ${i === at ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>{STAGE_NAME[s]}</span>
         </li>
       ))}
@@ -51,7 +51,7 @@ function DealSteps({ status }: { status: DealStatus }) {
   return (
     <div className="flex items-center gap-1" role="img" aria-label={status === 'fell_through' ? 'Fell through' : `Step ${at + 1} of ${DEAL_STEPS.length}: ${DEAL_LABEL[status]}`}>
       {DEAL_STEPS.map((s, i) => (
-        <span key={s.key} title={s.label} className={`h-1.5 flex-1 rounded-full ${status !== 'fell_through' && i <= at ? 'bg-[var(--accent)]' : 'bg-[var(--paper-2)]'}`} />
+        <span key={s.key} title={s.label} className={`h-1.5 flex-1 rounded ${status !== 'fell_through' && i <= at ? 'bg-[var(--accent)]' : 'bg-[var(--paper-2)]'}`} />
       ))}
     </div>
   );
@@ -473,7 +473,7 @@ export function NextStepRow({ applicant }: { applicant: Applicant }) {
       <div className="flex flex-wrap items-center gap-1.5">
         {[1, 3, 7].map((d) => (
           <button key={d} type="button" onClick={() => save(text || applicant.next_step || null, addDays(d))} disabled={setStep.isPending}
-            className="rounded-full border border-[var(--line-strong)] px-2.5 py-0.5 text-[13px] text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]">
+            className="rounded border border-[var(--line-strong)] px-2.5 py-0.5 text-[13px] text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]">
             {d === 1 ? 'Tomorrow' : d === 7 ? 'Next week' : `In ${d} days`}
           </button>
         ))}

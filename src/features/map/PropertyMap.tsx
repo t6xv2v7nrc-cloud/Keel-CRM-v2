@@ -509,7 +509,7 @@ export default function PropertyMap({ properties, focus = null, selected = null,
         <div className="pointer-events-none absolute left-[62px] right-[62px] top-2.5 z-[600] flex flex-col items-center gap-1.5">
           {(beyond > 0 || away || picked) && (
             <button type="button" onClick={away || picked ? toLondon : toAll} title={away || picked ? 'Show London again' : 'Zoom out to every home'}
-              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-[14px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] hover:border-[var(--accent)]">
+              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-[14px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] hover:border-[var(--accent)]">
               {away || picked ? 'Back to London' : <><strong>{beyond}</strong> outside London</>}
             </button>
           )}

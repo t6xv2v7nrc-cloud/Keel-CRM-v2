@@ -300,7 +300,7 @@ export function PropertiesPage() {
                   const on = status === k;
                   return (
                     <button key={k} type="button" aria-pressed={on} onClick={() => setStatusFilter(k)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[14px] font-medium transition-colors"
                       style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent)' : 'var(--surface)', color: on ? 'var(--on-accent)' : 'var(--ink)' }}>
                       {label}<span className="text-[12px] font-semibold" style={{ color: on ? 'var(--on-accent)' : 'var(--ink-muted)', opacity: on ? 0.85 : 1 }}>{n}</span>
                     </button>
@@ -312,7 +312,7 @@ export function PropertiesPage() {
             <div role="group" aria-label="Type" className="flex flex-wrap items-center gap-1.5">
               <span className="mr-0.5 text-[13px] font-medium text-[var(--ink-muted)]">Type</span>
               <button type="button" aria-pressed={types.size === 0} onClick={() => setTypes(new Set())}
-                className="inline-flex min-h-[32px] items-center rounded-full border px-2.5 text-[13px] font-medium transition-colors"
+                className="inline-flex min-h-[32px] items-center rounded border px-2.5 text-[13px] font-medium transition-colors"
                 style={{ borderColor: types.size === 0 ? 'var(--accent)' : 'var(--line)', background: types.size === 0 ? 'var(--accent-soft)' : 'var(--surface)', color: types.size === 0 ? 'var(--accent-ink)' : 'var(--ink)' }}>
                 Any type
               </button>
@@ -321,7 +321,7 @@ export function PropertiesPage() {
                 return (
                   <button key={t.key} type="button" aria-pressed={on} onClick={() => toggleType(t.key)}
                     title={on ? `Stop showing only ${t.label.toLowerCase()}` : `Show ${t.label.toLowerCase()}`}
-                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium transition-colors"
+                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded border px-2.5 text-[13px] font-medium transition-colors"
                     style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
                     {on && <Icon name="check" size={13} strokeWidth={2.6} />}
                     {t.label}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{typeCounts.get(t.key) ?? 0}</span>
@@ -387,14 +387,14 @@ export function PropertiesPage() {
               <Button aria-expanded={filtersOpen} onClick={() => setFiltersOpen((v) => !v)} className={`relative ${filtersOpen ? 'border-[var(--accent)]' : ''}`}>
                 <Icon name="sliders" size={16} className="hidden sm:block" />Filters
                 {activeFilters > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--on-accent)] sm:static">{activeFilters}</span>
+                  <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--on-accent)] sm:static">{activeFilters}</span>
                 )}
               </Button>
               <div className="flex">
                 <div className="flex min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="View">
                   {([['list', 'list', 'List'], ['map', 'pin', 'Map']] as const).map(([v, icon, label]) => (
                     <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} aria-label={label} title={label}
-                      className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded px-3 text-[13px] font-medium transition-colors ${
                         view === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                       <Icon name={icon} size={16} /><span className="hidden sm:inline">{label}</span>
                     </button>
@@ -406,7 +406,7 @@ export function PropertiesPage() {
                   <div className="flex min-h-[40px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5" role="group" aria-label="Cards">
                     {([[false, 'Open'], [true, 'Folded']] as const).map(([v, label]) => (
                       <button key={label} type="button" onClick={() => setFoldAll(v)} aria-pressed={foldAll === v}
-                        className={`inline-flex items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded px-3 text-[13px] font-medium transition-colors ${
                           foldAll === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                         {label}
                       </button>
@@ -511,7 +511,7 @@ export function PropertiesPage() {
           {!onMap && borough !== 'all' && (
             <div className="flex">
               <button type="button" onClick={() => setBorough('all')} title="Show every borough"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-[13px] font-medium text-[var(--accent-ink)]">
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-[13px] font-medium text-[var(--accent-ink)]">
                 {borough} ({rows.length}) <Icon name="x" size={12} />
               </button>
             </div>
@@ -519,7 +519,7 @@ export function PropertiesPage() {
           {fix && (
             <div className="flex">
               <button type="button" onClick={() => { setFix(null); setStatusFilter('available'); }}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-[13px] font-medium text-[var(--accent-ink)]">
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-[13px] font-medium text-[var(--accent-ink)]">
                 {PROPERTY_FIXES.find((x) => x.key === fix)?.label} ({toFix?.size ?? 0}) <Icon name="x" size={12} />
               </button>
             </div>
@@ -527,7 +527,7 @@ export function PropertiesPage() {
           {only && !fix && (
             <div className="flex">
               <button type="button" onClick={() => setOnly(null)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-[13px] font-medium text-[var(--accent-ink)]">
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent-soft)] px-3 text-[13px] font-medium text-[var(--accent-ink)]">
                 Not on the website: {only.label.toLowerCase()} ({only.ids.size}) <Icon name="x" size={12} />
               </button>
             </div>

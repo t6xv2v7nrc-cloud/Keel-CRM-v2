@@ -47,7 +47,7 @@ export function OutreachRow({ applicant: a }: { applicant: Applicant }) {
           const on = st?.status === s;
           return (
             <button key={s} type="button" aria-pressed={on} disabled={set.isPending || on} onClick={() => pick(s)}
-              className={`inline-flex min-h-[32px] items-center rounded-full border px-3 text-[13px] font-medium ${on
+              className={`inline-flex min-h-[32px] items-center rounded border px-3 text-[13px] font-medium ${on
                 ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                 : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
               {OUTREACH_WORDS[s]}

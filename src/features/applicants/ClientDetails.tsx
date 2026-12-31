@@ -420,9 +420,9 @@ function Accuracy({ c }: { c: number }) {
   const word = confidenceWord(c);
   const colour = word === 'High' ? 'var(--accent)' : word === 'Medium' ? 'color-mix(in srgb, var(--accent) 45%, var(--paper-2))' : 'var(--ink-faint)';
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] px-2 py-0.5 text-[12px] text-[var(--ink-muted)]" title={`Accuracy: ${pct}% (${word.toLowerCase()})`}>
-      <span className="relative h-1.5 w-8 overflow-hidden rounded-full bg-[var(--paper-2)]">
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: colour }} />
+    <span className="inline-flex items-center gap-1.5 rounded bg-[var(--surface)] px-2 py-0.5 text-[12px] text-[var(--ink-muted)]" title={`Accuracy: ${pct}% (${word.toLowerCase()})`}>
+      <span className="relative h-1.5 w-8 overflow-hidden rounded bg-[var(--paper-2)]">
+        <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${pct}%`, background: colour }} />
       </span>
       {pct}% {word}
     </span>

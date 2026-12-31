@@ -16,7 +16,7 @@ export function GlassCard() {
             {['Flat 1, Sample Road · £1,200 pcm · Studio', '3 clients fit · Ready to send · Harrow', 'Viewing Tuesday at 2 · Reply owed today', 'Flat 2, Sample Road · £1,350 pcm · 1 bed'].map((l) => <span key={l} className="truncate">{l}</span>)}
           </div>
           <div className="keel-glass mx-auto flex max-w-[320px] items-center gap-3 rounded-xl p-3.5">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--note-bg)] text-[var(--note-fg)]"><Icon name="bell" size={16} /></span>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded bg-[var(--note-bg)] text-[var(--note-fg)]"><Icon name="bell" size={16} /></span>
             <span className="min-w-0"><span className="block text-[15px] font-semibold text-[var(--ink)]">Glass looks like this</span><span className="block text-[13px] text-[var(--ink-muted)]">Pop-ups, sheets, cards and the bar</span></span>
           </div>
         </div>

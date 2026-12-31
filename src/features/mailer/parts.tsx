@@ -38,7 +38,7 @@ export function BeforeYouSend({ why, missing }: { why: string | null; missing: s
     <ul className="m-0 flex list-none flex-col gap-2 px-5 py-3">
       {why && (
         <li className="flex items-start gap-2.5 text-[14px]">
-          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}><Icon name="x" size={12} strokeWidth={3} /></span>
+          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}><Icon name="x" size={12} strokeWidth={3} /></span>
           <span className="min-w-0 text-[var(--ink)]">
             <strong className="font-semibold">Load the gov.uk LHA rates.</strong> Nothing can be sent until then, so an email never quotes the built-in figures.{' '}
             <Link to="/settings?tab=team#lha" className="font-medium text-[var(--link)] hover:underline">Team settings, LHA rates</Link>
@@ -47,7 +47,7 @@ export function BeforeYouSend({ why, missing }: { why: string | null; missing: s
       )}
       {missing.length > 0 && (
         <li className="flex items-start gap-2.5 text-[14px]">
-          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}><Icon name="alert" size={12} /></span>
+          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}><Icon name="alert" size={12} /></span>
           <span className="min-w-0 text-[var(--ink)]">
             <strong className="font-semibold">Business details for the footer.</strong> Still to add: {missing.join(', ')}. Emails go without them until then.{' '}
             <Link to="/settings?tab=team#business" className="font-medium text-[var(--link)] hover:underline">Business details</Link>

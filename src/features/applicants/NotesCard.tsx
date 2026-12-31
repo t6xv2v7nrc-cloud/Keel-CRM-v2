@@ -60,7 +60,7 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
               const on = c.key === channel;
               return (
                 <button key={c.key} type="button" role="radio" aria-checked={on} onClick={() => setChannel(c.key)}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium ${on
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium ${on
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                     : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                   <Icon name={CHANNEL_ICON[c.key]} size={13} />{c.label}
@@ -89,7 +89,7 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
               const who = whoOf(a.actor);
               return (
                 <li key={a.id} className="flex gap-3 py-3">
-                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--paper-2)] text-[var(--ink-muted)]">
+                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded bg-[var(--paper-2)] text-[var(--ink-muted)]">
                     <Icon name={CHANNEL_ICON[n.channel]} size={13} />
                   </span>
                   <div className="min-w-0 flex-1">

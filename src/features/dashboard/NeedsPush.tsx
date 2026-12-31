@@ -8,7 +8,7 @@ import type { PushReason } from '../../lib/workQueue';
 import type { Applicant } from '../../lib/types';
 
 const FEW = 8;
-const chip = (on: boolean) => `inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 text-[13px] font-medium ${on
+const chip = (on: boolean) => `inline-flex min-h-[32px] items-center gap-1 rounded border px-2.5 text-[13px] font-medium ${on
   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
 
 /** Home: every client who needs someone, once each, with all the reasons and the one thing to do (lib/workQueue.ts). */

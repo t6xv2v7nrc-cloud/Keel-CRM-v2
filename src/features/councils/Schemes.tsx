@@ -42,7 +42,7 @@ export function SchemesView() {
           <div className="flex flex-wrap gap-1.5">
             {groups.missing.map((b) => (
               <button key={b} type="button" onClick={() => setAdding(b)}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
+                className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
                 <Icon name="plus" size={12} />{focusRank(b) === 0 ? '★ ' : ''}{b}
               </button>
             ))}

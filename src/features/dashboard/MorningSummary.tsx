@@ -50,7 +50,7 @@ export function MorningSummary({ applicants }: { applicants: Applicant[] }) {
           {digest.lines.map((l) => {
             const inner = (
               <>
-                <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--paper-2)] text-[var(--ink-muted)]"><Icon name={ICON[l.key]} size={14} /></span>
+                <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded bg-[var(--paper-2)] text-[var(--ink-muted)]"><Icon name={ICON[l.key]} size={14} /></span>
                 <span className="min-w-0 flex-1 text-[15px] text-[var(--ink)]">{l.text}</span>
               </>
             );

@@ -12,7 +12,7 @@ import type { AccommodationType, Property } from '../../lib/types';
 
 const FURNISHED = ['Furnished', 'Part furnished', 'Unfurnished'];
 const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
-const chip = (on: boolean) => `inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium ${on
+const chip = (on: boolean) => `inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium ${on
   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
 const yesNo = (v: boolean | null | undefined) => (v == null ? '' : v ? 'yes' : 'no');
 const fromYesNo = (v: string): boolean | null => (v === 'yes' ? true : v === 'no' ? false : null);

@@ -133,8 +133,8 @@ function BarList({ items, empty }: { items: Count[]; empty: string }) {
             <span className="min-w-0 truncate text-[var(--ink)]">{x.focus === 0 ? '★ ' : ''}{x.label}</span>
             <span className="shrink-0 font-mono font-semibold text-[var(--ink)]">{x.n}</span>
           </div>
-          <div className="h-2 w-full rounded-full bg-[var(--paper-2)]" aria-hidden>
-            <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `max(${(x.n / max) * 100}%, 6px)` }} />
+          <div className="h-2 w-full rounded bg-[var(--paper-2)]" aria-hidden>
+            <div className="h-full rounded bg-[var(--accent)]" style={{ width: `max(${(x.n / max) * 100}%, 6px)` }} />
           </div>
         </li>
       ))}

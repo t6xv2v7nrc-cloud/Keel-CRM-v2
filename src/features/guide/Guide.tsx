@@ -49,8 +49,8 @@ export function GettingStarted() {
           className="text-[13px] text-[var(--ink-muted)] hover:text-[var(--ink)]">Put this away</button>
       </CardHeader>
       <div className="flex flex-col gap-3 px-5 py-4">
-        <div className="h-2 overflow-hidden rounded-full bg-[var(--paper-2)]" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-label="Steps done">
-          <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-700 ease-[var(--ease-out)]" style={{ width: `${(done / steps.length) * 100}%` }} />
+        <div className="h-2 overflow-hidden rounded bg-[var(--paper-2)]" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-label="Steps done">
+          <div className="h-full rounded bg-[var(--accent)] transition-[width] duration-700 ease-[var(--ease-out)]" style={{ width: `${(done / steps.length) * 100}%` }} />
         </div>
         <ul className="m-0 grid list-none gap-1 p-0 sm:grid-cols-2">
           {steps.map((s) => {
@@ -59,7 +59,7 @@ export function GettingStarted() {
             return (
               <li key={s.id}>
                 <Link to={s.href} className={`flex items-start gap-3 rounded-lg px-2.5 py-2 hover:bg-[var(--surface-2)] ${isNext ? 'bg-[var(--accent-soft)]' : ''}`}>
-                  <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${s.done ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]' : isNext ? 'border-[var(--accent)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] text-transparent'}`}>
+                  <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded border-2 ${s.done ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]' : isNext ? 'border-[var(--accent)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] text-transparent'}`}>
                     <Icon name="check" size={13} strokeWidth={3} />
                   </span>
                   <span className="min-w-0">
@@ -146,7 +146,7 @@ export function Tip({ id }: { id: TipId }) {
   const gotIt = () => { const s = read(TIPS_KEY); s.add(id); write(TIPS_KEY, s); setSeen(true); };
   return (
     <div role="note" className="keel-rise flex items-start gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow-card)]">
-      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--note-bg)] text-[var(--note-fg)]"><Icon name="bulb" size={15} /></span>
+      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded bg-[var(--note-bg)] text-[var(--note-fg)]"><Icon name="bulb" size={15} /></span>
       <p className="m-0 min-w-0 flex-1 text-[14px] leading-snug text-[var(--ink)]"><strong className="font-semibold">Tip: </strong>{TIPS[id]}</p>
       <button type="button" onClick={gotIt} className="shrink-0 rounded-md px-2 py-1 text-[13px] font-medium text-[var(--link)] hover:bg-[var(--surface-2)]">Got it</button>
     </div>

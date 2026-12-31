@@ -11,7 +11,7 @@ import { OutlookSendButton } from '../outlook/Outlook';
 import type { Activity, Applicant } from '../../lib/types';
 import { ClientMessage } from './ClientMessage';
 
-const chip = (on: boolean) => `inline-flex min-h-[36px] items-center rounded-full border px-3 text-[13px] font-medium ${on
+const chip = (on: boolean) => `inline-flex min-h-[36px] items-center rounded border px-3 text-[13px] font-medium ${on
   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 

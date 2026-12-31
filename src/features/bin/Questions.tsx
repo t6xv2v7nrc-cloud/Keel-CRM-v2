@@ -32,7 +32,7 @@ function Taps<T extends string | number | boolean>({ label, options, value, read
         const on = value === k, maybe = value == null && read === k;
         return (
           <button key={String(k)} type="button" aria-pressed={on || maybe} disabled={busy} onClick={() => onPick(on ? null : k)}
-            className={`inline-flex min-h-[40px] items-center gap-1 rounded-full border px-3.5 text-[14px] font-medium disabled:opacity-60 ${on
+            className={`inline-flex min-h-[40px] items-center gap-1 rounded border px-3.5 text-[14px] font-medium disabled:opacity-60 ${on
               ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]'
               : maybe ? 'border-dashed border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
               : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]'}`}>
@@ -65,7 +65,7 @@ function Row({ ask, why, needed, answered = !needed, children }: { ask: string; 
   return (
     <div className="flex flex-col gap-2 border-t border-[var(--line)] py-3 first:border-t-0 sm:flex-row sm:items-start sm:gap-4">
       <div className="flex min-w-0 items-start gap-2 sm:w-[200px] sm:shrink-0 sm:pt-2">
-        <span aria-hidden className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full"
+        <span aria-hidden className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded"
           style={!answered ? { boxShadow: `inset 0 0 0 1.5px var(${needed ? '--gold' : '--line-strong'})` } : { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
           {answered && <Icon name="check" size={11} strokeWidth={3} />}
         </span>

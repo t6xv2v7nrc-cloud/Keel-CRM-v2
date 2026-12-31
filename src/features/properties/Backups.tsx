@@ -52,7 +52,7 @@ export function Backups<T>({ load, stopsOf, idOf, what, sub, start = [], startOp
                   return (
                     <button key={r.rule} type="button" aria-pressed={on} onClick={() => flip(r.rule)}
                       title={`${r.n} ${r.n === 1 ? what.slice(0, -1) : what} held back by this${!on && !r.adds ? ', every one by something else too' : ''}`}
-                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors ${
+                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium transition-colors ${
                         on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : `bg-[var(--surface)] hover:border-[var(--accent)] ${r.adds ? 'border-[var(--line-strong)] text-[var(--ink)]' : 'border-[var(--line)] text-[var(--ink-muted)]'}`}`}>
                       {on && <Icon name="check" size={13} strokeWidth={2.6} />}
                       {RULE_LABEL[r.rule]}

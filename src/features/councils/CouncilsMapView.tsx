@@ -158,7 +158,7 @@ export function CouncilsMapView({ data }: { data: CouncilData }) {
 }
 
 const Swatch = ({ colour, words }: { colour: string; words: string }) => (
-  <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: colour }} />{words}</span>
+  <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded" style={{ background: colour }} />{words}</span>
 );
 
 /** Twelve weeks of emails with one council: what you sent up, what they sent down from the line. */
@@ -227,7 +227,7 @@ function OutlookLine({ ready, asOf }: { ready: boolean; asOf: string | null }) {
   return (
     <div className={strip}>
       {state?.ok
-        ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full" style={{ background: 'var(--good-bg)', color: 'var(--good-fg)' }}><Icon name="check" size={12} strokeWidth={3} /></span>
+        ? <span className="grid h-5 w-5 shrink-0 place-items-center rounded" style={{ background: 'var(--good-bg)', color: 'var(--good-fg)' }}><Icon name="check" size={12} strokeWidth={3} /></span>
         : <Icon name="mail" size={16} className="shrink-0" />}
       <span className="min-w-0 flex-1 basis-[220px]">Reading council emails from <strong className="break-all font-semibold text-[var(--ink)]">{account.email}</strong>: who, when and the subject, never the email itself.{state?.ok ? ` Checked at ${clockTime(state.at)}.` : ''}</span>
       <Button className={small} busy={sync.isPending} disabled={!sync.ready || sync.isPending} onClick={read}>{sync.isPending ? 'Reading…' : 'Check now'}</Button>
@@ -398,7 +398,7 @@ const Label = ({ children }: { children: ReactNode }) => <div className="mb-1 te
 function FeedRow({ f, council, onPick }: { f: FeedItem; council?: string; onPick?: () => void }) {
   return (
     <li className="flex items-start gap-2.5">
-      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full" style={{
+      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded" style={{
         background: f.kind === 'in' ? 'var(--accent-soft)' : f.kind === 'bounce' ? 'var(--danger-soft)' : f.kind === 'client' ? 'var(--gold-soft)' : 'var(--chip-bg)',
         color: f.kind === 'in' ? 'var(--accent-ink)' : f.kind === 'bounce' ? 'var(--danger)' : f.kind === 'client' ? 'var(--gold-ink)' : 'var(--chip-fg)' }}><Icon name={FEED[f.kind].icon} size={13} /></span>
       <span className="min-w-0 flex-1 text-[13px] text-[var(--ink)]">
