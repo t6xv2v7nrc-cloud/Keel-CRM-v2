@@ -301,10 +301,10 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
           <Part title="Their details">
             <div className="grid grid-cols-2 gap-3">
               <Field label="Name" value={a.full_name ?? ''} onChange={(e) => setA('full_name', e.target.value)} />
-              <Field label="Phone" mono value={a.phone ?? ''} onChange={(e) => setA('phone', e.target.value)} />
+              <Field label="Phone" figures value={a.phone ?? ''} onChange={(e) => setA('phone', e.target.value)} />
               <div className="col-span-2"><EmailField value={a.email ?? ''} onChange={(v) => setA('email', v || undefined)} /></div>
               {!notClient && <><Field label="Borough or council" value={a.referring_borough ?? a.council ?? ''} onChange={(e) => setA('referring_borough', e.target.value)} />
-              <Field label="Budget a month (£)" mono inputMode="numeric" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} onChange={(e) => setA('budget_pcm', e.target.value)} /></>}
+              <Field label="Budget a month (£)" figures inputMode="numeric" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} onChange={(e) => setA('budget_pcm', e.target.value)} /></>}
             </div>
 
             {/* The client's own message, saved to their notes so it can be searched */}

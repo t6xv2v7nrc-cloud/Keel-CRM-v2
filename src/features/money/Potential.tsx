@@ -40,7 +40,7 @@ export function PotentialList({ pots, byId, totals }: { pots: Potential[]; byId:
                 const client = byId.get(p.deal.applicant_id);
                 return (
                   <li key={p.deal.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-                    <span className="min-w-[110px] font-mono text-[17px] font-semibold text-[var(--ink)]">{p.amount != null ? moneyFee(p.amount) : 'Not known'}</span>
+                    <span className="min-w-[110px] tabular-nums text-[17px] font-semibold text-[var(--ink)]">{p.amount != null ? moneyFee(p.amount) : 'Not known'}</span>
                     <div className="min-w-[200px] flex-1">
                       <div className="text-[15px] font-medium text-[var(--ink)]">
                         {client ? <Link to={`/applicants/${client.id}`} className="hover:underline">{client.full_name}</Link> : 'Client'} · {shortAddress(p.deal.address)}

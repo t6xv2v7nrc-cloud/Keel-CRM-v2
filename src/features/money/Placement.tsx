@@ -201,7 +201,7 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
           : pct === null ? undefined
           : [amount != null ? `Keel ${money(Math.round(amount * pct) / 100)} of ${money(amount)}` : null,
             partnerName && theirPct != null ? `${partnerName} ${theirPct}%${amount != null ? `, ${money(Math.round(amount * theirPct) / 100)}` : ''}` : null].filter(Boolean).join(' · ') || undefined}>
-          <input inputMode="decimal" value={f.keel_share_pct} onChange={(e) => set('keel_share_pct', e.target.value)} placeholder="e.g. 50" className={`${box} font-mono`} />
+          <input inputMode="decimal" value={f.keel_share_pct} onChange={(e) => set('keel_share_pct', e.target.value)} placeholder="e.g. 50" className={`${box} tabular-nums`} />
         </Field>
         <Field label="Renters' Rights information sheet given">
           <input type="date" value={f.renters_rights_sheet_on} onChange={(e) => set('renters_rights_sheet_on', e.target.value)} className={box} />

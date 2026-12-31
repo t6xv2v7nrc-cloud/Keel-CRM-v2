@@ -120,7 +120,7 @@ function OfficerRow({ o, record, onCopy }: { o: Officer; record: OfficerRecord |
         </div>
         <div className="flex flex-wrap gap-x-3 text-[13px]">
           {o.email ? <a href={`mailto:${o.email}`} className="break-all text-[var(--link)] hover:underline">{o.email}</a> : <span className="text-[var(--ink-muted)]">No email</span>}
-          {o.phone && <a href={`tel:${o.phone.replace(/[^\d+]/g, '')}`} className="font-mono text-[var(--ink)] hover:text-[var(--link)]">{o.phone}</a>}
+          {o.phone && <a href={`tel:${o.phone.replace(/[^\d+]/g, '')}`} className="tabular-nums text-[var(--ink)] hover:text-[var(--link)]">{o.phone}</a>}
         </div>
         <button type="button" onClick={() => setOpen((v) => !v)} className="text-[13px] text-[var(--ink-muted)] hover:text-[var(--ink)] hover:underline">
           {o.clients.length} {o.clients.length === 1 ? 'client' : 'clients'}{o.active !== o.clients.length ? `, ${o.active} active` : ''}

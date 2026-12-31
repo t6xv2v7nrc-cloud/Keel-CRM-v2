@@ -346,7 +346,7 @@ export function PropertiesPage() {
       {needsUpdate && (
         <div role="alert" className="rounded-md border border-[var(--line-strong)] bg-[var(--note-bg)] p-4 text-[15px] text-[var(--note-fg)]">
           <strong>Lists cannot sync to your phone yet.</strong> The database needs a one-off update: in Supabase, open the SQL Editor,
-          paste in <code className="font-mono text-[13px]">supabase/migrations/0004_properties_import.sql</code> and click Run. Then reload this page.
+          paste in <code className="text-[13px]">supabase/migrations/0004_properties_import.sql</code> and click Run. Then reload this page.
           {deviceOnly.length > 0 && <> Your {plural(deviceOnly.length, 'property', 'properties')} saved on this device will move across then.</>}
         </div>
       )}
@@ -762,7 +762,7 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
             onChange={(e) => setText(e.target.value)}
             rows={10}
             placeholder={'Flat 2, 14 Bruce Grove, Tottenham, N17 6RA - Studio - £950 pcm bills inc\n45 Ballards Lane, North Finchley, N12 0DA - 1 bed flat - £1,300 pcm - available now\nUnits 1 & 2, 10 Kings Road, Edmonton N18 2AB - en-suite rooms - 1-bed LHA'}
-            className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 font-mono text-[13px] text-[var(--ink)] outline-none focus:border-[var(--hull)]"
+            className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 tabular-nums text-[13px] text-[var(--ink)] outline-none focus:border-[var(--hull)]"
           />
           <div className="flex flex-wrap items-end justify-between gap-3">
             <label className="flex flex-col gap-1">
@@ -833,7 +833,7 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
                         const pcm = /lha/i.test(v) || !pounds ? null : Math.round(Number(pounds[1].replace(/,/g, '')) * (weekly ? 52 / 12 : 1));
                         edit(d.key, { rent_text: v || null, rent_pcm: pcm });
                       }}
-                      className="min-h-[32px] w-[190px] rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 font-mono text-[13px] text-[var(--ink)]"
+                      className="min-h-[32px] w-[190px] rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 tabular-nums text-[13px] text-[var(--ink)]"
                     />
                     <LhaChip property={d} />
                     <select value={d.borough ?? ''} aria-label="Borough" onChange={(e) => edit(d.key, { borough: e.target.value || null })}

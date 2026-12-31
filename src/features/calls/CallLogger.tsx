@@ -62,7 +62,7 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
           ))}
         </div>
         {applicant.phone && (
-          <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 font-mono text-[13px] text-[var(--link)] hover:underline">
+          <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 tabular-nums text-[13px] text-[var(--link)] hover:underline">
             <Icon name="phone" size={14} /> {applicant.phone}
           </a>
         )}

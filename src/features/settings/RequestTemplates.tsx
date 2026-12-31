@@ -48,7 +48,7 @@ export function RequestTemplates({ draft, set }: { draft: AppSettings; set: <K e
           <span className="flex items-center gap-2 text-[13px] text-[var(--ink-muted)]">
             <input type="number" min={1} max={168} value={draft.requestFollowUpHours} aria-label="Hours before a chase is due"
               onChange={(e) => set('requestFollowUpHours', Math.min(168, Math.max(1, Number(e.target.value) || 24)))}
-              className="h-10 w-20 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 font-mono text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+              className="h-10 w-20 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 tabular-nums text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
             hours
           </span>
         </label>
@@ -69,7 +69,7 @@ export function RequestTemplates({ draft, set }: { draft: AppSettings; set: <K e
               A line with a client placeholder is written once per client. There is no placeholder for phone numbers, surnames or health: they never go to providers.
             </p>
             <ul className="m-0 grid list-none gap-0.5 p-0 text-[12px] text-[var(--ink-muted)]">
-              {REQUEST_PLACEHOLDERS.map(([k, v]) => <li key={k}><code className="font-mono text-[var(--ink)]">{k}</code> {v}</li>)}
+              {REQUEST_PLACEHOLDERS.map(([k, v]) => <li key={k}><code className="text-[var(--ink)]">{k}</code> {v}</li>)}
             </ul>
             {value !== DEFAULT_REQUEST_TEMPLATES[kind] && (
               <button type="button" onClick={() => set('requestTemplates', { ...draft.requestTemplates, [kind]: DEFAULT_REQUEST_TEMPLATES[kind] })}

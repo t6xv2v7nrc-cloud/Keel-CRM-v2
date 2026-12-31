@@ -226,7 +226,7 @@ function Figure({ label, value, sub, warn = false, onClick }: { label: string; v
       className="flex min-w-0 flex-col gap-0.5 px-4 py-3 text-left transition-colors hover:bg-[var(--surface-2)] sm:px-5 sm:py-4">
       <span className="flex items-baseline justify-between gap-3 sm:flex-col sm:items-start sm:gap-0.5">
         <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
-        <span className="font-mono text-[22px] font-semibold leading-tight text-[var(--ink)] sm:text-[26px]">{value}</span>
+        <span className="tabular-nums text-[22px] font-semibold leading-tight text-[var(--ink)] sm:text-[26px]">{value}</span>
       </span>
       <span className={`text-[13px] ${warn ? 'font-semibold text-[var(--gold-ink)]' : 'text-[var(--ink-muted)]'}`}>{sub}</span>
     </button>
@@ -256,7 +256,7 @@ function KeelSummary({ k, t, potential, potentialCount, ghost, ghostUnknown, noV
             `${money(k.paidYear)} since 6 April`].filter(Boolean).join(' · ')} />
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-2.5 text-[13px] text-[var(--ink-muted)] sm:px-5">
-        <span>Ghost total <strong className="font-mono text-[var(--ink)]">{money(ghost)}</strong>: owed plus every offer and viewing, if they all came good.</span>
+        <span>Ghost total <strong className="tabular-nums text-[var(--ink)]">{money(ghost)}</strong>: owed plus every offer and viewing, if they all came good.</span>
         {ghostUnknown > 0 && <span>{ghostUnknown} {ghostUnknown === 1 ? 'fee' : 'fees'} not known yet.</span>}
         {noViewing > 0 && <span>{noViewing} active {noViewing === 1 ? 'client has' : 'clients have'} no viewing yet.</span>}
         <Help topic="ghost" />

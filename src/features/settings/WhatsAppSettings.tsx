@@ -70,7 +70,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
           <textarea id="wa-message" rows={8} value={draft.whatsappMessage} onChange={(e) => set('whatsappMessage', e.target.value)}
             className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
           <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-[var(--ink-muted)]">
-            {PLACEHOLDERS.map(([k, v]) => <li key={k}><code className="font-mono text-[var(--ink)]">{k}</code> {v}</li>)}
+            {PLACEHOLDERS.map(([k, v]) => <li key={k}><code className="text-[var(--ink)]">{k}</code> {v}</li>)}
           </ul>
           {draft.whatsappMessage !== DEFAULT_WHATSAPP_MESSAGE && (
             <button type="button" onClick={() => set('whatsappMessage', DEFAULT_WHATSAPP_MESSAGE)} className="self-start text-[13px] text-[var(--link)] hover:underline">
@@ -103,8 +103,8 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
             <textarea rows={4} value={draft[viewingKind]} onChange={(e) => set(viewingKind, e.target.value)} aria-label={`Wording for ${viewingLabel.toLowerCase()}`}
               className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
             <p className="m-0 text-[13px] text-[var(--ink-muted)]">
-              <code className="font-mono text-[var(--ink)]">{'{address}'}</code> the property, <code className="font-mono text-[var(--ink)]">{'{when}'}</code> the day and time,{' '}
-              <code className="font-mono text-[var(--ink)]">{'{old when}'}</code> the time before it moved or was cancelled.
+              <code className="text-[var(--ink)]">{'{address}'}</code> the property, <code className="text-[var(--ink)]">{'{when}'}</code> the day and time,{' '}
+              <code className="text-[var(--ink)]">{'{old when}'}</code> the time before it moved or was cancelled.
               Sent from a booked viewing on the client's page or on Home.
             </p>
             {draft[viewingKind] !== viewingDefault && (
@@ -131,9 +131,9 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
             <textarea rows={8} value={draft[answerKind]} onChange={(e) => set(answerKind, e.target.value)} aria-label={`Wording for ${answerLabel.toLowerCase()}`}
               className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
             <p className="m-0 text-[13px] text-[var(--ink-muted)]">
-              <code className="font-mono text-[var(--ink)]">{'{first name}'}</code> the client, <code className="font-mono text-[var(--ink)]">{'{my name}'}</code> whoever sends it
-              {answerKind === 'rejectMessage' && <>, <code className="font-mono text-[var(--ink)]">{'{reason}'}</code> a kind sentence for the reason picked (your own notes never go in it)</>}
-              {answerKind === 'askMessage' && <>, <code className="font-mono text-[var(--ink)]">{'{questions}'}</code> only what is missing for that client, numbered</>}.
+              <code className="text-[var(--ink)]">{'{first name}'}</code> the client, <code className="text-[var(--ink)]">{'{my name}'}</code> whoever sends it
+              {answerKind === 'rejectMessage' && <>, <code className="text-[var(--ink)]">{'{reason}'}</code> a kind sentence for the reason picked (your own notes never go in it)</>}
+              {answerKind === 'askMessage' && <>, <code className="text-[var(--ink)]">{'{questions}'}</code> only what is missing for that client, numbered</>}.
               {answerKind === 'askMessage' ? ' Opened by tapping Needs info on a client.' : ' Used in the Bin, and when a referral is rejected on a client\'s page.'}
             </p>
             {draft[answerKind] !== answerDefault && (
@@ -178,7 +178,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
             <textarea id="wa-recommend" rows={7} value={draft.whatsappRecommend} onChange={(e) => set('whatsappRecommend', e.target.value)}
               className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px] text-[var(--ink-muted)]">
-              {RECOMMEND_PLACEHOLDERS.map(([k, v]) => <li key={k}><code className="font-mono text-[var(--ink)]">{k}</code> {v}</li>)}
+              {RECOMMEND_PLACEHOLDERS.map(([k, v]) => <li key={k}><code className="text-[var(--ink)]">{k}</code> {v}</li>)}
             </ul>
             <p className="m-0 text-[13px] text-[var(--ink-muted)]">
               Sent from a housed client's Progress card, for them to forward to friends. Keep council incentives out of it: it goes to the public.

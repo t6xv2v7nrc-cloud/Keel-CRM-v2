@@ -65,7 +65,7 @@ export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
                     </button>
                     {isOpen && (
                       <div className="ml-[26px] flex flex-col gap-2">
-                        <pre className="m-0 max-h-[320px] overflow-auto whitespace-pre-wrap rounded-md bg-[var(--surface-2)] p-3 font-mono text-[13px] text-[var(--ink)]">
+                        <pre className="m-0 max-h-[320px] overflow-auto whitespace-pre-wrap rounded-md bg-[var(--surface-2)] p-3 text-[13px] text-[var(--ink)]">
                           {item.raw_text || 'No text was kept for this item.'}
                         </pre>
                         <div className="flex flex-wrap gap-2">
@@ -100,7 +100,7 @@ export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
                     {item.detected_type?.replace(/_/g, ' ') ?? 'filed'}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[15px] text-[var(--ink)]">{item.extraction?.summary ?? '·'}</span>
-                  <span className="font-mono text-[13px] text-[var(--ink-muted)]">{timeAgo(item.confirmed_at)}</span>
+                  <span className="tabular-nums text-[13px] text-[var(--ink-muted)]">{timeAgo(item.confirmed_at)}</span>
                 </Link>
               </li>
             ))}

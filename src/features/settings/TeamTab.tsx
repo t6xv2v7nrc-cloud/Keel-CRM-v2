@@ -141,7 +141,7 @@ function InviteCard({ ownerName }: { ownerName: string | null }) {
         {made ? (
           <div className="keel-rise flex flex-col gap-3">
             <p className="m-0 text-[15px] text-[var(--ink)]"><strong>{made.email}</strong> is on the team, seeing available homes only. Send them this link so they can choose a password. It works once and runs out, so send it now.</p>
-            <p className="m-0 select-all break-all rounded-md bg-[var(--surface-2)] p-3 font-mono text-[13px] text-[var(--ink)]">{made.link}</p>
+            <p className="m-0 select-all break-all rounded-md bg-[var(--surface-2)] p-3 text-[13px] text-[var(--ink)]">{made.link}</p>
             <div className="flex flex-wrap gap-2">
               <a href={waLink(null, words)} target="_blank" rel="noreferrer" className="no-underline"><Button variant="primary" className={small}><Icon name="chat" size={14} />Send on WhatsApp</Button></a>
               <a href={`mailto:${made.email}?subject=${encodeURIComponent('Your invite to Keel')}&body=${encodeURIComponent(words)}`} className="no-underline"><Button className={small}><Icon name="mail" size={14} />Email it</Button></a>

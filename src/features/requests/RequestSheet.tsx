@@ -157,7 +157,7 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
         </div>
 
         <div className="flex flex-col gap-5 overflow-y-auto px-5 py-4">
-          {!ready && <Note>Requests need a one-off database update: run <code className="font-mono">supabase/migrations/0010_providers_requests.sql</code> in the Supabase SQL Editor.</Note>}
+          {!ready && <Note>Requests need a one-off database update: run <code>supabase/migrations/0010_providers_requests.sql</code> in the Supabase SQL Editor.</Note>}
           {ready && !provider && (
             <Note>
               No provider for this property{property.source_tag ? ` (its list is tagged ${property.source_tag})` : ''}.{' '}

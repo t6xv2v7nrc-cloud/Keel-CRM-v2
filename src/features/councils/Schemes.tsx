@@ -138,7 +138,7 @@ function SchemeEditor({ scheme, council, onDone }: { scheme: CouncilScheme | nul
         <Field label="Route mailbox" hint={mailboxOk ? 'Where listings for this scheme go' : 'That does not look like an email address'}>
           <input type="email" value={f.route_mailbox} onChange={(e) => set('route_mailbox')(e.target.value)} placeholder="e.g. rental.alert@islington.gov.uk" className={box} />
         </Field>
-        <Field label="Most it pays (£)"><input inputMode="decimal" value={f.max_incentive} onChange={(e) => set('max_incentive')(e.target.value)} placeholder="e.g. 5000" className={`${box} font-mono`} /></Field>
+        <Field label="Most it pays (£)"><input inputMode="decimal" value={f.max_incentive} onChange={(e) => set('max_incentive')(e.target.value)} placeholder="e.g. 5000" className={`${box} tabular-nums`} /></Field>
         <Field label="Incentive terms" wide><input value={f.incentive_terms} onChange={(e) => set('incentive_terms')(e.target.value)} placeholder="What they pay, to whom, and when" className={box} /></Field>
         <Field label="Documents needed" wide><input value={f.documents_required} onChange={(e) => set('documents_required')(e.target.value)} placeholder="e.g. gas, EICR, EPC, licence, landlord ID" className={box} /></Field>
         <label className="flex items-center gap-2 text-[14px] text-[var(--ink)]">

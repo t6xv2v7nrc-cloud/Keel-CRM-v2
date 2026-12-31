@@ -142,10 +142,10 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
             <div className="text-[13px] text-[var(--ink-muted)]">In matching, a rent up to this much over a client's LHA is a small top-up; more than this counts against the match.</div>
           </div>
           <span className="flex items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] focus-within:border-[var(--accent)]">
-            <span className="pl-2.5 font-mono text-[15px] text-[var(--ink-muted)]">£</span>
+            <span className="pl-2.5 tabular-nums text-[15px] text-[var(--ink-muted)]">£</span>
             <input type="number" min={0} step={10} value={draft.lhaLeeway} aria-label="Top-up a client might cover"
               onChange={(e) => set('lhaLeeway', Math.max(0, Number(e.target.value) || 0))}
-              className="h-10 w-24 bg-transparent px-2.5 font-mono text-[15px] text-[var(--ink)] outline-none" />
+              className="h-10 w-24 bg-transparent px-2.5 tabular-nums text-[15px] text-[var(--ink)] outline-none" />
           </span>
         </div>
 
@@ -160,7 +160,7 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
             <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] rounded-md border border-[var(--line)] p-0">
               {lha.postcodes.map((r) => (
                 <li key={`db-${r.postcode_prefix}`} className="flex items-center gap-3 px-3 py-2 text-[15px]">
-                  <span className="w-16 shrink-0 font-mono font-semibold text-[var(--ink)]">{r.postcode_prefix}</span>
+                  <span className="w-16 shrink-0 tabular-nums font-semibold text-[var(--ink)]">{r.postcode_prefix}</span>
                   <Icon name="arrowRight" size={14} className="shrink-0 text-[var(--ink-muted)]" />
                   <span className="min-w-0 flex-1 text-[var(--ink)]">{r.brma}{r.manual_override && <span className="text-[13px] text-[var(--ink-muted)]"> · checked by hand</span>}</span>
                   {isOwner && (
@@ -175,7 +175,7 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
               ))}
               {settingsOnes.map(([k, v]) => (
                 <li key={`set-${k}`} className="flex items-center gap-3 px-3 py-2 text-[15px]">
-                  <span className="w-16 shrink-0 font-mono font-semibold text-[var(--ink)]">{k}</span>
+                  <span className="w-16 shrink-0 tabular-nums font-semibold text-[var(--ink)]">{k}</span>
                   <Icon name="arrowRight" size={14} className="shrink-0 text-[var(--ink-muted)]" />
                   <span className="min-w-0 flex-1 text-[var(--ink)]">{v}</span>
                   <button type="button" onClick={() => { const next = { ...draft.lhaAreaOverrides }; delete next[k]; set('lhaAreaOverrides', next); }}
@@ -188,7 +188,7 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
           )}
           <div className="flex flex-wrap items-center gap-2">
             <input value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="e.g. N17 or Barnet" aria-label="Postcode district, sector or borough" maxLength={24}
-              className="h-9 w-32 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 font-mono text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+              className="h-9 w-32 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 tabular-nums text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
             <Icon name="arrowRight" size={14} className="text-[var(--ink-muted)]" />
             <BrmaSelect value={area} onChange={setArea} placeholder="Choose the area…" label="Correct area"
               className="h-9 max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />

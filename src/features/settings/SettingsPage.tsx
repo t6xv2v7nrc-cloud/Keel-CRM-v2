@@ -360,10 +360,10 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           <Row icon="clock" title="Working hours" text="Monday to Friday. Reply targets only count these hours, so a nomination at 5pm on Friday is due by Monday morning.">
             <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-muted)]">
               <input type="time" value={draft.responses.dayStart} aria-label="Working day starts" onChange={(e) => e.target.value && set('responses', { ...draft.responses, dayStart: e.target.value })}
-                className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 font-mono text-[15px] text-[var(--ink)]" />
+                className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 tabular-nums text-[15px] text-[var(--ink)]" />
               to
               <input type="time" value={draft.responses.dayEnd} aria-label="Working day ends" onChange={(e) => e.target.value && set('responses', { ...draft.responses, dayEnd: e.target.value })}
-                className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 font-mono text-[15px] text-[var(--ink)]" />
+                className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 tabular-nums text-[15px] text-[var(--ink)]" />
             </span>
           </Row>
           <Row icon="calendar" title="Stop chasing after" text="Nominations and viewings older than this drop off Waiting on us.">
@@ -396,7 +396,7 @@ function MoneySettings({ draft, set }: { draft: AppSettings; set: <K extends key
     <span className="flex flex-wrap items-center gap-2">
       <input type="number" min={0} value={draft[key].n} aria-label={`${label}: how long`}
         onChange={(e) => set(key, { ...draft[key], n: Math.max(0, Number(e.target.value) || 0) })}
-        className="h-10 w-20 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 font-mono text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+        className="h-10 w-20 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 tabular-nums text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
       <select value={draft[key].unit} aria-label={`${label}: unit`} onChange={(e) => set(key, { ...draft[key], unit: e.target.value as DueRule['unit'] })} className={box}>
         <option value="days">days</option><option value="weeks">weeks</option><option value="months">months</option>
       </select>
@@ -429,7 +429,7 @@ function MoneySettings({ draft, set }: { draft: AppSettings; set: <K extends key
           <textarea id="fee-chase" rows={4} value={draft.feeChaseMessage} onChange={(e) => set('feeChaseMessage', e.target.value)}
             className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
           <p className="m-0 text-[12px] text-[var(--ink-muted)]">
-            Placeholders: <code className="font-mono text-[var(--ink)]">{'{provider_first_name} {amount} {client_first_name} {property_address} {due_date} {my_name}'}</code>
+            Placeholders: <code className="text-[var(--ink)]">{'{provider_first_name} {amount} {client_first_name} {property_address} {due_date} {my_name}'}</code>
           </p>
           {draft.feeChaseMessage !== DEFAULT_FEE_CHASE && (
             <button type="button" onClick={() => set('feeChaseMessage', DEFAULT_FEE_CHASE)} className="self-start text-[13px] text-[var(--link)] hover:underline">Use the standard wording</button>
@@ -496,7 +496,7 @@ function TargetsSettings({ draft, set }: { draft: AppSettings; set: <K extends k
 function GoalBox({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <input type="number" min={0} value={value} aria-label={label} onChange={(e) => { const n = Math.round(Number(e.target.value)); if (Number.isFinite(n)) onChange(Math.max(0, n)); }}
-      className="h-10 w-20 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 font-mono text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+      className="h-10 w-20 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 tabular-nums text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
   );
 }
 
@@ -538,10 +538,10 @@ function InvoiceSettingsCard({ draft, set }: { draft: AppSettings; set: <K exten
   const missing = missingDetails(inv);
   const put = <K extends keyof InvoiceSettings>(k: K, v: InvoiceSettings[K]) => set('invoice', { ...inv, [k]: v });
   const box = 'h-10 w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
-  const text = (k: 'businessName' | 'email' | 'phone' | 'companyNumber' | 'vatNumber' | 'bankName' | 'accountName' | 'sortCode' | 'accountNumber' | 'prefix', label: string, extra: { placeholder?: string; mono?: boolean } = {}) => (
+  const text = (k: 'businessName' | 'email' | 'phone' | 'companyNumber' | 'vatNumber' | 'bankName' | 'accountName' | 'sortCode' | 'accountNumber' | 'prefix', label: string, extra: { placeholder?: string; figures?: boolean } = {}) => (
     <label className="flex flex-col gap-1.5">
       <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
-      <input value={inv[k]} onChange={(e) => put(k, e.target.value)} placeholder={extra.placeholder} className={`${box} ${extra.mono ? 'font-mono' : ''}`} />
+      <input value={inv[k]} onChange={(e) => put(k, e.target.value)} placeholder={extra.placeholder} className={`${box} ${extra.figures ? 'tabular-nums' : ''}`} />
     </label>
   );
   return (
@@ -557,43 +557,43 @@ function InvoiceSettingsCard({ draft, set }: { draft: AppSettings; set: <K exten
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           {text('businessName', 'Business name')}
-          {text('companyNumber', 'Company number', { placeholder: 'Optional', mono: true })}
+          {text('companyNumber', 'Company number', { placeholder: 'Optional', figures: true })}
           <label className="flex flex-col gap-1.5 sm:row-span-2">
             <span className="text-[13px] font-medium text-[var(--ink-muted)]">Address (one line each)</span>
             <textarea rows={4} value={inv.address} onChange={(e) => put('address', e.target.value)} className={`${box} h-auto py-2`} />
           </label>
           {text('email', 'Email')}
-          {text('phone', 'Phone', { mono: true })}
+          {text('phone', 'Phone', { figures: true })}
         </div>
         <div className="grid gap-4 border-t border-[var(--line)] pt-4 sm:grid-cols-2">
           {text('accountName', 'Account name')}
           {text('bankName', 'Bank', { placeholder: 'Optional' })}
-          {text('sortCode', 'Sort code', { placeholder: '00-00-00', mono: true })}
-          {text('accountNumber', 'Account number', { mono: true })}
+          {text('sortCode', 'Sort code', { placeholder: '00-00-00', figures: true })}
+          {text('accountNumber', 'Account number', { figures: true })}
           <label className="flex flex-col gap-1.5 sm:col-span-2">
             <span className="text-[13px] font-medium text-[var(--ink-muted)]">Line under the bank details</span>
             <input value={inv.terms} onChange={(e) => put('terms', e.target.value)} className={box} />
           </label>
         </div>
         <div className="grid gap-4 border-t border-[var(--line)] pt-4 sm:grid-cols-2">
-          {text('prefix', 'Invoice numbers start with', { mono: true })}
+          {text('prefix', 'Invoice numbers start with', { figures: true })}
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] font-medium text-[var(--ink-muted)]">Lowest number to use</span>
-            <input type="number" min={1} value={inv.startAt} onChange={(e) => put('startAt', Math.max(1, Math.floor(Number(e.target.value) || 1)))} className={`${box} font-mono`} />
-            <span className="text-[12px] text-[var(--ink-muted)]">Next invoice: <strong className="font-mono text-[var(--ink)]">{next}</strong> (never a number already used; numbers are 4 digits, so start with KL-INV- for KL-INV-0105)</span>
+            <input type="number" min={1} value={inv.startAt} onChange={(e) => put('startAt', Math.max(1, Math.floor(Number(e.target.value) || 1)))} className={`${box} tabular-nums`} />
+            <span className="text-[12px] text-[var(--ink-muted)]">Next invoice: <strong className="tabular-nums text-[var(--ink)]">{next}</strong> (never a number already used; numbers are 4 digits, so start with KL-INV- for KL-INV-0105)</span>
           </label>
           <label className="flex items-center gap-2 text-[15px] text-[var(--ink)]">
             <input type="checkbox" checked={inv.vatRegistered} onChange={(e) => put('vatRegistered', e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
             VAT registered (fees include VAT at 20%, shown on the invoice)
           </label>
-          {inv.vatRegistered && text('vatNumber', 'VAT number', { mono: true })}
+          {inv.vatRegistered && text('vatNumber', 'VAT number', { figures: true })}
         </div>
         <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
           <label htmlFor="invoice-message" className="text-[15px] font-medium text-[var(--ink)]">Wording when sending an invoice on WhatsApp</label>
           <textarea id="invoice-message" rows={4} value={draft.invoiceMessage} onChange={(e) => set('invoiceMessage', e.target.value)}
             className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
           <p className="m-0 text-[12px] text-[var(--ink-muted)]">
-            Placeholders: <code className="font-mono text-[var(--ink)]">{'{provider_first_name} {invoice_number} {amount} {client_first_name} {property_address} {due_date} {account_name} {sort_code} {account_number} {my_name}'}</code>
+            Placeholders: <code className="text-[var(--ink)]">{'{provider_first_name} {invoice_number} {amount} {client_first_name} {property_address} {due_date} {account_name} {sort_code} {account_number} {my_name}'}</code>
           </p>
           {draft.invoiceMessage !== DEFAULT_INVOICE_MESSAGE && (
             <button type="button" onClick={() => set('invoiceMessage', DEFAULT_INVOICE_MESSAGE)} className="self-start text-[13px] text-[var(--link)] hover:underline">Use the standard wording</button>
@@ -709,10 +709,10 @@ function NumberField({ label, value, onChange, min, step = 1, prefix }: {
     <label className="flex items-center gap-2 text-[13px] text-[var(--ink-muted)]">
       <span className="sr-only sm:not-sr-only">{label}</span>
       <span className="flex items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] focus-within:border-[var(--accent)]">
-        {prefix && <span className="pl-2.5 font-mono text-[15px] text-[var(--ink-muted)]">{prefix}</span>}
+        {prefix && <span className="pl-2.5 tabular-nums text-[15px] text-[var(--ink-muted)]">{prefix}</span>}
         <input type="number" value={value} min={min} step={step} aria-label={label}
           onChange={(e) => { const n = Number(e.target.value); if (!Number.isNaN(n)) onChange(Math.max(min ?? -Infinity, n)); }}
-          className="h-10 w-24 bg-transparent px-2.5 font-mono text-[15px] text-[var(--ink)] outline-none" />
+          className="h-10 w-24 bg-transparent px-2.5 tabular-nums text-[15px] text-[var(--ink)] outline-none" />
       </span>
     </label>
   );

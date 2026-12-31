@@ -195,7 +195,7 @@ function QueueRow({ a, lastCall, label, overdue, owner, canClaim }: {
           </div>
         </div>
         {a.phone && (
-          <a href={`tel:${a.phone}`} className="hidden items-center gap-1.5 font-mono text-[13px] text-[var(--link)] hover:underline sm:inline-flex">
+          <a href={`tel:${a.phone}`} className="hidden items-center gap-1.5 tabular-nums text-[13px] text-[var(--link)] hover:underline sm:inline-flex">
             <Icon name="phone" size={14} />{a.phone}
           </a>
         )}
@@ -237,7 +237,7 @@ function RecentRow({ c, a }: { c: Call; a?: Applicant }) {
         </div>
         {c.notes && <p className="m-0 mt-0.5 truncate text-[13px] text-[var(--ink)]" title={c.notes}>{c.notes}</p>}
       </div>
-      <span className="shrink-0 font-mono text-[13px] text-[var(--ink-muted)]">
+      <span className="shrink-0 tabular-nums text-[13px] text-[var(--ink-muted)]">
         {sameDay ? clockTime(c.created_at) : timeAgo(c.created_at)}
       </span>
     </li>

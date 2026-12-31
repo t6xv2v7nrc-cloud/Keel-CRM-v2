@@ -135,7 +135,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           onChange={(on) => save({ requirements: withSelfContained(a.requirements, on) },
             on ? 'Self-contained only: no rooms, en-suites or shared houses' : 'Shared accommodation is fine again')} />
         {'benefit_cap' in a ? (
-          <Box label="Postcode area they want" value={a.postcode_area ?? ''} placeholder="e.g. HA1, HA2 or UB" mono onSave={(v) => {
+          <Box label="Postcode area they want" value={a.postcode_area ?? ''} placeholder="e.g. HA1, HA2 or UB" figures onSave={(v) => {
             const value = v.trim().toUpperCase().replace(/\s*,\s*/g, ', ') || null;
             if ((a.postcode_area ?? null) === value) return;
             save({ postcode_area: value }, value ? `Postcode area set to ${value}` : 'Postcode area cleared');
@@ -152,7 +152,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
             if (!v.trim()) { toast('A client needs a name', 'danger'); return; }
             if (v.trim() !== a.full_name) save({ full_name: v.trim() }, `Name changed to ${v.trim()}`);
           }} />
-          <Box label="Phone" value={a.phone ?? ''} mono placeholder="07..." onSave={text('Phone', 'phone')} />
+          <Box label="Phone" value={a.phone ?? ''} figures placeholder="07..." onSave={text('Phone', 'phone')} />
           <EmailBox applicantId={a.id} value={a.email ?? ''} placeholder="name@example.com" onSave={text('Email', 'email')} />
           <Box label="Date of birth" type="date" value={a.date_of_birth ?? ''} onSave={(v) => {
             const value = v || null;
@@ -169,7 +169,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           {check && <Amber>{check}</Amber>}
           <Box label="Adults" value={a.adults != null ? String(a.adults) : ''} type="number" onSave={number('Adults', 'adults')} />
           <Box label="Children" value={a.children != null ? String(a.children) : ''} type="number" onSave={number('Children', 'children')} />
-          <Box label="Budget pcm" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} type="number" mono prefix="£"
+          <Box label="Budget pcm" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} type="number" figures prefix="£"
             onSave={number('Budget', 'budget_pcm', (n) => `£${grouped(n)}`)} />
           {'bedrooms_needed' in a ? (
             <Row label="Bedrooms needed">
@@ -276,15 +276,15 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
               if ((a.move_by ?? null) === value) return;
               save({ move_by: value }, value ? `Must move by ${shortDate(value)}` : 'Move-by date cleared');
             }} />
-            <Box label="Top-up they can pay" value={a.max_top_up != null ? String(a.max_top_up) : ''} type="number" mono prefix="£" placeholder="0"
+            <Box label="Top-up they can pay" value={a.max_top_up != null ? String(a.max_top_up) : ''} type="number" figures prefix="£" placeholder="0"
               onSave={number('Top-up a month', 'max_top_up', (n) => `£${grouped(n)}`)} />
             <Box label="Must live near" value={a.anchor ?? ''} placeholder="e.g. mum, they care for her" onSave={text('Must live near', 'anchor')} />
-            <Box label="Its postcode" value={a.anchor_postcode ?? ''} mono placeholder="e.g. HA1 3UJ" onSave={(v) => {
+            <Box label="Its postcode" value={a.anchor_postcode ?? ''} figures placeholder="e.g. HA1 3UJ" onSave={(v) => {
               const value = v.trim().toUpperCase() || null;
               if ((a.anchor_postcode ?? null) === value) return;
               save({ anchor_postcode: value }, value ? `Must live near ${value}` : 'Postcode they must live near cleared');
             }} />
-            <Box label="Longest journey (minutes)" value={a.max_travel_mins != null ? String(a.max_travel_mins) : ''} type="number" mono placeholder="e.g. 30"
+            <Box label="Longest journey (minutes)" value={a.max_travel_mins != null ? String(a.max_travel_mins) : ''} type="number" figures placeholder="e.g. 30"
               onSave={number('Longest journey', 'max_travel_mins', (n) => `${n} minutes`)} />
             <Row label="Women only">
               <YesNo value={a.female_only} onChange={(v) => save({ female_only: v }, `Women only set to ${yesNoWord(v)}`)} />
@@ -309,7 +309,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           <div className="flex min-w-0 flex-col gap-1">
             <EmailBox applicantId={a.id} value={a.officer_email ?? ''} placeholder="Not given" onSave={text('Officer email', 'officer_email')} />
           </div>
-          <Box label="Phone" value={a.officer_phone ?? ''} placeholder="Not given" mono onSave={text('Officer phone', 'officer_phone')} />
+          <Box label="Phone" value={a.officer_phone ?? ''} placeholder="Not given" figures onSave={text('Officer phone', 'officer_phone')} />
         </div>
       </Section>
       </>}
@@ -496,8 +496,8 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** A text or number box that saves when you leave it or press Enter. */
-function Box({ label, value, onSave, placeholder, mono = false, type = 'text', prefix, wide = false }: {
-  label: string; value: string; onSave: (v: string) => void; placeholder?: string; mono?: boolean; type?: 'text' | 'number' | 'date'; prefix?: string; wide?: boolean;
+function Box({ label, value, onSave, placeholder, figures = false, type = 'text', prefix, wide = false }: {
+  label: string; value: string; onSave: (v: string) => void; placeholder?: string; figures?: boolean; type?: 'text' | 'number' | 'date'; prefix?: string; wide?: boolean;
 }) {
   const [v, setV] = useState(value);
   const [was, setWas] = useState(value);
@@ -506,11 +506,11 @@ function Box({ label, value, onSave, placeholder, mono = false, type = 'text', p
     <label className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <span className="min-w-0 text-[15px] text-[var(--ink)]">{label}</span>
       <span className={`ml-auto flex max-w-full items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] focus-within:border-[var(--accent)] ${wide ? 'min-w-0 flex-1 basis-[240px]' : 'w-[220px]'}`}>
-        {prefix && <span className="pl-2.5 font-mono text-[15px] text-[var(--ink-muted)]">{prefix}</span>}
+        {prefix && <span className="pl-2.5 tabular-nums text-[15px] text-[var(--ink-muted)]">{prefix}</span>}
         <input value={v} type={type} min={type === 'number' ? 0 : undefined} placeholder={placeholder} aria-label={label}
           onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)}
           onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setV(value); }}
-          className={`h-9 w-full min-w-0 bg-transparent px-2.5 text-[15px] text-[var(--ink)] outline-none ${mono ? 'font-mono' : ''}`} />
+          className={`h-9 w-full min-w-0 bg-transparent px-2.5 text-[15px] text-[var(--ink)] outline-none ${figures ? 'tabular-nums' : ''}`} />
       </span>
     </label>
   );

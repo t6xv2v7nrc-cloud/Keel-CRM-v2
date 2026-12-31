@@ -109,7 +109,7 @@ export function NumbersPage() {
                 <Link key={h.key} to="/councils?tab=officers" className="flex min-w-0 flex-col rounded-md border border-[var(--line)] px-3 py-2 hover:border-[var(--accent)]"
                   style={{ background: h.warn && n > 0 ? 'var(--note-bg)' : 'var(--surface)' }}>
                   <span className={`text-[12px] font-medium ${h.warn && n > 0 ? 'text-[var(--note-fg)]' : 'text-[var(--ink-muted)]'}`}>{h.label}</span>
-                  <span className="font-mono text-[20px] font-semibold text-[var(--ink)]">{n}</span>
+                  <span className="tabular-nums text-[20px] font-semibold text-[var(--ink)]">{n}</span>
                 </Link>
               );
             })}
@@ -131,7 +131,7 @@ function BarList({ items, empty }: { items: Count[]; empty: string }) {
         <li key={x.key} className="flex flex-col gap-1" title={`${x.label}: ${x.n} of ${all} (${Math.round((x.n / all) * 100)}%)`}>
           <div className="flex items-baseline justify-between gap-3 text-[14px]">
             <span className="min-w-0 truncate text-[var(--ink)]">{x.focus === 0 ? '★ ' : ''}{x.label}</span>
-            <span className="shrink-0 font-mono font-semibold text-[var(--ink)]">{x.n}</span>
+            <span className="shrink-0 tabular-nums font-semibold text-[var(--ink)]">{x.n}</span>
           </div>
           <div className="h-2 w-full rounded bg-[var(--paper-2)]" aria-hidden>
             <div className="h-full rounded bg-[var(--accent)]" style={{ width: `max(${(x.n / max) * 100}%, 6px)` }} />

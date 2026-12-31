@@ -185,7 +185,7 @@ function LogCard() {
                     <li key={l.key}>
                       {head && <div className="bg-[var(--surface-2)] px-5 py-1.5 text-[13px] font-semibold text-[var(--ink-muted)]">{d}</div>}
                       <div className="flex gap-3 border-b border-[var(--line)] px-5 py-2.5 text-[15px]">
-                        <span className="w-[62px] shrink-0 font-mono text-[13px] leading-[22px] text-[var(--ink-muted)]">{clockTime(new Date(l.at))}</span>
+                        <span className="w-[62px] shrink-0 tabular-nums text-[13px] leading-[22px] text-[var(--ink-muted)]">{clockTime(new Date(l.at))}</span>
                         <span className="min-w-0 flex-1 text-[var(--ink)] [overflow-wrap:anywhere]">
                           <strong className="font-semibold">{l.actor ? (l.actor === people.meId ? 'You' : people.nameOf(l.actor) ?? 'Someone who has left') : 'Keel'}</strong>{' '}
                           {l.client_id && names.has(l.client_id) ? <Link to={`/applicants/${l.client_id}`} className="text-[var(--ink)] underline decoration-[var(--line-strong)] underline-offset-4 hover:decoration-[var(--accent)]">{l.words}</Link> : l.words}

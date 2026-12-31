@@ -82,7 +82,7 @@
   /* Type */
   --font-display: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
   --font-body:    'IBM Plex Sans', system-ui, sans-serif;
-  --font-mono:    'IBM Plex Mono', ui-monospace, monospace;
+  --font-mono:    'IBM Plex Mono', ui-monospace, monospace;  /* the invoice sheet only */
 
   /* Scale: 13 / 15 (base) / 18 / 22 / 28 */
   --text-xs: 13px;
