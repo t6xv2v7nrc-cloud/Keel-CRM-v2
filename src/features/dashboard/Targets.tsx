@@ -79,9 +79,9 @@ function PeriodBars({ period, lines }: { period: Period; lines: TargetLine[] }) 
 /** One target: how far, where an even pace would be, and whether that is on track. Colour is never the only sign. */
 export function TargetBar({ line, period }: { line: TargetLine; period: Period }) {
   const reached = line.share >= 1;
-  const status = reached ? { icon: 'check' as const, text: 'Target reached', color: 'var(--accent-ink)' }
-    : line.onTrack ? { icon: 'check' as const, text: 'On track', color: 'var(--accent-ink)' }
-    : { icon: 'alert' as const, text: 'Behind pace', color: 'var(--note-fg)' };
+  const status = reached ? { icon: 'check' as const, text: 'Target reached', color: 'var(--accent-ink)', late: false }
+    : line.onTrack ? { icon: 'check' as const, text: 'On track', color: 'var(--accent-ink)', late: false }
+    : { icon: 'alert' as const, text: 'Behind pace', color: 'var(--ink)', late: true };
   const pct = Math.round(line.share * 100);
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -99,8 +99,8 @@ export function TargetBar({ line, period }: { line: TargetLine; period: Period }
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 text-[13px]">
         <span className="text-[var(--ink-muted)]">{line.words}</span>
-        <span className="inline-flex items-center gap-1 font-medium" style={{ color: status.color }}>
-          <Icon name={status.icon} size={13} />{status.text}
+        <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: status.color }}>
+          <Icon name={status.icon} size={13} className={status.late ? 'keel-mark' : ''} />{status.text}
         </span>
       </div>
     </div>

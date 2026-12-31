@@ -130,7 +130,7 @@ export function PasteOfficers() {
                 </Button>
                 <Button className={small} onClick={() => { setRead(null); }}>Change the paste</Button>
                 <Button className={small} onClick={clear}>Clear</Button>
-                {needsHow && <span className="text-[12px]" style={{ color: 'var(--note-fg)' }}>Say how they asked first.</span>}
+                {needsHow && <span className="keel-due text-[12px]">Say how they asked first.</span>}
               </div>
             </>
           )}
@@ -165,7 +165,7 @@ function PastedRow({ o, on, onPick, editing, onEdit, onChange }: {
             {o.email && <span className="break-all">{o.email}</span>}
             {o.phone && <span className="tabular-nums">{o.phone}</span>}
           </div>
-          {warn.length > 0 && <div className="text-[12px]" style={{ color: 'var(--note-fg)' }}>{warn.join(' · ')}</div>}
+          {warn.length > 0 && <div className="keel-due text-[12px]">{warn.join(' · ')}</div>}
         </div>
         {!o.existing && o.ok && <button type="button" onClick={onEdit} aria-expanded={editing} className="shrink-0 rounded-md px-2 py-1 text-[13px] font-medium text-[var(--link)] hover:bg-[var(--surface-2)]">{editing ? 'Done' : 'Edit'}</button>}
       </div>

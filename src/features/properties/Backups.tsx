@@ -90,8 +90,7 @@ export function StopChips({ stops }: { stops: Stop[] }) {
   return (
     <>
       {stops.map((s) => (
-        <span key={s.rule} className="inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
-          style={s.rule === 'over_lha' ? { background: 'var(--danger-soft)', color: 'var(--danger)' } : { background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+        <span key={s.rule} className={`inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold ${s.rule === 'over_lha' ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : 'keel-flag'}`}>
           <Icon name="alert" size={12} className="mt-[2px] shrink-0" />{s.why}
         </span>
       ))}

@@ -157,9 +157,8 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
           const on = health === t.key;
           return (
             <button key={t.key} type="button" aria-pressed={on} onClick={() => setHealth(on ? 'all' : t.key)} title={t.hint}
-              className={`flex min-w-0 flex-col items-start gap-0.5 rounded-lg border p-3 text-left shadow-[var(--shadow-card)] ${on ? 'border-[var(--accent)] ring-2 ring-[var(--accent-soft)]' : 'border-[var(--line)]'}`}
-              style={{ background: t.warn && n > 0 && !on ? 'var(--note-bg)' : 'var(--surface)' }}>
-              <span className={`text-[13px] font-medium ${t.warn && n > 0 ? 'text-[var(--note-fg)]' : 'text-[var(--ink-muted)]'}`}>{t.label}</span>
+              className={`flex min-w-0 flex-col items-start gap-0.5 rounded-lg border p-3 text-left shadow-[var(--shadow-card)] bg-[var(--surface)] ${on ? 'border-[var(--accent)] ring-2 ring-[var(--accent-soft)]' : 'border-[var(--line)]'}`}>
+              <span className={`text-[13px] font-medium ${t.warn && n > 0 ? 'keel-due' : 'text-[var(--ink-muted)]'}`}>{t.label}</span>
               <span className="tabular-nums text-[20px] font-semibold text-[var(--ink)]">{n}</span>
             </button>
           );
@@ -192,7 +191,7 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
           {list.left.length > 0 && ` Left out: ${summarise(list.left.map((l) => l.why))}.`}
         </p>
         {twice.length > 0 && (
-          <p className="m-0 flex gap-1.5 text-[13px]" style={{ color: 'var(--note-fg)' }}>
+          <p className="keel-due m-0 flex gap-1.5 text-[13px]">
             <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
             {twice.length} of them already had a bulk email or digest in the last 30 days: another would be their second.
           </p>
@@ -222,7 +221,7 @@ const STATUS_TONE: Record<OfficerStatus, { bg: string; fg: string }> = {
   active: { bg: 'var(--accent-soft)', fg: 'var(--accent-ink)' },
   on_leave: { bg: 'var(--chip-bg)', fg: 'var(--chip-fg)' },
   left: { bg: 'var(--chip-bg)', fg: 'var(--chip-fg)' },
-  opted_out: { bg: 'var(--note-bg)', fg: 'var(--note-fg)' },
+  opted_out: { bg: 'var(--ink)', fg: 'var(--surface)' },
   bounced: { bg: 'var(--danger-soft)', fg: 'var(--danger)' },
 };
 
@@ -261,11 +260,11 @@ function OfficerRow({ o, sends, nominatedFromClients, canMark }: { o: OfficerRec
           </div>
           <div className="text-[13px] text-[var(--ink-muted)]">
             {[
-              why ? <span key="why" style={{ color: why === 'Not opted in yet' || why === 'Email bounced' ? 'var(--note-fg)' : undefined }}>Not emailed: {why.charAt(0).toLowerCase() + why.slice(1)}</span> : <span key="ok" className="text-[var(--accent-ink)]">Can be emailed</span>,
+              why ? <span key="why" className={why === 'Not opted in yet' || why === 'Email bounced' ? 'keel-due' : undefined}>Not emailed: {why.charAt(0).toLowerCase() + why.slice(1)}</span> : <span key="ok" className="text-[var(--accent-ink)]">Can be emailed</span>,
               needsOptIn(o) && optedIn(o, nominatedFromClients) ? (o.opt_in_source ? `opted in: ${o.opt_in_source}` : o.opted_in_at ? `opted in ${shortDate(o.opted_in_at)}` : null) : null,
               nominated ? `last sent a client ${shortDate(nominated)}` : null,
               last ? `last sent to ${shortDate(last.sent_at)}` : o.last_sent_at ? `last sent to ${shortDate(o.last_sent_at)}` : null,
-              bulk > 1 ? <span key="bulk" style={{ color: 'var(--note-fg)' }}>{bulk} bulk sends in 30 days</span> : null,
+              bulk > 1 ? <span key="bulk" className="keel-due">{bulk} bulk sends in 30 days</span> : null,
               (o.bounce_count ?? 0) > 0 ? `${o.bounce_count} ${o.bounce_count === 1 ? 'bounce' : 'bounces'}` : null,
               o.opt_out_note ? `"${o.opt_out_note}"` : null,
             ].filter(Boolean).map((x, i) => <span key={i}>{i > 0 && ' · '}{x}</span>)}

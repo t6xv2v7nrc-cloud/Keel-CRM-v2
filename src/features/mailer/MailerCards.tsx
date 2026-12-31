@@ -166,7 +166,7 @@ export function PastMailers({ results, officers }: { results: MailerResult[]; of
                   {r.replied.length > 0 && <ul className="m-0 flex list-none flex-col gap-1 p-0">{r.replied.map((x) => <li key={x.address}>{x.link ? <a href={x.link} target="_blank" rel="noreferrer" className="font-medium text-[var(--link)] hover:underline">{x.who}</a> : <span className="font-medium">{x.who}</span>}{x.council ? `, ${x.council}` : ''} <span className="text-[var(--ink-muted)]">{agoWords(x.at, Date.now())}</span></li>)}</ul>}
                   {r.bounced.map((a) => {
                     const o = officers.find((y) => y.email?.toLowerCase() === a || y.send_to_mailbox?.toLowerCase() === a);
-                    return <div key={a} className="flex flex-wrap items-center gap-2"><span className="break-all" style={{ color: 'var(--note-fg)' }}>{a} was not delivered</span>
+                    return <div key={a} className="flex flex-wrap items-center gap-2"><span className="keel-due break-all">{a} was not delivered</span>
                       {o && statusOf(o) === 'active' && <Button className={small} busy={setStatus.isPending} onClick={() => setStatus.mutate({ officer: o, status: 'bounced' }, { onSuccess: () => toast(`${o.name ?? a}: bounced`, 'success'), onError: (e) => toast((e as Error).message, 'danger') })}>Mark as bounced</Button>}</div>;
                   })}
                   {quiet.length > 0 && <p className="m-0 text-[var(--ink-muted)]">No answer yet: {[...new Set(quiet.map((a) => councilOfEmail(a)?.name ?? a))].join(', ')}</p>}

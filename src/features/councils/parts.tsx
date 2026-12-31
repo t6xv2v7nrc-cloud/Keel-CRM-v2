@@ -58,7 +58,7 @@ export function OutlookLine({ ready, asOf }: { ready: boolean; asOf: string | nu
   const since = !asOf ? null : asOf === 'never' ? ' No council emails have been read yet, so who wrote last is not known.' : ` Until then, who wrote last is as it was on ${shortDate(asOf)}.`;
   if (!account) {
     return (
-      <div className={strip} style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+      <div className={`keel-note ${strip}`}>
         <Icon name="mail" size={16} className="shrink-0" />
         <span className="min-w-0 flex-1 basis-[220px]">{configured
           ? 'Connect your Outlook on this device and the map keeps itself up to date: who each council last heard from, who answered, who has gone quiet.'
@@ -79,7 +79,7 @@ export function OutlookLine({ ready, asOf }: { ready: boolean; asOf: string | nu
   // it could not be read: say so plainly, with the way to put it right
   if (state && !state.ok) {
     return (
-      <div className={strip} style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }} role="status">
+      <div className={`keel-note ${strip}`} role="status">
         <Icon name="alert" size={16} className="shrink-0" />
         <span className="min-w-0 flex-1 basis-[220px]">{state.needsSignIn
           ? <>Microsoft has signed you out of <strong className="break-all font-semibold">{account.email}</strong>, so council emails have stopped coming in.</>
@@ -175,15 +175,15 @@ export function CouncilSheet({ c, asOf, onClose }: { c: CouncilActivity; asOf: s
     <div className="flex flex-col gap-3 p-4">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="m-0 text-[17px] font-semibold text-[var(--ink)]">{c.focus === 0 && <span title="Focus borough" className="text-[var(--gold-ink)]">★ </span>}{c.council.name}{c.council.county ? <span className="font-normal text-[var(--ink-muted)]">, {c.council.county}</span> : null}</h3>
+          <h3 className="m-0 text-[17px] font-semibold text-[var(--ink)]">{c.focus === 0 && <span title="Focus borough" className="text-[var(--accent-ink)]">★ </span>}{c.council.name}{c.council.county ? <span className="font-normal text-[var(--ink-muted)]">, {c.council.county}</span> : null}</h3>
           <p className="m-0 mt-0.5 text-[13px] text-[var(--ink)]"><StateMark state={c.state} /> <strong className="font-semibold">{STATE_WORDS[c.state]}</strong> <span className="text-[var(--ink-muted)]">· {c.words}{asOf && asOf !== 'never' && c.state !== 'none' ? ` (emails up to ${shortDate(asOf)})` : ''}</span></p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]"><Icon name="x" size={18} /></button>
       </div>
 
       {c.next && (
-        <div className="flex flex-col gap-2 rounded-md px-3 py-2.5" style={{ background: c.next.kind === 'reply' ? 'var(--gold-soft)' : 'var(--accent-soft)' }}>
-          <p className="m-0 text-[13px] text-[var(--ink)]"><strong className="font-semibold">Next: </strong>{c.next.words}</p>
+        <div className="flex flex-col gap-2 rounded-md px-3 py-2.5" style={{ background: c.next.kind === 'reply' ? 'var(--surface-2)' : 'var(--accent-soft)' }}>
+          <p className={`m-0 text-[13px] text-[var(--ink)] ${c.next.kind === 'reply' ? 'keel-due' : ''}`}><strong className="font-semibold">Next: </strong>{c.next.words}</p>
           <div className="flex flex-wrap gap-2">
             {c.next.kind === 'reply' && last?.link && <a href={last.link} target="_blank" rel="noreferrer" className={primary}><Icon name="mail" size={14} />Open it in Outlook</a>}
             {(c.next.kind === 'send_list' || (c.next.kind !== 'add_contact' && c.homes.length > 0 && c.sendable.length > 0)) && <Link to={send} className={c.next.kind === 'send_list' ? primary : quiet}><Icon name="send" size={14} />Send them the list</Link>}
@@ -266,8 +266,8 @@ function FeedRow({ f, council, onPick }: { f: FeedItem; council?: string; onPick
   return (
     <li className="flex items-start gap-2.5">
       <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded" style={{
-        background: f.kind === 'in' ? 'var(--accent-soft)' : f.kind === 'bounce' ? 'var(--danger-soft)' : f.kind === 'client' ? 'var(--gold-soft)' : 'var(--chip-bg)',
-        color: f.kind === 'in' ? 'var(--accent-ink)' : f.kind === 'bounce' ? 'var(--danger)' : f.kind === 'client' ? 'var(--gold-ink)' : 'var(--chip-fg)' }}><Icon name={FEED[f.kind].icon} size={13} /></span>
+        background: f.kind === 'in' ? 'var(--accent-soft)' : f.kind === 'bounce' ? 'var(--danger-soft)' : 'var(--chip-bg)',
+        color: f.kind === 'in' ? 'var(--accent-ink)' : f.kind === 'bounce' ? 'var(--danger)' : 'var(--chip-fg)' }}><Icon name={FEED[f.kind].icon} size={13} /></span>
       <span className="min-w-0 flex-1 text-[13px] text-[var(--ink)]">
         {council && <button type="button" onClick={onPick} className="font-semibold text-[var(--ink)] hover:underline">{council}</button>}{council && ' · '}
         <span className="break-words">{feedLead(f)}</span> <span className="text-[var(--ink-muted)]">{agoWords(f.at, Date.now())}</span>

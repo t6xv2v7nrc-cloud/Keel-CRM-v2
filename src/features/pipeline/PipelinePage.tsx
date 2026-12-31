@@ -320,7 +320,7 @@ export function PipelinePage() {
   if (isLoading || settingsLoading) return <PageSkeleton />;
 
   return (
-    <div className={`mx-auto flex max-w-[1240px] flex-col gap-4 p-4 pb-24 sm:p-6 sm:pb-24 ${view === 'buckets' ? 'keel-flat' : ''}`}>
+    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-4 pb-24 sm:p-6 sm:pb-24">
       <PageHeader icon="list" title="Pipeline" help={view === 'buckets' ? 'buckets' : 'pipeline'} sub={<>{countWords(counts)} <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span></>}>
         <ViewSwitch view={view} onPick={show} />
         <Menu label="Tools" name="Pipeline" icon="cog" items={[

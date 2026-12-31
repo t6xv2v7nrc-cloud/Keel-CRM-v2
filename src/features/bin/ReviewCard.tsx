@@ -355,7 +355,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
 
       {/* The same phone or email is on a client already: update them, or say it really is someone else */}
       {asking && already && (
-        <div role="alertdialog" aria-label="Already a client" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--line)] px-4 py-3 text-[14px] sm:px-5" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+        <div role="alertdialog" aria-label="Already a client" className="keel-note keel-rise flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--line)] px-4 py-3 text-[14px] sm:px-5">
           <span className="min-w-0 flex-1 basis-[240px]"><strong>{already.label} is already a client</strong>, with {matchReasonWords(already.reason).toLowerCase()}{already.sub ? ` (${already.sub})` : ''}. Add this to them, or make a second record?</span>
           <span className="flex flex-wrap gap-2">
             <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy} onClick={() => { const next = asking; setAsking(null); setApplicantTarget(already.id); if (next === 'reject') setRejecting(true); else void save({ ...choiceNow, applicantTarget: already.id }); }}>Add to {already.label.split(' ')[0]}</Button>
@@ -392,8 +392,8 @@ function TwinBand({ twin, busy, onDiscard }: { twin: BinTwin; busy: boolean; onD
     );
   }
   return (
-    <div role="note" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] px-4 py-3 text-[14px] sm:px-5" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
-      <span className="flex min-w-0 flex-1 basis-[240px] items-start gap-2"><Icon name="layers" size={16} className="mt-0.5 shrink-0" />
+    <div role="note" className="keel-note flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] px-4 py-3 text-[14px] sm:px-5">
+      <span className="flex min-w-0 flex-1 basis-[240px] items-start gap-2"><Icon name="layers" size={14} className="keel-mark mt-0.5" />
         <span>{twin.same ? <><strong>Sent twice.</strong> The very same words came {at}, and that one is waiting here as well.</>
           : <><strong>Two from one person.</strong> They have {how} as the one that came {at}. Confirm that one first, then this can be added to them.</>}</span>
       </span>

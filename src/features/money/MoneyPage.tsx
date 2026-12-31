@@ -105,7 +105,7 @@ export function MoneyPage() {
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 pb-24 sm:p-6">
       <PageHeader icon="pound" title="Finances" help="money"
-        sub={ready ? <>{money(t.owed)} owed{t.overdueCount > 0 && <> · <strong className="text-[var(--gold-ink)]">{money(t.overdue)} overdue</strong></>}{tasks.length > 0 && <> · {tasks.length} to do</>}</> : undefined}>
+        sub={ready ? <>{money(t.owed)} owed{t.overdueCount > 0 && <> · <strong className="keel-due">{money(t.overdue)} overdue</strong></>}{tasks.length > 0 && <> · {tasks.length} to do</>}</> : undefined}>
         {ready && (<>
           <Menu label={here.label} name="Finances page" icon={here.icon} items={VIEWS.map((v) => ({ key: v.key, label: v.label, sub: v.blurb, icon: v.icon, on: view === v.key, badge: badges[v.key],
             // a sign-up to finish is one of Do next's too
@@ -228,7 +228,7 @@ function Figure({ label, value, sub, warn = false, onClick }: { label: string; v
         <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
         <span className="tabular-nums text-[22px] font-semibold leading-tight text-[var(--ink)] sm:text-[26px]">{value}</span>
       </span>
-      <span className={`text-[13px] ${warn ? 'font-semibold text-[var(--gold-ink)]' : 'text-[var(--ink-muted)]'}`}>{sub}</span>
+      <span className={`text-[13px] ${warn ? 'font-semibold keel-due' : 'text-[var(--ink-muted)]'}`}>{sub}</span>
     </button>
   );
 }
@@ -315,7 +315,7 @@ function DoNext({ tasks, byId, providerOf, partnerInvoices, onPlacement }: {
 function TaskIcon({ late }: { late: boolean }) {
   return (
     <span className="grid h-7 w-7 shrink-0 place-items-center rounded"
-      style={late ? { background: 'var(--gold-soft)', color: 'var(--gold-ink)' } : { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+      style={late ? { background: 'var(--gold)', color: 'var(--on-gold)' } : { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
       <Icon name={late ? 'alert' : 'arrowRight'} size={14} strokeWidth={2.2} />
     </span>
   );
@@ -419,7 +419,7 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
   return (
     <div className="flex flex-col gap-3">
       {splits.views.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-3 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+        <div className="keel-note flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-[14px]">
           <Icon name="alert" size={16} className="shrink-0" />
           <span className="min-w-0 flex-1 basis-[220px]">{splits.views.length} {splits.views.length === 1 ? 'incentive has' : 'incentives have'} no split recorded, {money(splits.amount)} in all. Until they do, Keel&apos;s part is shown as &quot;up to&quot;.</span>
           <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => { setLater([]); setGuide(true); }}>Record {splits.views.length === 1 ? 'it' : 'them one by one'}</Button>
@@ -428,7 +428,7 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
       <div className="flex flex-wrap items-center gap-3 text-[14px]">
         <span className="text-[var(--ink-muted)]">{views.length} {views.length === 1 ? 'placement' : 'placements'}</span>
         {red.length > 0 && <span className="font-semibold" style={{ color: 'var(--danger)' }}>{red.length} with an incentive and no split in writing</span>}
-        {unfinished.length > 0 && <span style={{ color: 'var(--note-fg)' }}>{unfinished.length} {unfinished.length === 1 ? 'sign-up' : 'sign-ups'} to finish</span>}
+        {unfinished.length > 0 && <span className="keel-due">{unfinished.length} {unfinished.length === 1 ? 'sign-up' : 'sign-ups'} to finish</span>}
         <label className="ml-auto flex items-center gap-2 text-[var(--ink)]">
           <input type="checkbox" checked={onlyFlagged || justSignUps} onChange={(e) => { setOnlyFlagged(e.target.checked); setJustSignUps(false); }} className="h-4 w-4 accent-[var(--accent)]" />
           Only those needing something

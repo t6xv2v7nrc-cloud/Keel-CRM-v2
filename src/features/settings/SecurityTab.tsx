@@ -189,7 +189,7 @@ function LogCard() {
                         <span className="min-w-0 flex-1 text-[var(--ink)] [overflow-wrap:anywhere]">
                           <strong className="font-semibold">{l.actor ? (l.actor === people.meId ? 'You' : people.nameOf(l.actor) ?? 'Someone who has left') : 'Keel'}</strong>{' '}
                           {l.client_id && names.has(l.client_id) ? <Link to={`/applicants/${l.client_id}`} className="text-[var(--ink)] underline decoration-[var(--line-strong)] underline-offset-4 hover:decoration-[var(--accent)]">{l.words}</Link> : l.words}
-                          {l.serious && <Icon name="alert" size={14} className="ml-1.5 inline align-[-2px] text-[var(--note-fg)]" />}
+                          {l.serious && <Icon name="alert" size={14} className="ml-1.5 inline align-[-2px] keel-due" />}
                         </span>
                       </div>
                     </li>

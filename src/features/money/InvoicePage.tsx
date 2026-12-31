@@ -70,7 +70,7 @@ export function InvoicePage() {
         </div>
         {!full && <FinancesNeedsUpdate />}
         {missing.length > 0 && (
-          <div role="note" className="flex gap-3 rounded-lg border border-[var(--line-strong)] bg-[var(--note-bg)] p-3 text-[14px] text-[var(--note-fg)]">
+          <div role="note" className="keel-note flex gap-3 rounded-lg border border-[var(--line-strong)] p-3 text-[14px]">
             <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
             <div>
               Keel&apos;s {missing.join(' and ')} {missing.length === 1 ? 'is' : 'are'} not on invoices yet.{' '}
@@ -81,7 +81,7 @@ export function InvoicePage() {
           </div>
         )}
         {r.amount == null && (
-          <p className="m-0 text-[14px] text-[var(--note-fg)]">Set the amount on Finances (the pencil next to it) before raising an invoice.</p>
+          <p className="m-0 text-[14px] keel-due">Set the amount on Finances (the pencil next to it) before raising an invoice.</p>
         )}
 
         <Card className="flex flex-col gap-3 p-4">

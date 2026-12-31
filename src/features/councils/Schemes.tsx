@@ -69,8 +69,7 @@ function SchemeCard({ s }: { s: CouncilScheme }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[16px] font-semibold text-[var(--ink)]">{focus ? '★ ' : ''}{s.council}</span>
             {s.scheme_name && <span className="text-[14px] text-[var(--ink-muted)]">{s.scheme_name}</span>}
-            <span className="rounded px-1.5 py-0.5 text-[12px] font-semibold"
-              style={s.registered ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' } : { background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <span className={`rounded px-1.5 py-0.5 text-[12px] font-semibold ${s.registered ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'keel-flag'}`}>
               {s.registered ? `Registered${s.registered_on ? ` ${shortDate(s.registered_on)}` : ''}` : 'Not registered'}
             </span>
           </div>

@@ -21,8 +21,7 @@ export function RuleWarnings({ warnings, first = false, brief = false }: { warni
   return (
     <>
       {list.map((w) => (
-        <span key={w.words} title={brief ? w.words : undefined} className="inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
-          style={w.tone === 'red' ? { background: 'var(--danger-soft)', color: 'var(--danger)' } : { background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+        <span key={w.words} title={brief ? w.words : undefined} className={`inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold ${w.tone === 'red' ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : 'keel-flag'}`}>
           <Icon name={w.tone === 'red' ? 'x' : 'alert'} size={12} className="mt-[2px] shrink-0" />{brief ? inBrief(w.words) : w.words}
         </span>
       ))}
@@ -48,7 +47,7 @@ export function IncomeTag({ income, prospect = null }: { income: Income; prospec
 /** What to ask before a home could fit: "£60 over their LHA: ask what they can add each month". */
 export function AskChip({ ask }: { ask: string }) {
   return (
-    <span className="inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+    <span className="keel-flag inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold">
       <Icon name="alert" size={12} className="mt-[2px] shrink-0" />{ask}
     </span>
   );
@@ -91,8 +90,8 @@ export function FitBadge({ strength, fit }: { strength: Strength; fit: number | 
 const EASE_STYLE: Record<Ease, { bg: string; fg: string }> = {
   easy: { bg: 'var(--accent)', fg: 'var(--on-accent)' },
   fair: { bg: 'var(--good-bg)', fg: 'var(--good-fg)' },
-  hard: { bg: 'var(--note-bg)', fg: 'var(--note-fg)' },
-  long_shot: { bg: 'var(--note-bg)', fg: 'var(--note-fg)' },
+  hard: { bg: 'var(--possible-bg)', fg: 'var(--possible-fg)' },
+  long_shot: { bg: 'var(--possible-bg)', fg: 'var(--possible-fg)' },
 };
 
 /** "Easy money · 70%", "45% to place", "Hard work · 15%": tap for why. */
@@ -113,7 +112,7 @@ export function GapsNote({ gaps, id }: { gaps: string[]; id: string }) {
   if (!gaps.length) return null;
   return (
     <button type="button" onClick={() => askForInfo(id)} title="A best guess until these are answered: tap to ask them, or fill them in"
-      className="keel-ask relative inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-left text-[12px] font-semibold hover:underline" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+      className="keel-ask keel-flag relative inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-left text-[12px] font-semibold hover:underline">
       <Icon name="chat" size={12} className="mt-[2px] shrink-0" />Missing: {gapWords(gaps)}
     </button>
   );

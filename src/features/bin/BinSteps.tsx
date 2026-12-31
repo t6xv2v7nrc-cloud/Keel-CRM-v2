@@ -199,8 +199,8 @@ function HomeTick({ x: { property: p, match: m }, on, onToggle, sent, backup = f
         </span>
         <span className="mt-0.5 block text-[14px] text-[var(--ink)]">{[p.property_type, rentShown(p)].filter(Boolean).join(' · ')}</span>
         {m.line && !backup && <span className="mt-0.5 block text-[13px] text-[var(--ink-muted)]">{m.line}</span>}
-        {backup && sizeNote(m) && <span className="mt-0.5 block text-[13px] text-[var(--note-fg)]">{sizeNote(m)}</span>}
-        {m.cautions.length > 0 && !backup && <span className="mt-0.5 block text-[13px] text-[var(--note-fg)]">{m.cautions.slice(0, 2).join('. ')}</span>}
+        {backup && sizeNote(m) && <span className="mt-0.5 block text-[13px] keel-due">{sizeNote(m)}</span>}
+        {m.cautions.length > 0 && !backup && <span className="mt-0.5 block text-[13px] keel-due">{m.cautions.slice(0, 2).join('. ')}</span>}
         {(backup || m.warnings.length > 0) && <span className="mt-1.5 flex flex-wrap gap-1">{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={m.warnings} brief /></span>}
       </span>
       {!backup && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={null} /></span>}

@@ -14,8 +14,7 @@ export function OutreachChip({ applicant: a }: { applicant: Applicant }) {
   if (!st || st.status === 'sent' || st.status === 'replied') return null;
   return (
     <span title={`WhatsApp outreach: ${st.words}`}
-      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-medium"
-      style={st.status === 'no_reply' ? { background: 'var(--note-bg)', color: 'var(--note-fg)' } : { background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
+      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-medium ${st.status === 'no_reply' ? 'keel-flag' : 'bg-[var(--chip-bg)] text-[var(--chip-fg)]'}`}>
       <Icon name="chat" size={12} />{OUTREACH_WORDS[st.status]}{st.status === 'no_reply' && st.days !== null ? ` ${st.days}d` : ''}
     </span>
   );
@@ -106,7 +105,7 @@ export function OutreachPaste({ applicants, onClose }: { applicants: Applicant[]
         </div>
         {names.length > 0 && <p className="m-0 text-[13px] text-[var(--ink-muted)]">Found: {names.slice(0, 12).join(', ')}{names.length > 12 ? ` and ${names.length - 12} more` : ''}.</p>}
         {read.unmatched.length > 0 && (
-          <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>
+          <p className="keel-due m-0 text-[13px]">
             Not found, or more than one client fits: {read.unmatched.slice(0, 8).join('; ')}{read.unmatched.length > 8 ? ` and ${read.unmatched.length - 8} more` : ''}.
           </p>
         )}

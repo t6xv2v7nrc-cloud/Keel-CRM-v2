@@ -131,7 +131,7 @@ export default function Shell() {
       </header>
 
       {lookOnly && (
-        <div role="note" className="flex items-center justify-center gap-2 px-4 py-2 text-center text-[14px] print:hidden" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+        <div role="note" className="keel-note flex items-center justify-center gap-2 border-b border-[var(--line)] px-4 py-2 text-center text-[14px] print:hidden">
           <Icon name="key" size={15} className="shrink-0" />{LOOK_ONLY}
         </div>
       )}

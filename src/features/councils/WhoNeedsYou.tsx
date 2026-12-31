@@ -77,7 +77,7 @@ export function WhoNeedsYou({ data }: { data: CouncilData }) {
                       className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-[var(--surface-2)] sm:px-5">
                       <StateMark state={c.state} />
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline gap-1.5 text-[15px] font-semibold text-[var(--ink)]">{c.focus === 0 && <span title="Focus borough" className="text-[var(--gold-ink)]">★</span>}<span className="min-w-0 truncate">{c.council.name}</span></span>
+                        <span className="flex items-baseline gap-1.5 text-[15px] font-semibold text-[var(--ink)]">{c.focus === 0 && <span title="Focus borough" className="text-[var(--accent-ink)]">★</span>}<span className="min-w-0 truncate">{c.council.name}</span></span>
                         <span className="block text-[13px] text-[var(--ink-muted)]">{c.words}</span>
                         {c.next && <span className="mt-0.5 line-clamp-2 block text-[13px] font-medium text-[var(--accent-ink)]">{c.next.words}</span>}
                       </span>

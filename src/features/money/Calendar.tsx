@@ -15,13 +15,13 @@ const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 const day = (iso: string) => shortDay(`${iso}T12:00:00`);
 
 function markStyle(e: MoneyEvent): CSSProperties {
-  if (e.late) return { background: 'var(--note-bg)', color: 'var(--note-fg)', boxShadow: 'inset 0 0 0 1px var(--note-fg)' };
+  if (e.late) return { background: 'var(--gold)', color: 'var(--on-gold)' };
   if (e.kind === 'paid') return { background: 'var(--accent-soft)', color: 'var(--accent-ink)' };
   if (e.kind === 'first_rent') return { background: 'transparent', color: 'var(--ink-muted)', boxShadow: 'inset 0 0 0 1px var(--line-strong)' };
   return { background: 'var(--chip-bg)', color: 'var(--chip-fg)' };
 }
 function dotStyle(e: MoneyEvent): CSSProperties {
-  if (e.late) return { background: 'var(--note-fg)' };
+  if (e.late) return { background: 'var(--gold)' };
   if (e.kind === 'paid') return { background: 'var(--accent)' };
   if (e.kind === 'first_rent') return { boxShadow: 'inset 0 0 0 1.5px var(--ink-muted)' };
   return { background: 'var(--ink-muted)' };
@@ -102,7 +102,7 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--ink-muted)]">
-          {([['Due', { background: 'var(--ink-muted)' }], ['Overdue or to check', { background: 'var(--note-fg)' }],
+          {([['Due', { background: 'var(--ink-muted)' }], ['Overdue or to check', { background: 'var(--gold)' }],
             ['First rent expected', { boxShadow: 'inset 0 0 0 1.5px var(--ink-muted)' }], ['Paid', { background: 'var(--accent)' }]] as Array<[string, CSSProperties]>).map(([label, style]) => (
             <span key={label} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={style} />{label}</span>
           ))}

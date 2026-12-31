@@ -49,7 +49,7 @@ export function PushCard() {
         <p className="m-0 text-[13px] text-[var(--ink-muted)]">First names and short addresses only, as they can show on a locked screen.</p>
 
         {state?.kind === 'unsupported' && (
-          <div className="rounded-md px-3 py-2.5 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          <div className="keel-note text-[14px]">
             <p className="m-0 font-semibold">{state.why}</p>
             {ios && (
               <ol className="m-0 mt-1.5 flex list-decimal flex-col gap-1 pl-5">
@@ -62,7 +62,7 @@ export function PushCard() {
           </div>
         )}
         {state?.kind === 'blocked' && (
-          <p className="m-0 rounded-md px-3 py-2.5 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          <p className="keel-note m-0 text-[14px]">
             This browser has been told not to show Keel's notifications. Allow them for keelcrm.netlify.app in the browser's site settings (on an iPhone: Settings, Notifications, Keel), then come back.
           </p>
         )}

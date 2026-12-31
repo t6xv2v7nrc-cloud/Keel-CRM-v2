@@ -109,7 +109,7 @@ export function CouncilsMapView({ data }: { data: CouncilData }) {
                     className={`flex w-full items-start gap-2.5 px-4 py-2.5 text-left hover:bg-[var(--surface-2)] ${selected === c.council.name ? 'bg-[var(--accent-soft)]' : ''}`}>
                     <span className="mt-[6px]"><StateMark state={c.state} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline gap-1.5 text-[14px] font-semibold text-[var(--ink)]">{c.focus === 0 && <span title="Focus borough" className="text-[var(--gold-ink)]">★</span>}<span className="min-w-0 truncate">{c.council.name}</span></span>
+                      <span className="flex items-baseline gap-1.5 text-[14px] font-semibold text-[var(--ink)]">{c.focus === 0 && <span title="Focus borough" className="text-[var(--accent-ink)]">★</span>}<span className="min-w-0 truncate">{c.council.name}</span></span>
                       <span className="block text-[12px] text-[var(--ink-muted)]">{lens === 'activity' ? c.words : `${lensValue(c, lens)} ${LENS[lens].unit(lensValue(c, lens))}`}</span>
                       {lens === 'activity' && c.next && <span className="mt-0.5 line-clamp-2 block text-[12px] font-medium text-[var(--accent-ink)]">{c.next.words}</span>}
                     </span>

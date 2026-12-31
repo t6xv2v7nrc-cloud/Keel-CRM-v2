@@ -108,7 +108,7 @@ function TierCard({ tier, index, count, clients, change, onChange, onUp, onDown,
   const style = tierStyle(index + 1);
   const empty = !isLast && tier.all.length === 0 && tier.any.length === 0;
   return (
-    <div className={`rounded-lg border bg-[var(--surface)] ${empty ? 'border-[var(--note-fg)]' : 'border-[var(--line)]'}`}>
+    <div className={`rounded-lg border bg-[var(--surface)] ${empty ? 'border-[var(--ink)]' : 'border-[var(--line)]'}`}>
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-3 py-2">
         <span className="grid h-6 min-w-6 place-items-center rounded px-1.5 text-[12px] font-bold" style={{ background: style.bg, color: style.fg }}>{index + 1}</span>
         <input value={tier.label} onChange={(e) => onChange({ ...tier, label: e.target.value })} aria-label={`Name of tier ${index + 1}`}
@@ -122,7 +122,7 @@ function TierCard({ tier, index, count, clients, change, onChange, onUp, onDown,
         </span>
       </div>
       <div className="flex flex-col gap-3 p-3">
-        <p className={`m-0 text-[13px] ${empty ? 'text-[var(--note-fg)]' : 'text-[var(--ink-muted)]'}`}>{describeTier(tier, isLast)}</p>
+        <p className={`m-0 text-[13px] ${empty ? 'keel-due' : 'text-[var(--ink-muted)]'}`}>{describeTier(tier, isLast)}</p>
         {!isLast && (
           <>
             <ConditionList title="Must be all of these" conds={tier.all} onChange={(all) => onChange({ ...tier, all })} />

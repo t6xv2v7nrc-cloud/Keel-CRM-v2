@@ -106,9 +106,8 @@ export function NumbersPage() {
             {HEALTH.map((h) => {
               const n = health[h.key].length;
               return (
-                <Link key={h.key} to="/councils?tab=officers" className="flex min-w-0 flex-col rounded-md border border-[var(--line)] px-3 py-2 hover:border-[var(--accent)]"
-                  style={{ background: h.warn && n > 0 ? 'var(--note-bg)' : 'var(--surface)' }}>
-                  <span className={`text-[12px] font-medium ${h.warn && n > 0 ? 'text-[var(--note-fg)]' : 'text-[var(--ink-muted)]'}`}>{h.label}</span>
+                <Link key={h.key} to="/councils?tab=officers" className="flex min-w-0 flex-col rounded-md border border-[var(--line)] px-3 py-2 bg-[var(--surface)] hover:border-[var(--accent)]">
+                  <span className={`text-[12px] font-medium ${h.warn && n > 0 ? 'keel-due' : 'text-[var(--ink-muted)]'}`}>{h.label}</span>
                   <span className="tabular-nums text-[20px] font-semibold text-[var(--ink)]">{n}</span>
                 </Link>
               );

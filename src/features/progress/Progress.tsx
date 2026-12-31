@@ -78,8 +78,8 @@ export function DealChip({ deal }: { deal: Deal }) {
 
 export function StuckChip({ days }: { days: number }) {
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold"
-      style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }} title={`Nothing has moved for ${days} days`}>
+    <span className="keel-flag inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold"
+      title={`Nothing has moved for ${days} days`}>
       <Icon name="clock" size={12} strokeWidth={2.2} /> Stuck {days}d
     </span>
   );
@@ -158,7 +158,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
         )}
 
         {stuck !== null && (
-          <p className="m-0 rounded-md bg-[var(--note-bg)] px-3 py-2 text-[13px] text-[var(--note-fg)]">
+          <p className="keel-note m-0 text-[13px]">
             Nothing has moved for {stuck} days at {STAGE_NAME[applicant.stage]}.
             {live.filter(isLive).length ? ' Chase the property they are going for, or set a next step.' : ' Send them a property from Suitable properties below.'}
           </p>
@@ -454,8 +454,8 @@ export function NextStepRow({ applicant }: { applicant: Applicant }) {
   const saveText = () => { if (text.trim() !== (applicant.next_step ?? '')) save(text, date ?? addDays(1)); };
 
   return (
-    <div className={`flex flex-wrap items-center gap-3 rounded-lg px-4 py-3 ${overdue ? 'bg-[var(--note-bg)]' : 'bg-[var(--surface-2)]'}`}>
-      <Icon name="calendar" size={18} className={overdue ? 'text-[var(--note-fg)]' : 'text-[var(--accent)]'} />
+    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-[var(--surface-2)] px-4 py-3">
+      <Icon name="calendar" size={18} className={overdue ? 'keel-due' : 'text-[var(--accent)]'} />
       <div className="flex min-w-[220px] flex-1 flex-wrap items-center gap-2 text-[15px] text-[var(--ink)]">
         <span className="whitespace-nowrap">Next step</span>
         {ready ? (
@@ -467,7 +467,7 @@ export function NextStepRow({ applicant }: { applicant: Applicant }) {
           </>
         ) : null}
         <strong className="whitespace-nowrap">{date ? dayLabel(date) : 'Not set'}</strong>
-        {overdue && <span className="text-[var(--note-fg)]">overdue</span>}
+        {overdue && <span className="font-semibold">overdue</span>}
         <Help topic="nextCall" />
       </div>
       <div className="flex flex-wrap items-center gap-1.5">

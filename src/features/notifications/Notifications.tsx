@@ -150,7 +150,7 @@ export function Notifications() {
                   <li key={n.id}>
                     <button type="button" onClick={() => go(n)}
                       className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2.5 text-left hover:bg-[var(--surface-2)] ${isNew ? '' : 'opacity-70'}`}>
-                      <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${n.urgent ? 'bg-[var(--note-bg)] text-[var(--note-fg)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
+                      <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${n.urgent ? 'bg-[var(--gold)] text-[var(--on-gold)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
                         <Icon name={ICON[n.kind]} size={15} />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -187,7 +187,7 @@ function Pop({ notice: n, onOpen, onGone }: { notice: Notice; onOpen: () => void
   return (
     <div className="keel-panel pointer-events-auto flex items-start gap-3 keel-float rounded-xl p-3"
       style={{ animation: 'keel-slide-in var(--dur-slow) var(--ease-spring) both' }}>
-      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded ${n.urgent ? 'bg-[var(--note-bg)] text-[var(--note-fg)]' : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'}`}>
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded ${n.urgent ? 'bg-[var(--gold)] text-[var(--on-gold)]' : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'}`}>
         <Icon name={ICON[n.kind]} size={15} />
       </span>
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
