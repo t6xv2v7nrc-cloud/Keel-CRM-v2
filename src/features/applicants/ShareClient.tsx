@@ -21,7 +21,7 @@ export function ShareClient({ applicant, onClose }: { applicant: Applicant; onCl
   const sent = (how: string) => log.mutate({ applicant, how }, { onSuccess: () => toast(`${first}'s details shared (${how})`, 'success') });
 
   return (
-    <div className="mt-5 flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4">
+    <div className="mt-6 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[15px] font-semibold text-[var(--ink)]">Share {first} with a landlord or agent</span>
         <Help topic="shareClient" />

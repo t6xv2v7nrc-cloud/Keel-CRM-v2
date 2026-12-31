@@ -92,9 +92,9 @@ export function WhatsNewCard() {
         <Link to="/whats-new" className="text-[13px] text-[var(--link)] hover:underline">See them all</Link>
         <button type="button" onClick={gotIt} className="rounded-md border border-[var(--line-strong)] px-3 py-1 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">Got it</button>
       </CardHeader>
-      <ul className="keel-stagger m-0 grid list-none gap-3 p-5 sm:grid-cols-3">
+      <ul className="keel-stagger m-0 grid list-none gap-5 p-5 sm:grid-cols-3">
         {unseen.slice(0, 3).map((n) => (
-          <li key={n.id} className="flex flex-col gap-1 rounded-lg bg-[var(--surface-2)] p-3">
+          <li key={n.id} className="flex flex-col gap-1">
             <span className="text-[14px] font-semibold text-[var(--ink)]">{n.title}</span>
             <span className="text-[13px] leading-snug text-[var(--ink-muted)]">{n.body}</span>
             {n.href && <Link to={n.href} className="mt-auto pt-1 text-[13px] font-medium text-[var(--link)] hover:underline">Show me</Link>}

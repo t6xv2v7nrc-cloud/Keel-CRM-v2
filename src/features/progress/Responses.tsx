@@ -58,7 +58,7 @@ export function OfficerReply({ applicant }: { applicant: Applicant }) {
     });
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[13px] text-[var(--ink)]">
+    <div className="flex flex-col gap-2 text-[13px] text-[var(--ink)]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Icon name={r.repliedAt ? 'check' : 'clock'} size={15} className={r.overdue ? 'keel-mark' : r.repliedAt && !r.late ? 'text-[var(--accent)]' : ''} />
         <span className="min-w-0 flex-1 basis-[220px]">
@@ -139,7 +139,7 @@ export function OutcomeBackRow({ applicant, deal, showAddress = false, compact =
   const to = caseworkAddress(applicant, officers);
   const email = outcomeEmail(applicant, deal, myName);
   return (
-    <div className={`flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[13px] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] ${o.overdue ? 'keel-note' : ''}`}>
+    <div className={`flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink)] ${o.overdue ? 'keel-note' : ''}`}>
       <Icon name="mail" size={15} />
       <span className="min-w-0 flex-1 basis-[200px]">
         {where}Tell {officer} how the viewing went ({OUTCOME_WORDS[o.outcome].toLowerCase()}): <strong>{o.overdue ? `was due ${shortDay(o.due)}` : `due ${dueWords(o.due)}`}</strong>.

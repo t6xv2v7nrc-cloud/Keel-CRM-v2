@@ -53,11 +53,11 @@ export function ThisWeek({ applicants }: { applicants: Applicant[] }) {
           ) : viewings.map(([day, ds]) => (
             <div key={day}>
               <div className="mb-1 text-[13px] font-semibold text-[var(--ink)]">{dayLabel(day)}</div>
-              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
                 {ds.map((d) => {
                   const a = byId.get(d.applicant_id);
                   return (
-                    <li key={d.id} className="flex items-center gap-3 rounded-md bg-[var(--surface-2)] px-3 py-2">
+                    <li key={d.id} className="flex items-center gap-3 py-2">
                       <span className="w-12 shrink-0 tabular-nums text-[14px] font-semibold text-[var(--accent-ink)]">{time(d.viewing_at!)}</span>
                       <div className="min-w-0 flex-1">
                         <Link to={`/applicants/${d.applicant_id}`} className="block truncate text-[15px] font-medium text-[var(--ink)] hover:underline">{a?.full_name ?? 'A client'}</Link>
@@ -78,7 +78,7 @@ export function ThisWeek({ applicants }: { applicants: Applicant[] }) {
 
       </div>
       {month.sent > 0 && (
-        <div className="border-t border-[var(--line)] px-5 py-3 text-[13px] text-[var(--ink-muted)]">
+        <div className="px-4 pb-4 text-[13px] text-[var(--ink-muted)] sm:px-5">
           Last 30 days: <strong className="text-[var(--ink)]">{month.sent}</strong> properties sent · <strong className="text-[var(--ink)]">{month.viewed}</strong> got to a viewing ·{' '}
           <strong className="text-[var(--ink)]">{month.offers}</strong> to an offer · <strong className="text-[var(--ink)]">{month.moved}</strong> moved in
         </div>

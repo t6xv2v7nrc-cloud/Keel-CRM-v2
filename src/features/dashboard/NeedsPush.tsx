@@ -58,7 +58,7 @@ export function NeedsPush({ applicants }: { applicants: Applicant[] }) {
           )}
         </div>
         {reason === 'cold' && cold.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[14px] text-[var(--ink)]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--ink)]">
             <span className="min-w-0 flex-1 basis-[200px]">Nothing for {activeSettings().coldAfterDays} days or more. Check in with the ones worth it, then close the rest.</span>
             <Button className="min-h-0 px-3 py-1.5 text-[13px]" busy={markCold.isPending} onClick={closeCold}>Move {cold.length} to Lost</Button>
           </div>

@@ -36,7 +36,7 @@ export function ClosePanel({ applicant, onClose, guard, plain = false }: { appli
   const needsWords = reason === 'Other' && !note.trim();
   const [asking, setAsking] = useState(false); // once more, for someone with nowhere to go
   const { ok, left } = guard?.check(reason || null) ?? { ok: true, left: [] };
-  const frame = plain ? '' : 'mt-5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4';
+  const frame = plain ? '' : 'mt-6';
 
   const go = () => close.mutate({ applicant, to: 'lost', body: closeLine(kind, applicant.stage, reason, note), also: ok ? undefined : closedEarly(left) }, {
     onSuccess: () => {
@@ -209,7 +209,7 @@ export function LostBand({ applicant, activities }: { applicant: Applicant; acti
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-3 text-[14px]" style={{ background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
+    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--ink)]">
       <Icon name="x" size={16} />
       <span className="min-w-0 flex-1 basis-[220px]">
         <strong>{read?.kind === 'rejected' ? 'Referral rejected' : 'Lost'}</strong>

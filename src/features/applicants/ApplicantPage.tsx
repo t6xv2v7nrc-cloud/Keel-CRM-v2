@@ -149,9 +149,9 @@ function ArrangePanel({ order, onChange, onDone }: { order: ClientCard[]; onChan
       <CardHeader icon="layers" title="Arrange this page" help="arrange">
         <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={onDone}>Done</Button>
       </CardHeader>
-      <ol className="m-0 flex list-none flex-col gap-1.5 p-4">
+      <ol className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-1 sm:px-5">
         {order.map((k, i) => (
-          <li key={k} className="flex items-center gap-2 rounded-md bg-[var(--surface-2)] px-3 py-1.5">
+          <li key={k} className="flex items-center gap-2 py-1.5">
             <span className="w-5 text-right tabular-nums text-[13px] text-[var(--ink-muted)]">{i + 1}</span>
             <span className="min-w-0 flex-1 text-[15px] text-[var(--ink)]">{label(k)}</span>
             <button type="button" className={arrow} disabled={i === 0} onClick={() => onChange(moveCard(order, k, -1))} aria-label={`Move ${label(k)} up`}>
@@ -179,7 +179,7 @@ function TimelineCard({ activities }: { activities: Activity[] }) {
     <Card>
       <CardHeader icon="clock" title="Timeline" sub={`${activities.length} events`} help="timeline" open={fold.open} onToggle={fold.toggle} />
       {fold.open && (
-        <div className="p-5">
+        <div className="p-4 sm:p-5">
           {activities.length === 0 ? (
             <p className="m-0 text-[15px] text-[var(--ink-muted)]">No activity yet.</p>
           ) : (
@@ -278,10 +278,10 @@ function NextStepCard({ applicant, ready }: { applicant: Applicant; ready: boole
       <CardHeader icon="calendar" title="Next step and tasks" sub={summary} help="nextCall" open={fold.open} onToggle={fold.toggle}
         badge={{ count: n, late, what: late ? 'due, some of it late' : 'due today' }} />
       {fold.open && (
-        <div className="flex flex-col gap-4 p-5">
+        <div className="flex flex-col gap-4 p-4 sm:p-5">
           {!ready && <CallsNeedUpdate />}
           {ready && <NextStepRow key={`${applicant.next_step ?? ''}|${applicant.next_call_at ?? ''}`} applicant={applicant} />}
-          <TasksFor about={{ applicant_id: applicant.id }} className="border-t border-[var(--line)] pt-3" />
+          <TasksFor about={{ applicant_id: applicant.id }} />
         </div>
       )}
     </Card>
@@ -363,7 +363,7 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
       </CardHeader>
       {fold.open && (<>
       {mapOpen && available.length > 0 && (
-        <div className="flex flex-col gap-2 px-5 pt-4">
+        <div className="flex flex-col gap-2 px-4 pt-4 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
             <span className="text-[var(--accent-ink)]">{clientAreas(applicant).label}</span>
             <AreaKey />
@@ -392,7 +392,7 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
               : `${available.length} available, and nothing fits ${first} as things stand.${close.length ? ` ${close.length === 1 ? 'This one comes' : 'These come'} close: ask, fill in the answer, and Keel looks again.` : ''}`}
           </Empty>
           {housing && (
-            <div className="flex flex-col gap-3 px-5 pb-4">
+            <div className="flex flex-col gap-3 px-4 pb-4 sm:px-5">
               {gapsOf(applicant).length > 0 && <div><GapsNote gaps={gapsOf(applicant)} id={applicant.id} /></div>}
               {close.length > 0 && (
                 <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
@@ -404,7 +404,7 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
           )}
         </>
       ) : (
-        <div className="px-5 pb-3 pt-1">
+        <div className="px-4 pb-3 pt-1 sm:px-5">
           {gapsOf(applicant).length > 0 && (
             <div className="flex flex-wrap items-center gap-2 pt-2 text-[13px] text-[var(--ink-muted)]"><GapsNote gaps={gapsOf(applicant)} id={applicant.id} />These are a best guess until {first}&apos;s answers are filled in.</div>
           )}
@@ -495,8 +495,7 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
   const progress = progressLineOf(useTriage(applicant), { iced, lost: applicant.stage === 'lost' });
   return (
     <Card className="overflow-hidden">
-      <div className="h-1.5 w-full" style={{ background: tier === 1 ? 'var(--accent)' : tier === 2 ? 'var(--accent-soft)' : 'var(--paper-2)' }} />
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-0 items-center gap-4">
             <ColourAvatar applicant={applicant} size={60} accent={tier === 1} />
@@ -536,8 +535,7 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
           </div>
         </div>
 
-
-        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <dl className="mb-0 mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
           <Meta icon="users" label="Household" value={household || 'Not known'} />
           <Meta icon="flag" label="Budget" value={applicant.budget_pcm ? money(applicant.budget_pcm) : 'Not given'} figures />
           <Meta icon="calendar" label="Next step" wide value={next ? `${applicant.next_step ? `${applicant.next_step}, ` : ''}${dayWord(next)}` : 'Not set'}
@@ -557,7 +555,7 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
 
 function Meta({ icon, label, value, figures, strong, wide }: { icon: Parameters<typeof Icon>[0]['name']; label: string; value: string; figures?: boolean; strong?: boolean; wide?: boolean }) {
   return (
-    <div className={`flex items-start gap-2.5 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 ${wide ? 'col-span-2 sm:col-span-1' : ''}`}>
+    <div className={`flex min-w-0 items-start gap-2.5 ${wide ? 'col-span-2 sm:col-span-1' : ''}`}>
       <Icon name={icon} size={16} className="mt-0.5 text-[var(--ink-muted)]" />
       <div className="min-w-0">
         <dt className="text-[12px] text-[var(--ink-muted)]">{label}</dt>

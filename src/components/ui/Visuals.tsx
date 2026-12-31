@@ -42,9 +42,7 @@ export function PageHeader({ icon, title, sub, help, children }: {
   return (
     <header className="flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-3.5">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)]">
-          <Icon name={icon} size={22} />
-        </span>
+        <Icon name={icon} size={26} className="shrink-0 text-[var(--accent)]" />
         <div>
           <div className="flex items-center gap-2">
             <h1 className="m-0 text-[24px] font-bold leading-tight text-[var(--ink)] sm:text-[28px]">{title}</h1>
@@ -105,9 +103,7 @@ export function StatTile({ icon, label, value, hint, accent = false, children }:
     <div className="flex h-full flex-col gap-2 keel-pane rounded-lg p-4 transition-colors hover:border-[var(--accent)]">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
-        <span className={`grid h-8 w-8 place-items-center rounded-lg ${accent ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
-          <Icon name={icon} size={16} />
-        </span>
+        <Icon name={icon} size={18} className={`shrink-0 ${accent ? 'text-[var(--accent)]' : 'text-[var(--ink-muted)]'}`} />
       </div>
       <div className="font-[var(--font-display)] text-[30px] font-bold leading-none text-[var(--ink)]">{typeof value === 'number' ? <CountUp value={value} /> : value}</div>
       {hint && <div className="text-[13px] text-[var(--ink-muted)]">{hint}</div>}
@@ -235,15 +231,11 @@ export function Sparkline({ values, width = 120, height = 32 }: { values: number
   );
 }
 
-/** A friendly empty state with an icon. */
-/** Nothing here yet: what this place is for, and (with `action`) the one thing to do next. */
+/** Nothing here yet: what is empty, and (with `action`) the one thing to press next. */
 export function Empty({ icon, title, children, action }: { icon: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="keel-rise flex flex-col items-center gap-2 px-6 py-10 text-center">
-      <span className="relative grid h-14 w-14 place-items-center rounded bg-[var(--accent-soft)] text-[var(--accent-ink)]">
-        <span aria-hidden className="absolute inset-[-6px] rounded border border-dashed border-[var(--line-strong)]" />
-        <Icon name={icon} size={24} />
-      </span>
+      <Icon name={icon} size={28} className="text-[var(--accent)]" />
       <div className="mt-1 text-[16px] font-semibold text-[var(--ink)]">{title}</div>
       {children && <div className="max-w-[440px] text-[14px] text-[var(--ink-muted)]">{children}</div>}
       {action && <div className="mt-2 flex flex-wrap justify-center gap-2">{action}</div>}
@@ -267,7 +259,7 @@ export function UrgentChip({ reason, showReason = false }: { reason?: string; sh
 /** "This needs a one-off database update": what it is for, and the file to run in the Supabase SQL Editor. */
 export function UpdateNote({ file, title, children }: { file: string; title: ReactNode; children?: ReactNode }) {
   return (
-    <div role="alert" className="keel-note flex gap-3 rounded-lg border border-[var(--line-strong)] p-4 text-[15px]">
+    <div role="alert" className="keel-note flex gap-3 text-[15px]">
       <Icon name="alert" size={20} className="mt-0.5 shrink-0" />
       <div className="min-w-0">
         <strong>{title}</strong> In Supabase, open the SQL Editor, paste in{' '}

@@ -84,7 +84,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
           )}
 
           {p.sureAnswers.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+            <div className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--ink)]">
               <Icon name="file" size={15} />
               <span className="min-w-0 flex-1 basis-[220px]">Read from their notes, please check: {p.sureAnswers.map((s) => `${s.field.toLowerCase()} ${s.value.toLowerCase()}`).join(', ')}.</span>
               <Button busy={triage.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={triage.isPending} onClick={fillIn}>Fill {p.sureAnswers.length === 1 ? 'it' : 'them'} in</Button>
@@ -169,7 +169,7 @@ function Fact<T>({ label, known, value, extra, hideSource = false }: { label: st
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5 border-t border-[var(--line)] pt-3">
+    <div className="flex flex-col items-start gap-1.5">
       <div className="text-[13px] font-semibold text-[var(--ink-muted)]">{title}</div>
       {children}
     </div>

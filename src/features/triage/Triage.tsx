@@ -120,8 +120,8 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
         <Conveyor stations={t.stations} at={t.at} />
 
         {next ? (
-          <div className={`keel-rise rounded-lg border px-4 py-3 ${next.late ? 'border-[var(--line-strong)]' : 'border-[var(--accent)] bg-[var(--accent-soft)]'}`}>
-            <p className={`m-0 text-[12px] font-semibold ${next.late ? 'keel-due' : 'text-[var(--accent-ink)]'}`}>
+          <div className="keel-rise">
+            <p className={`m-0 text-[13px] font-semibold ${next.late ? 'keel-due' : 'text-[var(--accent-ink)]'}`}>
               {next.late ? 'Late: do this now' : 'Do next'}
             </p>
             <p className="m-0 mt-0.5 text-[17px] font-semibold leading-snug text-[var(--ink)]">{next.words}</p>
@@ -133,7 +133,7 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
             </div>
           </div>
         ) : (
-          <p className="m-0 rounded-lg bg-[var(--surface-2)] px-4 py-3 text-[14px] text-[var(--ink-muted)]">
+          <p className="m-0 text-[14px] text-[var(--ink-muted)]">
             {t.priority === 'parked' ? 'Nothing to do: they are not being housed right now.' : 'Nothing owed right now. Keel will say when something is.'}
           </p>
         )}
@@ -235,9 +235,9 @@ export function MachineCard() {
             return (
               <li key={s.key} className="min-w-0">
                 <button type="button" onClick={() => setStation(on ? null : s.key)} aria-pressed={on}
-                  className={`flex w-full flex-col items-center gap-0.5 rounded-lg border px-1 py-2 transition-colors ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] bg-[var(--surface-2)] hover:border-[var(--accent)]'}`}>
+                  className={`flex w-full flex-col items-center gap-0.5 rounded border px-1 py-2 transition-colors ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-transparent hover:bg-[var(--surface-2)]'}`}>
                   <Icon name={STATION_ICON[s.key]} size={15} className={s.count ? 'text-[var(--accent)]' : 'text-[var(--ink-faint)]'} />
-                  <span className="tabular-nums text-[18px] font-semibold leading-tight text-[var(--ink)]">{s.count}</span>
+                  <span className={`tabular-nums text-[18px] font-semibold leading-tight ${s.count ? 'text-[var(--link)]' : 'text-[var(--ink-muted)]'}`}>{s.count}</span>
                   <span className="w-full truncate text-center text-[11px] text-[var(--ink-muted)]">{s.label}</span>
                   {s.late > 0 && <span className="rounded bg-[var(--gold)] px-1.5 text-[11px] font-semibold text-[var(--on-gold)]">{s.late} late</span>}
                 </button>
@@ -251,7 +251,7 @@ export function MachineCard() {
             {station ? `Do next at ${m.stations.find((s) => s.key === station)?.label}` : 'Do next'}
           </p>
           {shown.length === 0 ? (
-            <p className="m-0 rounded-md bg-[var(--surface-2)] px-3 py-2.5 text-[14px] text-[var(--ink-muted)]">
+            <p className="m-0 text-[14px] text-[var(--ink-muted)]">
               {station ? 'Nobody waiting here.' : 'Nothing owed right now. New referrals land here as soon as they arrive.'}
             </p>
           ) : (

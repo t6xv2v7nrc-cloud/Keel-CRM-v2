@@ -139,7 +139,7 @@ export function MoneyPage() {
           {adding && (
             <div className="flex flex-col gap-2">
               {addingFor && <div className="text-[13px] text-[var(--ink-muted)]">For {addingFor.full_name}</div>}
-              <ReceivableForm initial={adding} council={addingFor ? councilOf(addingFor) : null} onDone={() => { setAdding(null); setClientName(''); }} />
+              <Card className="p-4 sm:p-5"><ReceivableForm initial={adding} council={addingFor ? councilOf(addingFor) : null} onDone={() => { setAdding(null); setClientName(''); }} /></Card>
             </div>
           )}
 
@@ -177,7 +177,7 @@ export function MoneyPage() {
           {(view === 'owed' || view === 'paid') && (
             <Card>
               {shown.length > 3 && (
-                <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-4 py-3 sm:px-5">
+                <div className="flex flex-wrap items-center gap-2 px-4 pb-1 pt-4 sm:px-5">
                   <div role="group" aria-label="Fees or incentives" className="flex rounded-md border border-[var(--line-strong)] bg-[var(--surface-2)] p-0.5">
                     {([['all', 'All'], ['incentive', 'Incentives'], ['letting_fee', 'Letting fees']] as const).map(([k, label]) => (
                       <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}
@@ -246,7 +246,7 @@ function KeelSummary({ k, t, potential, potentialCount, ghost, ghostUnknown, noV
   ].filter(Boolean).join(' · ');
   return (
     <Card className="overflow-hidden">
-      <div className="grid divide-y divide-[var(--line)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div className="grid divide-y divide-[var(--line)] sm:grid-cols-3 sm:divide-y-0">
         <Figure label="Owed now" value={money(t.owed)} warn={t.overdueCount > 0} onClick={() => onView('owed')} sub={owedSub} />
         <Figure label="Coming" value={money(coming)} onClick={() => onView('potential')}
           sub={[waitingCount ? `${waitingCount} on ${waitingCount === 1 ? 'an offer' : 'offers'}, waiting for sign up` : null,
@@ -255,7 +255,7 @@ function KeelSummary({ k, t, potential, potentialCount, ghost, ghostUnknown, noV
           sub={[keelKeepsWords(k.paidMonth, k.paidMonthKeel, k.paidMonthUnrecorded, true),
             `${money(k.paidYear)} since 6 April`].filter(Boolean).join(' · ')} />
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-2.5 text-[13px] text-[var(--ink-muted)] sm:px-5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-4 pt-1 text-[13px] text-[var(--ink-muted)] max-sm:pt-0 sm:px-5">
         <span>Ghost total <strong className="tabular-nums text-[var(--ink)]">{money(ghost)}</strong>: owed plus every offer and viewing, if they all came good.</span>
         {ghostUnknown > 0 && <span>{ghostUnknown} {ghostUnknown === 1 ? 'fee' : 'fees'} not known yet.</span>}
         {noViewing > 0 && <span>{noViewing} active {noViewing === 1 ? 'client has' : 'clients have'} no viewing yet.</span>}
@@ -302,7 +302,7 @@ function DoNext({ tasks, byId, providerOf, partnerInvoices, onPlacement }: {
           ))}
       </ul>
       {tasks.length > 5 && (
-        <div className="border-t border-[var(--line)] px-4 py-2 sm:px-5">
+        <div className="px-4 pb-3 sm:px-5">
           <button type="button" onClick={() => setAll((v) => !v)} className="text-[13px] font-medium text-[var(--link)] hover:underline">
             {all ? 'Show fewer' : `Show all ${tasks.length}`}
           </button>
@@ -313,10 +313,10 @@ function DoNext({ tasks, byId, providerOf, partnerInvoices, onPlacement }: {
 }
 
 function TaskIcon({ late }: { late: boolean }) {
+  // the same width either way, so the words line up; only what is late carries a mark
   return (
-    <span className="grid h-7 w-7 shrink-0 place-items-center rounded"
-      style={late ? { background: 'var(--gold)', color: 'var(--on-gold)' } : { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-      <Icon name={late ? 'alert' : 'arrowRight'} size={14} strokeWidth={2.2} />
+    <span className="grid h-7 w-7 shrink-0 place-items-center rounded" style={late ? { background: 'var(--gold)', color: 'var(--on-gold)' } : { color: 'var(--ink-muted)' }}>
+      <Icon name={late ? 'alert' : 'arrowRight'} size={late ? 14 : 16} strokeWidth={2.2} />
     </span>
   );
 }

@@ -82,16 +82,14 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
         </div>
 
         {notes.length > 0 && (
-          <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] border-t border-[var(--line)] p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
             {shown.map((a) => {
               const n = readNote(a);
               if (!n) return null;
               const who = whoOf(a.actor);
               return (
                 <li key={a.id} className="flex gap-3 py-3">
-                  <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded bg-[var(--paper-2)] text-[var(--ink-muted)]">
-                    <Icon name={CHANNEL_ICON[n.channel]} size={13} />
-                  </span>
+                  <Icon name={CHANNEL_ICON[n.channel]} size={16} className="mt-1 text-[var(--ink-muted)]" />
                   <div className="min-w-0 flex-1">
                     <div className="whitespace-pre-wrap break-words text-[15px] text-[var(--ink)]">{n.text}</div>
                     <div className="mt-0.5 text-[13px] text-[var(--ink-muted)]">

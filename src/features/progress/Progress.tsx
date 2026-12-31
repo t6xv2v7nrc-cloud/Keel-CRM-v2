@@ -141,7 +141,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
           </Button>
         )}
       </CardHeader>
-      {fold.open && <div className="flex flex-col gap-4 p-5">
+      {fold.open && <div className="flex flex-col gap-4 p-4 sm:p-5">
         <StageStrip stage={applicant.stage} />
 
         {isPlaced(applicant.stage) && (
@@ -173,7 +173,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
         )}
 
         {live.length > 0 && (
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
             {live.map((d) => <DealRow key={d.id} applicant={applicant} deal={d} all={all} property={propertyOf(d)} />)}
           </ul>
         )}
@@ -250,7 +250,7 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
   const who = whoOf(deal.created_by);
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-3">
+    <li className="flex flex-col gap-2 py-3.5 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1 basis-[220px]">
           <div className="text-[15px] font-medium text-[var(--ink)]">{deal.address}</div>
@@ -284,7 +284,7 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
       </div>
       <DealSteps status={deal.status} />
       {viewingPassed && mode === null && (
-        <div className="flex flex-col gap-2 rounded-md border border-[var(--accent)] bg-[var(--surface)] px-3 py-2.5 text-[13px]">
+        <div className="flex flex-col gap-2 text-[14px]">
           <span className="font-medium text-[var(--ink)]">How did the viewing go? <span className="font-normal text-[var(--ink-muted)]">It was {viewingShort(deal.viewing_at!).replace(/^(Today|Yesterday)/, (w) => w.toLowerCase())}.</span></span>
           <div className="flex flex-wrap gap-1.5">
             {OUTCOMES.map((o) => (
@@ -348,8 +348,8 @@ function MoveInChecklist({ deal }: { deal: Deal }) {
   const complete = done === total;
 
   return (
-    <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] text-[13px]">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+    <div className="text-[13px]">
+      <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
           className="flex min-w-0 flex-1 items-center gap-2 text-left font-medium text-[var(--ink)]">
           <Icon name={complete ? 'check' : 'list'} size={14} />
@@ -360,7 +360,7 @@ function MoveInChecklist({ deal }: { deal: Deal }) {
         <Help topic="checklist" />
       </div>
       {open && (
-        <div className="flex flex-col gap-1 border-t border-[var(--line)] px-3 py-2">
+        <div className="mt-1.5 flex flex-col gap-1 pl-[22px]">
           {!ready && <UpdateNote title="Ticking these off needs a one-off database update." file="0015_move_in_checklist.sql" />}
           {items.map((item) => {
             const on = deal.checklist?.[item];
@@ -402,7 +402,7 @@ function AddDeal({ applicant, tracked, onDone }: { applicant: Applicant; tracked
   const chosen = available.find((p) => p.id === pick);
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--accent)] bg-[var(--surface)] p-3 text-[13px] shadow-[0_0_0_4px_var(--accent-soft)]">
+    <div className="flex flex-wrap items-center gap-2 text-[13px]">
       <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Property"
         className="h-9 min-w-[240px] flex-1 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[14px] text-[var(--ink)]">
         <option value="">Choose a property…</option>
@@ -454,7 +454,7 @@ export function NextStepRow({ applicant }: { applicant: Applicant }) {
   const saveText = () => { if (text.trim() !== (applicant.next_step ?? '')) save(text, date ?? addDays(1)); };
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-[var(--surface-2)] px-4 py-3">
+    <div className="flex flex-wrap items-center gap-3">
       <Icon name="calendar" size={18} className={overdue ? 'keel-due' : 'text-[var(--accent)]'} />
       <div className="flex min-w-[220px] flex-1 flex-wrap items-center gap-2 text-[15px] text-[var(--ink)]">
         <span className="whitespace-nowrap">Next step</span>

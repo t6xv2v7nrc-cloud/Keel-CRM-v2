@@ -59,7 +59,7 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
     moneyLine(view.fee, `letting fee from ${view.fee?.payer ?? 'the provider'}`),
   ].filter(Boolean) as string[];
   return (
-    <div className={`flex flex-col gap-2 ${bare ? '' : 'rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3'}`}>
+    <div className={`flex flex-col gap-2 ${bare ? '' : 'py-1.5'}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-[15px] font-semibold text-[var(--ink)]">
           {clientName ? <><Link to={`/applicants/${view.deal.applicant_id}`} className="hover:underline">{clientName}</Link> · </> : 'Placement · '}
@@ -150,11 +150,11 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
     });
   };
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-3">
+    <div className="flex flex-col gap-3 pt-1">
       <div className="text-[14px] font-semibold text-[var(--ink)]">Sign-up</div>
       {/* the money is listed above; with no incentive yet, the step offers to add one */}
       {!view.incentive && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--ink)]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-[var(--ink)]">
           <span className="min-w-0 flex-1 basis-[220px]">No incentive on Finances yet. If the council pays one, add it so the split can be worked out.</span>
           {onAddIncentive && <Button className={small} onClick={onAddIncentive}><Icon name="plus" size={14} />Add the incentive</Button>}
         </div>
@@ -185,7 +185,7 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
           </select>
         </Field>
         {f.keel_share_pct.trim() === '' && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-[var(--surface)] px-3 py-2 text-[13px] text-[var(--ink)] sm:col-span-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-[var(--ink)] sm:col-span-2">
             <span className="min-w-0 flex-1 basis-[220px]">
               {usual ? `The usual split with ${partner?.name}: Keel ${usual.pct}%${usual.with ? `, ${usual.with} ${Math.round((100 - usual.pct) * 100) / 100}%` : ''}. Nothing is saved until you press Save.`
                 : 'No split recorded: type it below, or say it is all Keel\'s.'}
