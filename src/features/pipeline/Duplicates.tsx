@@ -38,7 +38,8 @@ export function DuplicatesBox({ groups, applicants, onClose }: { groups: Duplica
   );
 }
 
-function GroupCard({ g, ready, canUndo }: { g: DuplicateGroup; ready: boolean; canUndo: boolean }) {
+/** One person twice, to merge or keep apart. `bare` leaves out its box, for a list that already has one (Data health). */
+export function GroupCard({ g, ready, canUndo, bare = false }: { g: DuplicateGroup; ready: boolean; canUndo: boolean; bare?: boolean }) {
   const merge = useMergeClients();
   const { say, shared } = useNotDuplicates();
   const { toast } = useToast();
@@ -62,7 +63,7 @@ function GroupCard({ g, ready, canUndo }: { g: DuplicateGroup; ready: boolean; c
   });
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-[var(--line)] p-3">
+    <div className={`flex flex-col gap-2 ${bare ? '' : 'rounded-lg border border-[var(--line)] p-3'}`}>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[13px] font-semibold text-[var(--ink)]">{g.sure ? 'Very likely the same person' : 'Check before merging'}</span>
         {g.reasons.map((r) => (

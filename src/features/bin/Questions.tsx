@@ -23,7 +23,7 @@ const CAP: Array<[NonNullable<Applicant['benefit_cap']>, string]> = [['capped', 
 const words = <T,>(list: Array<[T, string]>, v: T) => (list.find(([k]) => k === v)?.[1] ?? '').toLowerCase();
 
 /** A row of taps: one picked, tap it again to clear it. `read` is what Keel read from their words, until someone picks. */
-function Taps<T extends string | number | boolean>({ label, options, value, read, onPick, busy }: {
+export function Taps<T extends string | number | boolean>({ label, options, value, read, onPick, busy }: {
   label: string; options: Array<[T, string]>; value: T | null | undefined; read?: T | null; onPick: (v: T | null) => void; busy?: boolean;
 }) {
   return (
@@ -79,21 +79,24 @@ function Row({ ask, why, needed, answered = !needed, children }: { ask: string; 
 }
 
 /** The questions, each with its taps. `only` leaves out the ones already answered (beside their homes). */
-export function Questions({ client: a, onAnswer, ageNotGiven = false, onAgeNotGiven, live = false, only = false, busy }: {
+export function Questions({ client: a, onAnswer, ageNotGiven = false, onAgeNotGiven, live = false, only = false, just, busy }: {
   client: Applicant;
   /** what changed, and the line for their timeline */
   onAnswer: (patch: Answers, note: string) => void;
   /** "Not given yet": their age was asked for and is not known */
   ageNotGiven?: boolean; onAgeNotGiven?: (v: boolean) => void;
   /** a Bin card: nothing is saved until the card is */
-  live?: boolean; only?: boolean; busy?: boolean;
+  live?: boolean; only?: boolean;
+  /** these questions and no others, answered or not (putting one right on Data health) */
+  just?: QuestionKey[];
+  busy?: boolean;
 }) {
   const [area, setArea] = useState<string | null>(null);
   const qs = questionsOf(a);
   const facts = rateOf(a);
   const needs = clientNeeds(a);
   const household = facts.household.value;
-  const show = (k: QuestionKey) => { const q = qs.find((x) => x.key === k); return q && !(only && q.answered) ? q : null; };
+  const show = (k: QuestionKey) => { const q = qs.find((x) => x.key === k); return q && (just ? just.includes(k) : !(only && q.answered)) ? q : null; };
   const areaWords = needs.askNames.length ? needs.askNames.slice(0, 4).join(', ') : needs.flexible ? 'anywhere' : null;
   const council = a.council || a.referring_borough;
   const saveArea = (v: string) => { const next = v.trim() ? v : null; if ((a.postcode_area ?? null) !== next) onAnswer({ postcode_area: next }, next ? `Postcode area set to ${next.trim().toUpperCase()}` : 'Postcode area cleared'); };
@@ -164,7 +167,7 @@ export function Questions({ client: a, onAnswer, ageNotGiven = false, onAgeNotGi
             onPick={(v) => onAnswer({ benefit_cap: v }, `Benefit cap set to ${v ? words(CAP, v) : 'not known'}`)} />
         </Row>
       )}
-      {!only && (
+      {!only && !just && (
         <>
           <Row ask="Are they working?" needed={false} answered={!!a.work_status}>
             <Taps label="Are they working?" options={WORK} value={a.work_status} busy={busy} onPick={(v) => onAnswer({ work_status: v }, `Work set to ${v ? words(WORK, v) : 'not known'}`)} />

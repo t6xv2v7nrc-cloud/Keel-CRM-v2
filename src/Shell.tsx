@@ -40,7 +40,7 @@ const BinPage = page(() => import('./features/bin/BinPage'), 'BinPage');
 const MoneyPage = page(() => import('./features/money/MoneyPage'), 'MoneyPage');
 const CouncilsPage = page(() => import('./features/councils/CouncilsPage'), 'CouncilsPage');
 const SettingsPage = page(() => import('./features/settings/SettingsPage'), 'SettingsPage');
-const DataHealthPage = page(() => import('./features/dashboard/DataHealthPage'), 'DataHealthPage');
+const DataHealthPage = page(() => import('./features/health/DataHealthPage'), 'DataHealthPage');
 const NumbersPage = page(() => import('./features/dashboard/NumbersPage'), 'NumbersPage');
 const InvoicePage = page(() => import('./features/money/InvoicePage'), 'InvoicePage');
 const CallsPage = page(() => import('./features/calls/CallsPage'), 'CallsPage');
