@@ -48,7 +48,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
 
   return (
     <Card>
-      <CardHeader icon="sparkle" title="Profile" sub={sub || undefined} help="profile" open={fold.open} onToggle={fold.toggle}
+      <CardHeader icon="user" title="Profile" sub={sub || undefined} help="profile" open={fold.open} onToggle={fold.toggle}
         badge={{ count: (gaps.length || p.toAsk.length) + (p.householdCheck ? 1 : 0) + (sar ? 1 : 0), what: 'to ask or check' }} />
       {fold.open && (
         <div className="flex flex-col gap-4 px-5 py-4">
@@ -85,8 +85,8 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
 
           {p.sureAnswers.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-              <Icon name="sparkle" size={15} />
-              <span className="min-w-0 flex-1 basis-[220px]">From their notes: {p.sureAnswers.map((s) => `${s.field.toLowerCase()} ${s.value.toLowerCase()}`).join(', ')}.</span>
+              <Icon name="file" size={15} />
+              <span className="min-w-0 flex-1 basis-[220px]">Read from their notes, please check: {p.sureAnswers.map((s) => `${s.field.toLowerCase()} ${s.value.toLowerCase()}`).join(', ')}.</span>
               <Button busy={triage.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={triage.isPending} onClick={fillIn}>Fill {p.sureAnswers.length === 1 ? 'it' : 'them'} in</Button>
             </div>
           )}

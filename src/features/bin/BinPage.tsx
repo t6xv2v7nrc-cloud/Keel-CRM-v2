@@ -325,7 +325,7 @@ export function BinPage() {
                 )}
                 <div className="flex justify-end">
                   <Button variant="primary" onClick={readText} disabled={!text.trim()} busy={readingText}>
-                    {!readingText && <Icon name="sparkle" size={16} />}{readingText ? 'Reading…' : 'Read the words'}
+                    {readingText ? 'Reading…' : 'Read the words'}
                   </Button>
                 </div>
               </div>
@@ -345,7 +345,7 @@ export function BinPage() {
                 </p>
                 <div className="mt-auto flex flex-wrap justify-end gap-2">
                   <Button onClick={reset}>Cancel</Button>
-                  <Button variant="primary" onClick={process}><Icon name="sparkle" size={16} />Read screenshot</Button>
+                  <Button variant="primary" onClick={process}>Read screenshot</Button>
                 </div>
               </div>
             </div>

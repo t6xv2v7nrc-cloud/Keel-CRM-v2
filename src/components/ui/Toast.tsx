@@ -24,7 +24,7 @@ const LEAVE_MS = 200;
 const TONE = {
   success: { icon: 'check', fg: 'var(--accent-ink)', mark: 'var(--accent)', markFg: 'var(--on-accent)' },
   danger: { icon: 'alert', fg: 'var(--danger)', mark: 'var(--danger)', markFg: 'var(--surface)' },
-  info: { icon: 'sparkle', fg: 'var(--ink)', mark: 'var(--paper-2)', markFg: 'var(--ink)' },
+  info: { icon: 'info', fg: 'var(--ink)', mark: 'var(--paper-2)', markFg: 'var(--ink)' },
 } as const;
 
 /** Toasts rise in at the foot of the screen, say what happened with an icon, and slip away (a bar shows how long

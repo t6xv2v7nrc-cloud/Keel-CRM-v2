@@ -15,7 +15,7 @@ import type { InboxItem } from '../bin/useInbox';
 
 const ICON: Record<NoticeKind, IconName> = {
   bin: 'inbox', reply: 'mail', outcome: 'mail', record: 'clock', viewing: 'calendar', steps: 'flag', overdue: 'pound',
-  officer_email: 'mail', email: 'chat', ice: 'sparkle', hot: 'bolt', task: 'check',
+  officer_email: 'mail', email: 'chat', ice: 'clock', hot: 'bolt', task: 'check',
 };
 
 // read on this device, per person
