@@ -114,7 +114,7 @@ export function WhatsNewPage() {
       <PageHeader icon="gift" title="What's new" sub="Changes to Keel, newest first" />
       {days.map((d) => (
         <section key={d} className="flex flex-col gap-3">
-          <h2 className="m-0 text-[13px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{fullDate(d)}</h2>
+          <h2 className="m-0 text-[13px] font-semibold text-[var(--ink-muted)]">{fullDate(d)}</h2>
           <ul className="keel-stagger m-0 flex list-none flex-col gap-3 p-0">
             {WHATS_NEW.filter((n) => n.date === d).map((n) => (
               <li key={n.id}>

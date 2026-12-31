@@ -251,13 +251,12 @@ export function Empty({ icon, title, children, action }: { icon: IconName; title
   );
 }
 
-/** Urgent flag: inverted ink, so it stands out without another colour. */
-/** "URGENT", with the reason on hover; `showReason` writes it out too: "URGENT · In temporary accommodation". */
+/** "Urgent" in inverted ink, with the reason on hover; `showReason` writes it out too: "Urgent · In temporary accommodation". */
 export function UrgentChip({ reason, showReason = false }: { reason?: string; showReason?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
       style={{ background: 'var(--urgent-bg)', color: 'var(--urgent-fg)' }} title={reason ? `Urgent: ${reason}` : 'Urgent'}>
-      <Icon name="alert" size={12} strokeWidth={2.2} /> <span className="uppercase tracking-wide">Urgent</span>
+      <Icon name="alert" size={12} strokeWidth={2.2} /> <span>Urgent</span>
       {showReason && reason && <span className="font-medium">· {reason}</span>}
     </span>
   );

@@ -478,7 +478,7 @@ function Amber({ children }: { children: ReactNode }) {
 function Section({ icon, title, children, border = '', last = false, help }: { icon: IconName; title: string; children: ReactNode; border?: string; last?: boolean; help?: HelpTopic }) {
   return (
     <section className={`flex min-w-0 flex-col gap-1 p-4 sm:p-5 ${last ? '' : 'border-b border-[var(--line)]'} ${border} border-[var(--line)]`}>
-      <h4 className="m-0 mb-1 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+      <h4 className="m-0 mb-1 flex items-center gap-2 text-[13px] font-semibold text-[var(--ink-muted)]">
         <Icon name={icon} size={14} /> {title}{help && <Help topic={help} />}
       </h4>
       {children}

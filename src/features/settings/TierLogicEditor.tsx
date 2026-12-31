@@ -137,7 +137,7 @@ function TierCard({ tier, index, count, clients, change, onChange, onUp, onDown,
 function ConditionList({ title, conds, onChange }: { title: string; conds: Condition[]; onChange: (c: Condition[]) => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{title}</span>
+      <span className="text-[12px] font-semibold text-[var(--ink-muted)]">{title}</span>
       {conds.map((c, i) => (
         <ConditionRow key={i} cond={c} onChange={(x) => onChange(conds.map((y, j) => (j === i ? x : y)))} onRemove={() => onChange(conds.filter((_, j) => j !== i))} />
       ))}
