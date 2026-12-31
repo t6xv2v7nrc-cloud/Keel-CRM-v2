@@ -28,7 +28,7 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
   const [next, setNext] = useState<string | null>(null);
   const [nextTouched, setNextTouched] = useState(false);
   const firstWord = applicant.full_name.split(' ')[0];
-  const first = firstWord.length > 1 ? firstWord : applicant.full_name; // "S Robinson", not "S"
+  const first = firstWord.length > 1 ? firstWord : applicant.full_name; // "R Sample", not "R"
 
   const pickOutcome = (o: CallOutcome) => {
     setOutcome(o);

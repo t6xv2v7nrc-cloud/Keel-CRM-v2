@@ -15,7 +15,7 @@ const check = (label: string, ok: boolean, detail = '') => {
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 let id = 0;
 const client = (p: Partial<Applicant> = {}): Applicant => ({
-  id: 'a1', full_name: 'Anna Mecani', phone: null, email: null, date_of_birth: null, adults: 1, children: 0, benefit_type: null,
+  id: 'a1', full_name: 'Anna Sample', phone: null, email: null, date_of_birth: null, adults: 1, children: 0, benefit_type: null,
   referring_borough: null, source: 'website', referred_by: null, stage: 'referred', budget_pcm: null, lha_band: null, requirements: null,
   notes: null, on_uc: null, pip: null, lcwra: null, council_registered: null, work_status: null, household_type: null, urgency: null,
   council: null, officer_name: null, officer_email: null, officer_phone: null, housing_situation: null, consent: null, tier: null,

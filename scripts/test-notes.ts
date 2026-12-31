@@ -26,27 +26,27 @@ const show = (name: string, a: Applicant) => {
   return r;
 };
 
-const claire = show('Claire Jones', make({ full_name: 'Claire Jones', council: 'Any', referring_borough: 'Any', consent: true,
-  notes: 'I’m currently working with a team that are trying to find properties that are on the LHA budget main 2-4 beds.' }));
-check('Claire: flagged as a professional', claire.flags.some((f) => f.id === 'professional'));
-check('Claire: the old LHA band is no longer suggested (it is worked out now)', !claire.suggestions.some((s) => s.field === 'LHA band'));
-check('Claire: "Any" is not a council', claire.flags.some((f) => f.id === 'council-text'));
-check('Claire: matching reads 2 to 4 bed', claire.understood.includes('2 to 4 bed'), claire.understood.join(', '));
+const cleo = show('Cleo Sample', make({ full_name: 'Cleo Sample', council: 'Any', referring_borough: 'Any', consent: true,
+  notes: 'I’m working with a small team that are trying to find homes on the LHA budget, mostly 2-4 beds.' }));
+check('Cleo: flagged as a professional', cleo.flags.some((f) => f.id === 'professional'));
+check('Cleo: the old LHA band is no longer suggested (it is worked out now)', !cleo.suggestions.some((s) => s.field === 'LHA band'));
+check('Cleo: "Any" is not a council', cleo.flags.some((f) => f.id === 'council-text'));
+check('Cleo: matching reads 2 to 4 bed', cleo.understood.includes('2 to 4 bed'), cleo.understood.join(', '));
 
-const david = show('David Lamming', make({ full_name: 'david lamming', referring_borough: 'anywhere in London or Kent',
-  notes: 'Hello I am interested in properties asap, I have two options, I get the higher rate which is £1430 around that. my friend gets the lower rate but we would have a total of over £2000 for rent. or if I can find a one bed room that is also possible.' }));
-const budgets = david.suggestions.filter((s) => s.field === 'Budget');
-check('David: budget £1,430 is the top budget', budgets[0]?.value === '£1,430 pcm', budgets.map((b) => b.value).join(', '));
-check('David: £2,000 offered as a combined amount', budgets.some((b) => b.value === '£2,000 pcm' && /combined/i.test(b.note ?? '')));
-check('David: sharing with a friend', david.suggestions.some((s) => s.field === 'Household' && /sharing/.test(s.value)));
-check('David: wants to move quickly', david.flags.some((f) => f.id === 'quick'));
-check('David: area in the council field can be moved to notes', david.flags.some((f) => f.id === 'council-text' && !!f.fix));
+const drew = show('Drew Sample', make({ full_name: 'drew sample', referring_borough: 'anywhere in London or Kent',
+  notes: 'Hi, I need somewhere asap and there are two ways to do it. I get the higher rate, around £1430. my friend gets the lower rate and between us we would have a total of over £2000 for rent. or a one bed room just for me is possible too.' }));
+const budgets = drew.suggestions.filter((s) => s.field === 'Budget');
+check('Drew: budget £1,430 is the top budget', budgets[0]?.value === '£1,430 pcm', budgets.map((b) => b.value).join(', '));
+check('Drew: £2,000 offered as a combined amount', budgets.some((b) => b.value === '£2,000 pcm' && /combined/i.test(b.note ?? '')));
+check('Drew: sharing with a friend', drew.suggestions.some((s) => s.field === 'Household' && /sharing/.test(s.value)));
+check('Drew: wants to move quickly', drew.flags.some((f) => f.id === 'quick'));
+check('Drew: area in the council field can be moved to notes', drew.flags.some((f) => f.id === 'council-text' && !!f.fix));
 
-const robinson = show('S Robinson', make({ full_name: 'S Robinson', referring_borough: 'Greenwich Borough', on_uc: true, pip: true,
-  notes: "I am hoping to find a self-contained unit in the South East or South West of London if possible but I don't mind if it is further North to some degree. I am currently with Greenwich Homeless Project in the Borough of Greenwich and will need to find somewhere quite quickly as I have come to the end of the time that they can support me as an overnight resident." }));
-check('Robinson: at risk (end of time at the project)', robinson.suggestions.some((s) => s.field === 'Urgency'));
-check('Robinson: situation is a homeless project', robinson.suggestions.some((s) => s.field === 'Situation' && /Homeless project/.test(s.value)));
-check('Robinson: council already Greenwich, not suggested again', !robinson.suggestions.some((s) => s.field === 'Council'));
+const hosteller = show('R Sample', make({ full_name: 'R Sample', referring_borough: 'Greenwich Borough', on_uc: true, pip: true,
+  notes: "I would like a self-contained place in South East or South West London, though I don't mind going a bit further North. I am staying with Greenwich Homeless Project in the Borough of Greenwich and need to find somewhere quite quickly, as I have come to the end of the time that they can support me." }));
+check('Project stay: at risk (end of time at the project)', hosteller.suggestions.some((s) => s.field === 'Urgency'));
+check('Project stay: situation is a homeless project', hosteller.suggestions.some((s) => s.field === 'Situation' && /Homeless project/.test(s.value)));
+check('Project stay: council already Greenwich, not suggested again', !hosteller.suggestions.some((s) => s.field === 'Council'));
 
 const family = show('Family', make({ notes: 'Me and my 3 kids have been served a section 21. I work part time and get universal credit and child benefit. Registered with Enfield council. Budget up to £1,650 pcm.' }));
 check('Family: 3 children', family.suggestions.some((s) => s.field === 'Children' && s.value === '3'));
@@ -74,8 +74,8 @@ const household = (notes: string) => {
   const get = (field: string) => r.suggestions.find((s) => s.field === field)?.value ?? null;
   return { type: get('Household'), children: get('Children'), adults: get('Adults') };
 };
-const alexandra = household('I’m looking for a 1 or 2 bedroom property in New Cross area. It would be for myself and my 13-year-old daughter, and I’m looking for a long-term rental.');
-check('mum and her 13-year-old daughter is a family with 1 child, not single', alexandra.type === 'Family with children' && alexandra.children === '1', JSON.stringify(alexandra));
+const mumOfOne = household('A 1 or 2 bedroom home around New Cross please, long term. It is for myself and my 12-year-old daughter.');
+check('mum and her 12-year-old daughter is a family with 1 child, not single', mumOfOne.type === 'Family with children' && mumOfOne.children === '1', JSON.stringify(mumOfOne));
 const cases: Array<[string, string | null, string | null, string | null]> = [
   // notes, household, children, adults
   ['Me and my son and daughter need a 2 bed.', 'Family with children', '2', null],
@@ -107,8 +107,8 @@ check('Already filled: nothing to suggest', filled.suggestions.length === 0, fil
 let odd: ReturnType<typeof readNotes> | null = null;
 let threw = '';
 try {
-  odd = readNotes(make({ work_status: 'Self-employed domestic cleaner, own private clients, approx 20 hrs/week', urgency: 'something old',
-    notes: 'I work part time as a cleaner. Homeless tonight, sleeping at a friend\'s.' }));
+  odd = readNotes(make({ work_status: 'Self-employed gardener, a few regular jobs, about 20 hours a week', urgency: 'something old',
+    notes: 'I work part time as a gardener. Homeless tonight, sleeping at a friend\'s.' }));
 } catch (e) { threw = (e as Error).message; }
 check('a sentence saved as Work never stops the notes being read', !threw && !!odd, threw);
 const workSuggestion = odd?.suggestions.find((s) => s.field === 'Work');

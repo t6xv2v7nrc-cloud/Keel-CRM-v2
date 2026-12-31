@@ -48,7 +48,7 @@ const property = (p: Partial<RuleProperty>): RuleProperty => ({
 });
 
 // ── 1: exempt from the shared rate ──
-const eric = client({ housing_situation: 'Hostel', notes: 'YMCA hostel 5 months, has an exemption letter. Anywhere in London' });
+const eric = client({ housing_situation: 'Hostel', notes: 'Hostel for 5 months, has a letter saying they are exempt. Anywhere in London' });
 check('1: under 35 and not marked: the shared rate', rateOf(client({}), today).size.value === 'shared');
 check('1: marked exempt: the 1 bed rate', (() => { const f = rateOf(client({ sar_exempt: true, sar_exempt_reason: 'hostel' }), today); return f.size.value === 1 && f.rateType.value === 'sar_exempt'; })());
 check('1: marked not exempt: notes do not override it', rateOf(client({ sar_exempt: false, notes: 'care leaver, exemption letter' }), today).size.value === 'shared');

@@ -37,7 +37,7 @@ const isel1 = rateFor('Inner South East London', 1)!;
 const sydenham = property({ rent_pcm: Math.round(isel1 + 250) });
 const pipClient = client({
   pip: true, lcwra: true, budget_pcm: Math.round(isel1 + 400), urgency: 'temp_accommodation', council: 'Newham or anywhere close by if not possible',
-  notes: 'Ideally looking for a ground floor 1 bed flat or large studio if possible, and stairs are a difficulty for me.',
+  notes: 'A ground floor 1 bed flat or a large studio please, as stairs are a difficulty for me.',
 });
 const hit = ruledMatch(sydenham, pipClient, { today });
 check('the 1 bed over their LHA, within their budget, floor not recorded: offered', !!hit.match, JSON.stringify(hit));

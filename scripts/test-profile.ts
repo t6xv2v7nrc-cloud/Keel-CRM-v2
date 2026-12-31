@@ -25,16 +25,16 @@ const make = (p: Partial<Applicant>): Applicant => ({
 });
 
 // The client in the screenshot: one adult asking for a 1 bedroom or studio, household left "not known"
-const kelso = make({ full_name: 'Kelso Page', notes: 'Hi i am interested in a 1 bedroom or studio flat please\nArea: london' });
-const kp = profileOf(kelso, { today });
+const kit = make({ full_name: 'Kit Sample', notes: 'Hello, I am after a 1 bedroom or studio flat please\nArea: london' });
+const kp = profileOf(kit, { today });
 check('one adult asking for a 1 bed or studio reads as single', kp.household.value === 'single' && kp.household.how === 'read', JSON.stringify(kp.household));
-check('the notes reader suggests Single for the form', readNotes(kelso).suggestions.some((s) => s.field === 'Household' && s.value === 'Single'));
+check('the notes reader suggests Single for the form', readNotes(kit).suggestions.some((s) => s.field === 'Household' && s.value === 'Single'));
 check('sure enough to fill in with one tap', kp.sureAnswers.some((s) => s.field === 'Household' && s.patch.household_type === 'single'));
 check('single, age not known: the rate is not settled, and their date of birth is asked for',
   kp.size.value === null && kp.toAsk.some((q) => q.what === 'Their date of birth'), JSON.stringify(kp.toAsk.map((q) => q.what)));
 check('UC not recorded: asked', kp.toAsk.some((q) => q.what === 'Whether they are on Universal Credit'));
 check('the summary says it in one go', /^Single \(from their message\), age not known\. Wants a studio or 1 bed/.test(kp.summary), kp.summary);
-check('an answer already on the form is never in the one-tap fill-in', !profileOf({ ...kelso, household_type: 'couple' }, { today }).sureAnswers.some((s) => s.field === 'Household'));
+check('an answer already on the form is never in the one-tap fill-in', !profileOf({ ...kit, household_type: 'couple' }, { today }).sureAnswers.some((s) => s.field === 'Household'));
 
 // Household reading: what rules single out
 check('"we" rules out single', readHouseholdText('We are looking for a 1 bed flat') === null);
@@ -89,11 +89,11 @@ check('nothing in stock: still says what they are paid in their areas', noStock.
 
 const slough = { id: 'p9', address_line: '21 Bath Road, Slough SL1 3UA', postcode: 'SL1 3UA', area: null, borough: null, property_type: 'Studio', bedrooms: 0,
   rent_pcm: 700, rent_text: null, furnished: null, notes: null, status: 'void' };
-const kelsoOld = { ...kelso, household_type: 'single', date_of_birth: '1980-01-01', on_uc: true, pip: true };
-const kpl = profileOf(kelsoOld, { properties: [slough, ...props], today });
+const kitOld = { ...kit, household_type: 'single', date_of_birth: '1980-01-01', on_uc: true, pip: true };
+const kpl = profileOf(kitOld, { properties: [slough, ...props], today });
 check('"Area: london" is read as London', kp.wants.areas.join() === 'London' && kp.toAsk.some((q) => q.what === 'Which parts of London'));
 check('a client who wants London is not placed in Slough', !kpl.places.some((x) => x.brma === 'East Thames Valley') && kpl.places.some((x) => x.brma === 'Outer West London'), JSON.stringify(kpl.places.map((x) => x.brma)));
-check('one who asks for Slough can be', profileOf({ ...kelsoOld, notes: 'A studio in Slough please' }, { properties: [slough], today }).places.some((x) => x.brma === 'East Thames Valley' && x.fits === 1));
+check('one who asks for Slough can be', profileOf({ ...kitOld, notes: 'A studio in Slough please' }, { properties: [slough], today }).places.some((x) => x.brma === 'East Thames Valley' && x.fits === 1));
 
 // Council and incentive
 const scheme: CouncilScheme = { id: 's', council: 'Hillingdon', scheme_name: 'Home finder', route_mailbox: null, registered: true, registered_on: '2026-09-01',

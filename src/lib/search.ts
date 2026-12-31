@@ -119,7 +119,7 @@ export function officerName(a: Applicant): string | null {
   return n && !EMAIL.test(n) ? n : null;
 }
 
-/** Where the officer works, from their email: tdcruz@westminster.gov.uk is Westminster; royalgreenwich.gov.uk is Greenwich. */
+/** Where the officer works, from their email: flast@westminster.gov.uk is Westminster; royalgreenwich.gov.uk is Greenwich. */
 export function officerOrg(a: Applicant): string | null {
   return orgOfEmail([a.officer_email, a.officer_name].find((x) => x && EMAIL.test(x)) ?? null);
 }

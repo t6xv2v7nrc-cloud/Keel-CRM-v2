@@ -96,8 +96,8 @@ check('totals: owed £1,600 across 4, £300 overdue, £300 due this week, £450 
   t.owed === 1600 && t.owedCount === 4 && t.overdue === 300 && t.overdueCount === 1 && t.soon === 300 && t.soonCount === 1 && t.paid30 === 450 && t.unpriced === 1, JSON.stringify(t));
 
 // Chasing
-const chase = feeChaseText(list[1], watermint, { full_name: 'Anna Mecani' }, 'Ridwan');
-check('chase message', chase.startsWith('Salam Sam, the letting fee of £300 for Anna at Broadfield Close, London NW2 6NR was due on Thu 1 Oct.') && chase.endsWith('Thanks, Ridwan, Keel Lettings') && !chase.includes('Mecani'), chase);
+const chase = feeChaseText(list[1], watermint, { full_name: 'Anna Sample' }, 'Ridwan');
+check('chase message', chase.startsWith('Salam Sam, the letting fee of £300 for Anna at Broadfield Close, London NW2 6NR was due on Thu 1 Oct.') && chase.endsWith('Thanks, Ridwan, Keel Lettings') && !chase.includes('Sample'), chase);
 
 // Fees worked out from the rent
 check('a week of £1,250 pcm is £288.46', feeFrom('weeks', 1, 1250) === 288.46, String(feeFrom('weeks', 1, 1250)));
@@ -210,7 +210,7 @@ check('October 2026 starts on a Thursday, Monday first', grid[0].join(',') === '
 check('February 2027 has 4 weeks plus', monthGrid('2027-02').flat().filter(Boolean).length === 28);
 check('next month over the year end', nextMonth('2026-12') === '2027-01' && nextMonth('2026-01', -1) === '2025-12');
 const entries = calendarEntries(events, (id) => (id === 'a1' ? 'Anna' : null));
-check('calendar entries leave out paid ones and name the client by first name', entries.length === 5 && entries.every((e) => !/Mecani/.test(e.title)) && entries[0].title === 'First month\'s rent due (Anna): Watermint fee follows', entries[0].title);
+check('calendar entries leave out paid ones and name the client by first name', entries.length === 5 && entries.every((e) => !/Sample/.test(e.title)) && entries[0].title === 'First month\'s rent due (Anna): Watermint fee follows', entries[0].title);
 const ics = icsFile(entries, new Date('2026-10-06T09:00:00Z'));
 check('calendar file: all-day entries with a 9am reminder', ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.includes('DTSTART;VALUE=DATE:20261001\r\n') && ics.includes('DTEND;VALUE=DATE:20261002\r\n')
   && ics.includes('TRIGGER;RELATED=START:PT9H') && ics.includes('DTSTAMP:20261006T090000Z') && ics.trimEnd().endsWith('END:VCALENDAR'));
@@ -221,10 +221,10 @@ const ps = periods('2026-10-06');
 check('this tax year runs 6 April to 5 April', ps[0].label === '2026 to 2027 tax year' && ps[0].from === '2026-04-06' && ps[0].to === '2027-04-05');
 check('before 6 April it is still last year\'s tax year', periods('2026-04-05')[0].from === '2025-04-06' && periods('2026-04-06')[0].from === '2026-04-06');
 check('months, and everything', ps[2].from === '2026-10-01' && ps[2].to === '2026-10-31' && ps[3].from === '2026-09-01' && ps[3].to === '2026-09-30' && ps[4].key === 'all');
-const csv = financesCsv(list, ps[3], (id) => (id === 'a1' ? 'Anna Mecani' : ''));
+const csv = financesCsv(list, ps[3], (id) => (id === 'a1' ? 'Anna Sample' : ''));
 const csvLines = csv.replace('\uFEFF', '').trim().split('\r\n');
 check('September: each fee by the day it was paid, else due, else added; oldest first; the address quoted',
-  csvLines.length === 7 && csvLines[3].startsWith('2026-09-25,,Letting fee,Watermint,Anna Mecani,"Broadfield Close, London NW2 6NR",450.00,Paid,2026-09-25'), csvLines.join(' / '));
+  csvLines.length === 7 && csvLines[3].startsWith('2026-09-25,,Letting fee,Watermint,Anna Sample,"Broadfield Close, London NW2 6NR",450.00,Paid,2026-09-25'), csvLines.join(' / '));
 check('a fee with no amount yet is still listed, with the amount blank', csvLines[1].includes(',,Due,'));
 check('totals paid and still owed', csvLines[5].endsWith('Total paid,450.00') && csvLines[6].endsWith('Total still owed,0.00'), csvLines.slice(5).join(' / '));
 check('starts with a byte-order mark so Excel reads the £ sign', csv.startsWith('\uFEFF'));

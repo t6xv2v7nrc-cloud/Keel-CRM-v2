@@ -18,33 +18,33 @@ const client = (p: Partial<Applicant>): Applicant => ({
   created_at: '2026-09-01', updated_at: '2026-09-20', ...p,
 });
 
-// Like Christopher: the form put the officer's email in the name box too
-const chris = client({ full_name: 'Christopher Agbor', officer_name: 'tdcruz@westminster.gov.uk', officer_email: 'tdcruz@westminster.gov.uk', council: 'Anywhere' });
-const sierra = client({ full_name: 'Sierra Denton', council: 'Bexley', officer_name: 'Jo Smith', officer_email: 'jo.smith@bexley.gov.uk' });
+// Like one real form: the form put the officer's email in the name box too
+const casey = client({ full_name: 'Casey Sample', officer_name: 'flast@westminster.gov.uk', officer_email: 'flast@westminster.gov.uk', council: 'Anywhere' });
+const sasha = client({ full_name: 'Sasha Sample', council: 'Bexley', officer_name: 'Jo Smith', officer_email: 'jo.smith@bexley.gov.uk' });
 const green = client({ full_name: 'Gemma Green', officer_email: 'case.worker@royalgreenwich.gov.uk' });
 const phoneOnly = client({ full_name: 'Paul Phone', officer_phone: '020 8303 7777' });
 const none = client({ full_name: 'Anna None', council: 'Brent' });
-const all = [none, phoneOnly, green, sierra, chris];
+const all = [none, phoneOnly, green, sasha, casey];
 
-check('any of name, email or phone counts as a housing officer', hasOfficer(chris) && hasOfficer(green) && hasOfficer(phoneOnly) && !hasOfficer(none));
-check('an email in the name box is not shown as a name', officerName(chris) === null && officerName(sierra) === 'Jo Smith');
-check('the officer\'s council comes from their email', officerOrg(chris) === 'Westminster' && officerOrg(sierra) === 'Bexley', `${officerOrg(chris)} / ${officerOrg(sierra)}`);
+check('any of name, email or phone counts as a housing officer', hasOfficer(casey) && hasOfficer(green) && hasOfficer(phoneOnly) && !hasOfficer(none));
+check('an email in the name box is not shown as a name', officerName(casey) === null && officerName(sasha) === 'Jo Smith');
+check('the officer\'s council comes from their email', officerOrg(casey) === 'Westminster' && officerOrg(sasha) === 'Bexley', `${officerOrg(casey)} / ${officerOrg(sasha)}`);
 check('royalgreenwich.gov.uk is Greenwich', officerOrg(green) === 'Greenwich', String(officerOrg(green)));
-check('"Anywhere" is not a council', councilOf(chris) === null && councilOf(sierra) === 'Bexley');
+check('"Anywhere" is not a council', councilOf(casey) === null && councilOf(sasha) === 'Bexley');
 
 const f = (p: Partial<typeof DEFAULT_FILTERS>) => applyFilters(all, { ...DEFAULT_FILTERS, ...p }).map((a) => a.full_name.split(' ')[0]).sort().join(',');
-check('filter: has a housing officer', f({ officer: 'yes' }) === 'Christopher,Gemma,Paul,Sierra', f({ officer: 'yes' }));
+check('filter: has a housing officer', f({ officer: 'yes' }) === 'Casey,Gemma,Paul,Sasha', f({ officer: 'yes' }));
 check('filter: no housing officer', f({ officer: 'no' }) === 'Anna', f({ officer: 'no' }));
-check('filter: Bexley council', f({ council: 'Bexley' }) === 'Sierra', f({ council: 'Bexley' }));
-check('filter: council not given', f({ council: 'none' }) === 'Christopher,Gemma,Paul', f({ council: 'none' }));
+check('filter: Bexley council', f({ council: 'Bexley' }) === 'Sasha', f({ council: 'Bexley' }));
+check('filter: council not given', f({ council: 'none' }) === 'Casey,Gemma,Paul', f({ council: 'none' }));
 
 const sorted = sortApplicants(all, 'officer', 1).map((a) => a.full_name.split(' ')[0]);
-check('sort: those with an officer first, by where the officer works', sorted.join(',') === 'Sierra,Gemma,Christopher,Paul,Anna', sorted.join(','));
+check('sort: those with an officer first, by where the officer works', sorted.join(',') === 'Sasha,Gemma,Casey,Paul,Anna', sorted.join(','));
 check('sort the other way: no officer first', sortApplicants(all, 'officer', -1)[0].full_name === 'Anna None');
 
 // stars: pinned to the top, each group in its own order; kept in the web address
-const pinned = starredFirst(sortApplicants(all, 'name', 1), new Set([sierra.id, green.id])).map((a) => a.full_name.split(' ')[0]);
-check('starred first, each group keeping its sort', pinned.join(',') === 'Gemma,Sierra,Anna,Christopher,Paul', pinned.join(','));
+const pinned = starredFirst(sortApplicants(all, 'name', 1), new Set([sasha.id, green.id])).map((a) => a.full_name.split(' ')[0]);
+check('starred first, each group keeping its sort', pinned.join(',') === 'Gemma,Sasha,Anna,Casey,Paul', pinned.join(','));
 check('no stars: the list as it was', starredFirst(all, new Set()) === all);
 check('Starred only survives in the web address', filtersFromParams(filtersToParams({ ...DEFAULT_FILTERS, starred: true })).starred === true
   && !filtersToParams(DEFAULT_FILTERS).has('starred'));

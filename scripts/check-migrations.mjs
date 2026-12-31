@@ -46,8 +46,8 @@ const check = (label, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}
 const K = '11111111-1111-1111-1111-111111111111', G = '22222222-2222-2222-2222-222222222222';
 await db.exec(`
   insert into applicants (id, full_name, phone, stage, notes, budget_pcm, council) values
-    ('${K}', 'Anna Mecani', null, 'lead', 'First note', null, 'Barnet'),
-    ('${G}', 'Ana Mecani', '+447700900123', 'viewing', 'Second note', 1100, 'Brent');
+    ('${K}', 'Anna Sample', null, 'lead', 'First note', null, 'Barnet'),
+    ('${G}', 'Ana Sample', '+447700900123', 'viewing', 'Second note', 1100, 'Brent');
   insert into calls (applicant_id, direction, outcome) values ('${G}', 'outgoing', 'answered');
   insert into deals (applicant_id, address, status) values ('${K}', '1 Elm Road', 'sent'), ('${G}', '1 Elm Road', 'viewing'), ('${G}', '2 Oak Lane', 'interested');
   insert into receivables (kind, applicant_id, payer, amount) values ('letting_fee', '${G}', 'Watermint', 300);
@@ -68,7 +68,7 @@ check('fees moved', (await one(`select count(*)::int n from receivables where ap
 const req = await one(`select client_ids from requests`);
 check('requests name the kept client once', JSON.stringify(req[0].client_ids) === JSON.stringify([K]), JSON.stringify(req[0].client_ids));
 const acts = await one(`select body from activities where entity_id = '${K}' order by created_at`);
-check('timeline moved, and says it was merged', acts.some((x) => x.body === 'old line') && acts.some((x) => x.body === "Merged Ana Mecani's duplicate record into this one"), JSON.stringify(acts));
+check('timeline moved, and says it was merged', acts.some((x) => x.body === 'old line') && acts.some((x) => x.body === "Merged Ana Sample's duplicate record into this one"), JSON.stringify(acts));
 // merging into itself does nothing; a missing client is an error
 await db.query(`select merge_applicants($1, $1)`, [K]);
 check('merging a client into themselves changes nothing', (await one(`select count(*)::int n from applicants`))[0].n === 1);

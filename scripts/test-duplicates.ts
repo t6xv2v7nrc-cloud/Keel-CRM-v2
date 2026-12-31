@@ -17,8 +17,8 @@ const client = (p: Partial<Applicant>): Applicant => ({
 });
 
 const list = [
-  client({ id: 'ann1', full_name: 'Anna Mecani', phone: '07700 900123', stage: 'lead' }),
-  client({ id: 'ann2', full_name: 'Ana Mecani', phone: '+447700900123', stage: 'viewing' }),       // same phone, name spelt differently
+  client({ id: 'ann1', full_name: 'Anna Sample', phone: '07700 900123', stage: 'lead' }),
+  client({ id: 'ann2', full_name: 'Ana Sample', phone: '+447700900123', stage: 'viewing' }),       // same phone, name spelt differently
   client({ id: 'ben1', full_name: 'Ben Okafor', email: 'Ben.O@example.com' }),
   client({ id: 'ben2', full_name: 'Benjamin Okafor', email: 'ben.o@example.com ' }),               // same email
   client({ id: 'mo1', full_name: 'Mohammed Ali' }),
@@ -55,7 +55,7 @@ const born = [
 const bg = duplicateGroups(born);
 check('a similar name and the same date of birth is worth a check, never called sure', bg.length === 2 && bg.every((g) => !g.sure && g.reasons.join() === 'similar name, same date of birth')
   && bg.some((g) => g.clients.map((c) => c.id).sort().join() === 'd1,d2') && bg.some((g) => g.clients.map((c) => c.id).sort().join() === 'd3,d5'), JSON.stringify(bg.map((g) => [g.clients.map((c) => c.id), g.reasons])));
-check('names: one letter out, or a middle name more; not two different people', similarNames('Ana Mecani', 'Anna Mecani') && similarNames('Omar Sample', 'Omar H Sample') && !similarNames('Omar Sample', 'Nadia Sample'));
+check('names: one letter out, or a middle name more; not two different people', similarNames('Ana Sample', 'Anna Sample') && similarNames('Omar Sample', 'Omar H Sample') && !similarNames('Omar Sample', 'Nadia Sample'));
 
 // Not the same person: kept as pairs, the smaller id first
 const apart = new Set([pairKey('mo2', 'mo1')]);

@@ -17,8 +17,8 @@ const client = (p: Partial<Applicant>): Applicant => ({
 });
 
 const list = [
-  client({ officer_name: 'Tasha Dcruz', officer_email: 'TDcruz@westminster.gov.uk' }),
-  client({ officer_name: 'Tasha Dcruz', officer_phone: '020 7641 6000' }),                          // same officer, no email this time
+  client({ officer_name: 'Toni Example', officer_email: 'FLast@westminster.gov.uk' }),
+  client({ officer_name: 'Toni Example', officer_phone: '020 7641 6000' }),                          // same officer, no email this time
   client({ officer_phone: '+44 20 7641 6000', stage: 'lost' }),                                     // same again, phone only
   client({ officer_name: 'alexandra.k@brent.gov.uk' }),                                             // email typed in the name box
   client({ officer_name: 'Sam Patel', officer_email: 'sam.patel@shelter.org.uk' }),
@@ -27,21 +27,21 @@ const list = [
 ];
 const officers = officersFrom(list);
 check('each officer once: email, then phone, then name join the same person', officers.length === 4, officers.map((o) => o.key).join(' | '));
-const tasha = officers.find((o) => o.name === 'Tasha Dcruz');
-check('details are filled in from every referral, the newest first', tasha?.email === 'tdcruz@westminster.gov.uk' && tasha.phone === '+44 20 7641 6000' && tasha.clients.length === 3, JSON.stringify(tasha));
-check('active clients are counted apart from lost ones', tasha?.active === 2);
-check('where they work comes from the email', tasha?.org === 'Westminster' && officers.find((o) => o.email === 'alexandra.k@brent.gov.uk')?.org === 'Brent');
+const toni = officers.find((o) => o.name === 'Toni Example');
+check('details are filled in from every referral, the newest first', toni?.email === 'flast@westminster.gov.uk' && toni.phone === '+44 20 7641 6000' && toni.clients.length === 3, JSON.stringify(toni));
+check('active clients are counted apart from lost ones', toni?.active === 2);
+check('where they work comes from the email', toni?.org === 'Westminster' && officers.find((o) => o.email === 'alexandra.k@brent.gov.uk')?.org === 'Brent');
 check('an email typed in the name box is the email, not the name', officers.some((o) => o.email === 'alexandra.k@brent.gov.uk' && o.name === null));
 check('sorted by where they work, unplaced last', officers.map((o) => o.org ?? '-').join(',') === 'Brent,Shelter,Westminster,-', officers.map((o) => o.org ?? '-').join(','));
 
-check('to-box format', addressLine({ name: 'Tasha Dcruz', email: 'tdcruz@westminster.gov.uk' }) === 'Tasha Dcruz <tdcruz@westminster.gov.uk>');
+check('to-box format', addressLine({ name: 'Toni Example', email: 'flast@westminster.gov.uk' }) === 'Toni Example <flast@westminster.gov.uk>');
 check('a name with a comma is quoted', addressLine({ name: 'Okonkwo, Chidi', email: 'chidi@gmail.com' }) === '"Okonkwo, Chidi" <chidi@gmail.com>');
 check('no email, nothing to copy', addressLine({ name: 'X', email: null }) === null);
 const all = emailList(officers);
-check('all emails, semicolons between', all === 'alexandra.k@brent.gov.uk; Sam Patel <sam.patel@shelter.org.uk>; Tasha Dcruz <tdcruz@westminster.gov.uk>; "Okonkwo, Chidi" <chidi@gmail.com>', all);
+check('all emails, semicolons between', all === 'alexandra.k@brent.gov.uk; Sam Patel <sam.patel@shelter.org.uk>; Toni Example <flast@westminster.gov.uk>; "Okonkwo, Chidi" <chidi@gmail.com>', all);
 check('bare emails for a mailto link', bareEmails(officers).length === 4);
 const text = officersText(officers);
-check('as text: a block per officer', text.split('\n\n').length === 4 && text.includes('Tasha Dcruz\nWestminster\ntdcruz@westminster.gov.uk\n+44 20 7641 6000'), text);
+check('as text: a block per officer', text.split('\n\n').length === 4 && text.includes('Toni Example\nWestminster\nflast@westminster.gov.uk\n+44 20 7641 6000'), text);
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

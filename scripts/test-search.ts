@@ -19,7 +19,7 @@ const people = [
     notes: 'Looking for a studio in North Finchley or East Finchley, close to her GP.' }),
   make({ full_name: 'Ben Carter', on_uc: false, work_status: 'full_time', household_type: 'couple', council: 'Barnet',
     notes: 'Wants North Finchley, 1 bed, working full time.' }),
-  make({ full_name: 'Chloe Dean', on_uc: true, pip: true, lcwra: true, council_registered: true, household_type: 'single',
+  make({ full_name: 'Chris Sample', on_uc: true, pip: true, lcwra: true, council_registered: true, household_type: 'single',
     council: 'Haringey', urgency: 'homeless_tonight', notes: 'Anywhere in North London. Needs ground floor.' }),
   make({ full_name: 'Daniel Okafor', benefit_type: 'UC', adults: 2, children: 2, referring_borough: 'Haringey',
     notes: 'Family of 4, wants Tottenham or Wood Green.' }),

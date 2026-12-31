@@ -11,7 +11,7 @@ const check = (label: string, ok: boolean, detail = '') => {
 
 // Numbers
 check('UK mobile becomes 44…', waNumber('07700 900123') === '447700900123');
-check('+44 number keeps its digits', waNumber('+447988430041') === '447988430041');
+check('+44 number keeps its digits', waNumber('+447700900041') === '447700900041');
 check('an overseas number works', waNumber('+353 85 123 4567') === '353851234567');
 check('no number, no link number', waNumber(null) === null && waNumber('n/a') === null);
 
@@ -22,9 +22,9 @@ const room = { address_line: 'Room 3, 14 Bruce Grove, N17 6RA', postcode: 'N17 6
   bedrooms: 0, rent_pcm: null, rent_text: '1-Bed LHA' };
 check('a property is a bold title, then the rent and the bills in short sentences', propertiesText([studio]) === '*En-suite Studio, Broadfield Close, London NW2 6NR*\nRent £1,436 pcm.\nBills: Exc. Council Tax & Electricity.', propertiesText([studio]));
 check('an LHA rent is given in pounds too', propertiesText([room]).includes('£1,150 pcm (1-Bed LHA)'), propertiesText([room]));
-const one = clientMessage('Anna Mecani', [studio], 'Ridwan', 'Hi {first name}, {a property}:\n\n{properties}\n\n{my name}');
+const one = clientMessage('Anna Sample', [studio], 'Ridwan', 'Hi {first name}, {a property}:\n\n{properties}\n\n{my name}');
 check('placeholders filled for one property', one.startsWith('Hi Anna, a property:') && one.endsWith('Ridwan'), one);
-const two = clientMessage('Anna Mecani', [studio, room], null, 'Hi {first name}, {a property}:\n\n{properties}\n\n{my name}');
+const two = clientMessage('Anna Sample', [studio, room], null, 'Hi {first name}, {a property}:\n\n{properties}\n\n{my name}');
 check('several properties are numbered and counted', two.includes('2 properties') && two.includes('1. *') && two.includes('2. *'), two);
 check('a missing sender name leaves no gap', !two.endsWith('\n'), JSON.stringify(two.slice(-10)));
 check('link to a number', waLink('447700900123', 'Hi there').startsWith('https://wa.me/447700900123?text=Hi%20there'));

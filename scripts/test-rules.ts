@@ -33,13 +33,13 @@ check('"North London"', eq(regionsIn('Anywhere in North London.'), ['north londo
 check('"central London"', eq(regionsIn('near central London'), ['central london']));
 check('"moved from the north to London" is not a region', regionsIn('I moved from the north to London').length === 0);
 
-const robinson = make({
-  full_name: 'S Robinson', on_uc: true, pip: true, council_registered: true, work_status: 'not_working', referring_borough: 'Greenwich Borough', tier: 2,
+const sample = make({
+  full_name: 'R Sample', on_uc: true, pip: true, council_registered: true, work_status: 'not_working', referring_borough: 'Greenwich Borough', tier: 2,
   notes: `Hello
 
-I am hoping to find a self-contained unit in the South East or South West of London if possible but I don't mind if it is further North to some degree.
+I would like a self-contained place in South East or South West London, though I don't mind going a bit further North.
 
-I am currently with Greenwich Homeless Project in the Borough of Greenwich and will need to find somewhere quite quickly as I have come to the end of the time that they can support me as an overnight resident.`,
+I am staying with Greenwich Homeless Project in the Borough of Greenwich and need to find somewhere quite quickly, as I have come to the end of the time that they can support me.`,
 });
 const ukOnly = make({ full_name: 'Uma (UC only, no budget)', on_uc: true, household_type: 'single', council: 'Croydon' });
 const worker = make({ full_name: 'Will (full-time, wants Harrow only)', work_status: 'full_time', household_type: 'single', budget_pcm: 1000, notes: 'Harrow only.' });
@@ -53,15 +53,15 @@ Studio, 8 Mill Road, Tottenham N17 9AA, £1,050 pcm`, new Date('2026-09-23')).pr
 check('parsed 5 properties', list.length === 5, String(list.length));
 const [lewisham, woolwichRoom, croydon2bed, edmonton1bed, tottenham] = list;
 
-const rob = matchesForApplicant(robinson, list);
-const robFor = (p: typeof list[number]) => rob.find((x) => x.property === p)?.match;
-check('Robinson: Lewisham studio (South East London)', robFor(lewisham)?.reasons.some((r) => /South East London/.test(r)) ?? false, robFor(lewisham)?.reasons.join('; '));
-check('Robinson: no room (asked for self-contained)', !robFor(woolwichRoom));
-check('Robinson: Croydon 2 bed over £1,300 offered (PIP)', robFor(croydon2bed)?.reasons.some((r) => /open to PIP/.test(r)) ?? false, robFor(croydon2bed)?.reasons.join('; '));
-check('Robinson: Edmonton 1 bed over £1,300 offered (PIP) despite area', Boolean(robFor(edmonton1bed)), robFor(edmonton1bed)?.cautions.join('; '));
-check('Robinson: Tottenham studio shown as open to other areas', robFor(tottenham)?.cautions.some((c) => /open to other areas/.test(c)) ?? false, robFor(tottenham)?.cautions.join('; '));
+const pipSingle = matchesForApplicant(sample, list);
+const sampleFor = (p: typeof list[number]) => pipSingle.find((x) => x.property === p)?.match;
+check('Sample: Lewisham studio (South East London)', sampleFor(lewisham)?.reasons.some((r) => /South East London/.test(r)) ?? false, sampleFor(lewisham)?.reasons.join('; '));
+check('Sample: no room (asked for self-contained)', !sampleFor(woolwichRoom));
+check('Sample: Croydon 2 bed over £1,300 offered (PIP)', sampleFor(croydon2bed)?.reasons.some((r) => /open to PIP/.test(r)) ?? false, sampleFor(croydon2bed)?.reasons.join('; '));
+check('Sample: Edmonton 1 bed over £1,300 offered (PIP) despite area', Boolean(sampleFor(edmonton1bed)), sampleFor(edmonton1bed)?.cautions.join('; '));
+check('Sample: Tottenham studio shown as open to other areas', sampleFor(tottenham)?.cautions.some((c) => /open to other areas/.test(c)) ?? false, sampleFor(tottenham)?.cautions.join('; '));
 
-const forCroydon = matchesForProperty(croydon2bed, [robinson, ukOnly, worker, pipFamily]);
+const forCroydon = matchesForProperty(croydon2bed, [sample, ukOnly, worker, pipFamily]);
 const names = forCroydon.map((m) => m.applicant.full_name);
 check('£1,450 Croydon: full-time worker offered despite budget and "Harrow only"', names.some((n) => n.startsWith('Will')), names.join(', '));
 check('£1,450 Croydon: UC-only client is not offered it (over the £1,100 limit for UC alone)', !forCroydon.some((m) => m.applicant.full_name.startsWith('Uma')));
@@ -92,7 +92,7 @@ check('email: "London" is not an area', email.properties[0].area === null && ema
 check('email: Reading heading and RG postcodes give Reading', email.properties.slice(2).every((p) => p.borough === 'Reading'), email.properties.slice(2).map((p) => p.borough).join(', '));
 check('email: signature not in notes', !email.properties.some((p) => /Ridwan|Keel Lettings|Kind regards/.test(p.notes)));
 
-for (const m of rob) console.log(`   ${m.match.strength.padEnd(8)} ${m.property.address_line}: ${m.match.reasons.join('; ')}${m.match.cautions.length ? `  [! ${m.match.cautions.join('; ')}]` : ''}`);
+for (const m of pipSingle) console.log(`   ${m.match.strength.padEnd(8)} ${m.property.address_line}: ${m.match.reasons.join('; ')}${m.match.cautions.length ? `  [! ${m.match.cautions.join('; ')}]` : ''}`);
 // On UC alone: nothing over the limit. These check the one fixed figure (£1,100); following each client's LHA, the
 // standard since the refinement spec, is checked in test-refinement.ts through the matching rules.
 setActiveSettings({ ...DEFAULT_SETTINGS, ucOnlyCapFollowsLha: false });

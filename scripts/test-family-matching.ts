@@ -53,7 +53,7 @@ const osw3 = rateFor('Outer South West London', 3)!;
 const osw2 = rateFor('Outer South West London', 2)!;
 const kingston = home({ rent_pcm: osw3 - 5, postcode: 'KT3 6DD', borough: 'Kingston upon Thames' });
 const boys = client({ household_type: 'family', adults: 2, children: 3, work_status: 'employed', bedrooms_needed: 2, council: 'Kingston upon Thames',
-  notes: '2 or 3 bedrooms, I work full time and my wife is on universal credit, we have 3 young boys.' });
+  notes: '2 or 3 bedrooms please. I work full time, my wife is on universal credit and we have 3 kids.' });
 const boysRate = rateOf(boys, today);
 check('their rate is the 3 bed rate', boysRate.size.value === 3, JSON.stringify(boysRate.size));
 check('the Profile says why: their household, and what they asked', /2 adults and 3 children/.test(boysRate.size.why ?? '') && /asked for 2/.test(boysRate.size.why ?? ''), boysRate.size.why);

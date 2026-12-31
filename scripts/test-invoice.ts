@@ -23,7 +23,7 @@ const fee: Receivable = {
   rent_pcm: 1250, fee_basis: 'weeks', fee_rate: 1, due_after: 'sign_up', invoice_number: 'KEEL-0007', invoiced_on: '2026-10-06', bill_to: null,
   created_at: '', updated_at: '',
 };
-const client = { full_name: 'Rio Dawkins' };
+const client = { full_name: 'River Sample' };
 
 check('numbers: prefix and four digits', invoiceNumber('KEEL-', 7) === 'KEEL-0007' && invoiceNumber('INV', 12345) === 'INV12345');
 check('not VAT registered: no VAT', JSON.stringify(vatSplit(300, false)) === '{"net":300,"vat":0,"total":300}');
@@ -36,23 +36,23 @@ check('bill to a council', defaultBillTo({ kind: 'incentive', payer: 'Barnet cou
 
 const inv = invoiceFor(fee, { client, settings, billTo: defaultBillTo(fee, watermint), today: '2026-10-08' });
 check('invoice: number, date raised, due date in words', inv.number === 'KEEL-0007' && inv.date === '2026-10-06' && inv.due === '6 November 2026');
-check('invoice to a provider names the client by first name only', inv.lines[0].detail.includes('Tenant: Rio') && !JSON.stringify(inv).includes('Dawkins'));
+check('invoice to a provider names the client by first name only', inv.lines[0].detail.includes('Tenant: River') && !JSON.stringify(inv).includes('Sample'));
 check('invoice shows how the fee was worked out', inv.lines[0].detail.includes('1 week\'s rent at £1,250 pcm') && inv.lines[0].description === 'Letting fee: Flat 6, 78 Thornton Avenue');
 check('invoice: bank details and the number as reference', inv.payment.includes('Sort code: 12-34-56') && inv.payment.includes('Reference: KEEL-0007'));
 check('invoice: Keel\'s address one line each', inv.from.join('|') === 'Keel Lettings Ltd|1 High Street|London N1 1AA|hello@keel.example');
 check('invoice: total, no VAT', inv.total === 288.46 && inv.vat === 0 && inv.vatNumber === null);
 const council = invoiceFor({ ...fee, kind: 'incentive', payer: 'Barnet council', fee_basis: null, fee_rate: null, amount: 1000 }, { client, settings: { ...settings, vatRegistered: true, vatNumber: 'GB123456789' }, today: '2026-10-08' });
-check('incentive claim to a council carries the full name', council.lines[0].detail.includes('Tenant: Rio Dawkins') && council.lines[0].description.startsWith('Council incentive'));
+check('incentive claim to a council carries the full name', council.lines[0].detail.includes('Tenant: River Sample') && council.lines[0].description.startsWith('Council incentive'));
 check('VAT registered invoice shows the VAT number and the split', council.vatNumber === 'GB123456789' && council.net === 833.33 && council.vat === 166.67);
 const waits = invoiceFor({ ...fee, due_after: 'first_rent', first_rent_paid_on: null }, { client, settings, today: '2026-10-08' });
 check('a fee that waits: due once the first month\'s rent is paid', waits.due === 'Once the first month\'s rent is paid');
 check('missing details are named', missingDetails(DEFAULT_INVOICE).join(', ') === 'address, bank details' && missingDetails(settings).length === 0);
 
 const msg = invoiceMessage(fee, { provider: watermint, client, myName: 'Ridwan', settings });
-check('WhatsApp: Salam, number, amount, first name, bank details', msg.startsWith('Salam Sam, here is invoice KEEL-0007 for £288.46: the letting fee for Rio at Flat 6, 78 Thornton Avenue, due 6 November 2026.')
-  && msg.includes('sort code 12-34-56, account 12345678') && msg.endsWith('Thanks, Ridwan, Keel Lettings') && !msg.includes('Dawkins'), msg);
+check('WhatsApp: Salam, number, amount, first name, bank details', msg.startsWith('Salam Sam, here is invoice KEEL-0007 for £288.46: the letting fee for River at Flat 6, 78 Thornton Avenue, due 6 November 2026.')
+  && msg.includes('sort code 12-34-56, account 12345678') && msg.endsWith('Thanks, Ridwan, Keel Lettings') && !msg.includes('Sample'), msg);
 const mail = invoiceEmail(fee, { client, myName: 'Ridwan', settings });
-check('email subject and body', mail.subject === 'Invoice KEEL-0007 from Keel Lettings Ltd' && mail.body.includes('£288.46, the letting fee for Rio at') && !mail.body.includes('Dawkins'), mail.body);
+check('email subject and body', mail.subject === 'Invoice KEEL-0007 from Keel Lettings Ltd' && mail.body.includes('£288.46, the letting fee for River at') && !mail.body.includes('Sample'), mail.body);
 
 
 // the PRS number (December 2026): at the foot of every invoice and under the invoice email; blank ones left out, never the fee list
