@@ -143,7 +143,7 @@ export function MoneyRow({ r, client, provider, showClient = true }: { r: Receiv
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="font-mono text-[17px] font-semibold text-[var(--ink)]">{amountWords(r)}</div>
+          <div className="tabular-nums text-[17px] font-semibold text-[var(--ink)]">{amountWords(r)}</div>
         </div>
       </div>
       {part && <div className="text-[13px] font-medium text-[var(--accent-ink)]">{part}</div>}
@@ -191,10 +191,10 @@ function Pounds({ value, onChange, placeholder, label, className = '' }: {
 }) {
   return (
     <span className={`flex items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] focus-within:border-[var(--accent)] ${className}`}>
-      <span className="pl-3 font-mono text-[15px] text-[var(--ink-muted)]">£</span>
+      <span className="pl-3 tabular-nums text-[15px] text-[var(--ink-muted)]">£</span>
       <input type="number" min={0} step="any" inputMode="decimal" value={value ?? ''} placeholder={placeholder} aria-label={label}
         onChange={(e) => onChange(e.target.value === '' ? null : Math.max(0, Number(e.target.value)))}
-        className="h-10 w-full min-w-0 bg-transparent px-2 font-mono text-[15px] text-[var(--ink)] outline-none" />
+        className="h-10 w-full min-w-0 bg-transparent px-2 tabular-nums text-[15px] text-[var(--ink)] outline-none" />
     </span>
   );
 }
@@ -229,11 +229,11 @@ function FeeAmount({ d, patch, rentFromListing }: { d: ReceivableDraft; patch: (
         <div className="flex flex-wrap items-center gap-2 text-[15px] text-[var(--ink)]">
           <input type="number" min={0} step={basis === 'weeks' ? 0.5 : 5} inputMode="decimal" value={d.fee_rate ?? ''} aria-label={basis === 'weeks' ? 'Weeks of rent' : 'Percentage of a month\'s rent'}
             onChange={(e) => setRate(e.target.value === '' ? null : Math.max(0, Number(e.target.value)))}
-            className="h-10 w-20 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 font-mono text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+            className="h-10 w-20 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 tabular-nums text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
           <span>{basis === 'percent' ? '% of' : d.fee_rate === 1 ? 'week of' : 'weeks of'}</span>
           <Pounds value={d.rent_pcm} onChange={setRent} placeholder="Rent" label="Monthly rent" className="w-36" />
           <span>pcm</span>
-          <span className="font-mono text-[17px] font-semibold">= {d.amount != null ? moneyExact(d.amount) : '·'}</span>
+          <span className="tabular-nums text-[17px] font-semibold">= {d.amount != null ? moneyExact(d.amount) : '·'}</span>
         </div>
       )}
       {worked && (
@@ -452,7 +452,7 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
         {potential && (
           <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-[var(--surface-2)] px-3 py-2 text-[14px] text-[var(--ink)]">
             <Icon name="trend" size={15} className="text-[var(--accent)]" />
-            <span>Potential <strong className="font-mono">{potential.amount != null ? moneyFee(potential.amount) : 'fee not known'}</strong> from {potential.payer} if {shortAddress(potential.deal.address)} goes ahead</span>
+            <span>Potential <strong className="tabular-nums">{potential.amount != null ? moneyFee(potential.amount) : 'fee not known'}</strong> from {potential.payer} if {shortAddress(potential.deal.address)} goes ahead</span>
             <span className="text-[var(--ink-muted)]">({DEAL_LABEL[potential.deal.status].toLowerCase()})</span>
           </p>
         )}

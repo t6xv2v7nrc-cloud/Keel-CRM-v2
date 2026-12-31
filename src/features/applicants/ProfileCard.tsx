@@ -123,7 +123,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
                 {p.places.map((x) => (
                   <li key={x.brma} className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
                     <span className="font-medium text-[var(--ink)]">{x.focus ? '★ ' : ''}{x.brma}</span>
-                    {x.rate != null && <span className="font-mono text-[13px] text-[var(--ink-muted)]">LHA {money(x.rate)}</span>}
+                    {x.rate != null && <span className="tabular-nums text-[13px] text-[var(--ink-muted)]">LHA {money(x.rate)}</span>}
                     <span className={x.fits ? 'text-[var(--accent-ink)]' : 'text-[var(--ink-muted)]'}>
                       {x.fits ? `${x.fits} ${x.fits === 1 ? 'property fits' : 'properties fit'}` : 'nothing in stock fits yet'}
                     </span>

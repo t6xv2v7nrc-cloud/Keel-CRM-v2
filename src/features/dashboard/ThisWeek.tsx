@@ -58,7 +58,7 @@ export function ThisWeek({ applicants }: { applicants: Applicant[] }) {
                   const a = byId.get(d.applicant_id);
                   return (
                     <li key={d.id} className="flex items-center gap-3 rounded-md bg-[var(--surface-2)] px-3 py-2">
-                      <span className="w-12 shrink-0 font-mono text-[14px] font-semibold text-[var(--accent-ink)]">{time(d.viewing_at!)}</span>
+                      <span className="w-12 shrink-0 tabular-nums text-[14px] font-semibold text-[var(--accent-ink)]">{time(d.viewing_at!)}</span>
                       <div className="min-w-0 flex-1">
                         <Link to={`/applicants/${d.applicant_id}`} className="block truncate text-[15px] font-medium text-[var(--ink)] hover:underline">{a?.full_name ?? 'A client'}</Link>
                         <div className="truncate text-[13px] text-[var(--ink-muted)]">{d.address}</div>

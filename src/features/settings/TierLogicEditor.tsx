@@ -89,7 +89,7 @@ export function TierLogicEditor({ logic, saved, onChange, active }: {
             return (
               <li key={k} className="flex items-center justify-between gap-2 py-0.5">
                 <span className="flex min-w-0 items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: tierColor(k + 1, n) }} /><span className="truncate">{t.label || `Tier ${k + 1}`}</span></span>
-                <span className="font-mono">{counts.get(k + 1) ?? 0}{diff !== 0 && <span className="text-[var(--accent-ink)]"> ({diff > 0 ? '+' : ''}{diff})</span>}</span>
+                <span className="tabular-nums">{counts.get(k + 1) ?? 0}{diff !== 0 && <span className="text-[var(--accent-ink)]"> ({diff > 0 ? '+' : ''}{diff})</span>}</span>
               </li>
             );
           })}
@@ -172,9 +172,9 @@ function ConditionRow({ cond, onChange, onRemove }: { cond: Condition; onChange:
       </select>
       {f.kind === 'number' && cond.op !== 'unknown' && (
         <span className="flex items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)]">
-          {f.unit && <span className="pl-2 font-mono text-[13px] text-[var(--ink-muted)]">{f.unit}</span>}
+          {f.unit && <span className="pl-2 tabular-nums text-[13px] text-[var(--ink-muted)]">{f.unit}</span>}
           <input type="number" min={0} value={cond.n ?? 0} aria-label="Number" onChange={(e) => onChange({ ...cond, n: Number(e.target.value) || 0 })}
-            className="h-8 w-20 bg-transparent px-2 font-mono text-[13px] text-[var(--ink)] outline-none" />
+            className="h-8 w-20 bg-transparent px-2 tabular-nums text-[13px] text-[var(--ink)] outline-none" />
         </span>
       )}
       {f.kind === 'choice' && cond.op !== 'unknown' && !manyOptions && options.map(([v, label]) => (

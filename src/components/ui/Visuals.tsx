@@ -163,8 +163,8 @@ export function Legend({ slices, onPick }: { slices: Slice[]; onPick?: (label: s
             className="flex w-full items-center gap-2.5 rounded-md px-1.5 py-1 text-left enabled:hover:bg-[var(--surface-2)]">
             <span aria-hidden className="h-3 w-3 shrink-0 rounded-sm" style={{ background: s.color }} />
             <span className="flex-1 text-[15px] text-[var(--ink)]">{s.label}</span>
-            <span className="font-mono text-[15px] text-[var(--ink)]">{s.value}</span>
-            <span className="w-10 text-right font-mono text-[13px] text-[var(--ink-muted)]">{Math.round((s.value / total) * 100)}%</span>
+            <span className="tabular-nums text-[15px] text-[var(--ink)]">{s.value}</span>
+            <span className="w-10 text-right tabular-nums text-[13px] text-[var(--ink-muted)]">{Math.round((s.value / total) * 100)}%</span>
           </button>
         </li>
       ))}
@@ -185,7 +185,7 @@ export function DayBars({ bars, height = 120 }: { bars: DayBar[]; height?: numbe
         const hh = ((b.highlight ?? 0) / max) * height;
         return (
           <div key={b.label + (b.sub ?? '')} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${b.sub ?? b.label}: ${b.value}`}>
-            <span className="font-mono text-[11px] text-[var(--ink-muted)]">{b.value || ''}</span>
+            <span className="tabular-nums text-[11px] text-[var(--ink-muted)]">{b.value || ''}</span>
             <div className="flex w-full max-w-[28px] flex-col justify-end border-b-2 border-[var(--paper-2)]" style={{ height }}>
               <div className="w-full overflow-hidden rounded-t">
                 <div className="w-full bg-[var(--ink-faint)] opacity-50" style={{ height: Math.max(0, h - hh) }} />
@@ -211,7 +211,7 @@ export function Meter({ label, value, max, accent = false, onClick, right }: {
       <span className="relative h-2.5 flex-1 overflow-hidden rounded bg-[var(--paper-2)]">
         <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${pct}%`, background: accent ? 'var(--accent)' : 'var(--ink-faint)' }} />
       </span>
-      <span className="w-10 shrink-0 text-right font-mono text-[15px] text-[var(--ink)]">{right ?? value}</span>
+      <span className="w-10 shrink-0 text-right tabular-nums text-[15px] text-[var(--ink)]">{right ?? value}</span>
     </>
   );
   return onClick ? (
@@ -271,7 +271,7 @@ export function UpdateNote({ file, title, children }: { file: string; title: Rea
       <Icon name="alert" size={20} className="mt-0.5 shrink-0" />
       <div className="min-w-0">
         <strong>{title}</strong> In Supabase, open the SQL Editor, paste in{' '}
-        <code className="break-all font-mono text-[13px]">supabase/migrations/{file}</code> and click Run. Then reload this page.
+        <code className="break-all text-[13px]">supabase/migrations/{file}</code> and click Run. Then reload this page.
         {children && <> {children}</>}
       </div>
     </div>

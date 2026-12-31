@@ -163,7 +163,7 @@ function PastedRow({ o, on, onPick, editing, onEdit, onChange }: {
           {o.title && <div className="text-[13px] text-[var(--ink-muted)]">{o.title}</div>}
           <div className="flex flex-wrap gap-x-3 text-[13px]">
             {o.email && <span className="break-all">{o.email}</span>}
-            {o.phone && <span className="font-mono">{o.phone}</span>}
+            {o.phone && <span className="tabular-nums">{o.phone}</span>}
           </div>
           {warn.length > 0 && <div className="text-[12px]" style={{ color: 'var(--note-fg)' }}>{warn.join(' · ')}</div>}
         </div>

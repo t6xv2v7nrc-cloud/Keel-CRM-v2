@@ -6,6 +6,9 @@
    names. `rounded-full` is only for what is really a circle: initials, status dots, radio buttons, map pins, the bubble map.
    scripts/test-square.ts fails when a rounded box comes back */
 @theme {
+  /* one typeface everywhere: <code>, <kbd> and <pre> too (31 December 2026, his look brief). The invoice sheet alone keeps
+     its own (--font-mono, InvoicePage.tsx) */
+  --default-mono-font-family: var(--font-body);
   --radius: 2px;
   --radius-xs: 2px;
   --radius-sm: 2px;

@@ -160,7 +160,7 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
               className={`flex min-w-0 flex-col items-start gap-0.5 rounded-lg border p-3 text-left shadow-[var(--shadow-card)] ${on ? 'border-[var(--accent)] ring-2 ring-[var(--accent-soft)]' : 'border-[var(--line)]'}`}
               style={{ background: t.warn && n > 0 && !on ? 'var(--note-bg)' : 'var(--surface)' }}>
               <span className={`text-[13px] font-medium ${t.warn && n > 0 ? 'text-[var(--note-fg)]' : 'text-[var(--ink-muted)]'}`}>{t.label}</span>
-              <span className="font-mono text-[20px] font-semibold text-[var(--ink)]">{n}</span>
+              <span className="tabular-nums text-[20px] font-semibold text-[var(--ink)]">{n}</span>
             </button>
           );
         })}
@@ -257,7 +257,7 @@ function OfficerRow({ o, sends, nominatedFromClients, canMark }: { o: OfficerRec
           <div className="flex flex-wrap gap-x-3 text-[13px]">
             {o.send_to_mailbox ? <span className="break-all text-[var(--ink)]">Sends to {o.send_to_mailbox}{o.email ? <span className="text-[var(--ink-muted)]"> (not {o.email})</span> : null}</span>
               : o.email ? <span className="break-all text-[var(--ink)]">{o.email}</span> : <span className="text-[var(--ink-muted)]">No email</span>}
-            {o.phone && <span className="font-mono text-[var(--ink)]">{o.phone}</span>}
+            {o.phone && <span className="tabular-nums text-[var(--ink)]">{o.phone}</span>}
           </div>
           <div className="text-[13px] text-[var(--ink-muted)]">
             {[

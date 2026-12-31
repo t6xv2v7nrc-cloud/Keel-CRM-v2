@@ -35,7 +35,7 @@ export function PriorityChip({ priority, score, title }: { priority: Priority; s
     <span title={title ?? PRIORITY_HINT[priority]}
       className={`inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[12px] font-semibold leading-5 ${PRIORITY_TONE[priority]}`}>
       {priority === 'hot' && <Icon name="bolt" size={12} />}
-      {PRIORITY_WORDS[priority]}{score != null && priority !== 'parked' ? <span className="font-mono font-medium opacity-80">{score}</span> : null}
+      {PRIORITY_WORDS[priority]}{score != null && priority !== 'parked' ? <span className="tabular-nums font-medium opacity-80">{score}</span> : null}
     </span>
   );
 }
@@ -237,7 +237,7 @@ export function MachineCard() {
                 <button type="button" onClick={() => setStation(on ? null : s.key)} aria-pressed={on}
                   className={`flex w-full flex-col items-center gap-0.5 rounded-lg border px-1 py-2 transition-colors ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line)] bg-[var(--surface-2)] hover:border-[var(--accent)]'}`}>
                   <Icon name={STATION_ICON[s.key]} size={15} className={s.count ? 'text-[var(--accent)]' : 'text-[var(--ink-faint)]'} />
-                  <span className="font-mono text-[18px] font-semibold leading-tight text-[var(--ink)]">{s.count}</span>
+                  <span className="tabular-nums text-[18px] font-semibold leading-tight text-[var(--ink)]">{s.count}</span>
                   <span className="w-full truncate text-center text-[11px] text-[var(--ink-muted)]">{s.label}</span>
                   {s.late > 0 && <span className="rounded bg-[var(--gold)] px-1.5 text-[11px] font-semibold text-[var(--on-gold)]">{s.late} late</span>}
                 </button>

@@ -55,7 +55,7 @@ export function LhaLine({ property }: { property: Property }) {
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--ink-muted)]">
         <span className="rounded px-1.5 py-0.5 font-semibold" style={{ background: t.bg, color: t.fg }}>{lhaWords(c)}</span>
-        <span>{sizeWords(c.size)} rate <span className="font-mono text-[var(--ink)]">{pounds(c.rate)}</span>{!lhaVerified() && <span title={lhaSourceWords()}> (rate not checked)</span>}</span>
+        <span>{sizeWords(c.size)} rate <span className="tabular-nums text-[var(--ink)]">{pounds(c.rate)}</span>{!lhaVerified() && <span title={lhaSourceWords()}> (rate not checked)</span>}</span>
         <span>·</span>
         <span title={source} className={c.area.how === 'estimated' ? 'cursor-help underline decoration-dotted underline-offset-2' : undefined}>{c.area.brma}</span>
         {!editing && <button type="button" onClick={() => setEditing(true)} className="text-[var(--ink-muted)] underline-offset-2 hover:text-[var(--link)] hover:underline">Change</button>}
@@ -175,7 +175,7 @@ export function LhaLookup() {
 
       {hit && (
         <div className="text-[15px] text-[var(--ink)]">
-          <strong className="font-mono">{hit.district}</strong>
+          <strong className="tabular-nums">{hit.district}</strong>
           {whereWords(hit) && <span className="text-[var(--ink-muted)]"> · {whereWords(hit)}</span>}
           {hit.area ? (
             <> <Icon name="arrowRight" size={14} className="mx-1 inline align-[-2px] text-[var(--ink-muted)]" />
@@ -192,7 +192,7 @@ export function LhaLookup() {
           {places.map((l) => (
             <li key={l.district}>
               <button type="button" onClick={() => setQ(l.district)} className="text-left hover:underline">
-                <strong className="font-mono text-[var(--ink)]">{l.district}</strong>
+                <strong className="tabular-nums text-[var(--ink)]">{l.district}</strong>
                 <span className="text-[var(--ink-muted)]"> · {whereWords(l)}{l.area ? ` · ${l.area.brma}` : ''}</span>
               </button>
             </li>
@@ -208,7 +208,7 @@ export function LhaLookup() {
           {['Shared room', '1 bed', '2 bed', '3 bed', '4 bed'].map((label, i) => (
             <div key={label} className="rounded-md bg-[var(--surface)] px-2 py-2">
               <div className="text-[12px] text-[var(--ink-muted)]">{label}</div>
-              <div className="font-mono text-[15px] font-semibold text-[var(--ink)]">{rates[i] != null && Number.isFinite(rates[i]) ? pounds(rates[i]) : '·'}</div>
+              <div className="tabular-nums text-[15px] font-semibold text-[var(--ink)]">{rates[i] != null && Number.isFinite(rates[i]) ? pounds(rates[i]) : '·'}</div>
             </div>
           ))}
         </div>

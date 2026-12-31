@@ -10,7 +10,7 @@ export function CodeField({ value, onChange, label = 'The 6 figures from your ap
     <label className="flex flex-col gap-1">
       <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
       <input value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d ]/g, '').slice(0, 7))} inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="123 456"
-        className="min-h-[52px] w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-center font-mono text-[24px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+        className="min-h-[52px] w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-center tabular-nums text-[24px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
     </label>
   );
 }
@@ -67,7 +67,7 @@ export function CodeSetup({ onDone, onCancel }: { onDone: () => void; onCancel?:
           <details className="w-full text-[13px] text-[var(--ink-muted)]">
             <summary className="cursor-pointer text-center">Setting it up on this phone, or it will not scan?</summary>
             <p className="m-0 mt-2 text-center">Type this key into the app instead:</p>
-            <p className="m-0 mt-1 select-all break-all rounded-md bg-[var(--surface-2)] p-2 text-center font-mono text-[14px] text-[var(--ink)]">{made.secret}</p>
+            <p className="m-0 mt-1 select-all break-all rounded-md bg-[var(--surface-2)] p-2 text-center text-[14px] text-[var(--ink)]">{made.secret}</p>
           </details>
         )}
       </div>

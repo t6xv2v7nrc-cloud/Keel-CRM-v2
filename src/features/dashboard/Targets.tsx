@@ -87,7 +87,7 @@ export function TargetBar({ line, period }: { line: TargetLine; period: Period }
     <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="text-[15px] font-medium text-[var(--ink)]">{line.label}</span>
-        <span className="font-mono text-[15px] font-semibold text-[var(--ink)]">{line.amount}</span>
+        <span className="tabular-nums text-[15px] font-semibold text-[var(--ink)]">{line.amount}</span>
       </div>
       <div className="relative h-3 w-full rounded bg-[var(--paper-2)]" role="progressbar" aria-label={`${line.label}, ${period.label}`}
         aria-valuemin={0} aria-valuemax={line.target} aria-valuenow={line.done} aria-valuetext={`${line.amount}, ${status.text}`}

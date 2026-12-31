@@ -122,7 +122,7 @@ export default function Shell() {
             className="flex h-9 items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[13px] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]">
             <Icon name="search" size={16} />
             <span className="hidden lg:inline">Search</span>
-            <kbd className="hidden rounded border border-[var(--line)] px-1 font-mono text-[11px] lg:inline">Ctrl K</kbd>
+            <kbd className="hidden rounded border border-[var(--line)] px-1 text-[11px] lg:inline">Ctrl K</kbd>
           </button>
           <Notifications />
           <ThemeToggle />

@@ -126,7 +126,7 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
           </select>
         </Labelled>
         <Labelled label="Rent" hint={f.rent && rent.rent_pcm == null && !/lha/i.test(f.rent) ? 'No figure found: type it like £950 pcm or £220 pw' : rent.rent_pcm && /week|pw/i.test(f.rent) ? `£${rent.rent_pcm} a month` : undefined}>
-          <input value={f.rent} onChange={(e) => set('rent')(e.target.value)} placeholder="£950 pcm, £220 pw or 1-Bed LHA" className={`${box} font-mono`} aria-label="Rent" />
+          <input value={f.rent} onChange={(e) => set('rent')(e.target.value)} placeholder="£950 pcm, £220 pw or 1-Bed LHA" className={`${box} tabular-nums`} aria-label="Rent" />
         </Labelled>
         <Labelled label="Bills">
           <input value={f.bills} onChange={(e) => set('bills')(e.target.value)} placeholder="e.g. included, or excluded" className={box} aria-label="Bills" />
@@ -227,10 +227,10 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
               <input type="date" value={c.alarms_checked} onChange={(e) => setCheck('alarms_checked', e.target.value)} className={box} aria-label="Alarms last checked" />
             </Labelled>
             <Labelled label="PRS database landlord ID" hint="Needed on adverts once the database starts">
-              <input value={c.prs_landlord_id} onChange={(e) => setCheck('prs_landlord_id', e.target.value)} className={`${box} font-mono`} aria-label="PRS database landlord ID" />
+              <input value={c.prs_landlord_id} onChange={(e) => setCheck('prs_landlord_id', e.target.value)} className={`${box}`} aria-label="PRS database landlord ID" />
             </Labelled>
             <Labelled label="PRS database property ID">
-              <input value={c.prs_property_id} onChange={(e) => setCheck('prs_property_id', e.target.value)} className={`${box} font-mono`} aria-label="PRS database property ID" />
+              <input value={c.prs_property_id} onChange={(e) => setCheck('prs_property_id', e.target.value)} className={`${box}`} aria-label="PRS database property ID" />
             </Labelled>
           </div>
         )}

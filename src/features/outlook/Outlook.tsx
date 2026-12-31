@@ -72,7 +72,7 @@ export function OutlookTeamCard({ draft, set }: { draft: AppSettings; set: <K ex
           <li>Name it <strong>Keel CRM</strong>. Under who can use it, pick <strong>Accounts in this organizational directory only</strong>.</li>
           <li>Under Redirect URI pick <strong>Single-page application (SPA)</strong> and paste this address, then press <strong>Register</strong>:
             <span className="mt-1 flex flex-wrap items-center gap-2">
-              <code className="break-all rounded bg-[var(--paper-2)] px-2 py-1 font-mono text-[13px]">{uri}</code>
+              <code className="break-all rounded bg-[var(--paper-2)] px-2 py-1 text-[13px]">{uri}</code>
               <Button className={small} onClick={async () => toast(await copyText(uri) ? 'Address copied' : 'Could not copy', 'success')}>Copy</Button>
             </span>
           </li>
@@ -98,7 +98,7 @@ function IdBox({ label, value, onChange }: { label: string; value: string; onCha
     <label className="flex min-w-0 flex-col gap-1">
       <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
       <input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== value && onChange(v.trim())}
-        placeholder="e.g. 0a1b2c3d-…" spellCheck={false} className={`${box} font-mono`} />
+        placeholder="e.g. 0a1b2c3d-…" spellCheck={false} className={`${box}`} />
     </label>
   );
 }

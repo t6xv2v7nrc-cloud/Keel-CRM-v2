@@ -88,7 +88,7 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
                     {evs.slice(0, 4).map((e, k) => <span key={k} className="h-1.5 w-1.5 rounded-full" style={dotStyle(e)} />)}
                   </span>
                 )}
-                {sum > 0 && <span className="truncate font-mono text-[10px] leading-tight text-[var(--ink-muted)] sm:hidden">{moneyShort(sum)}</span>}
+                {sum > 0 && <span className="truncate tabular-nums text-[10px] leading-tight text-[var(--ink-muted)] sm:hidden">{moneyShort(sum)}</span>}
                 {/* wider screens: a line each */}
                 {evs.slice(0, 2).map((e, k) => (
                   <span key={k} className="hidden truncate rounded px-1 text-[11px] leading-[18px] sm:block" style={markStyle(e)}>
@@ -142,7 +142,7 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
               <li key={`${e.r.id}-${e.kind}`}>
                 <button type="button" onClick={() => { setMonth(e.day.slice(0, 7)); setPicked(e.day); }}
                   className="flex w-full flex-wrap items-baseline gap-x-3 py-2.5 text-left hover:text-[var(--accent-ink)]">
-                  <span className="w-[92px] shrink-0 font-mono text-[13px] text-[var(--ink-muted)]">{day(e.day)}</span>
+                  <span className="w-[92px] shrink-0 tabular-nums text-[13px] text-[var(--ink-muted)]">{day(e.day)}</span>
                   <span className="min-w-0 flex-1 text-[14px] text-[var(--ink)]">{eventTitle(e, firstName(e.r.applicant_id))}</span>
                 </button>
               </li>

@@ -116,7 +116,7 @@ export function CommandSearch() {
               <div className="mb-1 text-[12px] font-medium text-[var(--ink-muted)]">Places</div>
               {places.map((l) => (
                 <button key={l.district} onClick={() => setQ(l.district)} className="block w-full truncate py-1 text-left text-[15px] hover:underline">
-                  <strong className="font-mono text-[var(--ink)]">{l.district}</strong>
+                  <strong className="tabular-nums text-[var(--ink)]">{l.district}</strong>
                   <span className="text-[var(--ink-muted)]"> · {whereWords(l)}{l.area ? ` · ${l.area.brma}` : ''}</span>
                 </button>
               ))}
@@ -137,13 +137,13 @@ export function CommandSearch() {
                 : <span className="grid h-[30px] w-[30px] place-items-center rounded bg-[var(--paper-2)] text-[var(--ink-muted)]"><Icon name="building" size={16} /></span>}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] text-[var(--ink)]">{hit.label}</span>
-                {hit.sub && <span className="block truncate font-mono text-[13px] text-[var(--ink-muted)]">{hit.sub}</span>}
+                {hit.sub && <span className="block truncate tabular-nums text-[13px] text-[var(--ink-muted)]">{hit.sub}</span>}
               </span>
             </button>
           ))}
           {!q && (
             <div className="px-4 py-6 text-center text-[15px] text-[var(--ink-muted)]">
-              Type to search. <kbd className="rounded border border-[var(--line)] px-1 font-mono text-[13px]">Esc</kbd> to close.
+              Type to search. <kbd className="rounded border border-[var(--line)] px-1 text-[13px]">Esc</kbd> to close.
             </div>
           )}
         </div>
@@ -162,7 +162,7 @@ function PostcodeCard({ l }: { l: PostcodeLookup }) {
       <div className="flex items-center gap-2 text-[15px] text-[var(--ink)]">
         <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Icon name="pin" size={16} /></span>
         <span className="min-w-0">
-          <strong className="font-mono">{l.district}</strong>
+          <strong className="tabular-nums">{l.district}</strong>
           <span className="text-[var(--ink-muted)]">{whereWords(l) ? ` · ${whereWords(l)}` : ''}</span>
         </span>
       </div>
@@ -171,7 +171,7 @@ function PostcodeCard({ l }: { l: PostcodeLookup }) {
           <div className="text-[15px] text-[var(--ink)]">
             <strong>{l.area.brma}</strong> LHA <span className="text-[13px] text-[var(--ink-muted)]">({areaSource(l.area)})</span>
           </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[13px] text-[var(--ink-muted)]">
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums text-[13px] text-[var(--ink-muted)]">
             {['Shared', '1 bed', '2 bed', '3 bed', '4 bed'].map((label, i) => (
               <span key={label}>{label} <span className="text-[var(--ink)]">{rates[i] != null ? pounds(rates[i]) : '·'}</span></span>
             ))}

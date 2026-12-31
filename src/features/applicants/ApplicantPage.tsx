@@ -152,7 +152,7 @@ function ArrangePanel({ order, onChange, onDone }: { order: ClientCard[]; onChan
       <ol className="m-0 flex list-none flex-col gap-1.5 p-4">
         {order.map((k, i) => (
           <li key={k} className="flex items-center gap-2 rounded-md bg-[var(--surface-2)] px-3 py-1.5">
-            <span className="w-5 text-right font-mono text-[13px] text-[var(--ink-muted)]">{i + 1}</span>
+            <span className="w-5 text-right tabular-nums text-[13px] text-[var(--ink-muted)]">{i + 1}</span>
             <span className="min-w-0 flex-1 text-[15px] text-[var(--ink)]">{label(k)}</span>
             <button type="button" className={arrow} disabled={i === 0} onClick={() => onChange(moveCard(order, k, -1))} aria-label={`Move ${label(k)} up`}>
               <Icon name="chevronDown" size={16} className="rotate-180" />
@@ -513,7 +513,7 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
                 {latestRequest && <RequestChip request={latestRequest} providers={providers} />}
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-[var(--ink-muted)]">
-                {applicant.phone && <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 font-mono hover:text-[var(--link)]"><Icon name="phone" size={15} />{applicant.phone}</a>}
+                {applicant.phone && <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 tabular-nums hover:text-[var(--link)]"><Icon name="phone" size={15} />{applicant.phone}</a>}
                 {applicant.email && <a href={`mailto:${applicant.email}`} className="inline-flex items-center gap-1.5 hover:text-[var(--link)]"><Icon name="inbox" size={15} />{applicant.email}</a>}
                 {(applicant.council || applicant.referring_borough) && <span className="inline-flex items-center gap-1.5"><Icon name="pin" size={15} />{applicant.council || applicant.referring_borough}</span>}
                 <span className="inline-flex items-center gap-1.5"><Icon name="clock" size={15} />{receivedWords(applicant)}</span>
@@ -539,7 +539,7 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
 
         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Meta icon="users" label="Household" value={household || 'Not known'} />
-          <Meta icon="flag" label="Budget" value={applicant.budget_pcm ? money(applicant.budget_pcm) : 'Not given'} mono />
+          <Meta icon="flag" label="Budget" value={applicant.budget_pcm ? money(applicant.budget_pcm) : 'Not given'} figures />
           <Meta icon="calendar" label="Next step" wide value={next ? `${applicant.next_step ? `${applicant.next_step}, ` : ''}${dayWord(next)}` : 'Not set'}
             strong={!!next && next <= todayIso()} />
         </dl>
@@ -555,13 +555,13 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
   );
 }
 
-function Meta({ icon, label, value, mono, strong, wide }: { icon: Parameters<typeof Icon>[0]['name']; label: string; value: string; mono?: boolean; strong?: boolean; wide?: boolean }) {
+function Meta({ icon, label, value, figures, strong, wide }: { icon: Parameters<typeof Icon>[0]['name']; label: string; value: string; figures?: boolean; strong?: boolean; wide?: boolean }) {
   return (
     <div className={`flex items-start gap-2.5 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 ${wide ? 'col-span-2 sm:col-span-1' : ''}`}>
       <Icon name={icon} size={16} className="mt-0.5 text-[var(--ink-muted)]" />
       <div className="min-w-0">
         <dt className="text-[12px] text-[var(--ink-muted)]">{label}</dt>
-        <dd className={`m-0 truncate text-[15px] ${strong ? 'font-semibold text-[var(--accent-ink)]' : 'text-[var(--ink)]'} ${mono ? 'font-mono' : ''}`}>{value}</dd>
+        <dd className={`m-0 truncate text-[15px] ${strong ? 'font-semibold text-[var(--accent-ink)]' : 'text-[var(--ink)]'} ${figures ? 'tabular-nums' : ''}`}>{value}</dd>
       </div>
     </div>
   );

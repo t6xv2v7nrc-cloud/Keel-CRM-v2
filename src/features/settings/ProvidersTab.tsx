@@ -61,7 +61,7 @@ export function ProvidersTab() {
           return (
             <li key={p.id}>
               <Card className={`flex flex-wrap items-start gap-3 p-4 ${p.active ? '' : 'opacity-60'}`}>
-                <span className="grid h-10 min-w-10 place-items-center rounded-lg px-2 font-mono text-[14px] font-bold text-white" style={{ background: colourOf(p, providers) }}>{p.tag}</span>
+                <span className="grid h-10 min-w-10 place-items-center rounded-lg px-2 tabular-nums text-[14px] font-bold text-white" style={{ background: colourOf(p, providers) }}>{p.tag}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-[16px] font-semibold text-[var(--ink)]">
                     {p.name}{!p.active && <span className="rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--chip-fg)]">Switched off</span>}
@@ -186,10 +186,10 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
       <CardHeader icon="building" title={isNew ? 'New provider' : `Edit ${initial.tag}`} help="providers" />
       <div className="grid gap-4 p-5 sm:grid-cols-2">
         <Field label="Name"><input value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="Provider or company name" className={input} /></Field>
-        <Field label="Tag on their lists"><input value={d.tag} onChange={(e) => set('tag', e.target.value.toUpperCase())} placeholder="e.g. ABC" maxLength={12} className={`${input} font-mono uppercase`} /></Field>
+        <Field label="Tag on their lists"><input value={d.tag} onChange={(e) => set('tag', e.target.value.toUpperCase())} placeholder="e.g. ABC" maxLength={12} className={`${input} tabular-nums uppercase`} /></Field>
         <Field label="Contact first name"><input value={d.contact_first_name ?? ''} onChange={(e) => set('contact_first_name', e.target.value)} placeholder="Used to start messages: Salam [first name]" className={input} /></Field>
         <Field label="Company"><input value={d.company ?? ''} onChange={(e) => set('company', e.target.value)} className={input} /></Field>
-        <Field label="WhatsApp"><input value={d.whatsapp ?? ''} onChange={(e) => set('whatsapp', e.target.value)} placeholder="07700 900123" inputMode="tel" className={`${input} font-mono`} /></Field>
+        <Field label="WhatsApp"><input value={d.whatsapp ?? ''} onChange={(e) => set('whatsapp', e.target.value)} placeholder="07700 900123" inputMode="tel" className={`${input} tabular-nums`} /></Field>
         <Field label="Email"><input value={d.email ?? ''} onChange={(e) => set('email', e.target.value)} type="email" className={input} /><EmailProblem value={d.email} onFix={(v) => set('email', v)} /></Field>
         <Field label="Office address"><input value={d.office_address ?? ''} onChange={(e) => set('office_address', e.target.value)} placeholder="Number, building and street" autoComplete="off" className={input} /></Field>
         <Field label="Office postcode">
@@ -214,7 +214,7 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Max rent (pcm)">
-              <input type="number" min={0} step={50} value={d.rules.max_rent ?? ''} onChange={(e) => rule('max_rent', e.target.value ? Number(e.target.value) : null)} placeholder="Any" className={`${input} font-mono`} />
+              <input type="number" min={0} step={50} value={d.rules.max_rent ?? ''} onChange={(e) => rule('max_rent', e.target.value ? Number(e.target.value) : null)} placeholder="Any" className={`${input} tabular-nums`} />
             </Field>
             <Field label="Councils they take clients from">
               <input value={boroughText} onChange={(e) => setBoroughText(e.target.value)} list="keel-boroughs" placeholder="Any, or e.g. Brent, Barnet" className={input} />
@@ -251,11 +251,11 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
                 </select>
                 {feeBasis === 'fixed' ? (
                   <input type="number" min={0} step={10} value={d.rules.fee_amount ?? ''} onChange={(e) => rule('fee_amount', e.target.value ? Number(e.target.value) : null)}
-                    placeholder="£, if it is always the same" aria-label="Usual fee in pounds" className={`${input} w-40 font-mono`} />
+                    placeholder="£, if it is always the same" aria-label="Usual fee in pounds" className={`${input} w-40 tabular-nums`} />
                 ) : (
                   <span className="flex items-center gap-2">
                     <input type="number" min={0} step={feeBasis === 'weeks' ? 0.5 : 5} value={d.rules.fee_rate ?? ''} onChange={(e) => rule('fee_rate', e.target.value ? Number(e.target.value) : null)}
-                      aria-label={feeBasis === 'weeks' ? 'Weeks of rent' : 'Percentage of a month\'s rent'} className={`${input} w-20 font-mono`} />
+                      aria-label={feeBasis === 'weeks' ? 'Weeks of rent' : 'Percentage of a month\'s rent'} className={`${input} w-20 tabular-nums`} />
                     <span className="text-[14px] text-[var(--ink-muted)]">{feeBasis === 'weeks' ? (d.rules.fee_rate === 1 ? 'week\'s rent' : 'weeks\' rent') : '% of a month\'s rent'}</span>
                   </span>
                 )}
@@ -265,7 +265,7 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
               <div className="flex flex-wrap gap-2">
                 <input type="number" min={0} value={due?.n ?? ''} placeholder="Standard" aria-label="How long"
                   onChange={(e) => (e.target.value === '' && due?.from !== 'first_rent' ? rule('fee_due', null) : setDue({ n: Math.max(0, Number(e.target.value) || 0) }))}
-                  className={`${input} w-24 font-mono`} />
+                  className={`${input} w-24 tabular-nums`} />
                 <select value={due?.unit ?? 'months'} aria-label="Unit" disabled={!due} onChange={(e) => setDue({ unit: e.target.value as DueRule['unit'] })} className={`${input} w-auto`}>
                   <option value="days">days</option><option value="weeks">weeks</option><option value="months">months</option>
                 </select>
@@ -288,7 +288,7 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Keel's share (%)">
               <input type="number" min={0} max={100} step={1} value={d.rules.split_pct ?? ''} placeholder="Not set"
-                onChange={(e) => rule('split_pct', e.target.value === '' ? null : Math.min(100, Math.max(0, Number(e.target.value))))} className={`${input} font-mono`} />
+                onChange={(e) => rule('split_pct', e.target.value === '' ? null : Math.min(100, Math.max(0, Number(e.target.value))))} className={`${input} tabular-nums`} />
             </Field>
             <Field label="Who has the rest"><input value={d.rules.split_with ?? ''} onChange={(e) => rule('split_with', e.target.value || null)} placeholder="This partner" className={input} /></Field>
             <p className="m-0 text-[13px] text-[var(--ink-muted)] sm:col-span-2">Offered on a placement with them, and saved only when someone presses Save there. Blank means Keel asks each time. Placements already recorded do not change.</p>
