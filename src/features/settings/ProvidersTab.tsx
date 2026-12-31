@@ -194,7 +194,7 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
         <Field label="Office address"><input value={d.office_address ?? ''} onChange={(e) => set('office_address', e.target.value)} placeholder="Number, building and street" autoComplete="off" className={input} /></Field>
         <Field label="Office postcode">
           <input value={d.office_postcode ?? ''} onChange={(e) => set('office_postcode', e.target.value)} placeholder="Puts the office on the map" autoComplete="off" className={`${input} uppercase placeholder:normal-case`} />
-          {office && !placeable && <span className="text-[13px] text-[var(--note-fg)]">Add the full postcode and their office shows on the map.</span>}
+          {office && !placeable && <span className="text-[13px] keel-due">Add the full postcode and their office shows on the map.</span>}
         </Field>
         <ColourPicker value={mine} providers={providers} id={isNew ? undefined : (initial as Provider).id} onPick={(hex) => set('colour', hex)} />
 
@@ -332,7 +332,7 @@ function ColourPicker({ value, providers, id, onPick }: { value: string | null; 
           );
         })}
       </div>
-      {clash && <span className="text-[13px] text-[var(--note-fg)]">{clash.tag} has this colour too, so their homes will look the same on the map.</span>}
+      {clash && <span className="text-[13px] keel-due">{clash.tag} has this colour too, so their homes will look the same on the map.</span>}
     </div>
   );
 }

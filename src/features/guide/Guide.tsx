@@ -146,7 +146,7 @@ export function Tip({ id }: { id: TipId }) {
   const gotIt = () => { const s = readSeen(TIPS_KEY); s.add(id); writeSeen(TIPS_KEY, s); setSeen(true); };
   return (
     <div role="note" className="keel-rise flex items-start gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-[var(--shadow-card)]">
-      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded bg-[var(--note-bg)] text-[var(--note-fg)]"><Icon name="bulb" size={15} /></span>
+      <Icon name="bulb" size={18} className="mt-0.5 shrink-0 text-[var(--accent)]" />
       <p className="m-0 min-w-0 flex-1 text-[14px] leading-snug text-[var(--ink)]"><strong className="font-semibold">Tip: </strong>{TIPS[id]}</p>
       <button type="button" onClick={gotIt} className="shrink-0 rounded-md px-2 py-1 text-[13px] font-medium text-[var(--link)] hover:bg-[var(--surface-2)]">Got it</button>
     </div>

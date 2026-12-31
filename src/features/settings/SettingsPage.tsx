@@ -468,8 +468,8 @@ function TargetsSettings({ draft, set }: { draft: AppSettings; set: <K extends k
           </div>
         ))}
         {clashes.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
-            <span className="flex items-start gap-2"><Icon name="alert" size={15} className="mt-[3px] shrink-0" />
+          <div className="flex flex-col gap-2 text-[14px] text-[var(--ink)]">
+            <span className="flex items-start gap-2"><Icon name="alert" size={14} className="keel-mark mt-0.5" />
               <span>These do not agree: {clashes.map((c, i) => <span key={c}>{i ? '; ' : ''}{c.charAt(0).toLowerCase() + c.slice(1)}</span>)}. Home shows On track or Behind pace from each, so they should tell the same story.</span>
             </span>
             {draft.targets.month.placements > 0 && (
@@ -550,7 +550,7 @@ function InvoiceSettingsCard({ draft, set }: { draft: AppSettings; set: <K exten
       <div className="flex flex-col gap-5 p-5">
         <p className="m-0 text-[14px] text-[var(--ink-muted)]">Printed on every invoice. Raise one from the Invoice button next to a fee on Finances.</p>
         {missing.length > 0 && (
-          <p className="m-0 flex gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          <p className="keel-note m-0 flex gap-2 text-[14px]">
             <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
             <span>Your {missing.join(' and ')} {missing.length === 1 ? 'is' : 'are'} blank, so invoices go out without {missing.includes('bank details') ? 'anywhere to pay' : 'them'}. Fill {missing.length === 1 ? 'it' : 'them'} in below and save team settings.</span>
           </p>

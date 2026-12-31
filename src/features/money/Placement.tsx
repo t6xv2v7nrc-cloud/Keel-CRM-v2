@@ -13,7 +13,7 @@ const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
 const TONE: Record<PlacementFlag['tone'], { bg: string; fg: string; icon: 'x' | 'alert' | 'clock' }> = {
   red: { bg: 'var(--danger-soft)', fg: 'var(--danger)', icon: 'x' },
-  amber: { bg: 'var(--note-bg)', fg: 'var(--note-fg)', icon: 'alert' },
+  amber: { bg: 'var(--chip-bg)', fg: 'var(--ink)', icon: 'alert' },
   grey: { bg: 'var(--chip-bg)', fg: 'var(--chip-fg)', icon: 'clock' },
 };
 
@@ -22,7 +22,7 @@ export function PlacementFlags({ flags }: { flags: PlacementFlag[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {flags.map((f) => (
-        <span key={f.key} className="inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: TONE[f.tone].bg, color: TONE[f.tone].fg }}>
+        <span key={f.key} className={`inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold ${f.tone === 'amber' ? 'keel-flag' : ''}`} style={{ background: TONE[f.tone].bg, color: TONE[f.tone].fg }}>
           <Icon name={TONE[f.tone].icon} size={12} className="mt-[2px] shrink-0" />{f.words}
         </span>
       ))}
@@ -70,7 +70,7 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
       </div>
       <PlacementFlags flags={view.flags} />
       {toDo.length > 0 && !editing && (
-        <p className="m-0 flex items-start gap-1.5 text-[13px]" style={{ color: 'var(--note-fg)' }}>
+        <p className="keel-due m-0 flex items-start gap-1.5 text-[13px]">
           <Icon name="alert" size={13} className="mt-[3px] shrink-0" />
           <span>Sign-up still needs {listWords(toDo)}.</span>
         </p>

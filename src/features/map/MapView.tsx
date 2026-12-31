@@ -338,7 +338,7 @@ function PlaceSheet({ properties, matches, providers, focus, onClose, onCard, ba
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--ink-muted)]">
                 <span className={`inline-flex rounded px-1.5 py-0.5 text-[12px] font-semibold ${lha?.status === 'over' ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : lha ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--chip-bg)] text-[var(--chip-fg)]'}`}>{lha ? lhaWords(lha) : 'LHA not worked out'}</span>
                 <ProviderTag look={lookOf(p, providers)} long />
-                {p.status === 'void' && availabilityOf(p) !== 'confirmed' && <span className="text-[var(--note-fg)]">Not confirmed for {daysSinceConfirmed(p)} days</span>}
+                {p.status === 'void' && availabilityOf(p) !== 'confirmed' && <span className="keel-due">Not confirmed for {daysSinceConfirmed(p)} days</span>}
                 {p.not_ready_at && <span className="font-semibold text-[var(--danger)]">Not ready to send{p.not_ready_note ? `: ${p.not_ready_note}` : ''}</span>}
               </div>
               {!many && <div className="flex flex-wrap items-center gap-2">

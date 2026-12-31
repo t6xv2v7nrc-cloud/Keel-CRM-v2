@@ -178,7 +178,7 @@ function PostcodeCard({ l }: { l: PostcodeLookup }) {
           </div>
         </div>
       ) : (
-        <div className="mt-1 pl-[38px] text-[13px] text-[var(--note-fg)]">LHA area not known for {l.district}. Check it on LHA Direct.</div>
+        <div className="mt-1 pl-[38px] text-[13px] keel-due">LHA area not known for {l.district}. Check it on LHA Direct.</div>
       )}
     </div>
   );

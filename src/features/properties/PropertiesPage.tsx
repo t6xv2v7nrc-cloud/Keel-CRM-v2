@@ -344,7 +344,7 @@ export function PropertiesPage() {
       {!onMap && <Tip id="properties" />}
 
       {needsUpdate && (
-        <div role="alert" className="rounded-md border border-[var(--line-strong)] bg-[var(--note-bg)] p-4 text-[15px] text-[var(--note-fg)]">
+        <div role="alert" className="keel-note rounded-md border border-[var(--line-strong)] p-4 text-[15px]">
           <strong>Lists cannot sync to your phone yet.</strong> The database needs a one-off update: in Supabase, open the SQL Editor,
           paste in <code className="text-[13px]">supabase/migrations/0004_properties_import.sql</code> and click Run. Then reload this page.
           {deviceOnly.length > 0 && <> Your {plural(deviceOnly.length, 'property', 'properties')} saved on this device will move across then.</>}
@@ -813,7 +813,7 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
                     <input value={d.address_line} onChange={(e) => edit(d.key, { address_line: e.target.value })}
                       aria-label="Address"
                       className="min-h-[36px] min-w-[260px] flex-1 rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
-                    {d.duplicate && <span className="rounded bg-[var(--note-bg)] px-2 py-0.5 text-[13px] text-[var(--note-fg)]">Already on your list</span>}
+                    {d.duplicate && <span className="keel-flag rounded px-2 py-0.5 text-[13px]">Already on your list</span>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pl-8 text-[13px]">
                     <select value={d.property_type ?? ''} aria-label="Type"
@@ -846,7 +846,7 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
                     {d.furnished && <span className="text-[var(--ink-muted)]">{d.furnished}</span>}
                     {d.available_from && <span className="text-[var(--ink-muted)]">From {shortDate(d.available_from)}</span>}
                     {d.warnings.map((w) => (
-                      <span key={w} className="rounded bg-[var(--note-bg)] px-1.5 py-0.5 text-[var(--note-fg)]">{w}</span>
+                      <span key={w} className="keel-flag rounded px-1.5 py-0.5">{w}</span>
                     ))}
                   </div>
                   <div className="pl-8 text-[13px]">
@@ -892,7 +892,7 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
 function NotReadyBanner({ p }: { p: Property }) {
   const note = p.not_ready_note?.trim();
   return (
-    <div className="flex items-start gap-2 border-b px-5 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)', borderColor: 'var(--line)' }} role="note">
+    <div className="keel-note flex items-start gap-2 border-b border-[var(--line)] px-5 py-2.5 text-[14px]" role="note">
       <Icon name="alert" size={15} className="mt-[3px] shrink-0" />
       <span className="min-w-0">
         <strong className="font-semibold">Not ready{note ? `: ${note}` : ''}</strong>
@@ -1078,7 +1078,7 @@ function ProviderPicker({ property }: { property: Property }) {
             onError: (err) => toast((err as Error).message, 'danger'),
           });
         }}
-        className={`h-7 rounded border bg-[var(--surface)] px-1.5 text-[13px] ${who ? 'border-[var(--line)] font-medium text-[var(--ink)]' : 'border-[var(--note-fg)] text-[var(--note-fg)]'}`}>
+        className={`h-7 rounded border bg-[var(--surface)] px-1.5 text-[13px] ${who ? 'border-[var(--line)] font-medium text-[var(--ink)]' : 'border-[var(--ink)] font-medium text-[var(--ink)]'}`}>
         <option value="">{who ? 'No provider' : 'Not set: choose…'}</option>
         {providers.filter((x) => x.active || x.id === who?.id).map((pr) => <option key={pr.id} value={pr.id}>{pr.tag}{pr.name !== pr.tag ? ` · ${pr.name}` : ''}</option>)}
       </select>
@@ -1148,8 +1148,8 @@ function MatchRow({ m, p, sent, deal, prospect, ctx, backup = false }: { backup?
         </div>
         <div className="text-[13px] text-[var(--ink-muted)] sm:truncate">
           {reasons.join(' · ')}
-          {backup && sizeNote(m) && <span className="text-[var(--note-fg)]">{reasons.length ? ' · ' : ''}{brief(sizeNote(m)!)}</span>}
-          {!m.warnings.length && !backup && m.cautions[0] && <span className="text-[var(--note-fg)]">{reasons.length ? ' · ' : ''}{brief(m.cautions[0])}</span>}
+          {backup && sizeNote(m) && <>{reasons.length ? ' · ' : ''}<span className="keel-due">{brief(sizeNote(m)!)}</span></>}
+          {!m.warnings.length && !backup && m.cautions[0] && <>{reasons.length ? ' · ' : ''}<span className="keel-due">{brief(m.cautions[0])}</span></>}
         </div>
         {(backup || m.warnings.length > 0 || gapsOf(a).length > 0) && <div className="mt-1 flex flex-wrap gap-1">{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={gapsOf(a).includes('Age band') ? m.warnings.filter((w) => !w.words.startsWith('Age not known')) : m.warnings} /><GapsNote gaps={gapsOf(a)} id={a.id} /></div>}
         {why && prospect && <ProspectWhy prospect={prospect} ctx={ctx} />}
@@ -1170,7 +1170,7 @@ function MatchRow({ m, p, sent, deal, prospect, ctx, backup = false }: { backup?
 
 function DeviceOnlyTag() {
   return (
-    <span className="inline-flex items-center gap-1 text-[12px] text-[var(--note-fg)]" title="Saved only in this browser, so it is not on your phone yet. See the note at the top of the page.">
+    <span className="inline-flex items-center gap-1 text-[12px] keel-due" title="Saved only in this browser, so it is not on your phone yet. See the note at the top of the page.">
       <Icon name="monitor" size={13} /> This device only
     </span>
   );

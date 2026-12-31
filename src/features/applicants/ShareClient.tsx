@@ -33,7 +33,7 @@ export function ShareClient({ applicant, onClose }: { applicant: Applicant; onCl
       {columnMissing ? (
         <UpdateNote title="Recording that a client agreed to share needs a one-off database update." file="0010_providers_requests.sql" />
       ) : !agreed && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-[var(--note-bg)] px-3 py-2 text-[14px] text-[var(--note-fg)]">
+        <div className="keel-note flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px]">
           <span className="min-w-0 flex-1 basis-[220px]">{first} has not agreed to their details going to landlords yet. Ask them first.</span>
           <Button busy={triage.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={triage.isPending}
             onClick={() => triage.mutate({ applicant, patch: { share_with_landlords: true }, note: 'Agreed their details can be sent to landlords' }, {

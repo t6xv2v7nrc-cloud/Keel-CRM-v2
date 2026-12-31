@@ -110,7 +110,7 @@ function AwaitingRow({ request, overdue, provider, clients }: { request: Provide
     <li className="flex flex-col gap-2 px-5 py-3">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {overdue ? (
-          <span className="rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>Chase due</span>
+          <span className="keel-flag rounded px-1.5 py-0.5 text-[12px] font-semibold">Chase due</span>
         ) : (
           <span className="text-[12px] text-[var(--ink-muted)]">Sent {timeAgo(request.sent_at)}</span>
         )}

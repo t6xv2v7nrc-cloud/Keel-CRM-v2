@@ -243,7 +243,7 @@ export function MailerView({ list, data }: { list: Sendable[]; data: CouncilData
                 <div className="flex flex-col gap-2">
                   <input value={agent.name} onChange={(e) => setAgent((a) => ({ ...a, name: e.target.value }))} placeholder="Their first name" aria-label="Agent's name" className={`${box} h-10`} />
                   <input type="email" value={agent.email} onChange={(e) => setAgent((a) => ({ ...a, email: e.target.value }))} placeholder="Their email" aria-label="Agent's email" className={`${box} h-10`} />
-                  {agentRefused && <span className="text-[13px]" style={{ color: 'var(--note-fg)' }}>{agentRefused}</span>}
+                  {agentRefused && <span className="keel-due text-[13px]">{agentRefused}</span>}
                   {settings.mailPartners.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {settings.mailPartners.map((p) => <button key={p.email} type="button" onClick={() => setAgent(p)} className="rounded border border-[var(--line-strong)] px-3 py-1.5 text-[13px] text-[var(--ink)] hover:border-[var(--accent)]">{p.name || p.email}</button>)}
@@ -458,12 +458,12 @@ function Councils({ to, off, setOff, recent, sends, going, addresses, chosen, mo
     <div className="flex flex-col gap-3">
       <p className="m-0 text-[14px] text-[var(--ink)]">
         <strong className="text-[22px] font-semibold tabular-nums">{councils.size}</strong> {councils.size === 1 ? 'council' : 'councils'}, {plural(addresses.length, 'address', 'addresses')}{outsideLondon ? `, ${outsideLondon} outside London` : ''}
-        {recentOff > 0 && <span className="block text-[13px]" style={{ color: 'var(--note-fg)' }}>{recentOff} left out: they had a list in the last 30 days</span>}
-        {again > 0 && <span className="block text-[13px]" style={{ color: 'var(--note-fg)' }}>{again} of these had a list in the last 30 days</span>}
+        {recentOff > 0 && <span className="keel-due block text-[13px]">{recentOff} left out: they had a list in the last 30 days</span>}
+        {again > 0 && <span className="keel-due block text-[13px]">{again} of these had a list in the last 30 days</span>}
         {mode === 'home' && alert && <span className="block text-[13px] text-[var(--ink-muted)]">It suits {plural(alert.clients, 'client')} referred by a housing officer.{alert.notListed.length > 0 ? ` Not on your officer list: ${alert.notListed.join(', ')}.` : ''}</span>}
       </p>
       {mode === 'home' && outsideHome && (
-        <label className="flex items-start gap-2 rounded-md px-3 py-2 text-[13px]" style={TONES.note}><input type="checkbox" checked={includeLondon} onChange={(e) => setIncludeLondon(e.target.checked)} className={tick} />
+        <label className="keel-note flex items-start gap-2 text-[13px]"><input type="checkbox" checked={includeLondon} onChange={(e) => setIncludeLondon(e.target.checked)} className={tick} />
           <span>Outside Greater London, so not sent to London officers as standard{alert?.londonHeld ? ` (${alert.londonHeld} held back)` : ''}. Include them</span></label>
       )}
       <LondonMap reach={reach} homes={homes} onToggle={(b) => { const m = members.get(b) ?? []; toggle(m, !m.some(isOn)); }} />
@@ -482,7 +482,7 @@ function Councils({ to, off, setOff, recent, sends, going, addresses, chosen, mo
                 <label key={String(t.officer.id)} className="ml-6 mt-1 flex cursor-pointer items-start gap-2 text-[13px] text-[var(--ink)]">
                   <input type="checkbox" checked={isOn(t)} onChange={(e) => toggle([t], e.target.checked)} className={tick} />
                   <span className="min-w-0 break-words">{t.officer.name && !t.officer.send_to_mailbox?.trim() ? <>{t.officer.name}<span className="block break-all text-[12px] text-[var(--ink-muted)]">{t.address}</span></> : <span className="break-all">{t.address}</span>}
-                    {recent?.has(String(t.officer.id)) && <span className="block text-[12px]" style={{ color: 'var(--note-fg)' }}>Had a list {lastList(t.officer) ? shortDate(lastList(t.officer)!) : 'in the last 30 days'}</span>}</span>
+                    {recent?.has(String(t.officer.id)) && <span className="keel-due block text-[12px]">Had a list {lastList(t.officer) ? shortDate(lastList(t.officer)!) : 'in the last 30 days'}</span>}</span>
                 </label>
               ))}
             </div>
@@ -499,7 +499,7 @@ function NobodyThere({ borough, found }: { borough: string; found: Unlisted[] })
   const add = useAddCouncilMailboxes();
   const { toast } = useToast();
   return (
-    <div className="flex flex-col items-start gap-2 rounded-md px-3 py-2.5 text-[13px]" style={TONES.note}>
+    <div className="flex flex-col items-start gap-2 text-[13px] text-[var(--ink)]">
       <span>Nobody at {borough} you may send a list to yet.{found.length ? ' You already write to:' : ''}</span>
       {found.map((u) => (
         <Button key={u.address} className={`${small} max-w-full`} busy={add.isPending} disabled={add.isPending} onClick={() => add.mutate([u], { onSuccess: () => toast(`Added ${u.address}`, 'success'), onError: (e) => toast((e as Error).message, 'danger') })}>

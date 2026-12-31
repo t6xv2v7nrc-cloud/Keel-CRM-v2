@@ -267,7 +267,7 @@ export function UrgentChip({ reason, showReason = false }: { reason?: string; sh
 /** "This needs a one-off database update": what it is for, and the file to run in the Supabase SQL Editor. */
 export function UpdateNote({ file, title, children }: { file: string; title: ReactNode; children?: ReactNode }) {
   return (
-    <div role="alert" className="flex gap-3 rounded-lg border border-[var(--line-strong)] bg-[var(--note-bg)] p-4 text-[15px] text-[var(--note-fg)]">
+    <div role="alert" className="keel-note flex gap-3 rounded-lg border border-[var(--line-strong)] p-4 text-[15px]">
       <Icon name="alert" size={20} className="mt-0.5 shrink-0" />
       <div className="min-w-0">
         <strong>{title}</strong> In Supabase, open the SQL Editor, paste in{' '}

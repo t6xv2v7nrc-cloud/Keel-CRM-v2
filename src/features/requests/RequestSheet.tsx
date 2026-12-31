@@ -55,7 +55,7 @@ export function RequestChip({ request, providers }: { request: ProviderRequest; 
   const due = request.follow_up_at && new Date(request.follow_up_at) <= new Date();
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-medium ${
-      due ? 'bg-[var(--note-bg)] text-[var(--note-fg)]' : 'bg-[var(--chip-bg)] text-[var(--chip-fg)]'}`}
+      due ? 'keel-flag' : 'bg-[var(--chip-bg)] text-[var(--chip-fg)]'}`}
       title={`${request.property_address}${due ? '. Chase due' : ''}`}>
       <Icon name="send" size={11} /> {REQUEST_LABEL[request.type].done} · {tag} · {timeAgo(request.sent_at)}
     </span>
@@ -215,8 +215,8 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
 
           {/* Rules and consent */}
           {warnings.length > 0 && (
-            <section className="flex flex-col gap-2 rounded-lg bg-[var(--note-bg)] p-3 text-[14px] text-[var(--note-fg)]">
-              {warnings.map((w) => <div key={w} className="flex gap-2"><Icon name="alert" size={16} className="mt-0.5 shrink-0" />{w}</div>)}
+            <section className="flex flex-col gap-2 text-[14px] text-[var(--ink)]">
+              {warnings.map((w) => <div key={w} className="flex gap-2"><Icon name="alert" size={14} className="keel-mark mt-0.5" />{w}</div>)}
               <label className="mt-1 flex items-center gap-2 text-[var(--ink)]">
                 <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
                 Send anyway
@@ -270,7 +270,7 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
 
         {/* Send */}
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[var(--line)] px-5 py-3">
-          {blocked && <p className="m-0 w-full text-[13px] text-[var(--note-fg)]">{blocked}</p>}
+          {blocked && <p className="m-0 w-full text-[13px] keel-due">{blocked}</p>}
           <Button onClick={onClose}>Cancel</Button>
           {blocked || !provider?.whatsapp ? (
             <Button variant="primary" disabled title={blocked ?? ''}><Icon name="chat" size={16} />Open in WhatsApp</Button>
@@ -287,5 +287,5 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
 }
 
 function Note({ children }: { children: ReactNode }) {
-  return <div role="note" className="rounded-lg bg-[var(--note-bg)] p-3 text-[14px] text-[var(--note-fg)]">{children}</div>;
+  return <div role="note" className="keel-note text-[14px]">{children}</div>;
 }

@@ -246,7 +246,7 @@ function DuplicateNote({ applicant }: { applicant: Applicant }) {
   if (!group) return null;
   const others = group.clients.filter((c) => c.id !== applicant.id);
   return (
-    <div role="note" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--line-strong)] bg-[var(--note-bg)] px-4 py-3 text-[14px] text-[var(--note-fg)]">
+    <div role="note" className="keel-note flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--line-strong)] px-4 py-3 text-[14px]">
       <Icon name="layers" size={16} className="shrink-0" />
       <span className="min-w-0 flex-1 basis-[220px]">
         {group.sure ? 'Looks like the same person as ' : 'May be the same person as '}
@@ -457,8 +457,8 @@ function SuitableRow({ x, applicant, prospect, ctx, sent, ask, backup = false }:
         <div className="text-[13px] text-[var(--ink-muted)] sm:truncate">
           {[p.property_type, rentShown(p), billsWords(p)].filter(Boolean).join(' · ')}
           {m.line && <> · <span className="text-[var(--ink)]">{m.line}</span></>}
-          {backup && sizeNote(m) && <span className="text-[var(--note-fg)]"> · {brief(sizeNote(m)!)}</span>}
-          {!m.warnings.length && !backup && m.cautions[0] && <span className="text-[var(--note-fg)]"> · {brief(m.cautions[0])}</span>}
+          {backup && sizeNote(m) && <> · <span className="keel-due">{brief(sizeNote(m)!)}</span></>}
+          {!m.warnings.length && !backup && m.cautions[0] && <> · <span className="keel-due">{brief(m.cautions[0])}</span></>}
         </div>
         {(m.warnings.length > 0 || ask || backup) && <div className="mt-1 flex flex-wrap gap-1">{ask && <AskChip ask={ask} />}{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={m.warnings} /></div>}
         {why && prospect && <ProspectWhy prospect={prospect} ctx={ctx} />}

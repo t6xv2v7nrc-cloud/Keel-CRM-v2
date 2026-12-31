@@ -36,12 +36,12 @@ export function BinRow({ extraction, matches, receivedAt, sourceHint, twin, onSt
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[16px] font-semibold text-[var(--ink)] [overflow-wrap:anywhere]">{name}</span>
             {t && <PriorityChip priority={t.priority} score={t.score} />}
-            {sure.tone !== 'sure' && <span className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}><Icon name="alert" size={12} />{sure.label}</span>}
+            {sure.tone !== 'sure' && <span className="keel-flag inline-flex items-center gap-1 rounded px-2 py-0.5 text-[12px] font-semibold"><Icon name="alert" size={12} />{sure.label}</span>}
           </div>
           <p className="m-0 mt-1 text-[14px] leading-snug text-[var(--ink)]">{t ? t.verdict : ex.summary}</p>
           <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--ink-muted)]">
             <span>{receivedWords({ created_at: receivedAt, nominated_at: null }).replace(/ \(.*\)$/, '')}</span>
-            <span className={wait.late ? 'inline-flex items-center gap-1 font-semibold text-[var(--gold-ink)]' : ''}>{wait.late && <Icon name="clock" size={12} />}{wait.words}{wait.late ? ', late' : ''}</span>
+            <span className={wait.late ? 'inline-flex items-center gap-1 font-semibold keel-due' : ''}>{wait.late && <Icon name="clock" size={12} />}{wait.words}{wait.late ? ', late' : ''}</span>
             {sourceHint && <span className="max-w-[220px] truncate" title={sourceHint}>{sourceHint}</span>}
           </p>
           {already && <p className="m-0 mt-1 flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]"><Icon name="user" size={13} className="shrink-0" />{already.label} is already a client: this is added to them</p>}

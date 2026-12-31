@@ -119,7 +119,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
                 {canSetTier && <button type="button" onClick={() => save({ tier: auto, tier_locked: false }, `Tier back to the logic (${tierLabel(auto)})`)}
                   className="text-[var(--link)] hover:underline">Use the logic</button>}</>
             ) : (
-              <>{needs.length > 0 && <><strong className="text-[var(--note-fg)]">Needs info: {needs.join(', ')}. </strong><button type="button" onClick={() => askForInfo(a.id)} className="font-medium text-[var(--link)] hover:underline">Ask them</button>. </>}From the answers below: {tierReason(a)} <Link to="/settings?tab=team" className="text-[var(--link)] hover:underline">See the logic</Link></>
+              <>{needs.length > 0 && <><strong className="keel-due">Needs info: {needs.join(', ')}. </strong><button type="button" onClick={() => askForInfo(a.id)} className="font-medium text-[var(--link)] hover:underline">Ask them</button>. </>}From the answers below: {tierReason(a)} <Link to="/settings?tab=team" className="text-[var(--link)] hover:underline">See the logic</Link></>
             )}
             {!canSetTier && <> Only {people.ownerName ?? 'the owner'} can set a tier by hand.</>}
           </p>
@@ -380,7 +380,7 @@ function SuggestionRow({ s, busy, onUse, onHide }: { s: Suggestion; busy: boolea
           <Accuracy c={s.confidence} />
         </div>
         <Quote e={s.evidence} />
-        {s.note && <div className="mt-0.5 text-[12px] text-[var(--note-fg)]">{s.note}</div>}
+        {s.note && <div className="mt-0.5 text-[12px] keel-due">{s.note}</div>}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
         <button type="button" onClick={onHide} className="rounded px-2 py-1 text-[13px] text-[var(--ink-muted)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]">Not right</button>
@@ -395,8 +395,8 @@ function SuggestionRow({ s, busy, onUse, onHide }: { s: Suggestion; busy: boolea
 
 function FlagRow({ f, busy, onFix, onHide }: { f: Flag; busy: boolean; onFix: () => void; onHide: () => void }) {
   return (
-    <li className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] bg-[var(--note-bg)] px-4 py-3 last:border-b-0">
-      <Icon name="alert" size={16} className="mt-0.5 text-[var(--note-fg)]" />
+    <li className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] px-4 py-3 last:border-b-0">
+      <Icon name="alert" size={16} className="keel-mark mt-0.5" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2 text-[15px] text-[var(--ink)]">{f.text} <Accuracy c={f.confidence} /></div>
         {f.evidence && <Quote e={f.evidence} />}
@@ -469,7 +469,7 @@ function NothingShared({ applicant, busy, onChange }: { applicant: Applicant; bu
 /** A caution under a field: something to check, worded in the field's own terms. */
 function Amber({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-start gap-1.5 rounded-md px-2.5 py-1.5 text-[13px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+    <div className="keel-note flex items-start gap-1.5 text-[13px]">
       <Icon name="alert" size={14} className="mt-0.5 shrink-0" /><span className="min-w-0">{children}</span>
     </div>
   );

@@ -67,8 +67,7 @@ export function GroupCard({ g, ready, canUndo, bare = false }: { g: DuplicateGro
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[13px] font-semibold text-[var(--ink)]">{g.sure ? 'Very likely the same person' : 'Check before merging'}</span>
         {g.reasons.map((r) => (
-          <span key={r} className="rounded px-1.5 py-0.5 text-[12px] font-semibold"
-            style={g.sure && (r === 'same phone' || r === 'same email') ? { background: 'var(--note-bg)', color: 'var(--note-fg)' } : { background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
+          <span key={r} className={`rounded px-1.5 py-0.5 text-[12px] font-semibold ${g.sure && (r === 'same phone' || r === 'same email') ? 'keel-flag' : 'bg-[var(--chip-bg)] text-[var(--chip-fg)]'}`}>
             {cap(r)}
           </span>
         ))}

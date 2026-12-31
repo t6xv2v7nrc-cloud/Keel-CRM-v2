@@ -90,10 +90,10 @@ const ACTION_ICON: Record<TriageAction['kind'], IconName> = {
 function ActionLine({ action, go, onGo }: { action: TriageAction; go: string; onGo: () => void }) {
   return (
     <li className="flex items-start gap-2.5 py-1.5">
-      <Icon name={ACTION_ICON[action.kind] ?? 'arrowRight'} size={15} className={`mt-0.5 shrink-0 ${action.late ? 'text-[var(--gold-ink)]' : 'text-[var(--ink-muted)]'}`} />
+      <Icon name={ACTION_ICON[action.kind] ?? 'arrowRight'} size={15} className={`mt-0.5 shrink-0 ${action.late ? 'keel-mark' : 'text-[var(--ink-muted)]'}`} />
       <div className="min-w-0 flex-1 text-[14px]">
         <span className="text-[var(--ink)]">{action.words}</span>
-        <span className={`block text-[12px] ${action.late ? 'font-semibold text-[var(--gold-ink)]' : 'text-[var(--ink-muted)]'}`}>{action.why}</span>
+        <span className={`block text-[12px] ${action.late ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>{action.why}</span>
       </div>
       <button type="button" onClick={onGo} className="shrink-0 rounded-md px-2 py-1 text-[13px] text-[var(--link)] hover:bg-[var(--surface-2)]">{go}</button>
     </li>
@@ -120,8 +120,8 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
         <Conveyor stations={t.stations} at={t.at} />
 
         {next ? (
-          <div className={`keel-rise rounded-lg border px-4 py-3 ${next.late ? 'border-[var(--gold)] bg-[var(--gold-soft)]' : 'border-[var(--accent)] bg-[var(--accent-soft)]'}`}>
-            <p className={`m-0 text-[12px] font-semibold ${next.late ? 'text-[var(--gold-ink)]' : 'text-[var(--accent-ink)]'}`}>
+          <div className={`keel-rise rounded-lg border px-4 py-3 ${next.late ? 'border-[var(--line-strong)]' : 'border-[var(--accent)] bg-[var(--accent-soft)]'}`}>
+            <p className={`m-0 text-[12px] font-semibold ${next.late ? 'keel-due' : 'text-[var(--accent-ink)]'}`}>
               {next.late ? 'Late: do this now' : 'Do next'}
             </p>
             <p className="m-0 mt-0.5 text-[17px] font-semibold leading-snug text-[var(--ink)]">{next.words}</p>
@@ -265,7 +265,7 @@ export function MachineCard() {
                         <span className="truncate text-[15px] font-medium text-[var(--ink)]">{a.full_name}</span>
                         <PriorityChip priority={t.priority} score={t.score} />
                       </div>
-                      <div className={`truncate text-[13px] ${t.next?.late ? 'font-semibold text-[var(--gold-ink)]' : 'text-[var(--ink-muted)]'}`}>
+                      <div className={`truncate text-[13px] ${t.next?.late ? 'font-semibold keel-due' : 'text-[var(--ink-muted)]'}`}>
                         {t.next?.words}{t.next?.due && t.next.kind !== 'record' ? ` · ${t.next.late ? 'was due' : 'due'} ${dueWords(new Date(t.next.due)).replace(/^by /, '')}` : ''}
                       </div>
                     </div>

@@ -176,7 +176,7 @@ function Message({ title, text, href, why, onSend }: { title: string; text: stri
             <Icon name="chat" size={14} /> Open in WhatsApp
           </a>
         ) : (
-          <span className="text-[12px] text-[var(--note-fg)]">{why}</span>
+          <span className="text-[12px] keel-due">{why}</span>
         )}
       </div>
       <div className="whitespace-pre-wrap rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">{text}</div>

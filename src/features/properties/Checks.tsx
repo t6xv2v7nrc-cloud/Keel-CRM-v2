@@ -12,7 +12,7 @@ import type { Property } from '../../lib/types';
 
 const TONE: Record<Flag['tone'], { bg: string; fg: string; icon: 'alert' | 'clock' | 'x' }> = {
   red: { bg: 'var(--danger-soft)', fg: 'var(--danger)', icon: 'x' },
-  amber: { bg: 'var(--note-bg)', fg: 'var(--note-fg)', icon: 'alert' },
+  amber: { bg: 'var(--chip-bg)', fg: 'var(--ink)', icon: 'alert' },
   grey: { bg: 'var(--chip-bg)', fg: 'var(--chip-fg)', icon: 'clock' },
 };
 const small = 'min-h-0 px-2.5 py-1 text-[13px]';
@@ -21,7 +21,7 @@ const small = 'min-h-0 px-2.5 py-1 text-[13px]';
 export function FlagChip({ flag, full = false }: { flag: Flag; full?: boolean }) {
   const t = TONE[flag.tone];
   return (
-    <span className="inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: t.bg, color: t.fg }} title={flag.detail}>
+    <span className={`inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold ${flag.tone === 'amber' ? 'keel-flag' : ''}`} style={{ background: t.bg, color: t.fg }} title={flag.detail}>
       <Icon name={t.icon} size={12} className="mt-[2px] shrink-0" />
       <span className="min-w-0">{flag.words}{full && flag.detail ? <span className="font-normal">: {flag.detail}</span> : null}</span>
     </span>

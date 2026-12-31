@@ -88,7 +88,7 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
           </div>
         </div>
         {lhaLooksRounded(table.rates) && (
-          <p className="m-0 flex gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          <p className="keel-note m-0 flex gap-2 text-[14px]">
             <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
             <span>
               Most of these rates are whole pounds, so they look rounded
@@ -99,7 +99,7 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
           </p>
         )}
         {!checked && (
-          <p className="m-0 flex gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          <p className="keel-note m-0 flex gap-2 text-[14px]">
             <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
             <span>These figures are not checked against gov.uk, so treat every LHA amount and gap as a guide.{' '}
               {lha.ready ? 'Load the gov.uk CSV below to replace them.' : 'Once the update below is run, the gov.uk CSV can be loaded with its source.'}</span>
@@ -280,19 +280,19 @@ function GovImport() {
           )}
           <p className="m-0 text-[13px] text-[var(--ink-muted)]">Check these against the gov.uk page before loading.</p>
           {lhaLooksRounded(f.rates) && (
-            <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>
+            <p className="keel-due m-0 text-[13px]">
               Most of these monthly figures are whole pounds, so this file looks rounded. gov.uk&apos;s weekly figures give monthly rates to the
               penny (£230.14 a week is £997.27 a month): use the file with weekly figures, or pick Weekly above if these are weekly.
             </p>
           )}
           {f.newNames.length > 0 && (
-            <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>
+            <p className="keel-due m-0 text-[13px]">
               {f.newNames.length} {f.newNames.length === 1 ? 'name' : 'names'} Keel does not know yet: {f.newNames.slice(0, 6).join(', ')}{f.newNames.length > 6 ? '…' : ''}.
               Postcode estimates use the names Keel knows, so a different spelling of a London area would leave it without a rate.
             </p>
           )}
           {f.incomplete.length > 0 && (
-            <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>Left out for a missing size: {f.incomplete.join(', ')}.</p>
+            <p className="keel-due m-0 text-[13px]">Left out for a missing size: {f.incomplete.join(', ')}.</p>
           )}
           <div className="flex flex-wrap items-center gap-2">
             <Button busy={load.isPending} variant="primary" disabled={!urlOk || !from || load.isPending} onClick={go}>

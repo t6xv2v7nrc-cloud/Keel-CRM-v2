@@ -73,7 +73,7 @@ function TaskRow({ task: t, showAbout }: { task: Task; showAbout?: boolean }) {
       <div className="min-w-0 flex-1">
         <button type="button" onClick={() => setEditing(true)} title="Change this task" className={`block max-w-full text-left text-[15px] [overflow-wrap:anywhere] hover:underline ${t.done_at ? 'text-[var(--ink-muted)] line-through' : 'text-[var(--ink)]'}`}>{t.title}</button>
         <div className="text-[13px] text-[var(--ink-muted)]">
-          <span className={late ? 'font-semibold text-[var(--gold-ink)]' : ''}>{t.done_at ? `Done ${timeAgo(t.done_at)}` : dueWord(t)}</span>
+          <span className={late ? 'font-semibold keel-due' : ''}>{t.done_at ? `Done ${timeAgo(t.done_at)}` : dueWord(t)}</span>
           {who && <> · {t.done_at ? `by ${who}` : `for ${who}`}</>}
           {of && <> · <Link to={of.href} className="text-[var(--link)] hover:underline">{of.words}</Link></>}
         </div>
@@ -154,7 +154,7 @@ function StepRow({ a, date, late }: { a: Applicant; date: string; late: boolean 
         <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center text-[var(--accent)]"><Icon name="user" size={15} /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] text-[var(--ink)]">{a.next_step?.trim() || 'Call'}: <strong className="font-medium">{a.full_name}</strong></span>
-          <span className={`block text-[13px] ${late ? 'font-semibold text-[var(--gold-ink)]' : 'text-[var(--ink-muted)]'}`}>{late ? `Was due ${dayWord(date)}` : 'Due today'}</span>
+          <span className={`block text-[13px] ${late ? 'font-semibold keel-due' : 'text-[var(--ink-muted)]'}`}>{late ? `Was due ${dayWord(date)}` : 'Due today'}</span>
         </span>
       </Link>
     </li>

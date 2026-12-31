@@ -318,7 +318,7 @@ export function BinPage() {
                   placeholder="Paste it here"
                   className="min-h-[112px] w-full flex-1 resize-y rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] text-[var(--ink)] outline-none transition-colors focus:border-[var(--accent)]" />
                 {officerList && (
-                  <div role="note" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+                  <div role="note" className="keel-note keel-rise flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px]">
                     <span className="min-w-0 flex-1 basis-[200px]">This looks like a list of housing officers, not a client.</span>
                     <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={toCouncils}><Icon name="users" size={14} />Add them to the officer list</Button>
                   </div>

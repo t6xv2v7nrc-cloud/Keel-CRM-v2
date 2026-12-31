@@ -2,7 +2,8 @@
    Keel Lettings' own colours, from the logo: navy (#0A2342) for words and the top bar, royal blue (#1D60D9) as the one
    accent, sky blue (#8EBEF4) for its light side, and gold (#E3B23C) for what is best or most valuable.
    Blue means "act here" or "this is good": primary buttons, focus, the current page, strong matches, placed clients.
-   Gold marks the top: Tier 1 and starred things. Cautions use a soft gold. Everything else is a cool grey-blue.
+   Gold is only ever a small solid mark: tier 1, Hot, late, a caution (.keel-note, .keel-due, .keel-flag in index.css). There is
+   no cream, pale yellow or brown to put behind anything. Everything else is a cool grey-blue.
    Brick red is kept only for delete and error.
    .keel-panel repeats the page's tokens so a pop-up opened from the navy top bar reads like the page, not the bar. */
 
@@ -32,9 +33,6 @@
   --accent-ink:    #1A55C0;   /* blue as text, 6.8:1 on white */
   --on-accent:     #FFFFFF;
 
-  /* Gold: the top tier and the best of things */
-  --gold-soft: #FBF0D4;
-  --gold-ink:  #7A5A0E;      /* 5.6:1 on gold-soft */
   --on-gold:   #0A2342;      /* 8:1 on gold */
 
   /* Older names, mapped onto the palette */
@@ -72,9 +70,8 @@
   --good-fg: var(--accent-ink);    --good-bg: var(--accent-soft);
   --possible-fg: #4B5D78;          --possible-bg: #E3E9F1;
 
-  /* Neutral chips (benefits, tags) and notes (cautions, warnings) */
+  /* Neutral chips (benefits, tags) */
   --chip-fg: #33476A;   --chip-bg: #E6ECF4;
-  --note-fg: var(--gold-ink);   --note-bg: var(--gold-soft);
 
   /* Urgent: navy, no extra hue */
   --urgent-fg: #FFFFFF; --urgent-bg: #0A2342;
@@ -133,9 +130,6 @@
   --accent-soft:   rgba(142, 190, 244, 0.16);
   --accent-ink:    #A9CDF7;
   --on-accent:     #0A2342;
-
-  --gold-soft: rgba(227, 178, 60, 0.16);
-  --gold-ink:  #F0CB6E;
 
   --danger:      #F0A090;
   --danger-soft: rgba(240, 160, 144, 0.16);

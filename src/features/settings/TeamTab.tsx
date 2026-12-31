@@ -81,7 +81,7 @@ function Person({ account: m, name, known, isMe, meId, canChange, clients }: { a
           {m.access === 'owner' && <span className="inline-flex items-center gap-1 rounded bg-[var(--ink)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--surface)]"><Icon name="key" size={11} />Owner</span>}
           {canChange && (m.has_code
             ? <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--good-bg)', color: 'var(--good-fg)' }}><Icon name="check" size={11} strokeWidth={2.6} />Sign-in code</span>
-            : <span className="rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>No sign-in code</span>)}
+            : <span className="keel-flag rounded px-1.5 py-0.5 text-[12px] font-semibold">No sign-in code</span>)}
         </div>
         <div className="text-[13px] text-[var(--ink-muted)] [overflow-wrap:anywhere]">
           {[name === m.email ? null : m.email, m.access === 'limited' ? 'sees no clients' : `${clients} active ${clients === 1 ? 'client' : 'clients'}`, m.last_sign_in_at ? `signed in ${timeAgo(m.last_sign_in_at)}` : null].filter(Boolean).join(' · ')}

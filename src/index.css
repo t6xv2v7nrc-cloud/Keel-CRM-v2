@@ -73,9 +73,34 @@ h1, h2, h3 { font-family: var(--font-display); }
 /* The app's frame (Shell.tsx): one flat page colour, nothing behind it */
 .keel-frame { position: relative; isolation: isolate; background: var(--paper); }
 
-/* Data health and Buckets (his brief, 31 December 2026): the plain page, no glow and no cream. A caution inside keeps its
-   words and its mark, on the page's own grey instead of the pale gold. */
-.keel-flat { --gold-soft: var(--surface-2); --note-bg: var(--surface-2); --note-fg: var(--ink); }
+/* What wants attention (31 December 2026, his look brief): a plain background, dark words, and one solid gold mark. Never a
+   cream, pale yellow or brown patch, and never colour alone: the words say it too ("Late by 3 days").
+   keel-note is a sentence to read, keel-due is a few words on a line, keel-flag is a small tag. The first icon inside turns
+   into the mark; with no icon a gold square is put there. */
+.keel-note, .keel-due { color: var(--ink); }
+.keel-note.border { background: var(--surface); }
+.keel-flag { background: var(--chip-bg); color: var(--ink); }
+.keel-mark, svg.keel-due, .keel-note > svg:first-child, .keel-due > svg:first-child, .keel-flag > svg:first-child {
+  box-sizing: content-box;
+  flex: none;
+  padding: 2px;
+  border-radius: 2px;
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.keel-due:not(svg, .keel-mark)::before, .keel-flag::before, .keel-note::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 1px;
+  background: var(--gold);
+}
+.keel-note:not(.flex)::before { width: 10px; height: 10px; margin-right: 8px; }
+.keel-due.flex::before, .keel-due.inline-flex::before, .keel-note.flex::before, .keel-flag.inline-flex::before { margin-right: 0; }
+.keel-due:has(> svg:first-child, .keel-mark)::before, .keel-flag:has(> svg:first-child)::before, .keel-note:has(> svg:first-child, .keel-mark)::before { display: none; }
 
 /* A provider's colour as a dot (lib/providerColours.ts): lifted a little on the dark page, where the deeper ones would sink */
 .keel-provider-dot { background: var(--p); }

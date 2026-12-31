@@ -29,7 +29,7 @@ export function WaitingOnUs({ applicants }: { applicants: Applicant[] }) {
     <Card fold="home.v2.waiting" startsFolded>
       <CardHeader icon="clock" title="Waiting on us" sub={`${shown.length} due${overdue ? ` · ${overdue} overdue` : ''}`} help="responses"
         badge={{ count: shown.length, late: overdue > 0, what: overdue ? `due, ${overdue} overdue` : 'due' }} />
-      <ul className="m-0 flex list-none flex-col gap-1 p-3 sm:p-4">
+      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-1 sm:px-5">
         {list.map((i) => <Row key={`${i.kind}-${i.kind === 'reply' ? i.applicant.id : i.deal.id}`} item={i} />)}
       </ul>
       {shown.length > 6 && (
@@ -90,10 +90,10 @@ function Row({ item }: { item: DueItem }) {
   }
 
   return (
-    <li className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md px-3 py-2 ${item.overdue ? 'bg-[var(--note-bg)]' : 'bg-[var(--surface-2)]'}`}>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       <div className="min-w-0 flex-1 basis-[200px]">
         <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-medium text-[var(--ink)] hover:underline">{a.full_name}</Link>
-        <div className={`text-[13px] ${item.overdue ? 'text-[var(--note-fg)]' : 'text-[var(--ink-muted)]'}`}>
+        <div className={`text-[13px] ${item.overdue ? 'keel-due' : 'text-[var(--ink-muted)]'}`}>
           {what} · <span className={item.overdue ? 'font-semibold' : ''}>{due}</span>
         </div>
       </div>

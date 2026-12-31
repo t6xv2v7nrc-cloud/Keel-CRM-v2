@@ -181,7 +181,7 @@ export function LhaLookup() {
             <> <Icon name="arrowRight" size={14} className="mx-1 inline align-[-2px] text-[var(--ink-muted)]" />
               <strong>{hit.area.brma}</strong> <span className="text-[13px] text-[var(--ink-muted)]">({areaSource(hit.area)})</span></>
           ) : (
-            <span className="block text-[13px] text-[var(--note-fg)]">
+            <span className="block text-[13px] keel-due">
               Keel does not know this district's LHA area. Check it on LHA Direct, then add it under Area corrections in Team settings.
             </span>
           )}

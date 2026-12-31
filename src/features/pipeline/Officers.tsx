@@ -115,7 +115,7 @@ function OfficerRow({ o, record, onCopy }: { o: Officer; record: OfficerRecord |
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[15px] font-medium text-[var(--ink)]">{o.name ?? 'Name not given'}</span>
           {o.org && <span className="rounded px-1.5 py-0.5 text-[12px] font-medium" style={{ background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>{o.org}</span>}
-          {stopped && <span className="rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>{STATUS_WORDS[status]}: not emailed</span>}
+          {stopped && <span className="keel-flag rounded px-1.5 py-0.5 text-[12px] font-semibold">{STATUS_WORDS[status]}: not emailed</span>}
           {!stopped && record?.send_to_mailbox && <span className="text-[12px] text-[var(--ink-muted)]">Sends to {record.send_to_mailbox}</span>}
         </div>
         <div className="flex flex-wrap gap-x-3 text-[13px]">

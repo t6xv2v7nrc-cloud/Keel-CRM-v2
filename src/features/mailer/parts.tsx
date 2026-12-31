@@ -22,11 +22,11 @@ export const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export const TONES = {
   chip: { background: 'var(--chip-bg)', color: 'var(--chip-fg)' },
   good: { background: 'var(--good-bg)', color: 'var(--good-fg)' },
-  note: { background: 'var(--note-bg)', color: 'var(--note-fg)' },
   danger: { background: 'var(--danger-soft)', color: 'var(--danger)' },
 } as const;
 
-export function Note({ tone, icon, children }: { tone: keyof typeof TONES; icon: 'alert' | 'x' | 'check'; children: ReactNode }) {
+export function Note({ tone, icon, children }: { tone: keyof typeof TONES | 'note'; icon: 'alert' | 'x' | 'check'; children: ReactNode }) {
+  if (tone === 'note') return <p className="keel-note m-0 flex items-start gap-2 text-[13px]"><Icon name={icon} size={13} className="mt-px" /><span className="min-w-0">{children}</span></p>;
   return <p className="m-0 flex items-start gap-1.5 rounded-md px-3 py-2 text-[13px]" style={TONES[tone]}><Icon name={icon} size={14} strokeWidth={icon === 'alert' ? 1.8 : 3} className="mt-[2px] shrink-0" /><span className="min-w-0">{children}</span></p>;
 }
 
@@ -47,7 +47,7 @@ export function BeforeYouSend({ why, missing }: { why: string | null; missing: s
       )}
       {missing.length > 0 && (
         <li className="flex items-start gap-2.5 text-[14px]">
-          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}><Icon name="alert" size={12} /></span>
+          <Icon name="alert" size={16} className="keel-mark mt-0.5" />
           <span className="min-w-0 text-[var(--ink)]">
             <strong className="font-semibold">Business details for the footer.</strong> Still to add: {missing.join(', ')}. Emails go without them until then.{' '}
             <Link to="/settings?tab=team#business" className="font-medium text-[var(--link)] hover:underline">Business details</Link>
@@ -149,7 +149,7 @@ export function OldMailer({ list, canSend, mailing }: { list: Sendable[]; canSen
         <p className="m-0 text-[14px] text-[var(--ink)]">
           Sending from here is the safe way: Keel checks every property and every address as it writes the email. If you still use the separate Keel Mailer, this copies only the properties ready to send and the officers who can be emailed, for its Restore data box.
         </p>
-        <p className="m-0 rounded-md px-3 py-2 text-[13px]" style={TONES.note}>
+        <p className="keel-note m-0 text-[13px]">
           The Keel Mailer keeps everyone already on its own list when you restore, so leavers and opt-outs already there stay until you remove them by hand (the × on each officer). It also uses its own LHA figures. Keel cannot change that tool.
         </p>
         <div className="flex flex-wrap items-center gap-2">

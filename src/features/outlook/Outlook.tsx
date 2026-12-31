@@ -202,7 +202,7 @@ export function OutlookInbox() {
       </CardHeader>
       <div className="flex flex-col gap-3 px-5 py-4">
         {!ready ? (
-          <p className="m-0 rounded-md px-3 py-2 text-[13px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>{OUTLOOK_UPDATE}</p>
+          <p className="keel-note m-0 text-[13px]">{OUTLOOK_UPDATE}</p>
         ) : !account ? (
           <p className="m-0 text-[14px] text-[var(--ink-muted)]">Connect your Outlook in <Link to="/settings" className="text-[var(--link)] hover:underline">Settings, My settings</Link> and officers' emails come in by themselves: replies about a client go on their timeline, nominations come here to the Bin.</p>
         ) : (

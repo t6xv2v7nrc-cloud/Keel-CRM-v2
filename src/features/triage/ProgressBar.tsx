@@ -25,14 +25,14 @@ export function ProgressBar({ line, big = false, next = true, className = '' }: 
       {big && (
         <div aria-hidden className="mt-1.5 hidden gap-[3px] sm:grid" style={{ gridTemplateColumns: `repeat(${line.of}, minmax(0, 1fr))` }}>
           {line.segments.map((s) => (
-            <span key={s.key} className={`truncate text-[12px] ${s.state === 'late' ? 'font-semibold text-[var(--gold-ink)]' : s.state === 'done' ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>{s.label}</span>
+            <span key={s.key} className={`truncate text-[12px] ${s.state === 'late' ? 'font-semibold keel-due' : s.state === 'done' ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>{s.label}</span>
           ))}
         </div>
       )}
       <div className={`flex flex-wrap items-baseline gap-x-2 ${big ? 'mt-2 text-[14px]' : 'mt-1.5 text-[13px]'}`}>
         <span className="font-medium text-[var(--ink)]">{line.at}</span>
         {next && line.next && (
-          <span className={`min-w-0 ${line.late ? 'font-medium text-[var(--gold-ink)]' : 'text-[var(--ink-muted)]'}`}>{line.late ? 'Late' : 'Next'}: {line.next}</span>
+          <span className={`min-w-0 ${line.late ? 'font-medium keel-due' : 'text-[var(--ink-muted)]'}`}>{line.late ? 'Late' : 'Next'}: {line.next}</span>
         )}
       </div>
     </div>

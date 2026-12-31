@@ -45,8 +45,8 @@ function DueChip({ r }: { r: Receivable }) {
   const late = overdueDays(r) !== null || firstRentLate(r) !== null;
   const paid = r.status === 'paid';
   return (
-    <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
-      style={late ? { background: 'var(--gold-soft)', color: 'var(--gold-ink)' } : paid ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' } : { background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
+    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold ${late ? 'keel-flag' : ''}`}
+      style={late ? undefined : paid ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' } : { background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
       {late && <Icon name="alert" size={11} strokeWidth={2.2} />}
       {!late && (awaitingFirstRent(r) || awaitingSignUp(r)) && <Icon name="clock" size={11} strokeWidth={2.2} />}
       {paid ? `Paid${r.paid_on ? ` ${shortDate(r.paid_on)}` : ''}` : r.status === 'declined' ? 'Declined' : dueWords(r)}
@@ -457,7 +457,7 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
           </p>
         )}
         {askIncentive && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          <div className="keel-note flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px]">
             <Icon name="pound" size={15} />
             <span className="min-w-0 flex-1 basis-[220px]">{applicant.full_name.split(' ')[0]} came through a housing officer. If an incentive came with the referral, add it: it is due on sign up.</span>
             <Button className={small} onClick={addIncentive}>Add the incentive</Button>

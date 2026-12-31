@@ -55,7 +55,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
           <p className="m-0 text-[15px] leading-relaxed text-[var(--ink)]">{p.summary}</p>
 
           {sar && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <div className="keel-note flex flex-wrap items-center gap-2 text-[14px]">
               <Icon name="alert" size={15} />
               <span className="min-w-0 flex-1 basis-[220px]">May be exempt from the shared rate: {sar.why.toLowerCase()}. Exempt, they are paid the 1 bed rate, so studios and 1 beds fit.</span>
               <Button busy={triage.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={triage.isPending}
@@ -67,7 +67,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
           )}
 
           {p.householdCheck && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <div className="keel-note flex flex-wrap items-center gap-2 text-[14px]">
               <Icon name="alert" size={15} />
               <span className="min-w-0 flex-1 basis-[220px]">{p.householdCheck}. Matching uses what is recorded until it is changed.</span>
               <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={toDetails}>Check Client details</Button>
@@ -75,7 +75,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
           )}
 
           {gaps.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <div className="keel-note flex flex-wrap items-center gap-2 text-[14px]">
               <Icon name="alert" size={15} />
               <span className="min-w-0 flex-1 basis-[220px]">Needed for matching: {gaps.join(', ')}. Until then matches are a best guess.</span>
               <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => askForInfo(a.id)}><Icon name="chat" size={14} />Ask {a.full_name.split(' ')[0]}</Button>
@@ -110,7 +110,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
           </dl>
 
           {p.exemptions.length > 0 && p.ageBand.value !== '35_plus' && !sharedRateExempt(a) && a.sar_exempt == null && !sar && (
-            <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>
+            <p className="keel-due m-0 text-[13px]">
               May be exempt from the shared rate: {p.exemptions.join('; ')}. Check before relying on it.
             </p>
           )}

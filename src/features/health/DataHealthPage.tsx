@@ -42,7 +42,7 @@ export function DataHealthPage() {
   const shown = checks.filter((k) => !group || k.group === group).sort((a, b) => at(a) - at(b));
   const fine = shown.filter((k) => !k.items.length);
   return (
-    <div className="keel-flat mx-auto flex max-w-[1100px] flex-col gap-6 p-4 pb-24 sm:p-6">
+    <div className="mx-auto flex max-w-[1100px] flex-col gap-6 p-4 pb-24 sm:p-6">
       <PageHeader icon="check" title="Data health" help="dataHealth" />
       <Top score={score} checks={checks} group={group} onGroup={(g) => set({ group: g, check: null, one: null })} onCheck={(key) => { set({ check: key, group: null, one: null }); setShow(key); }} />
       {group && (
