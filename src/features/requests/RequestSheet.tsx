@@ -189,10 +189,10 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
             {clients.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {clients.map((c) => (
-                  <span key={c.id} className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] py-1 pl-3 pr-1 text-[14px] text-[var(--accent-ink)]">
+                  <span key={c.id} className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] py-1 pl-3 pr-1 text-[14px] text-[var(--accent-ink)]">
                     {c.full_name}
                     <button type="button" onClick={() => setPicked((ps) => ps.filter((x) => x !== c.id))} aria-label={`Remove ${c.full_name}`}
-                      className="grid h-6 w-6 place-items-center rounded-full hover:bg-[var(--surface)]"><Icon name="x" size={12} /></button>
+                      className="grid h-6 w-6 place-items-center rounded hover:bg-[var(--surface)]"><Icon name="x" size={12} /></button>
                   </span>
                 ))}
               </div>
@@ -262,7 +262,7 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
           {provider && (
             <section className="flex flex-col gap-2">
               <div className="text-[13px] font-medium text-[var(--ink-muted)]">Message</div>
-              <div className="whitespace-pre-wrap rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">{message}</div>
+              <div className="whitespace-pre-wrap rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">{message}</div>
               <p className="m-0 text-[12px] text-[var(--ink-muted)]">First names, household and benefits only. The wording is in Team settings.</p>
             </section>
           )}

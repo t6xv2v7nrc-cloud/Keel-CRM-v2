@@ -2,7 +2,7 @@
 //
 // `financeTasks` is the "Do next" list: invoices to raise, money past its due date to chase, claims to submit, a first
 // month's rent to check, and recent placements whose sign-up details are missing. Older placements still missing
-// details are one line that opens the Placements tab, so the list stays short.
+// details are one line that opens Placements, so the list stays short.
 // `keelMoney` adds up what came in, what is owed and what is coming, with Keel's own part of each (an incentive split
 // with a partner counts Keel's share; one with no split recorded counts whole, so the figure says "up to" and by how much).
 

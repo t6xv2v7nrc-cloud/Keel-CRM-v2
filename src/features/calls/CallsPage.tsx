@@ -226,7 +226,7 @@ function RecentRow({ c, a }: { c: Call; a?: Applicant }) {
   const sameDay = isoDay(new Date(c.created_at)) === todayIso();
   return (
     <li className="flex items-start gap-3 border-b border-[var(--line)] px-5 py-3 last:border-b-0">
-      <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ${reached ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
+      <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${reached ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
         <Icon name={OUTCOME_ICON[c.outcome]} size={15} />
       </span>
       <div className="min-w-0 flex-1">

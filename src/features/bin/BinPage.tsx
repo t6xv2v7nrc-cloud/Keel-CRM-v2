@@ -52,7 +52,12 @@ export function BinPage() {
   }, []);
 
   // ── One client at a time: Start, their details, their homes (or why not), the message ──
-  const [open, setOpen] = useState<OpenInBin | null>(() => { try { return readOpen(localStorage.getItem(OPEN_KEY)); } catch { return null; } });
+  const [open, setOpen] = useState<OpenInBin | null>(() => {
+    // /bin?item=... opens that one at its first step (Data health)
+    const item = new URLSearchParams(window.location.search).get('item');
+    if (item) return { item, client: null, step: 'details', homes: [], reject: null, at: Date.now() };
+    try { return readOpen(localStorage.getItem(OPEN_KEY)); } catch { return null; }
+  });
   useEffect(() => { try { if (open) localStorage.setItem(OPEN_KEY, JSON.stringify(open)); else localStorage.removeItem(OPEN_KEY); } catch { /* private window: it only means starting again */ } }, [open]);
   const move = useCallback((patch: Partial<OpenInBin>) => setOpen((o) => (o ? { ...o, ...patch, at: Date.now() } : o)), []);
   const start = (item: string) => setOpen({ item, client: null, step: 'details', homes: [], reject: null, at: Date.now() });
@@ -259,7 +264,7 @@ export function BinPage() {
     <div className="mx-auto flex max-w-[1000px] flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24">
       <PageHeader icon="inbox" title="The Bin" help="bin" sub="Everyone new lands here. Start one, check their details, then send their homes or say why not.">
         {n > 0 && (
-          <a href="#bin-review" className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold no-underline"
+          <a href="#bin-review" className="inline-flex min-h-[36px] items-center gap-1.5 rounded px-3 text-[14px] font-semibold no-underline"
             style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
             <span className="keel-ping relative h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden />
             {n} to review
@@ -286,7 +291,7 @@ export function BinPage() {
             <div className="grid md:grid-cols-2">
               <div className={`flex flex-col items-center justify-center gap-3 border-b border-[var(--line)] text-center transition-colors md:border-r md:border-b-0 md:p-6 ${busyBin ? 'p-3' : 'p-5'}`}
                 style={{ background: dragOver ? 'var(--accent-soft)' : 'var(--surface-2)' }}>
-                <span className={`relative h-12 w-12 place-items-center rounded-full bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)] ${busyBin ? 'hidden md:grid' : 'grid'}`}>
+                <span className={`relative h-12 w-12 place-items-center rounded bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)] ${busyBin ? 'hidden md:grid' : 'grid'}`}>
                   <Icon name={dragOver ? 'download' : 'inbox'} size={22} />
                 </span>
                 <div className={busyBin ? 'hidden md:block' : ''}>
@@ -359,7 +364,7 @@ export function BinPage() {
                     return (
                       <li key={label} className="flex items-center gap-2.5 text-[14px]"
                         style={{ color: state === 'todo' ? 'var(--ink-muted)' : 'var(--ink)', fontWeight: state === 'now' ? 600 : 400 }}>
-                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full"
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded"
                           style={state === 'done'
                             ? { background: 'var(--accent)', color: 'var(--on-accent)' }
                             : state === 'now'
@@ -379,9 +384,9 @@ export function BinPage() {
                     );
                   })}
                 </ol>
-                <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]" role="progressbar"
+                <div className="mt-4 h-1.5 w-full overflow-hidden rounded bg-[var(--surface-2)]" role="progressbar"
                   aria-label="Reading the screenshot" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stepsDone(step, within) * 100)}>
-                  <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(stepsDone(step, within) * 100))}%` }} />
+                  <div className="h-full rounded bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(stepsDone(step, within) * 100))}%` }} />
                 </div>
               </div>
             </div>
@@ -396,7 +401,7 @@ export function BinPage() {
             <div className="min-w-0">
               <h2 className="m-0 flex items-center gap-2 text-[20px] font-semibold text-[var(--ink)]">
                 To review
-                <span className="rounded-full px-2 py-0.5 text-[13px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>{n}</span>
+                <span className="rounded px-2 py-0.5 text-[13px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>{n}</span>
               </h2>
               <p className="m-0 mt-0.5 text-[14px] text-[var(--ink-muted)]">{n > 0 ? 'Start one: their details, the homes they qualify for or why not, then the message.' : 'That was the last one.'}</p>
             </div>
@@ -407,8 +412,8 @@ export function BinPage() {
             )}
           </div>
           {bulk && (
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]" aria-hidden>
-              <div className="h-full rounded-full bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${Math.round((bulk.done / Math.max(1, bulk.total)) * 100)}%` }} />
+            <div className="h-1.5 w-full overflow-hidden rounded bg-[var(--surface-2)]" aria-hidden>
+              <div className="h-full rounded bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${Math.round((bulk.done / Math.max(1, bulk.total)) * 100)}%` }} />
             </div>
           )}
           {asking && <ConfirmPlan plan={asking} onGo={() => void confirmAll(asking.go)} onCancel={() => setAsking(null)} />}
@@ -416,7 +421,7 @@ export function BinPage() {
             <div role="status" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-[14px] text-[var(--ink-muted)]">
               <span className="min-w-0 flex-1 basis-[160px]">{thrown.name} was discarded.</span>
               <button type="button" className="min-h-[36px] font-medium text-[var(--link)] hover:underline" onClick={() => updateItem.mutate({ id: thrown.id, status: 'review' }, { onSuccess: () => setThrown(null) })}>Put it back</button>
-              <button type="button" aria-label="Close" onClick={() => setThrown(null)} className="grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--surface-2)]"><Icon name="x" size={15} /></button>
+              <button type="button" aria-label="Close" onClick={() => setThrown(null)} className="grid h-9 w-9 place-items-center rounded hover:bg-[var(--surface-2)]"><Icon name="x" size={15} /></button>
             </div>
           )}
           {/* the one open, first; the rest wait under it */}

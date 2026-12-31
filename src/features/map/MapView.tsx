@@ -28,7 +28,7 @@ const PropertyMap = lazy(() => import('./PropertyMap'));
 
 export function LazyMap(props: PropertyMapProps) {
   return (
-    <Suspense fallback={<div className="grid place-items-center rounded-[10px] bg-[var(--paper-2)] text-[13px] text-[var(--ink-muted)]" style={{ height: props.height ?? 480 }}>Loading the map…</div>}>
+    <Suspense fallback={<div className="grid place-items-center rounded bg-[var(--paper-2)] text-[13px] text-[var(--ink-muted)]" style={{ height: props.height ?? 480 }}>Loading the map…</div>}>
       <PropertyMap {...props} />
     </Suspense>
   );
@@ -246,7 +246,7 @@ function BoroughSheet({ name, homes, counts, focus, providers, onClose, onBoroug
             <div className="flex flex-wrap gap-1.5">
               {near.map((b) => (
                 <button key={b.name} type="button" onClick={() => onBorough(b.name)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
                   {b.name}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{b.n}</span>
                 </button>
               ))}

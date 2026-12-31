@@ -78,7 +78,7 @@ export function RequestTemplates({ draft, set }: { draft: AppSettings; set: <K e
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-[13px] font-medium text-[var(--ink-muted)]">How it looks{kind === 'reschedule' || kind === 'cancel' ? '' : ', with two clients'}</span>
-            <div className="whitespace-pre-wrap rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">{preview}</div>
+            <div className="whitespace-pre-wrap rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">{preview}</div>
           </div>
         </div>
       </div>

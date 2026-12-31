@@ -186,7 +186,7 @@ export function DayBars({ bars, height = 120 }: { bars: DayBar[]; height?: numbe
           <div key={b.label + (b.sub ?? '')} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${b.sub ?? b.label}: ${b.value}`}>
             <span className="font-mono text-[11px] text-[var(--ink-muted)]">{b.value || ''}</span>
             <div className="flex w-full max-w-[28px] flex-col justify-end border-b-2 border-[var(--paper-2)]" style={{ height }}>
-              <div className="w-full overflow-hidden rounded-t-[5px]">
+              <div className="w-full overflow-hidden rounded-t">
                 <div className="w-full bg-[var(--ink-faint)] opacity-50" style={{ height: Math.max(0, h - hh) }} />
                 <div className="w-full bg-[var(--accent)]" style={{ height: hh }} />
               </div>
@@ -207,8 +207,8 @@ export function Meter({ label, value, max, accent = false, onClick, right }: {
   const body = (
     <>
       <span className="w-28 shrink-0 text-left text-[15px] text-[var(--ink)]">{label}</span>
-      <span className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--paper-2)]">
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: accent ? 'var(--accent)' : 'var(--ink-faint)' }} />
+      <span className="relative h-2.5 flex-1 overflow-hidden rounded bg-[var(--paper-2)]">
+        <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${pct}%`, background: accent ? 'var(--accent)' : 'var(--ink-faint)' }} />
       </span>
       <span className="w-10 shrink-0 text-right font-mono text-[15px] text-[var(--ink)]">{right ?? value}</span>
     </>
@@ -239,8 +239,8 @@ export function Sparkline({ values, width = 120, height = 32 }: { values: number
 export function Empty({ icon, title, children, action }: { icon: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="keel-rise flex flex-col items-center gap-2 px-6 py-10 text-center">
-      <span className="relative grid h-14 w-14 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)]">
-        <span aria-hidden className="absolute inset-[-6px] rounded-full border border-dashed border-[var(--line-strong)]" />
+      <span className="relative grid h-14 w-14 place-items-center rounded bg-[var(--accent-soft)] text-[var(--accent-ink)]">
+        <span aria-hidden className="absolute inset-[-6px] rounded border border-dashed border-[var(--line-strong)]" />
         <Icon name={icon} size={24} />
       </span>
       <div className="mt-1 text-[16px] font-semibold text-[var(--ink)]">{title}</div>

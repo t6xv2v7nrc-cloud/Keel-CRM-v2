@@ -16,7 +16,7 @@ export type CloseKind = 'rejected' | 'lost';
 
 export const CLOSE_KINDS: Record<CloseKind, { title: string; words: string }> = {
   rejected: { title: 'Reject the referral', words: 'Keel cannot help them' },
-  lost: { title: 'Move to Lost', words: 'they went elsewhere or went quiet' },
+  lost: { title: 'Move to Lost', words: 'They went elsewhere or went quiet' },
 };
 
 /** Why, for each: short, plain, and what the officer would understand. */

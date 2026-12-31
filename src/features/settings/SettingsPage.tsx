@@ -286,7 +286,7 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           <Row icon="clock" title="Old referrals" text="On each property's list, a client referred longer ago than this sits below newer ones, unless they are a Good or Strong match. 0 turns it off.">
             <NumberField label="Days" value={draft.staleReferralDays} min={0} onChange={(v) => set('staleReferralDays', v)} />
           </Row>
-          <Row icon="trash" title="Old property lists" text="The Saved lists panel offers to purge lists older than this.">
+          <Row icon="trash" title="Old property lists" text="Properties, Tools, Saved lists offers to purge lists older than this.">
             <NumberField label="Days" value={draft.purgeAfterDays} min={1} onChange={(v) => set('purgeAfterDays', v)} />
           </Row>
         </div>
@@ -325,6 +325,13 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           </div>
           <Row icon="clock" title="Leads go cold after" text="A lead or referral with no property in play, no next step booked and nothing moving for this long. Home offers to move them all to Lost in one tap (0 means never).">
             <NumberField label="Days" value={draft.coldAfterDays} min={0} onChange={(v) => set('coldAfterDays', v)} />
+          </Row>
+          <Row icon="clock" title="Clients count as cooled off after" text="Nobody has been in touch either way for this long, and no next step is booked. They go to Cooled off on the Pipeline, to be warmed up or closed.">
+            <NumberField label="Days" value={draft.quietDays} min={1} onChange={(v) => set('quietDays', v)} />
+          </Row>
+          <Row icon="clock" title="Enough tries before closing a cooled off client" text="Warm up says OK to close once they have been tried on this many different days, then given this many days to answer. The messages are under WhatsApp message.">
+            <NumberField label="Tries" value={draft.warmUp.tries} min={1} onChange={(v) => set('warmUp', { ...draft.warmUp, tries: v })} />
+            <NumberField label="Days to answer" value={draft.warmUp.waitDays} min={0} onChange={(v) => set('warmUp', { ...draft.warmUp, waitDays: v })} />
           </Row>
           <Row icon="clock" title="Look again at clients on ice after" text="Someone on ice with no return date for this long is listed under On ice on the Pipeline, for you to set a date or close them (0 means never).">
             <NumberField label="Days" value={draft.iceReviewDays} min={0} onChange={(v) => set('iceReviewDays', v)} />
@@ -674,9 +681,9 @@ function SaveBar({ dirty, who, saving, disabled, onUndo, onStandard, standardLab
 function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
   return (
     <button onClick={() => onChange(!on)} aria-pressed={on}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
+      className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-[13px] font-medium transition-colors ${
         on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-      <span className={`grid h-4 w-4 place-items-center rounded-full ${on ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'border border-[var(--line-strong)]'}`}>
+      <span className={`grid h-4 w-4 place-items-center rounded ${on ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'border border-[var(--line-strong)]'}`}>
         {on && <Icon name="check" size={11} strokeWidth={3} />}
       </span>
       {label}

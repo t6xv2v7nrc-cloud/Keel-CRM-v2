@@ -89,10 +89,10 @@ export function TargetBar({ line, period }: { line: TargetLine; period: Period }
         <span className="text-[15px] font-medium text-[var(--ink)]">{line.label}</span>
         <span className="font-mono text-[15px] font-semibold text-[var(--ink)]">{line.amount}</span>
       </div>
-      <div className="relative h-3 w-full rounded-full bg-[var(--paper-2)]" role="progressbar" aria-label={`${line.label}, ${period.label}`}
+      <div className="relative h-3 w-full rounded bg-[var(--paper-2)]" role="progressbar" aria-label={`${line.label}, ${period.label}`}
         aria-valuemin={0} aria-valuemax={line.target} aria-valuenow={line.done} aria-valuetext={`${line.amount}, ${status.text}`}
         title={`${line.amount} (${pct}%). An even pace would be ${Math.round(line.pace * 100)}% by now.`}>
-        {line.share > 0 && <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `max(${line.share * 100}%, 8px)` }} />}
+        {line.share > 0 && <div className="h-full rounded bg-[var(--accent)]" style={{ width: `max(${line.share * 100}%, 8px)` }} />}
         {!reached && line.pace > 0 && line.pace < 1 && (
           <span aria-hidden className="absolute -bottom-1 -top-1 w-[2px] rounded bg-[var(--ink-muted)]" style={{ left: `calc(${line.pace * 100}% - 1px)` }} />
         )}

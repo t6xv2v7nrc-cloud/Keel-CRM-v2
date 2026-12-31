@@ -95,7 +95,7 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
             const on = next === date;
             return (
               <button key={o.label} onClick={() => pickNext(date)} aria-pressed={on}
-                className={`rounded-full border px-3 py-1 text-[13px] transition-colors ${
+                className={`rounded border px-3 py-1 text-[13px] transition-colors ${
                   on ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent-ink)]'
                     : 'border-[var(--line-strong)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
                 {o.label}
@@ -144,7 +144,7 @@ export function CallHistory({ calls }: { calls: Call[] }) {
         const reached = c.outcome === 'answered';
         return (
           <li key={c.id} className="flex gap-3">
-            <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ${reached ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
+            <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${reached ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
               <Icon name={OUTCOME_ICON[c.outcome]} size={15} />
             </span>
             <div className="min-w-0 flex-1">

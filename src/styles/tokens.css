@@ -118,7 +118,8 @@
   --viz-step-1: #84b9f3;  --viz-step-2: #4f95ea;  --viz-step-3: #2a6fd6;  --viz-step-4: #174a9f;
   --viz-cat-1: #1d60d9;   --viz-cat-2: #f47230;   --viz-cat-3: #00b894;   --viz-cat-4: #6a4ce2;   --viz-cat-5: #ee7fac;
   --viz-none: #c3ccd8;    --viz-on: #ffffff;      --viz-on-none: #0a2342;
-  --viz-grid: #e3e8ef;    --viz-axis: #c2cad6;
+  --viz-grid: #e3e8ef;    --viz-axis: #c2cad6;    --viz-edge: #6f829d;
+  --viz-on-strong: #ffffff; --viz-on-soft: #0a2342;  /* words on steps 3 and 4, and on steps 1 and 2 (4.5 to 1 or more) */
 
   /* Glass (December 2026, after iOS 27): a tint over a strong blur, a darker rim so layers stand apart, and a soft shine
      along the top. Three thicknesses: panes (cards lying on the page, no blur needed), glass (what floats over other
@@ -197,7 +198,8 @@
   --viz-step-1: #24589f;  --viz-step-2: #3474d6;  --viz-step-3: #64a3ee;  --viz-step-4: #a6ccf6;
   --viz-cat-1: #5fa0ee;   --viz-cat-2: #e76624;   --viz-cat-3: #00a888;   --viz-cat-4: #9887ef;   --viz-cat-5: #e24d8b;
   --viz-none: #3c5374;    --viz-on: #ffffff;      --viz-on-none: #eaf1fb;
-  --viz-grid: #1d3657;    --viz-axis: #33507a;
+  --viz-grid: #1d3657;    --viz-axis: #33507a;    --viz-edge: #6f829d;
+  --viz-on-strong: #0a2342; --viz-on-soft: #ffffff;
 
   --pane-rgb: 15 36 64;
   --glass-a:  calc(1 - var(--glass) * 0.24);

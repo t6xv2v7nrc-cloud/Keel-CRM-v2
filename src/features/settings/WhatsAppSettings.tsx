@@ -1,9 +1,11 @@
 import { Card, CardHeader } from '../../components/ui';
 import { usePeople } from '../../lib/hooks';
 import { useState } from 'react';
-import { DEFAULT_ASK, DEFAULT_RECOMMEND, DEFAULT_REJECT, DEFAULT_VIEWING_CANCELLED, DEFAULT_VIEWING_MOVED, DEFAULT_WAITING, DEFAULT_WHATSAPP_MESSAGE, DEFAULT_WHATSAPP_REMINDER } from '../../lib/settings';
+import { DEFAULT_ASK, DEFAULT_RECOMMEND, DEFAULT_REJECT, DEFAULT_VIEWING_CANCELLED, DEFAULT_VIEWING_MOVED, DEFAULT_WAITING, DEFAULT_WARM_UP, DEFAULT_WHATSAPP_MESSAGE, DEFAULT_WHATSAPP_REMINDER } from '../../lib/settings';
 import type { AppSettings } from '../../lib/settings';
-import { clientMessage, viewingMessage, waitingMessage } from '../../lib/whatsapp';
+import { clientMessage, propertiesText, viewingMessage, waitingMessage } from '../../lib/whatsapp';
+import { DRAFTS, warmUpText } from '../../lib/warmUp';
+import type { DraftKind } from '../../lib/warmUp';
 import { clientRejectText } from '../../lib/closeReferral';
 import { recommendText } from '../../lib/shareWhatsApp';
 import { askText, questionsFor } from '../../lib/askInfo';
@@ -32,6 +34,10 @@ const SAMPLE = {
 /** What someone with nothing recorded is asked, the first three */
 const sampleQuestions = () => questionsFor({ id: 'sample', full_name: '[Client]', stage: 'referred', created_at: '2026-01-01T00:00:00Z', benefit_cap: null } as Applicant).missing.slice(0, 3);
 
+/** Someone who has cooled off and has not said much, for the warm-up messages */
+const SAMPLE_CLIENT = { id: 'sample', full_name: '[Client]', stage: 'referred', created_at: '2026-01-01T00:00:00Z', benefit_cap: null } as Applicant;
+const WARM_KINDS = Object.keys(DRAFTS) as DraftKind[];
+
 const PLACEHOLDERS: Array<[string, string]> = [
   ['{first name}', "the client's first name"],
   ['{a property}', '"a property", or "3 properties" when sending several'],
@@ -52,6 +58,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
   const { myName } = usePeople();
   const [viewingKind, setViewingKind] = useState<ViewingKey>('whatsappReminder');
   const [answerKind, setAnswerKind] = useState<AnswerKey>('askMessage');
+  const [warmKind, setWarmKind] = useState<DraftKind>('never');
   const [, answerLabel, answerDefault] = ANSWER_KINDS.find(([k]) => k === answerKind)!;
   const [, viewingLabel, viewingDefault] = VIEWING_KINDS.find(([k]) => k === viewingKind)!;
   return (
@@ -73,7 +80,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-[15px] font-medium text-[var(--ink)]">How it looks</span>
-          <div className="whitespace-pre-wrap rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
+          <div className="whitespace-pre-wrap rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
             {/* WhatsApp shows *this* in bold */}
             {clientMessage('[Client]', [SAMPLE], myName ?? '[Your name]', draft.whatsappMessage).split(/\*([^*\n]+)\*/)
               .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
@@ -106,7 +113,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
               </button>
             )}
           </div>
-          <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
+          <div className="whitespace-pre-wrap self-start rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
             {viewingMessage(draft[viewingKind], { clientName: '[Client]', address: 'Ballards Lane, North Finchley N12 0DA', when: 'Thursday 2 October, 2pm', oldWhen: 'Wednesday 1 October, 11am', myName: myName ?? '[Your name]' })}
           </div>
         </div>
@@ -133,9 +140,36 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
               <button type="button" onClick={() => set(answerKind, answerDefault)} className="self-start text-[13px] text-[var(--link)] hover:underline">Use the standard wording</button>
             )}
           </div>
-          <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
+          <div className="whitespace-pre-wrap self-start rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
             {answerKind === 'askMessage' ? askText('[Client]', sampleQuestions(), myName ?? '[Your name]', draft.askMessage) : answerKind === 'waitingMessage' ? waitingMessage('[Client]', myName ?? '[Your name]', draft.waitingMessage)
               : clientRejectText({ full_name: '[Client]' }, 'Outside the areas we cover', myName ?? '[Your name]', draft.rejectMessage)}
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-5 md:col-span-2 md:grid md:grid-cols-2 md:gap-5">
+          <div className="flex flex-col gap-2">
+            <span className="text-[15px] font-medium text-[var(--ink)]">Warm-up messages to clients who have cooled off</span>
+            <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--paper-2)] p-1" role="tablist" aria-label="Warm-up message">
+              {WARM_KINDS.map((k) => (
+                <button key={k} type="button" role="tab" aria-selected={warmKind === k} onClick={() => setWarmKind(k)}
+                  className={`flex-1 rounded-md px-3 py-1.5 text-[13px] font-medium ${warmKind === k ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)]'}`}>
+                  {DRAFTS[k].label}
+                </button>
+              ))}
+            </div>
+            <textarea rows={8} value={draft.warmUpMessages[warmKind]} onChange={(e) => set('warmUpMessages', { ...draft.warmUpMessages, [warmKind]: e.target.value })} aria-label={`Wording for ${DRAFTS[warmKind].label.toLowerCase()}`}
+              className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+            <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+              {'{first name}'} the client, {'{my name}'} whoever sends it
+              {warmKind === 'home' && <>, {'{homes}'} "a home" or "2 homes", {'{properties}'} the homes that fit</>}
+              {warmKind === 'details' && <>, {'{questions}'} what is missing for that client</>}.
+              Used in Warm up, in Cooled off on the Pipeline. Keep health out of them.
+            </p>
+            {draft.warmUpMessages[warmKind] !== DEFAULT_WARM_UP[warmKind] && (
+              <button type="button" onClick={() => set('warmUpMessages', { ...draft.warmUpMessages, [warmKind]: DEFAULT_WARM_UP[warmKind] })} className="self-start text-[13px] text-[var(--link)] hover:underline">Use the standard wording</button>
+            )}
+          </div>
+          <div className="whitespace-pre-wrap self-start rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
+            {warmUpText(warmKind, SAMPLE_CLIENT, { myName: myName ?? '[Your name]', homes: { n: 1, text: propertiesText([SAMPLE]) }, template: draft.warmUpMessages[warmKind] }).replace(/\*([^*\n]+)\*/g, '$1')}
           </div>
         </div>
         <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-5 md:col-span-2 md:grid md:grid-cols-2 md:gap-5">
@@ -155,7 +189,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
               </button>
             )}
           </div>
-          <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+          <div className="whitespace-pre-wrap self-start rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
             {recommendText({ full_name: '[Client]' }, myName ?? '[Your name]', draft)}
           </div>
         </div>

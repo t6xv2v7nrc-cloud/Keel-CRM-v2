@@ -42,14 +42,14 @@ export function StepsHead({ step, rejecting, title, sub, onClose, closeWords }: 
           {sub && <p className="m-0 mt-0.5 text-[13px] text-[var(--ink-muted)]">{sub}</p>}
         </div>
         <button type="button" onClick={onClose} aria-label={closeWords} title={closeWords}
-          className="-mr-1.5 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+          className="-mr-1.5 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
           <Icon name="x" size={18} />
         </button>
       </div>
       <ol aria-label="Steps" className="m-0 grid list-none grid-cols-3 gap-1.5 p-0">
         {stepsOf(step, rejecting).map((s, i) => (
           <li key={s.label} aria-current={s.state === 'now' ? 'step' : undefined} className="min-w-0">
-            <span aria-hidden className="block h-[5px] rounded-full transition-colors duration-300"
+            <span aria-hidden className="block h-[5px] rounded transition-colors duration-300"
               style={{ background: s.state === 'todo' ? 'var(--track)' : s.state === 'done' ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 60%, var(--track))' }} />
             <span className={`mt-1.5 flex items-center gap-1 text-[13px] ${s.state === 'now' ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>
               {s.state === 'done' ? <Icon name="check" size={13} strokeWidth={2.8} className="text-[var(--accent-ink)]" /> : <span className="tabular-nums">{i + 1}</span>}{s.label}

@@ -19,7 +19,7 @@ export function ProgressBar({ line, big = false, next = true, className = '' }: 
       <div role="progressbar" aria-label="How far they have got" aria-valuemin={0} aria-valuemax={line.of} aria-valuenow={line.done} aria-valuetext={progressSentence(line)}
         className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${line.of}, minmax(0, 1fr))` }}>
         {line.segments.map((s) => (
-          <span key={s.key} className={`block ${big ? 'h-2' : 'h-[5px]'} first:rounded-l-full last:rounded-r-full rounded-[2px]`} style={{ background: grey(s.state) }} />
+          <span key={s.key} className={`block ${big ? 'h-2' : 'h-[5px]'} rounded`} style={{ background: grey(s.state) }} />
         ))}
       </div>
       {big && (

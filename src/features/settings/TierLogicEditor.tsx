@@ -179,7 +179,7 @@ function ConditionRow({ cond, onChange, onRemove }: { cond: Condition; onChange:
       )}
       {f.kind === 'choice' && cond.op !== 'unknown' && !manyOptions && options.map(([v, label]) => (
         <button key={v} type="button" onClick={() => toggle(v)} aria-pressed={values.includes(v)}
-          className={`rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${
+          className={`rounded border px-2.5 py-0.5 text-[12px] font-medium ${
             values.includes(v) ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] text-[var(--ink-muted)]'}`}>
           {label}
         </button>
@@ -188,7 +188,7 @@ function ConditionRow({ cond, onChange, onRemove }: { cond: Condition; onChange:
         <>
           {values.map((v) => (
             <button key={v} type="button" onClick={() => toggle(v)} title="Remove"
-              className="inline-flex items-center gap-1 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--accent-ink)]">
+              className="inline-flex items-center gap-1 rounded border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--accent-ink)]">
               {f.options?.[v] ?? v} <Icon name="x" size={11} />
             </button>
           ))}

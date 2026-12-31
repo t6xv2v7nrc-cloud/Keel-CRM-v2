@@ -1,6 +1,7 @@
+import { OK_KIND, okWords } from '../../lib/healthOk';
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Button, Card, CardHeader, Donut, Empty, Help, Icon, Legend, Meter, PageSkeleton, Sparkline, StatTile, UrgentChip,
 } from '../../components/ui';
@@ -42,6 +43,9 @@ export function DashboardPage() {
 function Home() {
   const people = usePeople();
   const navigate = useNavigate();
+  // Home opens on the four figures and what needs someone; the rest is behind Show more (/?more=1 opens it)
+  const [params, setParams] = useSearchParams();
+  const more = params.get('more') === '1';
   const { data: applicants = [] } = useApplicants();
   const { data: properties = [] } = useProperties();
   const { calls } = useCalls();
@@ -112,23 +116,16 @@ function Home() {
             <Help topic="home" />
           </div>
           <p className="m-0 mt-1 text-[15px] text-[var(--ink-muted)]">
-            {[`${active.length} active ${active.length === 1 ? 'client' : 'clients'}`,
-              urgent ? `${urgent} urgent` : null,
-              stepsDue.length ? `${stepsDue.length} ${stepsDue.length === 1 ? 'next step' : 'next steps'} due` : null,
-              available.length ? `${available.length} properties available` : null].filter(Boolean).join(' · ')}{' '}
+            {active.length} active {active.length === 1 ? 'client' : 'clients'}
+            {urgent > 0 && <> · <Link to="/pipeline?urgency=urgent" className="font-medium text-[var(--ink)] underline decoration-[var(--line-strong)] underline-offset-2 hover:decoration-[var(--accent)]">{urgent} urgent</Link></>}
+            {stepsDue.length > 0 && ` · ${stepsDue.length} ${stepsDue.length === 1 ? 'next step' : 'next steps'} due`}{' '}
             <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => navigate('/numbers')}><Icon name="trend" size={16} />Weekly numbers</Button>
           <Button variant="primary" onClick={() => navigate('/bin')}><Icon name="inbox" size={16} />Paste a screenshot</Button>
         </div>
       </header>
-
-      <Section title="From Keel">
-        <GettingStarted />
-        <WhatsNewCard />
-      </Section>
 
       {/* Stat tiles */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -143,7 +140,6 @@ function Home() {
           hint="The whole pipeline, if it all came in" /></Link>
       </div>
 
-
       <Section title="Needs you now">
         <MorningSummary applicants={applicants} />
         <WaitingOnUs applicants={applicants} />
@@ -152,6 +148,19 @@ function Home() {
         <ToDoCard steps={stepsDue} />
         <ThisWeek applicants={applicants} />
         <AwaitingProviders applicants={applicants} />
+      </Section>
+
+      {/* what is put away says so when money inside is late */}
+      <Card>
+        <CardHeader icon="layers" title={more ? 'Show less' : 'Show more'} open={more} onToggle={() => setParams(more ? {} : { more: '1' }, { replace: true })}
+          badge={{ count: moneyReady ? owedNow.overdueCount : 0, late: true, what: owedNow.overdueCount === 1 ? 'payment overdue' : 'payments overdue' }}
+          sub={more ? undefined : 'Money and targets, your clients, what is new'} />
+      </Card>
+
+      {more && (<>
+      <Section title="From Keel">
+        <GettingStarted />
+        <WhatsNewCard />
       </Section>
 
       <Section title="Money and targets">
@@ -203,11 +212,11 @@ function Home() {
               const name = act.entity_type === 'applicant' ? nameOf(act.entity_id) : null;
               const inner = (
                 <>
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${act.kind === 'call' || act.kind === 'whatsapp' ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded ${act.kind === 'call' || act.kind === 'whatsapp' ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
                     <Icon name={activityIcon(act)} size={15} />
                   </span>
                   <div className="min-w-0">
-                    <div className="truncate text-[15px] text-[var(--ink)]">{name && (act.kind === 'call' || act.kind === 'whatsapp') ? `${name}: ${act.body}` : act.body}</div>
+                    <div className="truncate text-[15px] text-[var(--ink)]">{name && (act.kind === 'call' || act.kind === 'whatsapp') ? `${name}: ${act.body}` : act.kind === OK_KIND ? okWords(act.body) : act.body}</div>
                     <div className="text-[13px] text-[var(--ink-muted)]">{timeAgo(act.created_at)}{people.whoOf(act.actor) ? ` · by ${people.whoOf(act.actor)}` : ''}</div>
                   </div>
                 </>
@@ -228,6 +237,7 @@ function Home() {
         )}
       </Card>
       </Section>
+      </>)}
     </div>
   );
 }

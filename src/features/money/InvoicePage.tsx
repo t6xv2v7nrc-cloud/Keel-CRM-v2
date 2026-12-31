@@ -185,7 +185,7 @@ export function InvoicePage() {
         </table>
 
         {inv.payment.length > 0 && (
-          <section className="mt-8 rounded-md bg-[var(--surface-2)] p-4 text-[14px] leading-relaxed text-[var(--ink)]">
+          <section className="mt-8 bg-[var(--surface-2)] p-4 text-[14px] leading-relaxed text-[var(--ink)]" style={{ borderRadius: 10 /* the printed invoice keeps its own look */ }}>
             <div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Payment</div>
             {inv.payment.map((l, i) => <div key={i}>{l}</div>)}
           </section>

@@ -179,7 +179,7 @@ function Message({ title, text, href, why, onSend }: { title: string; text: stri
           <span className="text-[12px] text-[var(--note-fg)]">{why}</span>
         )}
       </div>
-      <div className="whitespace-pre-wrap rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">{text}</div>
+      <div className="whitespace-pre-wrap rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">{text}</div>
     </section>
   );
 }

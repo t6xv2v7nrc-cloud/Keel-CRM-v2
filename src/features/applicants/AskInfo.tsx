@@ -18,7 +18,11 @@ import type { LastContact } from '../../lib/contacts';
 import { ClientMessage } from './ClientMessage';
 
 const EVENT = 'keel:ask-info';
-export const askForInfo = (id: string) => { window.dispatchEvent(new CustomEvent<string>(EVENT, { detail: id })); };
+/** `note`: how it goes on their timeline, when it is part of something else (a warm-up try). */
+interface Asking { id: string; note?: (words: string) => string; /** asking several one at a time: everyone, and which this is */ line?: string[]; at?: number }
+export const askForInfo = (id: string, note?: Asking['note']) => { window.dispatchEvent(new CustomEvent<Asking>(EVENT, { detail: { id, note } })); };
+/** The same message for several clients, one at a time: each is looked at and sent by hand, or skipped. */
+export const askOneByOne = (ids: string[]) => { if (ids.length) window.dispatchEvent(new CustomEvent<Asking>(EVENT, { detail: { id: ids[0], line: ids, at: 0 } })); };
 
 /** A client's tier; while answers are missing, "Needs info" (or "Asked 2d ago"), which opens the message asking for them. */
 export function NeedsBadge({ applicant, contact }: { applicant: Applicant; contact?: LastContact | null }) {
@@ -28,35 +32,40 @@ export function NeedsBadge({ applicant, contact }: { applicant: Applicant; conta
 }
 
 export function AskInfoHost() {
-  const [id, setId] = useState<string | null>(null);
+  const [ask, setAsk] = useState<Asking | null>(null);
+  const id = ask?.id ?? null;
   useEffect(() => {
-    const on = (e: Event) => setId((e as CustomEvent<string>).detail);
+    const on = (e: Event) => setAsk((e as CustomEvent<Asking>).detail);
     window.addEventListener(EVENT, on);
     return () => window.removeEventListener(EVENT, on);
   }, []);
   useEffect(() => {
     if (!id) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setId(null); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAsk(null); };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [id]);
-  return id ? <AskSheet key={id} id={id} onClose={() => setId(null)} /> : null;
+  if (!ask) return null;
+  const at = ask.at ?? 0, n = ask.line?.length ?? 0;
+  const next = ask.line ? () => setAsk(at + 1 < n ? { ...ask, id: ask.line![at + 1], at: at + 1 } : null) : undefined;
+  return <AskSheet key={ask.id} id={ask.id} noteAs={ask.note} line={next && { words: `${at + 1} of ${n}`, last: at + 1 >= n, next }} onClose={() => setAsk(null)} />;
 }
 
-function AskSheet({ id, onClose }: { id: string; onClose: () => void }) {
+interface InLine { words: string; last: boolean; next: () => void }
+function AskSheet({ id, noteAs, line, onClose }: { id: string; noteAs?: Asking['note']; line?: InLine; onClose: () => void }) {
   const { data: live } = useApplicant(id);
   if (!live) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Ask ${live.full_name} for what is missing`} onClick={(e) => e.stopPropagation()}
         className="keel-rise max-h-[92dvh] w-full overflow-y-auto overscroll-contain keel-glass rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:max-w-[580px] sm:rounded-2xl sm:p-5">
-        <AskForm applicant={live} onClose={onClose} />
+        <AskForm applicant={live} noteAs={noteAs} line={line} onClose={onClose} />
       </div>
     </div>
   );
 }
 
-function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () => void }) {
+function AskForm({ applicant: a, noteAs = (words) => words, line, onClose }: { applicant: Applicant; noteAs?: Asking['note']; line?: InLine; onClose: () => void }) {
   const { myName } = usePeople();
   const { toast } = useToast();
   const note = useAddNote();
@@ -82,7 +91,7 @@ function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () 
     const on = ticked.has(q.key);
     return (
       <button key={q.key} type="button" aria-pressed={on} title={q.ask} onClick={() => toggle(q.key)}
-        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
         <Icon name={on ? 'check' : 'plus'} size={14} strokeWidth={on ? 2.8 : 2} />{q.label}
       </button>
     );
@@ -114,7 +123,7 @@ function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () 
       </div>
       {asking.length ? (
         <ClientMessage applicant={a} draft={askText(a.full_name, asking, myName)} subject={ASK_SUBJECT} what="the questions" sticky
-          onSent={(by) => { setSent(true); note.mutate({ applicantId: a.id, channel: by, text: askedNote(asking) }, { onError: (e) => toast(`Not noted on their timeline: ${(e as Error).message}`, 'danger') }); }} />
+          onSent={(by) => { setSent(true); note.mutate({ applicantId: a.id, channel: by, text: noteAs(askedNote(asking)) }, { onError: (e) => toast(`Not noted on their timeline: ${(e as Error).message}`, 'danger') }); }} />
       ) : (
         <p className="m-0 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[14px] text-[var(--ink-muted)]">{missing.length === 0 && found.length > 0 ? 'Nothing else is missing. To ask something anyway, tick it and Keel writes the message.' : 'Tick what to ask, and Keel writes the message.'}</p>
       )}
@@ -130,7 +139,12 @@ function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () 
         <strong className="text-[var(--ink)]">When they answer:</strong> put a screenshot of the chat, or their email, in <Link to="/bin" onClick={onClose} className="font-medium text-[var(--link)] hover:underline">the Bin</Link> and Keel fills in their answers.
         On WhatsApp, Meta AI can carry on the chat if it is switched on in your WhatsApp Business app.
       </p>
-      {sent && <div><Button variant="primary" onClick={onClose}>Done</Button></div>}
+      {line ? (
+        <div className="flex items-center gap-3 border-t border-[var(--line)] pt-3.5">
+          <span className="min-w-0 flex-1 text-[14px] text-[var(--ink-muted)]"><strong className="text-[var(--ink)] tabular-nums">{line.words}</strong>{sent ? ', noted on their timeline' : ''}</span>
+          <Button variant={sent ? 'primary' : undefined} onClick={line.next}>{line.last ? 'Finish' : sent ? 'Next' : 'Skip'}</Button>
+        </div>
+      ) : sent && <div><Button variant="primary" onClick={onClose}>Done</Button></div>}
     </div>
   );
 }

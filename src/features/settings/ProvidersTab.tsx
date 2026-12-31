@@ -179,7 +179,7 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
     });
   };
   const input = 'h-10 w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
-  const chip = (on: boolean) => `rounded-full border px-3 py-1 text-[13px] font-medium ${on ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]' : 'border-[var(--line-strong)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
+  const chip = (on: boolean) => `rounded border px-3 py-1 text-[13px] font-medium ${on ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]' : 'border-[var(--line-strong)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
 
   return (
     <Card>

@@ -136,6 +136,12 @@ export interface AppSettings {
   stuckAfterDays: { lead: number; referred: number; viewing: number; offer: number };
   /** A lead or referral with nothing moving for this many days has gone cold, and can be moved to Lost in one go (0 = never). */
   coldAfterDays: number;
+  /** No contact either way for this many days, and no next step booked: Cooled off on the Pipeline (buckets.ts). */
+  quietDays: number;
+  /** Before a client who cooled off can be closed: this many tries on different days, then this many days to answer (warmUp.ts). */
+  warmUp: { tries: number; waitDays: number };
+  /** The words of a warm-up message, one for each case (warmUp.ts `warmUpText`). */
+  warmUpMessages: { never: string; home: string; details: string; check: string };
   /** On ice with no return date for this many days: listed for someone to look at (0 = never). */
   iceReviewDays: number;
   /** A home nobody has confirmed for `longDays` is past the limit; with `holdBack` it is left out of council lists too. */
@@ -202,6 +208,8 @@ export interface AppSettings {
   colourNames: Record<string, string>;
   /** The soft shading behind each Pipeline row: how hot the referral is, how new it is, or none. */
   pipelineShading: 'heat' | 'age' | 'off';
+  /** How the Pipeline opens for this person: the buckets, or the list as it always was (pipelineView.ts). */
+  pipelineView: 'buckets' | 'classic';
   /** This person's job title, under their name in the mailer's signature. */
   jobTitle: string;
   /** Partner agents this person sends lists to from the Mailer (not councils): remembered so they need typing once. */
@@ -406,6 +414,43 @@ export const DEFAULT_ASK = [
   '{my name}, Keel Lettings',
 ].join('\n');
 
+/** Warming up a client who has gone quiet. {homes} is "a home" or "2 homes", {properties} the homes themselves, {questions}
+ *  what is missing. Never their health, their situation or anything from their notes. */
+export const DEFAULT_WARM_UP = {
+  never: [
+    'Hi {first name}, this is {my name} from Keel Lettings. You asked us about finding a home, and I am sorry if nobody has come back to you.',
+    '',
+    'Are you still looking? Just reply here and I will pick it up with you.',
+    '',
+    '{my name}, Keel Lettings',
+  ].join('\n'),
+  home: [
+    'Hi {first name}, this is {my name} from Keel Lettings. We have {homes} that could suit you:',
+    '',
+    '{properties}',
+    '',
+    'Are you still looking, and would you like to view? Just reply here.',
+    '',
+    '{my name}, Keel Lettings',
+  ].join('\n'),
+  details: [
+    'Hi {first name}, this is {my name} from Keel Lettings. We would like to find you a home, and need to know a little more:',
+    '',
+    '{questions}',
+    '',
+    'A few words is fine. If you have already found somewhere, just let me know.',
+    '',
+    '{my name}, Keel Lettings',
+  ].join('\n'),
+  check: [
+    'Hi {first name}, this is {my name} from Keel Lettings. Just checking in: are you still looking for a home?',
+    '',
+    'A yes or no is fine, and I will take it from there.',
+    '',
+    '{my name}, Keel Lettings',
+  ].join('\n'),
+};
+
 export const DEFAULT_REJECT = [
   'Hi {first name}, thank you for getting in touch with Keel Lettings. I am sorry, but we cannot help you with a home at the moment. {reason}',
   '',
@@ -433,6 +478,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   firstCallWithinDays: 1,
   stuckAfterDays: { lead: 3, referred: 7, viewing: 7, offer: 10 },
   coldAfterDays: 30,
+  quietDays: 30,
+  warmUp: { tries: 2, waitDays: 3 },
+  warmUpMessages: DEFAULT_WARM_UP,
   iceReviewDays: 30,
   availability: { longDays: 30, holdBack: false },
   moveInChecklist: DEFAULT_MOVE_IN_CHECKLIST,
@@ -470,6 +518,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   noDepositProviders: [],
   colourNames: {},
   pipelineShading: 'heat',
+  pipelineView: 'buckets',
   targets: DEFAULT_TARGETS,
   focusBoroughs: ['Harrow', 'Hounslow', 'Hillingdon', 'Croydon', 'Haringey', 'Islington'],
   wishlistBoroughs: ['Sutton', 'Kingston upon Thames'],
@@ -484,7 +533,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 /** Settings each person sets for themselves; everything else is shared by the team. */
-const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients', 'clientColours', 'colourNames', 'pipelineShading', 'jobTitle', 'mailPartners'] as const;
+const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients', 'clientColours', 'colourNames', 'pipelineShading', 'pipelineView', 'jobTitle', 'mailPartners'] as const;
 type PersonalKey = (typeof PERSONAL_KEYS)[number];
 export type MySettings = Pick<AppSettings, PersonalKey>;
 export type TeamSettings = Omit<AppSettings, PersonalKey>;

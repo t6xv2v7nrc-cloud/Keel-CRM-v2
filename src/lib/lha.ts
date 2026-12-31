@@ -262,6 +262,9 @@ function areaFor(district: string | null, boroughText: string | null, sector: st
 /** The LHA area a postcode district is in ("HA1" → North West London), with team corrections, or null. */
 export const brmaOfDistrict = (district: string) => areaFor(district, null, null)?.brma ?? null;
 
+/** The one LHA area most of a borough is in ("Barnet" → Outer North London), or null. */
+export const brmaOfBorough = (borough: string) => areaFor(null, borough, null)?.brma ?? null;
+
 /** Every LHA area a borough reaches into: the areas of its postcode districts, and its own. "Barnet" → Outer North
  *  London, Inner North London, North West London. */
 export function brmasOfBorough(borough: string): string[] {

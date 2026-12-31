@@ -35,7 +35,7 @@ import { hasMessage, RejectForm, StepFoot, StepsHead, useReject } from './BinSte
 
 function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-full bg-[var(--chip-bg)] px-2.5 py-0.5 text-[13px] text-[var(--chip-fg)]">
+    <span className="rounded bg-[var(--chip-bg)] px-2.5 py-0.5 text-[13px] text-[var(--chip-fg)]">
       {children}
     </span>
   );

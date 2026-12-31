@@ -27,6 +27,13 @@ src/
                            0037 when they got in touch) has no reply (a contact note, call, WhatsApp send, last_contact_at);
                            red after 24 hours, nothing older than `responses.watchDays`; the card at the top of the Pipeline,
                            features/pipeline/AwaitingReply.tsx),
+              places.ts (31 December 2026, his brief: "Every page should open on one thing, with everything else one tap away" and "Never
+                           hide something that needs me"): the main menu (`MAIN`: Home, Bin, Pipeline, Properties) and what More holds
+                           (`MORE`), for the bar and the phone's dock alike; `menuTotal`: a menu's button carries the total of the counts
+                           inside, gold when one is late (`counted`: already in another's, not added twice); `placeAt`, `councilsTab`,
+                           `financesView` land every old link. The counts on More are the page's own (features/more/useMoreItems.ts:
+                           Finances' Do next through `useFinanceTasks`, councils waiting through `councilsWaiting`). Anything newly put away
+                           needs its count there. scripts/test-put-away.ts also checks every link written in Keel,
               columns.ts (`writeDropping`: a write that names a column the database lacks yet is tried again without it),
               clientProfile.ts (the Profile card, first on a client's page: household, age and age band (date of birth,
                            else read), the rate they are paid (families by the bedrooms their household is paid for,
@@ -180,7 +187,7 @@ src/
                            partner (provider_id), fee type, Keel's share %, who invoices the council, split agreed in writing
                            and the link, Renters' Rights sheet date; amounts, invoice and paid dates are read from receivables;
                            flags: red incentive with no written split; panel on the client's Finances card and the
-                           Finances page's Placements tab, features/money/Placement.tsx; the sign-up step (refinement 5):
+                           Finances page's Placements (its menu), features/money/Placement.tsx; the sign-up step (refinement 5):
                            `placementToDo` names what is missing (partner, how Keel is paid, with an incentive the split
                            partner and share in `fee_splits` and `keel_share_pct`, who invoices, split in writing); it opens
                            by itself on the client's card for 14 days after move-in, partner from the property's provider,
@@ -214,7 +221,7 @@ src/
                          out-of-London never to London officers unless included; never client names or incentives; every send
                          recorded (`useRecordMailerSend`: officer_sends with subject and property_ids, last_sent_at, histories;
                          `partner` for an agent); `fullListCsv`; `oldMailerBackup` for the separate Keel Mailer's Restore box, at the
-                         foot of the Officers tab (?tab=old)),
+                         foot of Officers (?tab=old)),
               mailerFormat.ts (December 2026: the one layout every properties email uses, Ridwan's own mailer (his keel-mailer
                          skill): `mailDoc` (areas: London A to Z, then counties; flats alike in a building on one row,
                          cheapest first) to `mailHtml` (Outlook-safe inline styles, tables 600 or 760 wide at least so phones
@@ -350,8 +357,31 @@ src/
               funnel.ts (Weekly numbers: how far clients get by source, why clients were lost, FunnelCard.tsx),
               propertyHealth.ts (`statusClashes`: a status that does not fit the home's deals, never changed by itself; `homesToFix`,
                         opened as /properties?fix=provider|type|rent|area|stale|long|status),
-              dataHealth.ts, workload.ts (Data health at /data-health, in the account menu: every count is worked out by the same
-                        function as the list it opens, keep it so; Who has what: each person's clients, overdue, tasks due),
+              dataHealth.ts, healthOk.ts, sensitive.ts, workload.ts (Data health at /data-health, under More, features/health; his brief of
+                        31 December 2026): `healthChecks`, each check with the very records it is about, worked out by the same function as
+                        the list it opens, keep it so; levels costing, slowing, tidying; `healthScore` out of 100 (`HOW_SCORED`), five bars;
+                        every fix is made in place (ClientFixes, HomeFixes, MoneyFixes, CouncilFixes, healthHooks.ts), one by one with Skip
+                        and Next; "That's right" is a line on the timeline and lasts until that answer changes; `sensitiveIn` finds card, bank,
+                        passport and National Insurance numbers left in notes and says whose and what kind, never the number. A score kept week by week would need a
+                        table: ask him first. Who has what is each person's clients, overdue, tasks due; scripts/test-data-health.ts),
+              pipelineView.ts, buckets.ts (31 December 2026, his brief: the Pipeline opens as Buckets, with Classic (the list) one tap away;
+                        personal setting `pipelineView`, ?view=). `bucketsOf`: everyone still being housed in exactly one of six, first match
+                        wins (On ice, Do today, In play, Cooled off, Missing info, Ready to match), adding up to Active plus On ice
+                        (`addsUp`). Quiet is `quietOf` (last contact, their last message, last outreach, else received), never `coldDays`;
+                        "Quiet for 34 days" and "No reply from us logged, 34 days" are different things, never mix them up; Team setting
+                        `quietDays` (30). A link with filters opens Classic for that visit (`visitView`), so old links land on the same list;
+                        ?bucket=, ?warm=, ?pick= open a bucket, a client in Warm up, the people behind part of a picture. No kanban, no cream
+                        (`keel-flat`), gold only for tier 1 and late (tierMark.ts); scripts/test-buckets.ts, test-pipeline-view.ts),
+              warmUp.ts (Warm up, features/pipeline/WarmUp.tsx: a cooled off client, one at a time): `warmUp` says where they stand (never
+                        answered, never OK to close; worth warming; one more try; OK to close) and what is needed; a try is a contact line
+                        opening "Warm-up 1 of 2: ..." (`tryNote`, `readTry`, no migration) and does not end the quiet by itself; only a reply
+                        (kind "replied", `useTheyReplied`), a chat noted or a next step does; drafts (`warmUpMessages`) and the tries and wait (`warmUp`) are Team
+                        settings, never health or notes; a home is mentioned only when the matching rules found one; `closeCheck`, `closedEarly`,
+                        `sureAbout` for closing. Never sends by itself, never several at once, no bulk closing; scripts/test-warm-up.ts),
+              pipelineCharts.ts (features/pipeline/Pictures.tsx: the bar, the bubble map (`pack`: no two dots touch, and the same people always
+                        land in the same places) and Numbers). Every part is a list of clients, so a tap (`pickOf`) opens exactly who it
+                        counted; `bulkOf` marks 15 or more within minutes of each other so an import is not a busy week; a week's Housed is
+                        Weekly numbers' (the day they moved in). First name, tier, council and days only; scripts/test-pipeline-charts.ts),
               glass.ts (the see-through slider, per device: `--glass` 0 to 1, features/settings/GlassCard.tsx; see Styling),
               recheck.ts (Still available? on Properties: homes not confirmed for a week by supplier, one WhatsApp message
                         each, then tick the ones gone; `availabilityOf`: confirmed within 7 days, due a check, or too long (Team settings
@@ -377,26 +407,31 @@ src/
               index.css; a size given in className, "min-h-0 px-3 py-1.5 text-[13px]", replaces the standard 44px one,
               and such small buttons stay 40px tall on touch screens), StageBadge, Card, Field, Toast (icon, slide in, close, countdown bar), Icon,
               Visuals: avatars, page headers, stat tiles (numbers count up), PageSkeleton, Empty (with `action`),
-              SVG charts, UpdateNote for "run this migration"). Motion tokens (--ease-*, --dur-*) and keel-* animations
+              SVG charts, UpdateNote for "run this migration"; Menu.tsx (`Menu`, `MenuButton`: one button for the things put away behind it, drawn at
+              the end of the page so nothing sits over it) and CountBadge.tsx, the one square count, hidden at 0, gold when late). Motion tokens (--ease-*, --dur-*) and keel-* animations
               in index.css (keel-page, keel-stagger, keel-rise, keel-pop, keel-skeleton, keel-ping); all off with reduced motion
-  features/   councils/ (the Councils page at /councils, everything for councils on one page, tabs Map (first, CouncilsMapView.tsx:
-              Outlook line, five state tiles that filter, CouncilMap.tsx (Leaflet, lazy: boroughs filled, offices pinned,
+  features/   councils/ (the Councils page at /councils, everything for councils; opens on Who needs you first (WhoNeedsYou.tsx: state buttons,
+              councils in the order they need you, one opened in place; no map fetched), the rest in one menu at the top: Map
+              (?tab=map, CouncilsMapView.tsx, pieces shared with the first page in parts.tsx: Outlook line, five state tiles that filter, CouncilMap.tsx (Leaflet, lazy: boroughs filled, offices pinned,
               coloured by where things stand, emails, clients sent or homes there, `lens.ts`), Who needs you first with 12-week
               bars, a panel per council with its next step, Latest from councils), Mailer (features/mailer), Officers
               (one-click opted out / left, list health, paste, the old Mailer copy) and Schemes; `useCouncilActivity` once for
-              the page; the top bar has no separate Mailer)
+              the page; Councils is under More, with no separate Mailer)
               triage/ (Triage.tsx: TriageCard at the top of every client page (verdict, the line, Do next with Go to the card
               it is done on, the drafted reply to email, send from Outlook or copy), MachineCard on Home (stations with
               counts and late, the Do next queue, "Ticked" from machine_ticks), ReplyButtons (the
               drafted reply to the officer, also in the Bin's last step), PriorityChip, Conveyor; useTriage.ts has the hooks and `goToCard`;
               client page cards sit in `#card-<key>` wrappers so Go can scroll to them)
-              dashboard/ bin/ pipeline/ (with the Housing officers and Possible duplicates boxes) calls/ applicants/ properties/ settings/ map/ (Leaflet, lazy-loaded;
+              dashboard/ bin/ pipeline/ (PipelinePage.tsx: the search, stages, filters and Tools both views share, then Buckets.tsx or
+              Classic.tsx, the list as it was; Duplicates, Emails to fix, Housing officers and the outreach paste box open from its Tools menu, one at a time;
+              Awaiting reply is one line that opens) calls/ applicants/ properties/ settings/ map/ (Leaflet, lazy-loaded;
               December 2026 rework for touch: pins from mapPins.ts, tapping a pin or council opens a card over the map
               (PlaceSheet: address, type, rent, LHA, provider, Directions, Open the home; CouncilSheet); in Map view on Properties
               the map sits right under the search box and fills the screen (`--map-h`), and status, type, borough, LHA, provider,
               Homes for one client (only what suits them) and Housing officers are behind Filters, the other cards under the map; Full screen (hides the top bar) and Near me (geolocation, kept
               on the device), 44px controls, no tooltips on touch; on touch screens a double tap zooms in (`doubleTapZoom` in
-              PropertyMap.tsx: Leaflet's own wants both taps within 0.2 seconds and iPhones send no double click)) progress/ requests/ (request sheet, Awaiting providers) money/ (the Finances page at /finances: Owed, Potential, Calendar, Paid; invoice page at /finances/invoice/:id;
+              PropertyMap.tsx: Leaflet's own wants both taps within 0.2 seconds and iPhones send no double click)) progress/ requests/ (request sheet, Awaiting providers) money/ (the Finances page at /finances: opens on the figures, Do next and Owed; At a glance (Charts.tsx), Potential, Paid, Placements
+              and Calendar in its menu, ?view=; invoice page at /finances/invoice/:id;
               client card, Home summary)
   types/      extraction.ts (shared contract, imported by netlify functions; also EXTRACTION_SCHEMA for Claude's
               structured output and cleanExtraction(), run on every answer by the function and again by the Bin)
@@ -437,6 +472,10 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   The navy glass is frosted, not shiny (25 December 2026, his ask: "frosted navy glass instead of plasticky glass"): an even haze
   (`--frost-rgb`, `--frost-a`), fine grain (`--frost-grain`), a strong blur and a hairline edge; never a top light, gloss or
   gradient on it. The dock sits `--dock-lift` above the foot of the screen, 24px in the iPhone app so it clears the home line.
+  Square corners (31 December 2026, his words: "I don't like rounded boxes"): one corner everywhere, 2px, set by the `--radius-*` values in
+  `@theme` (index.css). Never a corner of your own (`rounded-[8px]`, `border-radius: 8px`, `rx={6}`), never `rounded-full` on a chip,
+  badge, bar or button: only what is really a circle is round (initials, status dots, radio buttons, map pins, the bubble map).
+  Emails (mailerFormat.ts), invoices and the logo keep their own. scripts/test-square.ts checks every file; add a real circle there.
   Use the semantic tokens (`--note-*` for cautions, `--chip-*` for tags, `--strong/good/possible-*`, `--tier-N-*`), not stage colours.
 - Rules that change behaviour (tiers, urgency, premium rent, call follow-ups) live in Settings (`lib/settings.ts`), not constants.
   Tiers are data (`tierLogic`: any number of tiers, conditions on client answers); never assume 3 tiers, use `tierNumbers()`/`tierLabel()`.
@@ -513,15 +552,17 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   CardHeader, remembered per device (collapse.ts); a link to a Settings card (#targets) opens it. A folded card opens from
   anywhere on its header row (its buttons and links still work), and an open one carries `data-open`. Every Home card starts
   folded (Ridwan's call, December 2026; fold names `home.v2.*`) with a CardHeader `badge`: how many things inside want
-  someone, blue waiting, gold late, overdue or urgent, hidden at 0; give a new Home card both. Home (December 2026 tidy):
-  From Keel (getting started, What's new), the four figures, then sections Needs you now, Money and targets and Your
-  clients (`Section` in DashboardPage.tsx), folded cards two to a row on a computer (`.keel-tiles` in index.css), an
-  opened one full width, an empty section hidden. Property cards fold too (Cards: Open or Folded on the Properties page,
+  someone, blue waiting, gold late, overdue or urgent, hidden at 0; give a new Home card both. Home (31 December 2026 tidy):
+  the four figures and Needs you now; From Keel (getting started, What's new), Money and targets and Your clients wait
+  behind Show more (/?more=1), which says when a payment is overdue (`Section` in DashboardPage.tsx), folded cards two to a row on a computer (`.keel-tiles` in index.css), an
+  opened one full width, an empty section hidden. Property cards fold too (Cards: Open or Folded in the Properties filters,
   remembered; folded on a phone, their buttons wait; rent first, LHA, checks, deals and provider in one box when open),
   the Mailer folds a long officer list to a line. The Pipeline and Properties each have one search bar with a Filters
-  button (a count of filters in use; the rest in a panel with Clear and Done), and the stage (Pipeline) or status
-  (Properties) as buttons with counts; Properties also has a Type row (pick one or more, Any type clears, counts within
-  the status shown).
+  button (a count of filters in use; the rest in a panel with Clear and Done), and the Pipeline has its stages as
+  buttons with counts. Properties always opens on the list, with search, Filters and a Map button and nothing else
+  (the map is not fetched until it is tapped): status, a Type row (pick one or more, Any type clears, counts within the
+  status shown), order and cards are inside Filters, what is on shows as chips that take it off, pasting stays a button and
+  the rest is under Tools, and its two check cards are one line (ThingsToCheck.tsx) that opens.
 - Properties go to clients, and requests go to providers, as WhatsApp links (wa.me) the person sends by hand; every
   send is logged. Providers are greeted "Salam {name}". The same goes for the other shares (shareWhatsApp.ts): matches
   to a client's referring officer, Mailer alerts and digests on WhatsApp (recorded like an email), a housed client asked
@@ -587,7 +628,7 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
 - Finances (December 2026 rework, after Ridwan called it "utter shit") leads with three figures, Owed now, Coming, Came in
   this month (with what Keel keeps after a partner's share, `keelMoney` in financesToDo.ts), the ghost total on one line
   under them, then Do next (`financeTasks`: late money longest late first, invoices to raise, claims, first rents to
-  check, sign-ups from the last 60 days; older ones one line), then the tabs. Each row leads with its one next step
+  check, sign-ups from the last 60 days; older ones one line), then what is owed; the rest is in its menu. Each row leads with its one next step
   (`moneyStep` in money.ts: Mark signed up, Raise invoice, Mark claim submitted, Chase, First rent paid), then Mark paid,
   the invoice and the pencil; a split incentive says "Keel keeps £2,200 (44%), SLE £2,800" (`keelPartOf` from its
   placement's `keel_share_pct` and `fee_splits`; letting fees are all Keel's; an incentive the partner invoices never asks
@@ -740,7 +781,7 @@ it answers every Supabase request from sample rows in memory.
    copies. `npm run build` type-checks everything in `src/`, so a left-over harness can fail the build.
 5. Never commit the harness: its sample rows may look like real clients.
 
-Check pages at phone width (375px) as well as desktop. Nothing may scroll sideways: below `lg` the page links sit in
+Check pages at phone width (375px) as well as desktop. Nothing may scroll sideways: below `lg` the page links (four and More) sit in
 a dock at the foot of the screen (`Dock` in Shell.tsx; `--dock` is its height, for anything else fixed at the bottom), and the Pipeline is a row list, not a wide table. `&big=1` loads a busy account (about
 255 clients, long names) for layout checks; Google Fonts cannot load here, so measure with local copies of the real fonts.
 

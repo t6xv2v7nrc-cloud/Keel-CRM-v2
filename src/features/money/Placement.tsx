@@ -33,7 +33,7 @@ export function PlacementFlags({ flags }: { flags: PlacementFlag[] }) {
 /** One placement: who pays whom, the split, Keel's share, and the money as Finances holds it. Edit fills in the details.
  *  Until the sign-up details are all there it says what is missing, and on the client's page a recent move-in opens the
  *  sign-up step by itself (`startOpen`). */
-export function PlacementPanel({ view, full, providers, clientName, council, defaultProviderId = null, defaultRoute = null, onAddIncentive, startOpen = false, onSaved }: {
+export function PlacementPanel({ view, full, providers, clientName, council, defaultProviderId = null, defaultRoute = null, onAddIncentive, startOpen = false, bare = false, onSaved }: {
   view: PlacementView; full: boolean; providers: Provider[]; clientName?: string; council?: string | null;
   /** "Housing officer" for a client an officer referred */
   defaultRoute?: PlacementRoute | null;
@@ -42,6 +42,8 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
   /** adds the incentive on Finances (the client's card); without it the step only points there */
   onAddIncentive?: () => void;
   startOpen?: boolean;
+  /** no box of its own, inside a list that has one (Data health) */
+  bare?: boolean;
   onSaved?: () => void;
 }) {
   const toDo = full ? placementToDo(view) : [];
@@ -57,7 +59,7 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
     moneyLine(view.fee, `letting fee from ${view.fee?.payer ?? 'the provider'}`),
   ].filter(Boolean) as string[];
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3">
+    <div className={`flex flex-col gap-2 ${bare ? '' : 'rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3'}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-[15px] font-semibold text-[var(--ink)]">
           {clientName ? <><Link to={`/applicants/${view.deal.applicant_id}`} className="hover:underline">{clientName}</Link> · </> : 'Placement · '}

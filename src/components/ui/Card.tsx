@@ -3,6 +3,8 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { Help } from './Help';
+import { CountBadge } from './CountBadge';
+import type { CardBadge } from './CountBadge';
 import type { HelpTopic } from '../../lib/help';
 import { useFold } from '../../lib/collapse';
 
@@ -42,9 +44,6 @@ function FoldingCard({ fold, startsFolded = false, className = '', children, ...
   );
 }
 
-/** A count by a card's title, like the bell's: how many things inside want someone. Gold when one is late. */
-export type CardBadge = { count: number; late?: boolean; what: string };
-
 export function CardHeader({
   title,
   sub,
@@ -78,13 +77,7 @@ export function CardHeader({
         </span>
       )}
       <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{title}</h3>
-      {badge && badge.count > 0 && (
-        <span key={badge.count} title={`${badge.count} ${badge.what}`}
-          className={`keel-bump grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-none ${badge.late ? 'bg-[var(--gold)] text-[var(--on-gold)]' : 'bg-[var(--accent)] text-[var(--on-accent)]'}`}>
-          <span aria-hidden>{badge.count > 99 ? '99+' : badge.count}</span>
-          <span className="sr-only">{`, ${badge.count} ${badge.what}`}</span>
-        </span>
-      )}
+      <CountBadge badge={badge} />
     </>
   );
   return (

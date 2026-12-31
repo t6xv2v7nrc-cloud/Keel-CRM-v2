@@ -220,9 +220,11 @@ export function useMoveStage() {
 export function useCloseReferral() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ applicant, to, body }: { applicant: Applicant; to: ApplicantStage; body: string }) => {
+    /** `also`: one more line, under the closing one (closed before the warm-up was done) */
+    mutationFn: async ({ applicant, to, body, also }: { applicant: Applicant; to: ApplicantStage; body: string; also?: string }) => {
       await updateApplicant(applicant.id, { stage: to, stage_changed_at: new Date().toISOString() });
-      const { error } = await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: applicant.id, kind: 'stage_change', body });
+      const line = { entity_type: 'applicant', entity_id: applicant.id };
+      const { error } = await supabase.from('activities').insert([{ ...line, kind: 'stage_change', body }, ...(also ? [{ ...line, kind: 'updated', body: also }] : [])]);
       if (error) throw error;
     },
     onSuccess: (_d, { applicant }) => {
@@ -386,7 +388,7 @@ export function useActivities(entityType: string, entityId: string | undefined) 
 
 /** Keel was in touch with a client just now (0037: last_contact_at): a contact note, a call, a WhatsApp send. Best
  *  effort, and quiet before 0037 is run; the timeline row is the record either way. */
-async function touchContact(applicantIds: string[], at = new Date().toISOString()) {
+export async function touchContact(applicantIds: string[], at = new Date().toISOString()) {
   for (const part of chunks([...new Set(applicantIds)])) {
     const { error } = await supabase.from('applicants').update({ last_contact_at: at }).in('id', part);
     if (error && !isMissingColumn(error)) throw error;
@@ -395,7 +397,7 @@ async function touchContact(applicantIds: string[], at = new Date().toISOString(
 
 /** A client got in touch just now (0037: last_inbound_at): a call Keel missed. Best effort, quiet before 0037.
  *  It answers Keel's WhatsApp too (0043). */
-async function touchInbound(applicantId: string, at = new Date().toISOString()) {
+export async function touchInbound(applicantId: string, at = new Date().toISOString()) {
   const { error } = await supabase.from('applicants').update({ last_inbound_at: at }).eq('id', applicantId);
   if (error && !isMissingColumn(error)) throw error;
   const r = await supabase.from('applicants').update({ outreach_status: 'replied' }).eq('id', applicantId).in('outreach_status', ['sent', 'no_reply']);
@@ -546,19 +548,27 @@ export function useTasks() {
 const NO_TASKS: Task[] = [];
 
 /** When every client was last contacted (notes, calls, WhatsApp sends), for the Pipeline. */
+const contactQuery = {
+  queryKey: ['activities', 'contacts'],
+  queryFn: async () => {
+    const { data, error } = await supabase.from('activities').select('entity_type, entity_id, kind, body, created_at, actor')
+      .eq('entity_type', 'applicant').in('kind', [...CONTACT_KINDS]).order('created_at', { ascending: false }).limit(5000);
+    if (error) throw error;
+    return data as ContactRow[];
+  },
+};
+type ContactRow = Pick<Activity, 'entity_type' | 'entity_id' | 'kind' | 'body' | 'created_at' | 'actor'>;
+const NO_CONTACTS: ContactRow[] = [];
 export function useLastContacts() {
   const { calls } = useCalls();
-  const q = useQuery({
-    queryKey: ['activities', 'contacts'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('activities').select('entity_type, entity_id, kind, body, created_at, actor')
-        .eq('entity_type', 'applicant').in('kind', [...CONTACT_KINDS]).order('created_at', { ascending: false }).limit(5000);
-      if (error) throw error;
-      return data as Array<Pick<Activity, 'entity_type' | 'entity_id' | 'kind' | 'body' | 'created_at' | 'actor'>>;
-    },
-  });
-  const rows = q.data;
+  const rows = useQuery(contactQuery).data;
   return useMemo(() => keptLastContacts(rows, calls), [rows, calls]);
+}
+/** The same contacts line by line, with the calls: what a warm-up's tries are read from (warmUp.ts). */
+export function useContactLines(): { rows: ContactRow[]; calls: Call[]; isLoading: boolean } {
+  const { calls } = useCalls();
+  const q = useQuery(contactQuery);
+  return { rows: q.data ?? NO_CONTACTS, calls, isLoading: q.isLoading };
 }
 
 /** Most recent activity across all entities — for the dashboard feed. */
@@ -849,7 +859,7 @@ export function useWebsiteCount(): number | null {
 export function useConfirmHomes() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ free, gone }: { free: Property[]; gone: Property[] }) => {
+    mutationFn: async ({ free, gone, why = 'supplier says it has gone' }: { free: Property[]; gone: Property[]; /** why they came off, for their history */ why?: string }) => {
       const patch = { availability_confirmed_at: new Date().toISOString() };
       localProperties.update(free.filter((p) => isLocalProperty(p.id)).map((p) => p.id), patch);
       localProperties.setStatus(gone.filter((p) => isLocalProperty(p.id)).map((p) => p.id), 'withdrawn');
@@ -865,7 +875,7 @@ export function useConfirmHomes() {
       }
       const lines = [
         ...kept.map((p) => ({ entity_type: 'property', entity_id: p.id, kind: 'updated', body: `${p.address_line}: confirmed still available` })),
-        ...off.map((p) => ({ entity_type: 'property', entity_id: p.id, kind: 'updated', body: `${p.address_line}: ${PROPERTY_STATUS_LABEL[p.status]} → ${PROPERTY_STATUS_LABEL.withdrawn} (supplier says it has gone)` })),
+        ...off.map((p) => ({ entity_type: 'property', entity_id: p.id, kind: 'updated', body: `${p.address_line}: ${PROPERTY_STATUS_LABEL[p.status]} → ${PROPERTY_STATUS_LABEL.withdrawn} (${why})` })),
       ];
       if (lines.length) await supabase.from('activities').insert(lines);
     },
@@ -925,7 +935,7 @@ const missingTable = (e: { message?: string; code?: string }) =>
   e.code === '42P01' || e.code === 'PGRST205' || /could not find the table|does not exist|schema cache/i.test(e.message ?? '');
 
 const myKey = (userId: string) => `user:${userId}`;
-const currentUserId = async () => (await supabase.auth.getSession()).data.session?.user.id ?? null;
+export const currentUserId = async () => (await supabase.auth.getSession()).data.session?.user.id ?? null;
 
 /** Team rules with the signed-in person's own settings on top. `ready` is
  *  false until the 0005 update has been run. */
@@ -1038,7 +1048,7 @@ export function useSetPostcodeBrma() {
 export const COUNCILS_UPDATE = 'Send status and council schemes need a one-off database update: run 0020_council_contacts.sql in the Supabase SQL Editor.';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** activities.entity_id is a uuid: an officer's own id when it is one, else the person doing it (the body names the officer). */
-async function officerActivity(o: Pick<OfficerRecord, 'id'> | null, body: string, kind = 'updated') {
+export async function officerActivity(o: Pick<OfficerRecord, 'id'> | null, body: string, kind = 'updated') {
   const id = o && UUID.test(String(o.id)) ? String(o.id) : await currentUserId();
   if (id) await supabase.from('activities').insert({ entity_type: 'officer', entity_id: id, kind, body });
 }
@@ -1344,7 +1354,7 @@ export function usePlacements() {
       return { placements: rows, full };
     },
   });
-  return { placements: q.data?.placements ?? [], full: q.data?.full ?? false };
+  return { placements: q.data?.placements ?? [], full: q.data?.full ?? false, isLoading: q.isLoading };
 }
 
 const placementWords = (k: string, v: unknown): string => {
@@ -2306,7 +2316,7 @@ export function useReceivables() {
       };
     },
   });
-  return { receivables: q.data?.receivables ?? [], ready: q.data?.ready ?? false, full: q.data?.full ?? false };
+  return { receivables: q.data?.receivables ?? [], ready: q.data?.ready ?? false, full: q.data?.full ?? false, isLoading: q.isLoading };
 }
 
 /** Add or change a letting fee or incentive, and note it on the client's timeline. */
@@ -2589,30 +2599,35 @@ export const COUNCIL_MAIL_UPDATE = 'Showing council activity from Outlook needs 
 
 /** A year of emails with councils (who, when, subject). Before 0046, the officer emails already brought in stand in. */
 export function useCouncilMail() {
-  const q = useQuery({
-    queryKey: ['council_emails'],
-    staleTime: 60_000,
-    queryFn: async (): Promise<{ mail: CouncilMailRow[]; ready: boolean }> => {
-      const from = new Date(Date.now() - 365 * 86_400_000).toISOString();
-      const mail: CouncilMailRow[] = [];
-      let ready = true;
-      for (let i = 0; i < 20; i++) {
-        const { data, error } = await supabase.from('council_emails').select('message_id,address,direction,name,at,subject,kind,thread,link')
-          .gte('at', from).order('at', { ascending: false }).order('message_id').order('address').range(i * 1000, i * 1000 + 999);
-        if (error) { if (missingTable(error)) { ready = false; break; } throw error; }
-        mail.push(...(data ?? []) as CouncilMailRow[]);
-        if ((data ?? []).length < 1000) break;
-      }
-      // the officer emails Keel brought in for the Bin and timelines: the same ones are not counted twice
-      const have = new Set(mail.map((m) => m.message_id));
-      const { data } = await supabase.from('outlook_messages').select('message_id,from_address,from_name,subject,received_at').gte('received_at', from).order('received_at', { ascending: false }).limit(1000);
-      for (const r of (data ?? []) as Array<{ message_id: string; from_address: string; from_name: string | null; subject: string | null; received_at: string }>) {
-        if (!have.has(r.message_id)) mail.push({ message_id: r.message_id, address: r.from_address, direction: 'received', name: r.from_name, at: r.received_at, subject: r.subject, kind: 'email', thread: null, link: null });
-      }
-      return { mail, ready };
-    },
-  });
+  const q = useQuery({ queryKey: ['council_emails'], staleTime: 60_000, queryFn: () => readCouncilMail(365) });
   return { mail: q.data?.mail ?? NO_MAIL, ready: q.data?.ready ?? true, loading: q.isLoading };
+}
+
+/** Only the last few weeks of it, for the count of councils waiting that More carries on every page: a small read, made
+ *  once the page itself is up. */
+export function useRecentCouncilMail(days: number, enabled: boolean): CouncilMailRow[] {
+  const q = useQuery({ queryKey: ['council_emails', 'recent', days], staleTime: 300_000, enabled, queryFn: () => readCouncilMail(days) });
+  return q.data?.mail ?? NO_MAIL;
+}
+
+async function readCouncilMail(days: number): Promise<{ mail: CouncilMailRow[]; ready: boolean }> {
+  const from = new Date(Date.now() - days * 86_400_000).toISOString();
+  const mail: CouncilMailRow[] = [];
+  let ready = true;
+  for (let i = 0; i < 20; i++) {
+    const { data, error } = await supabase.from('council_emails').select('message_id,address,direction,name,at,subject,kind,thread,link')
+      .gte('at', from).order('at', { ascending: false }).order('message_id').order('address').range(i * 1000, i * 1000 + 999);
+    if (error) { if (missingTable(error)) { ready = false; break; } throw error; }
+    mail.push(...(data ?? []) as CouncilMailRow[]);
+    if ((data ?? []).length < 1000) break;
+  }
+  // the officer emails Keel brought in for the Bin and timelines: the same ones are not counted twice
+  const have = new Set(mail.map((m) => m.message_id));
+  const { data } = await supabase.from('outlook_messages').select('message_id,from_address,from_name,subject,received_at').gte('received_at', from).order('received_at', { ascending: false }).limit(1000);
+  for (const r of (data ?? []) as Array<{ message_id: string; from_address: string; from_name: string | null; subject: string | null; received_at: string }>) {
+    if (!have.has(r.message_id)) mail.push({ message_id: r.message_id, address: r.from_address, direction: 'received', name: r.from_name, at: r.received_at, subject: r.subject, kind: 'email', thread: null, link: null });
+  }
+  return { mail, ready };
 }
 const NO_MAIL: CouncilMailRow[] = [];
 

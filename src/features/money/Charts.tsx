@@ -6,7 +6,7 @@ import { keelByMonth, moneyStages, owedByPayer, splitSince } from '../../lib/fin
 import type { MonthColumn, MoneyStage, PayerOwed, SplitChart, SplitPart } from '../../lib/financeCharts';
 import type { Potential } from '../../lib/money';
 import type { Receivable } from '../../lib/types';
-import { useKeelParts } from './Money';
+import { useKeelParts } from './useFinanceTasks';
 
 // The pictures on Finances. Colours are the --viz-* tokens (tokens.css), each set checked with the dataviz validator
 // in light and dark. Every value is also in the Figures view (tables), so nothing hangs on hover or on colour alone.
@@ -28,7 +28,7 @@ export function FinanceCharts({ receivables, pots }: { receivables: Receivable[]
   const split = useMemo(() => splitSince(receivables, partOf), [receivables, partOf]);
   const cameInYear = stages.find((s) => s.key === 'came_in')?.amount ?? 0;
   return (
-    <Card fold="finances.v2.charts">
+    <Card>
       <CardHeader icon="trend" title="At a glance" help="financeCharts" sub={`Keel's part · ${money(cameInYear)} in since 6 April`}>
         <div role="group" aria-label="Show as" className="flex rounded-md border border-[var(--line-strong)] bg-[var(--surface-2)] p-0.5">
           {([[false, 'Charts'], [true, 'Figures']] as const).map(([v, label]) => (
@@ -102,7 +102,7 @@ function useTip() {
       <div className="mb-1 text-[12px] text-[var(--ink-muted)]">{tip.title}</div>
       {tip.rows.map((r) => (
         <div key={r.label} className="flex items-center gap-2 text-[13px]">
-          <span aria-hidden className="h-[2px] w-3 shrink-0 rounded-full" style={{ background: r.colour }} />
+          <span aria-hidden className="h-[2px] w-3 shrink-0 rounded" style={{ background: r.colour }} />
           <strong className="font-semibold tabular-nums text-[var(--ink)]">{r.value}</strong>
           <span className="text-[var(--ink-muted)]">{r.label}</span>
         </div>
@@ -117,7 +117,7 @@ function Key({ items }: { items: Array<{ colour: string; label: string }> }) {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--ink-muted)]">
       {items.map((i) => (
         <span key={i.label} className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: i.colour }} />{i.label}
+          <span aria-hidden className="h-2.5 w-2.5 rounded" style={{ background: i.colour }} />{i.label}
         </span>
       ))}
     </div>
@@ -158,9 +158,9 @@ function MonthColumns({ months }: { months: MonthColumn[] }) {
                   {/* the month's total rides on top of its column */}
                   <span data-top className="mb-1 whitespace-nowrap text-[10px] leading-none tabular-nums text-[var(--ink-muted)] sm:text-[11px]">{total ? moneyShort(total) : ''}</span>
                   <span data-bar className="flex w-full max-w-[24px] flex-col gap-[2px]" style={{ height: total ? Math.max(3, (total / max) * PLOT) : 0 }}>
-                    {m.due > 0 && <span className="min-h-[2px] first:rounded-t-[4px]" style={{ flexGrow: m.due, background: SERIES.due.colour }} />}
-                    {m.late > 0 && <span className="min-h-[2px] first:rounded-t-[4px]" style={{ flexGrow: m.late, background: SERIES.late.colour }} />}
-                    {m.cameIn > 0 && <span className="min-h-[2px] first:rounded-t-[4px]" style={{ flexGrow: m.cameIn, background: SERIES.cameIn.colour }} />}
+                    {m.due > 0 && <span className="min-h-[2px] first:rounded-t" style={{ flexGrow: m.due, background: SERIES.due.colour }} />}
+                    {m.late > 0 && <span className="min-h-[2px] first:rounded-t" style={{ flexGrow: m.late, background: SERIES.late.colour }} />}
+                    {m.cameIn > 0 && <span className="min-h-[2px] first:rounded-t" style={{ flexGrow: m.cameIn, background: SERIES.cameIn.colour }} />}
                   </span>
                 </span>
                 <span className={`mt-1.5 text-[11px] ${m.current ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>{m.label}</span>
@@ -207,7 +207,7 @@ function StageBars({ stages }: { stages: MoneyStage[] }) {
               <span className="block truncate text-[11px] text-[var(--ink-muted)]">{stageCount(s)}</span>
             </span>
             <span className="flex min-w-0 items-center gap-2">
-              <span data-bar className="h-[14px] shrink-0 rounded-r-[4px]" style={{ width: `${s.amount ? Math.max(1.5, (s.amount / max) * 72) : 0}%`, background: STAGE_COLOUR[i] }} />
+              <span data-bar className="h-[14px] shrink-0 rounded-r" style={{ width: `${s.amount ? Math.max(1.5, (s.amount / max) * 72) : 0}%`, background: STAGE_COLOUR[i] }} />
               <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[var(--ink)]">{money(s.amount)}</span>
             </span>
           </button>
@@ -250,8 +250,8 @@ function PayerBars({ payers }: { payers: PayerOwed[] }) {
               </span>
               <span className="flex min-w-0 items-center gap-2">
                 <span data-bar className="flex h-[14px] shrink-0 gap-[2px]" style={{ width: `${Math.max(1.5, width)}%` }}>
-                  {p.late > 0 && <span className="h-full last:rounded-r-[4px]" style={{ flexGrow: p.late, background: SERIES.late.colour }} />}
-                  {p.onTime > 0 && <span className="h-full last:rounded-r-[4px]" style={{ flexGrow: p.onTime, background: SERIES.due.colour }} />}
+                  {p.late > 0 && <span className="h-full last:rounded-r" style={{ flexGrow: p.late, background: SERIES.late.colour }} />}
+                  {p.onTime > 0 && <span className="h-full last:rounded-r" style={{ flexGrow: p.onTime, background: SERIES.due.colour }} />}
                 </span>
                 <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[var(--ink)]">{money(p.total)}</span>
               </span>
@@ -299,7 +299,7 @@ function SplitBar({ split }: { split: SplitChart }) {
             return (
               <button key={p.key} type="button" aria-label={`${p.name}: ${money(p.amount)}, ${p.share}%`}
                 onPointerEnter={show} onFocus={show} onClick={show} onPointerLeave={t.hide} onBlur={t.hide}
-                className="flex min-w-[3px] items-center overflow-hidden rounded-[4px] px-1.5 outline-offset-2 transition-[filter] hover:brightness-110"
+                className="flex min-w-[3px] items-center overflow-hidden rounded px-1.5 outline-offset-2 transition-[filter] hover:brightness-110"
                 style={{ flexGrow: p.amount, flexBasis: 0, background: p.fill }}>
                 {/* the share only where it fits; the legend and the Figures view always have it */}
                 {p.share >= 9 && <span className="text-[12px] font-semibold tabular-nums" style={{ color: p.ink }}>{p.share}%</span>}
@@ -312,7 +312,7 @@ function SplitBar({ split }: { split: SplitChart }) {
       <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-[12px] text-[var(--ink-muted)]">
         {parts.map((p) => (
           <li key={p.key} className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: p.fill }} />
+            <span aria-hidden className="h-2.5 w-2.5 rounded" style={{ background: p.fill }} />
             <span className="text-[var(--ink)]">{p.name}</span> {money(p.amount)}{p.share < 9 ? ` (${p.share}%)` : ''}
           </li>
         ))}

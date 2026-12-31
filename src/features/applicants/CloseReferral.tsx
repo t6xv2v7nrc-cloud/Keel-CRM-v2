@@ -3,6 +3,7 @@ import { Button, Help, Icon, useToast } from '../../components/ui';
 import { useAddNote, useCloseReferral, useOfficerReply, useOfficers, usePeople } from '../../lib/hooks';
 import { CLOSE_KINDS, CLOSE_REASONS, clientRejectText, closeLine, readCloseLine, rejectEmail, reopenStage, tellsClient } from '../../lib/closeReferral';
 import type { CloseKind } from '../../lib/closeReferral';
+import { closedEarly } from '../../lib/warmUp';
 import { fromHousingOfficer } from '../../lib/money';
 import { caseworkAddress, mailtoLink, replyState } from '../../lib/viewings';
 import { copyText } from '../../lib/clipboard';
@@ -11,13 +12,17 @@ import { OutlookSendButton } from '../outlook/Outlook';
 import type { Activity, Applicant } from '../../lib/types';
 import { ClientMessage } from './ClientMessage';
 
-const chip = (on: boolean) => `inline-flex min-h-[36px] items-center rounded-full border px-3 text-[13px] font-medium ${on
+const chip = (on: boolean) => `inline-flex min-h-[36px] pointer-coarse:min-h-[44px] items-center rounded border px-3 text-[13px] font-medium ${on
   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 
+/** Closing from Warm up (lib/warmUp.ts): what is still to do before this reason is fair, and whether to ask once more. */
+export interface CloseGuard { check: (reason: string | null) => { ok: boolean; left: string[] }; /** "homeless tonight" */ sure: string | null }
+
 /** Reject a referral (Keel cannot help) or move the client to Lost (they went elsewhere), with why; then, for a housing
- *  officer's referral, tell the officer. Opened from Reject referral in the client's header. */
-export function ClosePanel({ applicant, onClose }: { applicant: Applicant; onClose: () => void }) {
+ *  officer's referral, tell the officer. Opened from Reject referral in the client's header, and from Warm up, where `guard`
+ *  shows what is left first and `plain` leaves off the box, as it is already in one. */
+export function ClosePanel({ applicant, onClose, guard, plain = false }: { applicant: Applicant; onClose: () => void; guard?: CloseGuard; plain?: boolean }) {
   const close = useCloseReferral();
   const { toast } = useToast();
   const officerReferral = fromHousingOfficer(applicant);
@@ -29,8 +34,11 @@ export function ClosePanel({ applicant, onClose }: { applicant: Applicant; onClo
   const owed = useMemo(() => !!replyState(applicant)?.waiting, []); // eslint-disable-line react-hooks/exhaustive-deps
   const first = applicant.full_name.split(' ')[0];
   const needsWords = reason === 'Other' && !note.trim();
+  const [asking, setAsking] = useState(false); // once more, for someone with nowhere to go
+  const { ok, left } = guard?.check(reason || null) ?? { ok: true, left: [] };
+  const frame = plain ? '' : 'mt-5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4';
 
-  const go = () => close.mutate({ applicant, to: 'lost', body: closeLine(kind, applicant.stage, reason, note) }, {
+  const go = () => close.mutate({ applicant, to: 'lost', body: closeLine(kind, applicant.stage, reason, note), also: ok ? undefined : closedEarly(left) }, {
     onSuccess: () => {
       toast(kind === 'rejected' ? `${first}'s referral rejected` : `${first} moved to Lost`, 'success');
       if (officerReferral || tellsClient(kind, reason)) setDone({ kind, reason }); else onClose();
@@ -40,7 +48,7 @@ export function ClosePanel({ applicant, onClose }: { applicant: Applicant; onClo
 
   if (done) {
     return (
-      <div className="keel-rise mt-5 flex flex-col gap-5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4">
+      <div className={`keel-rise flex flex-col gap-5 ${frame}`}>
         <TellThem applicant={applicant} kind={done.kind} reason={done.reason} owed={owed} />
         <div><Button onClick={onClose}>Finish</Button></div>
       </div>
@@ -48,11 +56,17 @@ export function ClosePanel({ applicant, onClose }: { applicant: Applicant; onClo
   }
 
   return (
-    <div className="keel-rise mt-5 flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4">
+    <div className={`keel-rise flex flex-col gap-3 ${frame}`}>
+      {!ok && (
+        <div className="border-l-[3px] border-[var(--gold)] pl-3 text-[14px] text-[var(--ink)]" role="status">
+          <p className="m-0 font-semibold">Still to do before closing {first}</p>
+          <ul className="m-0 mt-1 list-none p-0">{left.map((l) => <li key={l}>{l.charAt(0).toUpperCase() + l.slice(1)}</li>)}</ul>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[15px] font-semibold text-[var(--ink)]">Close {first}'s referral</span>
         <Help topic="closeReferral" />
-        <button type="button" onClick={onClose} aria-label="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]">
+        <button type="button" onClick={onClose} aria-label="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-md pointer-coarse:h-11 pointer-coarse:w-11 text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]">
           <Icon name="x" size={16} />
         </button>
       </div>
@@ -61,7 +75,7 @@ export function ClosePanel({ applicant, onClose }: { applicant: Applicant; onClo
         {(Object.keys(CLOSE_KINDS) as CloseKind[]).map((k) => {
           const on = kind === k;
           return (
-            <button key={k} type="button" role="radio" aria-checked={on} onClick={() => { setKind(k); setReason(''); }}
+            <button key={k} type="button" role="radio" aria-checked={on} onClick={() => { setKind(k); setReason(''); setAsking(false); }}
               className={`flex min-h-[56px] flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors ${on
                 ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line-strong)] bg-[var(--surface)] hover:border-[var(--accent)]'}`}>
               <span className={`text-[14px] font-semibold ${on ? 'text-[var(--accent-ink)]' : 'text-[var(--ink)]'}`}>{CLOSE_KINDS[k].title}</span>
@@ -77,13 +91,23 @@ export function ClosePanel({ applicant, onClose }: { applicant: Applicant; onClo
         {[tellsClient(kind, reason) ? first : null, officerReferral ? applicant.officer_name?.trim() || 'the officer' : null].filter(Boolean).length
           ? ` Next, Keel drafts a message to ${[tellsClient(kind, reason) ? first : null, officerReferral ? applicant.officer_name?.trim() || 'the officer' : null].filter(Boolean).join(' and one to ')}.` : ''}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button busy={close.isPending} variant="primary" disabled={close.isPending || !reason || needsWords} onClick={go}>
-          {kind === 'rejected' ? `Reject ${first}'s referral` : `Move ${first} to Lost`}
-        </Button>
-        <Button disabled={close.isPending} onClick={onClose}>Cancel</Button>
-        {!reason && <span className="text-[13px] text-[var(--ink-muted)]">Pick why first.</span>}
-      </div>
+      {asking && guard?.sure ? (
+        <div className="keel-rise flex flex-col gap-2 border-l-[3px] border-[var(--gold)] pl-3" role="alertdialog" aria-label={`Close ${first}?`}>
+          <p className="m-0 text-[15px] font-semibold text-[var(--ink)]">{first} is {guard.sure}. Close them all the same?</p>
+          <div className="flex flex-wrap gap-2">
+            <Button autoFocus onClick={() => setAsking(false)}>Keep {first} open</Button>
+            <Button busy={close.isPending} disabled={close.isPending} onClick={go}>Yes, close {first}</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button busy={close.isPending} variant={ok ? 'primary' : 'secondary'} disabled={close.isPending || !reason || needsWords} onClick={guard?.sure ? () => setAsking(true) : go}>
+            {!ok ? 'Close anyway' : kind === 'rejected' ? `Reject ${first}'s referral` : `Move ${first} to Lost`}
+          </Button>
+          <Button disabled={close.isPending} onClick={onClose}>Cancel</Button>
+          {!reason && <span className="text-[13px] text-[var(--ink-muted)]">Pick why first.</span>}
+        </div>
+      )}
     </div>
   );
 }

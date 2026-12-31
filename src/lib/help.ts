@@ -41,10 +41,38 @@ export const HELP = {
       'Make a client from it, or add it to one: sends the note back to the review list at the top of the Bin, where you can choose Create new client or Update.',
     ],
   },
+  buckets: {
+    title: 'Buckets',
+    body: [
+      'Everyone still being housed is in one bucket, the first that fits: On ice, Do today, In play, Cooled off, Missing info, then Ready to match. So the six add up to everyone active or on ice.',
+      'Do today is anything late, a reply owed to an officer, or a next step due. Cooled off is nobody in touch for 30 days (Team settings can change it) and no next step booked.',
+      'Quiet for 34 days means you have been in touch and it has gone quiet. No reply from us logged means Keel has nothing from you at all, though you may have spoken on WhatsApp.',
+      'On the dots, one is one client. The colour is their tier, a gold ring means something is late, and a bigger one was referred by a housing officer. Group them by bucket, tier, council or LHA area. A client\'s LHA area is the first one they asked for, or their council\'s.',
+      'Classic is the list as it was. Keel remembers which you like, and links to a filtered list still open Classic.',
+    ],
+  },
+  warmUp: {
+    title: 'Warm up',
+    body: [
+      'For clients who have cooled off: what still needs doing before you let them go. Keel ticks off what it already knows, writes the message, and you press send. It never sends by itself, and never to more than one person at a time.',
+      'Each message is noted as a try. After 2 tries on different days and 3 days with no answer, you have done your part. Both numbers, and the words of the messages, are in Team settings.',
+      'They leave Cooled off when they reply, when you note a chat, or when you book a next step. A try on its own does not move them.',
+      'You can close someone at any time. If something is still to do, Keel shows it first and notes that they were closed early. It asks once more for anyone homeless tonight or in temporary accommodation.',
+    ],
+  },
+  pipelineNumbers: {
+    title: 'Numbers',
+    body: [
+      'Every chart follows the search and filters, and tapping a part shows those clients under it. Figures shows the same numbers as tables.',
+      'Quiet is counted from the last time either of you was in touch. Never contacted means nothing from us is logged, even if you spoke on WhatsApp.',
+      'In and out: came in by the day they got in touch, housed by the day they moved in, closed by the day they were moved to Lost. A striped block is 15 or more within minutes of each other, such as a pasted list or a tidy-up, so it does not look like a busy week.',
+      'Warm-ups: tried is everyone sent a warm-up. Replied and closed count what happened since their first one, so someone can be in both.',
+    ],
+  },
   pipeline: {
     title: 'Pipeline',
     body: [
-      'Every client in one table. Search by name, phone, area or anything in their notes. Put words in quotes to match a phrase, like "north finchley".',
+      'Every client in one list. Search by name, phone, area or anything in their notes. Put words in quotes to match a phrase, like "north finchley".',
       'Filters add up: UC plus Tier 1 plus "Due a call now" shows only clients who are all three. Assigned lets you see just your own clients.',
       'Click a column heading to sort. Your search is kept in the web address, so you can bookmark it or send it to each other.',
       'Star a client (the star by their name, here or on their page) to pin them to the top of your Pipeline. Stars are your own: your co-worker keeps theirs. Tap "starred" above the list to see only them.',
@@ -320,9 +348,11 @@ export const HELP = {
   dataHealth: {
     title: 'Data health',
     body: [
-      'What is missing or wrong in Keel\'s records, in one place. Tap a line and it opens the very list it counts, so once you put something right the number drops.',
-      'Homes whose status does not fit its clients can be put right here: an accepted offer means under offer, a move-in means let. Keel never changes one by itself.',
-      'Splits to record goes through each incentive whose split nobody has written down. Keel never guesses one.',
+      'Everything wrong or missing in Keel, how much it matters, and putting it right without leaving the page. Costing you stops a match, a send or a payment. Slowing you down is work you do twice. Tidying can wait.',
+      'Tap a line to see who or what it is about. Type the answer, pick it from a list or take Keel\'s suggestion, and the count drops. Fix these one by one goes through them, with Skip and Next.',
+      'Keel never changes a record by itself. If it has got something wrong, press That\'s right and it stops asking until that answer changes. Every fix goes on the timeline.',
+      'The score looks at each record that could be wrong. Clients still being housed and available homes count the most, clients you have closed barely count.',
+      'More shows a count beside Data health only when something in Keel itself needs a look: the LHA rates, the website or the automatic checks.',
     ],
   },
   workload: {
@@ -419,18 +449,18 @@ export const HELP = {
     ],
   },
   councilMap: {
-    title: 'The map of councils',
+    title: 'Who needs you first',
     body: [
-      'Every council at its main office, London boroughs filled in. The colour is how things stand: gold when they wrote last and nobody has answered, dark blue when you are talking, light blue when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
-      'Tap a council for its emails lately, who you know there, your homes in its area and the next thing worth doing. The boxes at the top count each kind: tap one to see only those.',
+      'Every council in the order it needs you: a reply owed, homes in an area where you may email nobody, then a list worth sending. Tap one to open it: its emails lately, who you know there, your homes in its area and the next thing worth doing.',
+      'The Map, from the button at the top, puts every council at its main office, London boroughs filled in. The colour is how things stand: gold when they wrote last and nobody has answered, dark blue when you are talking, light blue when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
+      'The buttons with a coloured dot count each kind: tap one to see only those.',
       'It is fed by your Outlook, once connected (Settings, My settings), and looks back a year. Keel keeps only who, when and the subject of emails with councils: never the email itself, and nothing from anyone else. A mailer going out does not count as answering them.',
-      'The list beside the map puts who needs you first: a reply owed, homes in an area where you may email nobody, then a list worth sending.',
     ],
   },
   councils: {
     title: 'Councils',
     body: [
-      'Everything to do with councils and their housing officers, on one page. Map is where things stand with each; Mailer sends them homes; Officers is the list of who may be emailed; Schemes is each council\'s scheme.',
+      'Everything to do with councils and their housing officers. It opens on who needs you first. The button at the top holds the rest: Map is where things stand with each; Mailer sends them homes; Officers is the list of who may be emailed; Schemes is each council\'s scheme.',
       'Officers: your housing officer list. Each officer is active, left, on leave, opted out or bounced. Mark as opted out and Mark as left are one click; More has on leave (until a day), bounced, the route, a shared mailbox and how they came to be on the list.',
       'The mailing list leaves out everyone who has left, is on leave, opted out or bounced, and any housing officer who has not opted in or sent you a client. When a shared mailbox is set (rental.alert@islington.gov.uk, say), that is the only address used. Every list Keel copies for officers follows this rule.',
       'Record a bulk email after you send one: Keel keeps who was sent what and when, and warns when someone would get a second bulk email or digest inside 30 days.',
@@ -502,7 +532,7 @@ export const HELP = {
     title: 'Finances',
     body: [
       'What Keel is owed and what could come in. The top shows three figures: Owed now (every letting fee and council incentive for clients who have signed up, still to come in; anything past its due date is overdue), Coming (offers waiting for sign up, and fees from clients at a viewing or offer) and Came in this month. Tap one to open its list. Under them, Do next says what to do: chase, raise an invoice, claim, check a first rent, or finish a sign-up.',
-      'Keel\'s share: an incentive split with a partner shows what Keel keeps ("Keel keeps £2,200 (44%), SLE £2,800"), from the placement\'s split. Set the split on the Placements tab or the client\'s Finances card. While an incentive has no split recorded it counts whole, so the figure says "up to" with the amount still to record beside it. Placements, Record them one by one, goes through each.',
+      'Keel\'s share: an incentive split with a partner shows what Keel keeps ("Keel keeps £2,200 (44%), SLE £2,800"), from the placement\'s split. Set the split under Placements or the client\'s Finances card. While an incentive has no split recorded it counts whole, so the figure says "up to" with the amount still to record beside it. Placements, Record them one by one, goes through each.',
       'Each row leads with the one thing to do next (Mark signed up, Raise invoice, Mark claim submitted, Chase, First rent paid), then Mark paid and the invoice. The pencil changes anything, the status included.',
       'When a client is marked as moved in on their Progress, the letting fee is added by itself: from the property\'s provider (Watermint, Zuber...) at their usual fee, or from the landlord. Add an incentive from the client\'s page if the council pays one.',
       'An incentive that came with a housing officer\'s referral is owed from sign up, with nothing to claim: Keel sets that up for clients who came through a housing officer, and asks for it once they are placed. Any other incentive is claimed from the council and falls due on the rule in Settings. Change which it is with How it is paid when you edit it.',

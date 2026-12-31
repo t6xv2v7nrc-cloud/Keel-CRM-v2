@@ -52,10 +52,10 @@ function BoroughList({ label, note, value, others, onChange }: { label: string; 
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {value.map((b) => (
-          <span key={b} className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] pl-3 pr-1 text-[13px] font-medium text-[var(--accent-ink)]">
+          <span key={b} className="inline-flex min-h-[34px] items-center gap-1 rounded border border-[var(--accent)] bg-[var(--accent-soft)] pl-3 pr-1 text-[13px] font-medium text-[var(--accent-ink)]">
             {b}
             <button type="button" onClick={() => onChange(value.filter((x) => x !== b))} aria-label={`Take ${b} off the ${label.toLowerCase()} list`}
-              className="grid h-6 w-6 place-items-center rounded-full hover:bg-[var(--surface)]"><Icon name="x" size={12} /></button>
+              className="grid h-6 w-6 place-items-center rounded hover:bg-[var(--surface)]"><Icon name="x" size={12} /></button>
           </span>
         ))}
         {value.length === 0 && <span className="text-[13px] text-[var(--ink-muted)]">None yet.</span>}
