@@ -6,7 +6,7 @@ import { shortDate } from '../../lib/format';
 import type { Applicant } from '../../lib/types';
 
 const QUICK: Array<[string, number]> = [['2 weeks', 14], ['1 month', 30], ['3 months', 91]];
-const chip = (on: boolean) => `inline-flex min-h-[36px] items-center rounded-full border px-3 text-[13px] font-medium ${on
+const chip = (on: boolean) => `inline-flex min-h-[36px] items-center rounded border px-3 text-[13px] font-medium ${on
   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
 
 /** Put a client on ice: paused until they are ready, or until a date when they come back by themselves. */

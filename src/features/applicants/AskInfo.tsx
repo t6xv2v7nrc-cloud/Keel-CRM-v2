@@ -82,7 +82,7 @@ function AskForm({ applicant: a, onClose }: { applicant: Applicant; onClose: () 
     const on = ticked.has(q.key);
     return (
       <button key={q.key} type="button" aria-pressed={on} title={q.ask} onClick={() => toggle(q.key)}
-        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
         <Icon name={on ? 'check' : 'plus'} size={14} strokeWidth={on ? 2.8 : 2} />{q.label}
       </button>
     );

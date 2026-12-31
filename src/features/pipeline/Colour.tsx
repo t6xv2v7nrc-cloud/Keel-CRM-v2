@@ -100,7 +100,7 @@ export function ColourAvatar({ applicant, size = 34, accent = false }: {
         title={hex ? `${colourName(key!, settings.colourNames)}: tap to change` : 'Tap to give them a colour'}
         className="group relative shrink-0 rounded-full outline-offset-2">
         <Avatar name={applicant.full_name} size={size} accent={accent} colour={hex} />
-        <span aria-hidden className={`absolute -bottom-0.5 -right-0.5 grid place-items-center rounded-full border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] transition-opacity ${
+        <span aria-hidden className={`absolute -bottom-0.5 -right-0.5 grid place-items-center rounded border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] transition-opacity ${
           open ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`}
           style={{ width: Math.max(16, Math.round(size * 0.42)), height: Math.max(16, Math.round(size * 0.42)) }}>
           <Icon name="palette" size={Math.max(10, Math.round(size * 0.28))} />
@@ -121,7 +121,7 @@ export function ColourAvatar({ applicant, size = 34, accent = false }: {
               const label = colourName(c.key, settings.colourNames);
               return (
                 <button key={c.key} type="button" onClick={() => pick(on ? null : c.key)} aria-pressed={on} aria-label={label} title={label}
-                  className="grid h-11 w-11 place-items-center justify-self-center rounded-full transition-transform hover:scale-105"
+                  className="grid h-11 w-11 place-items-center justify-self-center rounded transition-transform hover:scale-105"
                   style={{ background: c.hex, boxShadow: on ? `0 0 0 2px var(--surface), 0 0 0 4px ${c.hex}` : 'inset 0 0 0 1px rgba(0,0,0,0.08)' }}>
                   {on && <Icon name="check" size={18} strokeWidth={2.6} className="text-white" />}
                 </button>
@@ -168,7 +168,7 @@ export function ColourLegend({ colours, active, onPick }: { colours: ColourInUse
         return (
           <button key={c.key} type="button" onClick={() => onPick(on ? 'any' : c.key)} aria-pressed={on}
             title={on ? 'Show everyone again' : `Show only ${c.name}`}
-            className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 py-0.5 transition-colors"
+            className="inline-flex min-h-[32px] items-center gap-1.5 rounded border px-2.5 py-0.5 transition-colors"
             style={{
               borderColor: on ? c.hex : 'var(--line-strong)',
               background: on ? `color-mix(in srgb, ${c.hex} 16%, var(--surface))` : 'var(--surface)',

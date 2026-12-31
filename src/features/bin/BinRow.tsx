@@ -31,12 +31,12 @@ export function BinRow({ extraction, matches, receivedAt, sourceHint, twin, onSt
   return (
     <Card className="keel-rise">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-3 p-4 sm:flex-nowrap sm:px-5">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Icon name={kind.icon} size={18} /></span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Icon name={kind.icon} size={18} /></span>
         <div className="min-w-0 flex-1 basis-[200px]">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[16px] font-semibold text-[var(--ink)] [overflow-wrap:anywhere]">{name}</span>
             {t && <PriorityChip priority={t.priority} score={t.score} />}
-            {sure.tone !== 'sure' && <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}><Icon name="alert" size={12} />{sure.label}</span>}
+            {sure.tone !== 'sure' && <span className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}><Icon name="alert" size={12} />{sure.label}</span>}
           </div>
           <p className="m-0 mt-1 text-[14px] leading-snug text-[var(--ink)]">{t ? t.verdict : ex.summary}</p>
           <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--ink-muted)]">

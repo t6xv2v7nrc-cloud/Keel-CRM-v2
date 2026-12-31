@@ -203,7 +203,7 @@ function Home() {
               const name = act.entity_type === 'applicant' ? nameOf(act.entity_id) : null;
               const inner = (
                 <>
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${act.kind === 'call' || act.kind === 'whatsapp' ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded ${act.kind === 'call' || act.kind === 'whatsapp' ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
                     <Icon name={activityIcon(act)} size={15} />
                   </span>
                   <div className="min-w-0">

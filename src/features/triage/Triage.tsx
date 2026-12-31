@@ -33,7 +33,7 @@ const PRIORITY_TONE: Record<Priority, string> = {
 export function PriorityChip({ priority, score, title }: { priority: Priority; score?: number; title?: string }) {
   return (
     <span title={title ?? PRIORITY_HINT[priority]}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold leading-5 ${PRIORITY_TONE[priority]}`}>
+      className={`inline-flex shrink-0 items-center gap-1 rounded px-2 py-0.5 text-[12px] font-semibold leading-5 ${PRIORITY_TONE[priority]}`}>
       {priority === 'hot' && <Icon name="bolt" size={12} />}
       {PRIORITY_WORDS[priority]}{score != null && priority !== 'parked' ? <span className="font-mono font-medium opacity-80">{score}</span> : null}
     </span>
@@ -54,8 +54,8 @@ export function Conveyor({ stations, at }: { stations: Station[]; at: StationKey
     <div>
       <ol className="relative m-0 grid list-none p-0" style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }} aria-label="Where this referral is">
         {/* the line behind the dots, filled up to where they are */}
-        <span aria-hidden className="absolute top-[15px] h-[3px] rounded-full bg-[var(--line-strong)]" style={{ left: `${50 / shown.length}%`, right: `${50 / shown.length}%` }}>
-          <span className="keel-fill block h-full rounded-full bg-[var(--accent)]" style={{ width: `${pct}%` }} />
+        <span aria-hidden className="absolute top-[15px] h-[3px] rounded bg-[var(--line-strong)]" style={{ left: `${50 / shown.length}%`, right: `${50 / shown.length}%` }}>
+          <span className="keel-fill block h-full rounded bg-[var(--accent)]" style={{ width: `${pct}%` }} />
         </span>
         {shown.map((s, i) => {
           const tone = s.state === 'done' ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]'
@@ -64,7 +64,7 @@ export function Conveyor({ stations, at }: { stations: Station[]; at: StationKey
             : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-faint)]';
           return (
             <li key={s.key} className="relative flex min-w-0 flex-col items-center gap-1" title={[s.label, s.note].filter(Boolean).join(': ')}>
-              <span className={`keel-dot relative grid h-[33px] w-[33px] place-items-center rounded-full border-2 ${tone}`} style={{ animationDelay: `${i * 45}ms` }}>
+              <span className={`keel-dot relative grid h-[33px] w-[33px] place-items-center rounded border-2 ${tone}`} style={{ animationDelay: `${i * 45}ms` }}>
                 <Icon name={s.state === 'done' ? 'check' : STATION_ICON[s.key]} size={15} />
               </span>
               <span className={`hidden w-full truncate text-center text-[12px] sm:block ${s.key === at ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>{s.label}</span>
@@ -155,7 +155,7 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
             {showWhy && (
               <ul className="keel-rise m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0">
                 {t.factors.map((f) => (
-                  <li key={f.words} className={`rounded-full px-2.5 py-1 text-[12px] ${f.points > 0 ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--surface-2)] text-[var(--ink-muted)]'}`}>
+                  <li key={f.words} className={`rounded px-2.5 py-1 text-[12px] ${f.points > 0 ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--surface-2)] text-[var(--ink-muted)]'}`}>
                     {f.points > 0 ? '+' : '−'}{Math.abs(f.points)} {f.words}
                   </li>
                 ))}
@@ -239,7 +239,7 @@ export function MachineCard() {
                   <Icon name={STATION_ICON[s.key]} size={15} className={s.count ? 'text-[var(--accent)]' : 'text-[var(--ink-faint)]'} />
                   <span className="font-mono text-[18px] font-semibold leading-tight text-[var(--ink)]">{s.count}</span>
                   <span className="w-full truncate text-center text-[11px] text-[var(--ink-muted)]">{s.label}</span>
-                  {s.late > 0 && <span className="rounded-full bg-[var(--gold)] px-1.5 text-[11px] font-semibold text-[var(--on-gold)]">{s.late} late</span>}
+                  {s.late > 0 && <span className="rounded bg-[var(--gold)] px-1.5 text-[11px] font-semibold text-[var(--on-gold)]">{s.late} late</span>}
                 </button>
               </li>
             );

@@ -11,7 +11,7 @@ import { lostCounts, lostReasons } from '../../lib/stageRules';
 const pick = 'h-9 max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--ink)]';
 const PERIODS: Array<[string, string]> = [['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'Last 12 months'], ['all', 'Everyone']];
 const Bar = ({ share }: { share: number }) => (
-  <div className="h-2 w-full rounded-full bg-[var(--paper-2)]" aria-hidden><div className="h-full rounded-full bg-[var(--accent)]" style={{ width: share > 0 ? `max(${share * 100}%, 6px)` : 0 }} /></div>
+  <div className="h-2 w-full rounded bg-[var(--paper-2)]" aria-hidden><div className="h-full rounded bg-[var(--accent)]" style={{ width: share > 0 ? `max(${share * 100}%, 6px)` : 0 }} /></div>
 );
 
 /** Weekly numbers: from referral to moved in for the clients who came in during a period, and where they came from. */

@@ -134,7 +134,7 @@ export function CommandSearch() {
               style={{ background: i === active ? 'var(--surface-2)' : 'transparent' }}
             >
               {hit.group === 'Clients' ? <Avatar name={hit.label} size={30} />
-                : <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-[var(--paper-2)] text-[var(--ink-muted)]"><Icon name="building" size={16} /></span>}
+                : <span className="grid h-[30px] w-[30px] place-items-center rounded bg-[var(--paper-2)] text-[var(--ink-muted)]"><Icon name="building" size={16} /></span>}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] text-[var(--ink)]">{hit.label}</span>
                 {hit.sub && <span className="block truncate font-mono text-[13px] text-[var(--ink-muted)]">{hit.sub}</span>}
@@ -160,7 +160,7 @@ function PostcodeCard({ l }: { l: PostcodeLookup }) {
   return (
     <div className="border-b border-[var(--line)] px-4 py-3">
       <div className="flex items-center gap-2 text-[15px] text-[var(--ink)]">
-        <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Icon name="pin" size={16} /></span>
+        <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Icon name="pin" size={16} /></span>
         <span className="min-w-0">
           <strong className="font-mono">{l.district}</strong>
           <span className="text-[var(--ink-muted)]">{whereWords(l) ? ` · ${whereWords(l)}` : ''}</span>

@@ -392,7 +392,7 @@ export function PipelinePage() {
           <Button aria-expanded={showMore} onClick={() => setMoreOpen((v) => !v)} className={showMore ? 'border-[var(--accent)]' : ''}>
             <Icon name="sliders" size={16} />Filters
             {panelInUse > 0 && (
-              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--on-accent)]">{panelInUse}</span>
+              <span className="grid h-5 min-w-5 place-items-center rounded bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--on-accent)]">{panelInUse}</span>
             )}
           </Button>
         </div>
@@ -402,7 +402,7 @@ export function PipelinePage() {
             const on = filters.stage === key || (key === 'housed' && inHoused);
             return (
               <button key={key} type="button" aria-pressed={on} onClick={() => update({ stage: key })}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[14px] font-medium transition-colors"
                 style={{
                   borderColor: on ? 'var(--accent)' : 'var(--line)',
                   background: on ? 'var(--accent)' : 'var(--surface)',
@@ -421,7 +421,7 @@ export function PipelinePage() {
               const on = filters.stage === key;
               return (
                 <button key={key} type="button" aria-pressed={on} onClick={() => update({ stage: on ? 'housed' : key })}
-                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded border px-2.5 text-[13px] font-medium"
                   style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
                   {STAGE_LABEL[key]}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{countOf(key)}</span>
                 </button>
@@ -533,7 +533,7 @@ export function PipelinePage() {
           <button
             key={p.label}
             onClick={() => setFilters(p.remove)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent-ink)] hover:bg-[var(--surface)]"
+            className="inline-flex items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent-ink)] hover:bg-[var(--surface)]"
             aria-label={`Remove filter ${p.label}`}
           >
             {p.label} <Icon name="x" size={12} />
@@ -749,7 +749,7 @@ function FilterSelect({ label, value, onChange, options }: {
 
 function SmallChip({ on, n, onClick, children }: { on: boolean; n: number; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-pressed={on} onClick={onClick} className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-medium"
+    <button type="button" aria-pressed={on} onClick={onClick} className="inline-flex min-h-[32px] items-center gap-1.5 rounded border px-2.5 text-[13px] font-medium"
       style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
       {children}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{n}</span>
     </button>

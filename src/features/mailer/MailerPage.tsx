@@ -246,7 +246,7 @@ export function MailerView({ list, data }: { list: Sendable[]; data: CouncilData
                   {agentRefused && <span className="text-[13px]" style={{ color: 'var(--note-fg)' }}>{agentRefused}</span>}
                   {settings.mailPartners.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
-                      {settings.mailPartners.map((p) => <button key={p.email} type="button" onClick={() => setAgent(p)} className="rounded-full border border-[var(--line-strong)] px-3 py-1.5 text-[13px] text-[var(--ink)] hover:border-[var(--accent)]">{p.name || p.email}</button>)}
+                      {settings.mailPartners.map((p) => <button key={p.email} type="button" onClick={() => setAgent(p)} className="rounded border border-[var(--line-strong)] px-3 py-1.5 text-[13px] text-[var(--ink)] hover:border-[var(--accent)]">{p.name || p.email}</button>)}
                     </div>
                   )}
                   <span className="text-[12px] text-[var(--ink-muted)]">An agent gets every home, each rent beside its LHA rate. Remembered for next time once sent.</span>
@@ -338,7 +338,7 @@ function Panel({ n, title, aside, children }: { n: number; title: string; aside?
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex items-center gap-2.5">
-        <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[12px] font-semibold text-[var(--accent-ink)]">{n}</span>
+        <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded bg-[var(--accent-soft)] text-[12px] font-semibold text-[var(--accent-ink)]">{n}</span>
         <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{title}</h3>
         {aside && <span className="ml-auto">{aside}</span>}
       </div>
@@ -365,8 +365,8 @@ function OneHome({ s }: { s: Sendable }) {
     <div className="flex flex-col gap-2">
       <div className="text-[14px] text-[var(--ink)]"><strong className="font-semibold">{mailAddress(s.property)}</strong><span className="block text-[13px] text-[var(--ink-muted)]">{mailType(s.property, s.checks)}</span></div>
       <div role="img" aria-label={`Rent ${moneyExact(rent)}, LHA rate ${moneyExact(r.rate)}, ${againstWords(r)}`}>
-        <div className="relative h-4 rounded-[4px] bg-[var(--surface-2)]">
-          <span className="absolute inset-y-0 left-0 rounded-r-[4px]" style={{ width: `${(rent / top) * 100}%`, background: s.over ? 'var(--viz-late)' : 'var(--viz-in)' }} />
+        <div className="relative h-4 rounded bg-[var(--surface-2)]">
+          <span className="absolute inset-y-0 left-0 rounded-r" style={{ width: `${(rent / top) * 100}%`, background: s.over ? 'var(--viz-late)' : 'var(--viz-in)' }} />
           <span className="absolute -bottom-1 -top-1 w-[2px]" style={{ left: `${(r.rate / top) * 100}%`, background: 'var(--ink)' }} />
         </div>
         <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-[13px] text-[var(--ink)]"><span>Rent <strong className="font-semibold">{moneyExact(rent)}</strong></span><span>LHA <strong className="font-semibold">{moneyExact(r.rate)}</strong>, {againstWords(r)}</span></div>
@@ -405,8 +405,8 @@ function AreaPicker({ pool, figures, poolSections, isIn, pick }: {
                 <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.heading)} className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_96px_44px] items-center gap-2 text-left" title="Pick homes one by one">
                   <span className="min-w-0"><span className="block break-words text-[13px] font-medium text-[var(--ink)]">{f.heading}</span><span className="block text-[12px] tabular-nums text-[var(--ink-muted)]">{f.low === f.high ? money(f.low) : `${money(f.low)} to ${money(f.high)}`}</span></span>
                   <span aria-hidden className="flex h-3 gap-[2px]">
-                    {f.within > 0 && <span className={f.over ? '' : 'rounded-r-[4px]'} style={{ width: `${(f.within / max) * 100}%`, background: 'var(--viz-in)' }} />}
-                    {f.over > 0 && <span className="rounded-r-[4px]" style={{ width: `${(f.over / max) * 100}%`, background: 'var(--viz-late)' }} />}
+                    {f.within > 0 && <span className={f.over ? '' : 'rounded-r'} style={{ width: `${(f.within / max) * 100}%`, background: 'var(--viz-in)' }} />}
+                    {f.over > 0 && <span className="rounded-r" style={{ width: `${(f.over / max) * 100}%`, background: 'var(--viz-late)' }} />}
                   </span>
                   <span className="flex items-center justify-end gap-1 text-[13px] font-semibold tabular-nums text-[var(--ink)]">{n < homes.length && n > 0 ? `${n}/` : ''}{f.homes}<Icon name="chevronDown" size={12} className={`text-[var(--ink-muted)] ${isOpen ? 'rotate-180' : ''}`} /></span>
                 </button>
@@ -428,7 +428,7 @@ function AreaPicker({ pool, figures, poolSections, isIn, pick }: {
   );
 }
 
-const Key = ({ colour, children }: { colour: string; children: ReactNode }) => <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: colour }} />{children}</span>;
+const Key = ({ colour, children }: { colour: string; children: ReactNode }) => <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded" style={{ background: colour }} />{children}</span>;
 
 /** Which councils get it: London on a small map to tap, the count, and everyone by name when opened. */
 function Councils({ to, off, setOff, recent, sends, going, addresses, chosen, mode, alert, includeLondon, setIncludeLondon, outsideHome, found, borough }: {

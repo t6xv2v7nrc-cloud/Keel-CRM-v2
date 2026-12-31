@@ -79,7 +79,7 @@ function BackPanel({ applicant, to, onClose }: { applicant: Applicant; to: Appli
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Why">
         {BACK_REASONS.map((r) => (
           <button key={r} type="button" aria-pressed={reason === r} onClick={() => setReason(reason === r ? '' : r)}
-            className={`inline-flex min-h-[36px] items-center rounded-full border px-3 text-[13px] font-medium ${reason === r ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>{r}</button>
+            className={`inline-flex min-h-[36px] items-center rounded border px-3 text-[13px] font-medium ${reason === r ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>{r}</button>
         ))}
       </div>
       <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} aria-label={reason === 'Other' ? 'Say why' : 'Anything to add'} placeholder={reason === 'Other' ? 'Say why' : 'Anything to add (optional)'}

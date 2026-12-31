@@ -80,7 +80,7 @@ export function CardHeader({
       <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{title}</h3>
       {badge && badge.count > 0 && (
         <span key={badge.count} title={`${badge.count} ${badge.what}`}
-          className={`keel-bump grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-[11px] font-bold leading-none ${badge.late ? 'bg-[var(--gold)] text-[var(--on-gold)]' : 'bg-[var(--accent)] text-[var(--on-accent)]'}`}>
+          className={`keel-bump grid h-5 min-w-5 shrink-0 place-items-center rounded px-1.5 text-[11px] font-bold leading-none ${badge.late ? 'bg-[var(--gold)] text-[var(--on-gold)]' : 'bg-[var(--accent)] text-[var(--on-accent)]'}`}>
           <span aria-hidden>{badge.count > 99 ? '99+' : badge.count}</span>
           <span className="sr-only">{`, ${badge.count} ${badge.what}`}</span>
         </span>

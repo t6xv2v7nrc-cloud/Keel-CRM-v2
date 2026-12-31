@@ -57,7 +57,7 @@ export function Help({ topic, title, children }: { topic?: HelpTopic; title?: st
         aria-controls={open ? id : undefined}
         aria-label={`Help: ${heading}`}
         title="What is this?"
-        className={`inline-grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border align-middle font-[var(--font-body)] text-[11px] font-bold leading-none transition-colors ${
+        className={`inline-grid h-[18px] w-[18px] shrink-0 place-items-center rounded border align-middle font-[var(--font-body)] text-[11px] font-bold leading-none transition-colors ${
           open ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]'
             : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]'}`}
       >

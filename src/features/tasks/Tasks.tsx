@@ -67,7 +67,7 @@ function TaskRow({ task: t, showAbout }: { task: Task; showAbout?: boolean }) {
   return (
     <li className="flex items-start gap-3 py-2">
       <button type="button" role="checkbox" aria-checked={!!t.done_at} aria-label={`${t.done_at ? 'Not done' : 'Done'}: ${t.title}`} disabled={finish.isPending} onClick={tick}
-        className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors ${t.done_at ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]' : 'border-[var(--line-strong)] text-transparent hover:border-[var(--accent)] hover:text-[var(--accent)]'}`}>
+        className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded border-2 transition-colors ${t.done_at ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]' : 'border-[var(--line-strong)] text-transparent hover:border-[var(--accent)] hover:text-[var(--accent)]'}`}>
         <Icon name="check" size={13} strokeWidth={3} />
       </button>
       <div className="min-w-0 flex-1">

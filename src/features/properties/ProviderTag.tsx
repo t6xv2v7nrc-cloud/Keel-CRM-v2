@@ -33,7 +33,7 @@ export function ProviderKey({ shares, picked = null, onPick }: { shares: Share[]
         return (
           <button key={s.key} type="button" aria-pressed={on} onClick={() => onPick(on ? null : s.key)}
             title={on ? 'Show everyone\'s homes again' : `Show only the homes from ${s.name}`}
-            className={`pointer-events-auto inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 bg-[var(--surface)] px-2.5 text-[13px] font-semibold text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity ${on ? 'border-[var(--ink)]' : 'border-transparent hover:border-[var(--line-strong)]'} ${picked && !on ? 'opacity-70' : ''}`}>
+            className={`pointer-events-auto inline-flex min-h-9 items-center gap-1.5 rounded border-2 bg-[var(--surface)] px-2.5 text-[13px] font-semibold text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity ${on ? 'border-[var(--ink)]' : 'border-transparent hover:border-[var(--line-strong)]'} ${picked && !on ? 'opacity-70' : ''}`}>
             <ProviderDot hex={s.hex} size={12} />{s.tag}<span className="font-medium tabular-nums text-[var(--ink-muted)]">{s.n}</span>
             {on && <Icon name="x" size={12} />}
           </button>

@@ -212,7 +212,7 @@ function Dock() {
         <span aria-hidden className="keel-lens absolute inset-y-0 left-0" style={{ width: `${100 / NAV.length}%`, transform: `translateX(${Math.max(0, at) * 100}%)`, opacity: at < 0 ? 0 : 1 }} />
         {NAV.map((item, i) => (
           <NavLink key={item.to} to={item.to} end={item.to === '/'}
-            className={`relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-[19px] text-[9px] leading-none min-[360px]:text-[10.5px] ${i === at ? 'font-semibold text-white' : 'font-medium text-[#DCE6F4]'}`}>
+            className={`relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded text-[9px] leading-none min-[360px]:text-[10.5px] ${i === at ? 'font-semibold text-white' : 'font-medium text-[#DCE6F4]'}`}>
             <span className={i === at ? 'text-[var(--gold)]' : ''}><Icon name={item.icon} size={20} /></span>
             <span>{item.label}</span>
           </NavLink>

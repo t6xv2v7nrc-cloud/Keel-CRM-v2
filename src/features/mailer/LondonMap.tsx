@@ -36,7 +36,7 @@ export function LondonMap({ reach, homes, onToggle }: { reach: (borough: string)
         ))}
       </svg>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[var(--ink-muted)]">
-        {used.map((r) => <span key={r} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-[3px]" style={{ background: REACH[r].colour, opacity: REACH[r].opacity }} />{REACH[r].words}</span>)}
+        {used.map((r) => <span key={r} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded" style={{ background: REACH[r].colour, opacity: REACH[r].opacity }} />{REACH[r].words}</span>)}
         {states.some((b) => b.n > 0) && <span>Numbers are homes in this email</span>}
       </div>
     </div>

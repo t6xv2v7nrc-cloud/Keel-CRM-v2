@@ -1,11 +1,11 @@
 /* The property map: grey-blue OpenStreetMap tiles so the pins, in Keel's blue and gold, stand out. */
-.keel-map { background: var(--paper-2); border-radius: 12px; font-family: var(--font-body); z-index: 0; }
+.keel-map { background: var(--paper-2); border-radius: 2px; font-family: var(--font-body); z-index: 0; }
 .keel-map.is-full { border-radius: 0; }
 .keel-map .leaflet-tile-pane { filter: grayscale(1) sepia(0.18) hue-rotate(180deg) saturate(0.7) brightness(1.04) contrast(0.9); }
 [data-theme='dark'] .keel-map .leaflet-tile-pane { filter: grayscale(1) invert(1) sepia(0.2) hue-rotate(180deg) brightness(0.75) contrast(0.9); }
 .keel-map .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink-muted); font-size: 11px; }
 .keel-map .leaflet-control-attribution a { color: var(--link); }
-.keel-map .leaflet-bar { border: 1px solid var(--line-strong); box-shadow: var(--shadow-card); border-radius: 10px; overflow: hidden; }
+.keel-map .leaflet-bar { border: 1px solid var(--line-strong); box-shadow: var(--shadow-card); border-radius: 2px; overflow: hidden; }
 .keel-map .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
 /* fingers need bigger buttons than a mouse */
 @media (pointer: coarse) {
@@ -67,7 +67,7 @@
 
 /* Housing officers: a square per council with how many officers; dark when someone there can be emailed */
 .keel-officer {
-  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 2px;
   font: 700 13px/1 var(--font-body); cursor: pointer;
   background: var(--ink); color: var(--surface); border: 2px solid var(--surface);
   box-shadow: 0 2px 6px rgba(11, 35, 66, 0.35);
@@ -77,7 +77,7 @@
 
 /* A provider's office: a white sign edged in their colour, with their tag from about a borough across */
 .keel-office {
-  display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; height: 28px; border-radius: 8px; white-space: nowrap;
+  display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; height: 28px; border-radius: 2px; white-space: nowrap;
   background: #FFFFFF; color: var(--p); border: 2.5px solid var(--p); cursor: pointer; box-shadow: 0 2px 6px rgba(11, 35, 66, 0.35);
 }
 /* two offices too close for a sign each: how many, ringed with both colours */
@@ -100,6 +100,6 @@
 
 .keel-map .leaflet-tooltip {
   background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
-  box-shadow: var(--shadow-pop); border-radius: 8px; font-size: 13px; padding: 6px 8px;
+  box-shadow: var(--shadow-pop); border-radius: 2px; font-size: 13px; padding: 6px 8px;
 }
 .keel-map .leaflet-tooltip-top::before { border-top-color: var(--line-strong); }

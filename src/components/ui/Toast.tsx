@@ -70,7 +70,7 @@ function ToastCard({ toast: t, onGone }: { toast: Toast; onGone: (id: number) =>
     <div role={t.tone === 'danger' ? 'alert' : 'status'} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHeld(true); }} onPointerLeave={() => setHeld(false)}
       className="pointer-events-auto relative flex items-start gap-3 overflow-hidden keel-glass rounded-lg py-3 pl-3 pr-2 text-[15px]"
       style={{ color: k.fg, animation: t.leaving ? `keel-toast-out ${LEAVE_MS}ms ease-in both` : 'keel-toast-in var(--dur-slow) var(--ease-spring) both' }}>
-      <span className="mt-px grid h-6 w-6 shrink-0 place-items-center rounded-full" style={{ background: k.mark, color: k.markFg }}>
+      <span className="mt-px grid h-6 w-6 shrink-0 place-items-center rounded" style={{ background: k.mark, color: k.markFg }}>
         <Icon name={k.icon} size={14} strokeWidth={2.4} />
       </span>
       <span className="min-w-0 flex-1 pt-0.5 [overflow-wrap:anywhere]">{t.message}</span>

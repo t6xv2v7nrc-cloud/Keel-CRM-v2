@@ -73,7 +73,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-[15px] font-medium text-[var(--ink)]">How it looks</span>
-          <div className="whitespace-pre-wrap rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
+          <div className="whitespace-pre-wrap rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
             {/* WhatsApp shows *this* in bold */}
             {clientMessage('[Client]', [SAMPLE], myName ?? '[Your name]', draft.whatsappMessage).split(/\*([^*\n]+)\*/)
               .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}
@@ -106,7 +106,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
               </button>
             )}
           </div>
-          <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
+          <div className="whitespace-pre-wrap self-start rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
             {viewingMessage(draft[viewingKind], { clientName: '[Client]', address: 'Ballards Lane, North Finchley N12 0DA', when: 'Thursday 2 October, 2pm', oldWhen: 'Wednesday 1 October, 11am', myName: myName ?? '[Your name]' })}
           </div>
         </div>
@@ -133,7 +133,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
               <button type="button" onClick={() => set(answerKind, answerDefault)} className="self-start text-[13px] text-[var(--link)] hover:underline">Use the standard wording</button>
             )}
           </div>
-          <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
+          <div className="whitespace-pre-wrap self-start rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
             {answerKind === 'askMessage' ? askText('[Client]', sampleQuestions(), myName ?? '[Your name]', draft.askMessage) : answerKind === 'waitingMessage' ? waitingMessage('[Client]', myName ?? '[Your name]', draft.waitingMessage)
               : clientRejectText({ full_name: '[Client]' }, 'Outside the areas we cover', myName ?? '[Your name]', draft.rejectMessage)}
           </div>
@@ -155,7 +155,7 @@ export function WhatsAppSettings({ draft, set }: { draft: AppSettings; set: <K e
               </button>
             )}
           </div>
-          <div className="whitespace-pre-wrap self-start rounded-lg rounded-tr-none bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
+          <div className="whitespace-pre-wrap self-start rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)] [overflow-wrap:anywhere]">
             {recommendText({ full_name: '[Client]' }, myName ?? '[Your name]', draft)}
           </div>
         </div>
