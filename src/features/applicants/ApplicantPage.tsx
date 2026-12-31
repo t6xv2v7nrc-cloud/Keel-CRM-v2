@@ -445,9 +445,9 @@ function SuitableRow({ x, applicant, prospect, ctx, sent, ask, backup = false }:
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       {!ask && !backup && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
       <div className="min-w-0 flex-1 basis-[260px]" title={[m.line, ...m.warnings.map((w) => w.words), ...m.cautions.map((c) => `Check: ${c}`), m.income.words ? `Keel could expect: ${m.income.words}` : null].filter(Boolean).join('\n')}>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="block text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           {!ask && !backup && <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
-          <span className="text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
           {/* the line under it, or what to ask, already says how far over */}
           {!m.lha?.withinTopUp && !ask && !backup && <LhaChip property={p} />}
           <IncomeTag income={m.income} prospect={prospect} />
@@ -460,7 +460,7 @@ function SuitableRow({ x, applicant, prospect, ctx, sent, ask, backup = false }:
           {backup && sizeNote(m) && <> · <span className="keel-due">{brief(sizeNote(m)!)}</span></>}
           {!m.warnings.length && !backup && m.cautions[0] && <> · <span className="keel-due">{brief(m.cautions[0])}</span></>}
         </div>
-        {(m.warnings.length > 0 || ask || backup) && <div className="mt-1 flex flex-wrap gap-1">{ask && <AskChip ask={ask} />}{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={m.warnings} /></div>}
+        {(m.warnings.length > 0 || ask || backup) && <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5">{ask && <AskChip ask={ask} />}{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={m.warnings} /></div>}
         {why && prospect && <ProspectWhy prospect={prospect} ctx={ctx} />}
       </div>
       <div className="flex shrink-0 items-center gap-2">

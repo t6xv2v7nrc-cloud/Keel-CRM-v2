@@ -14,8 +14,8 @@ export function OutreachChip({ applicant: a }: { applicant: Applicant }) {
   if (!st || st.status === 'sent' || st.status === 'replied') return null;
   return (
     <span title={`WhatsApp outreach: ${st.words}`}
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-medium ${st.status === 'no_reply' ? 'keel-flag' : 'bg-[var(--chip-bg)] text-[var(--chip-fg)]'}`}>
-      <Icon name="chat" size={12} />{OUTREACH_WORDS[st.status]}{st.status === 'no_reply' && st.days !== null ? ` ${st.days}d` : ''}
+      className={`text-[13px] ${st.status === 'no_reply' ? 'keel-due font-medium' : 'text-[var(--ink-muted)]'}`}>
+      {OUTREACH_WORDS[st.status]}{st.status === 'no_reply' && st.days !== null ? ` for ${st.days} ${st.days === 1 ? 'day' : 'days'}` : ''}
     </span>
   );
 }

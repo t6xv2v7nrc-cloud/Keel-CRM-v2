@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '../../components/ui';
+import { InTheWay } from './MatchBits';
 import { letGo, RULE_LABEL } from '../../lib/matchRules';
 import type { Hidden, Stop } from '../../lib/matchRules';
 
@@ -85,14 +86,12 @@ export function Backups<T>({ load, stopsOf, idOf, what, sub, start = [], startOp
 export const sizeNote = (m: { stops: Stop[]; cautions: string[] }) =>
   (m.stops.some((s) => ['size', 'too_big', 'wants_1bed', 'one_room'].includes(s.rule)) ? undefined : m.cautions.find((c) => /igger than|^Smaller than|^Size not stated|^En-suite studio/.test(c)));
 
-/** What is in the way, each on its own chip: red over their LHA, amber for the rest. */
+/** What is in the way, each in its own words: red over their LHA, a gold mark for the rest. */
 export function StopChips({ stops }: { stops: Stop[] }) {
   return (
     <>
       {stops.map((s) => (
-        <span key={s.rule} className={`inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold ${s.rule === 'over_lha' ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : 'keel-flag'}`}>
-          <Icon name="alert" size={12} className="mt-[2px] shrink-0" />{s.why}
-        </span>
+        <InTheWay key={s.rule} red={s.rule === 'over_lha'}>{s.why}</InTheWay>
       ))}
     </>
   );

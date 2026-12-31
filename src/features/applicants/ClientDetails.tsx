@@ -362,7 +362,7 @@ function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p
       {reading.understood.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 pt-1.5 text-[13px] text-[var(--ink-muted)]">
           Property matching already reads:
-          {reading.understood.map((u) => <span key={u} className="rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[12px] text-[var(--chip-fg)]">{u}</span>)}
+          <span className="text-[var(--ink)]">{reading.understood.join(', ')}</span>
         </div>
       )}
     </div>
@@ -420,7 +420,7 @@ function Accuracy({ c }: { c: number }) {
   const word = confidenceWord(c);
   const colour = word === 'High' ? 'var(--accent)' : word === 'Medium' ? 'color-mix(in srgb, var(--accent) 45%, var(--paper-2))' : 'var(--ink-faint)';
   return (
-    <span className="inline-flex items-center gap-1.5 rounded bg-[var(--surface)] px-2 py-0.5 text-[12px] text-[var(--ink-muted)]" title={`Accuracy: ${pct}% (${word.toLowerCase()})`}>
+    <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--ink-muted)]" title={`Accuracy: ${pct}% (${word.toLowerCase()})`}>
       <span className="relative h-1.5 w-8 overflow-hidden rounded bg-[var(--paper-2)]">
         <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${pct}%`, background: colour }} />
       </span>

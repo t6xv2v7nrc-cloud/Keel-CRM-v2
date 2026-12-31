@@ -51,7 +51,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
       <CardHeader icon="user" title="Profile" sub={sub || undefined} help="profile" open={fold.open} onToggle={fold.toggle}
         badge={{ count: (gaps.length || p.toAsk.length) + (p.householdCheck ? 1 : 0) + (sar ? 1 : 0), what: 'to ask or check' }} />
       {fold.open && (
-        <div className="flex flex-col gap-4 px-5 py-4">
+        <div className="flex flex-col gap-4 px-4 pb-4 pt-2 sm:px-5">
           <p className="m-0 text-[15px] leading-relaxed text-[var(--ink)]">{p.summary}</p>
 
           {sar && (

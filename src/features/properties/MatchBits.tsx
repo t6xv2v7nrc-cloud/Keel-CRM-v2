@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Icon } from '../../components/ui';
 import { money } from '../../lib/format';
 import { rentShown } from '../../lib/lha';
@@ -5,7 +6,7 @@ import type { CloseMatch, Income, RuleProperty, Warning } from '../../lib/matchR
 import { gapWords } from '../../lib/clientProfile';
 import { askForInfo } from '../applicants/AskInfo';
 import { chanceWords, whyWords } from '../../lib/prospects';
-import type { Ease, Prospect, ProspectContext } from '../../lib/prospects';
+import type { Prospect, ProspectContext } from '../../lib/prospects';
 import type { Strength } from '../../lib/propertyMatch';
 
 /** The rules' warnings on a match: red over LHA (shown on request), amber outside London, age not known, benefit cap. */
@@ -15,15 +16,20 @@ const inBrief = (words: string) => {
   return short.charAt(0).toUpperCase() + short.slice(1);
 };
 
+/** Something to check or in the way, in words: red with its icon for a stop, a gold mark for the rest. */
+export function InTheWay({ red = false, title, children }: { red?: boolean; title?: string; children: ReactNode }) {
+  return red
+    ? <span title={title} className="inline-flex max-w-full items-start gap-1.5 text-[13px] font-medium text-[var(--danger)]"><Icon name="alert" size={13} className="mt-[3px] shrink-0" /><span>{children}</span></span>
+    : <span title={title} className="keel-due text-[13px] font-medium">{children}</span>;
+}
+
 export function RuleWarnings({ warnings, first = false, brief = false }: { warnings: Warning[]; first?: boolean; brief?: boolean }) {
   const list = first ? warnings.slice(0, 1) : warnings;
   if (!list.length) return null;
   return (
     <>
       {list.map((w) => (
-        <span key={w.words} title={brief ? w.words : undefined} className={`inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold ${w.tone === 'red' ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : 'keel-flag'}`}>
-          <Icon name={w.tone === 'red' ? 'x' : 'alert'} size={12} className="mt-[2px] shrink-0" />{brief ? inBrief(w.words) : w.words}
-        </span>
+        <InTheWay key={w.words} red={w.tone === 'red'} title={brief ? w.words : undefined}>{brief ? inBrief(w.words) : w.words}</InTheWay>
       ))}
     </>
   );
@@ -36,21 +42,13 @@ export function IncomeTag({ income, prospect = null }: { income: Income; prospec
   const strong = income.incentive !== null || income.likely;
   const label = prospect?.worthWords ?? income.words;
   return (
-    <span title="What Keel could expect"
-      className="inline-flex max-w-full items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
-      style={strong ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' } : { background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
-      <Icon name="pound" size={11} className="shrink-0" />{label}
-    </span>
+    <span title="What Keel could expect" className={`text-[13px] ${strong ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>{label}</span>
   );
 }
 
 /** What to ask before a home could fit: "£60 over their LHA: ask what they can add each month". */
 export function AskChip({ ask }: { ask: string }) {
-  return (
-    <span className="keel-flag inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold">
-      <Icon name="alert" size={12} className="mt-[2px] shrink-0" />{ask}
-    </span>
-  );
+  return <InTheWay>{ask}</InTheWay>;
 }
 
 /** When nothing fits: the homes with one thing in the way, and what to ask about each. */
@@ -71,38 +69,30 @@ export function CloseList<P extends RuleProperty>({ items }: { items: CloseMatch
   );
 }
 
-const STRENGTH_STYLE: Record<Strength, { label: string; bg: string; fg: string }> = {
-  strong: { label: 'Strong', bg: 'var(--strong-bg)', fg: 'var(--strong-fg)' },
-  good: { label: 'Good', bg: 'var(--good-bg)', fg: 'var(--good-fg)' },
-  possible: { label: 'Possible', bg: 'var(--possible-bg)', fg: 'var(--possible-fg)' },
+const STRENGTH_STYLE: Record<Strength, { label: string; fg: string }> = {
+  strong: { label: 'Strong', fg: 'var(--accent-ink)' },
+  good: { label: 'Good', fg: 'var(--ink)' },
+  possible: { label: 'Possible', fg: 'var(--ink-muted)' },
 };
 
 /** "Strong 86": how well they fit, as a word and a score out of 100. */
 export function FitBadge({ strength, fit }: { strength: Strength; fit: number | null }) {
   const x = STRENGTH_STYLE[strength];
   return (
-    <span title={fit !== null ? `Fit ${fit} out of 100` : undefined} className="inline-flex w-[84px] shrink-0 items-center justify-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: x.bg, color: x.fg }}>
-      {x.label}{fit !== null && <span className="tabular-nums opacity-80">{fit}</span>}
+    <span title={fit !== null ? `Fit ${fit} out of 100` : undefined} className="inline-flex shrink-0 items-baseline gap-1 text-[13px] font-semibold sm:w-[84px]" style={{ color: x.fg }}>
+      {x.label}{fit !== null && <span className="tabular-nums">{fit}</span>}
     </span>
   );
 }
 
-const EASE_STYLE: Record<Ease, { bg: string; fg: string }> = {
-  easy: { bg: 'var(--accent)', fg: 'var(--on-accent)' },
-  fair: { bg: 'var(--good-bg)', fg: 'var(--good-fg)' },
-  hard: { bg: 'var(--possible-bg)', fg: 'var(--possible-fg)' },
-  long_shot: { bg: 'var(--possible-bg)', fg: 'var(--possible-fg)' },
-};
-
 /** "Easy money · 70%", "45% to place", "Hard work · 15%": tap for why. */
 export function ProspectTag({ prospect, open, onToggle }: { prospect: Prospect; open: boolean; onToggle: () => void }) {
-  const s = EASE_STYLE[prospect.ease];
   const words = prospect.label ? `${prospect.label} · ${chanceWords(prospect)}` : `${chanceWords(prospect)} to place`;
   return (
     <button type="button" onClick={onToggle} aria-expanded={open} title="Chance this ends in a placement: tap for why"
-      className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: s.bg, color: s.fg }}>
-      <Icon name="trend" size={11} />{words}
-      {prospect.expected !== null && prospect.expected > 0 && <span className="font-medium opacity-90">· ≈{money(prospect.expected)}{prospect.estimated ? ' estimated' : prospect.brings === 'incentive' ? ' with incentive' : ' fee only'}</span>}
+      className={`keel-ask relative text-left text-[13px] text-[var(--link)] hover:underline ${prospect.ease === 'easy' ? 'font-semibold' : 'font-medium'}`}>
+      {words}
+      {prospect.expected !== null && prospect.expected > 0 && <span className="font-normal"> · ≈{money(prospect.expected)}{prospect.estimated ? ' estimated' : prospect.brings === 'incentive' ? ' with incentive' : ' fee only'}</span>}
     </button>
   );
 }

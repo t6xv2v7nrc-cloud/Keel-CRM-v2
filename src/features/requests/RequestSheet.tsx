@@ -54,10 +54,8 @@ export function RequestChip({ request, providers }: { request: ProviderRequest; 
   const tag = providers.find((p) => p.id === request.provider_id)?.tag ?? 'provider';
   const due = request.follow_up_at && new Date(request.follow_up_at) <= new Date();
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-medium ${
-      due ? 'keel-flag' : 'bg-[var(--chip-bg)] text-[var(--chip-fg)]'}`}
-      title={`${request.property_address}${due ? '. Chase due' : ''}`}>
-      <Icon name="send" size={11} /> {REQUEST_LABEL[request.type].done} · {tag} · {timeAgo(request.sent_at)}
+    <span className={`text-[13px] ${due ? 'keel-due font-medium' : 'text-[var(--ink-muted)]'}`} title={`${request.property_address}${due ? '. Chase due' : ''}`}>
+      {REQUEST_LABEL[request.type].done} · {tag} · {timeAgo(request.sent_at)}{due ? ', chase due' : ''}
     </span>
   );
 }
