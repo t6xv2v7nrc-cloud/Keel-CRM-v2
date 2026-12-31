@@ -208,6 +208,8 @@ export interface AppSettings {
   colourNames: Record<string, string>;
   /** The soft shading behind each Pipeline row: how hot the referral is, how new it is, or none. */
   pipelineShading: 'heat' | 'age' | 'off';
+  /** How the Pipeline opens for this person: the buckets, or the list as it always was (pipelineView.ts). */
+  pipelineView: 'buckets' | 'classic';
   /** This person's job title, under their name in the mailer's signature. */
   jobTitle: string;
   /** Partner agents this person sends lists to from the Mailer (not councils): remembered so they need typing once. */
@@ -516,6 +518,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   noDepositProviders: [],
   colourNames: {},
   pipelineShading: 'heat',
+  pipelineView: 'buckets',
   targets: DEFAULT_TARGETS,
   focusBoroughs: ['Harrow', 'Hounslow', 'Hillingdon', 'Croydon', 'Haringey', 'Islington'],
   wishlistBoroughs: ['Sutton', 'Kingston upon Thames'],
@@ -530,7 +533,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 /** Settings each person sets for themselves; everything else is shared by the team. */
-const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients', 'clientColours', 'colourNames', 'pipelineShading', 'jobTitle', 'mailPartners'] as const;
+const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients', 'clientColours', 'colourNames', 'pipelineShading', 'pipelineView', 'jobTitle', 'mailPartners'] as const;
 type PersonalKey = (typeof PERSONAL_KEYS)[number];
 export type MySettings = Pick<AppSettings, PersonalKey>;
 export type TeamSettings = Omit<AppSettings, PersonalKey>;

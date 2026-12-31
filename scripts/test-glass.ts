@@ -61,7 +61,7 @@ check('the navy is frosted, not shiny: no light along the top of the dock, its p
 })());
 check('a device that asks for less transparency gets solid', /prefers-reduced-transparency: reduce\)[^{]*\{ :root \{ --glass: 0 !important/.test(css));
 
-const html = readFileSync('index.html', 'utf8'), index = readFileSync('src/index.css', 'utf8'), pipe = readFileSync('src/features/pipeline/PipelinePage.tsx', 'utf8');
+const html = readFileSync('index.html', 'utf8'), index = readFileSync('src/index.css', 'utf8'), pipe = readFileSync('src/features/pipeline/Classic.tsx', 'utf8');
 check('set before the first paint, from the same place', html.includes("localStorage.getItem('keel-glass')") && html.includes("setProperty('--glass'"));
 check('the standard is the same in both places', css.includes(`:root { --glass: ${GLASS_STANDARD / 100}; }`));
 check('the Pipeline list is solid', pipe.includes('keel-plain') && /\.keel-plain \{ --pane-a: 1; \}/.test(index));

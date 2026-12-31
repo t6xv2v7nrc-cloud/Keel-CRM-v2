@@ -326,6 +326,9 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           <Row icon="clock" title="Leads go cold after" text="A lead or referral with no property in play, no next step booked and nothing moving for this long. Home offers to move them all to Lost in one tap (0 means never).">
             <NumberField label="Days" value={draft.coldAfterDays} min={0} onChange={(v) => set('coldAfterDays', v)} />
           </Row>
+          <Row icon="clock" title="Clients count as cooled off after" text="Nobody has been in touch either way for this long, and no next step is booked. They go to Cooled off on the Pipeline, to be warmed up or closed.">
+            <NumberField label="Days" value={draft.quietDays} min={1} onChange={(v) => set('quietDays', v)} />
+          </Row>
           <Row icon="clock" title="Look again at clients on ice after" text="Someone on ice with no return date for this long is listed under On ice on the Pipeline, for you to set a date or close them (0 means never).">
             <NumberField label="Days" value={draft.iceReviewDays} min={0} onChange={(v) => set('iceReviewDays', v)} />
           </Row>

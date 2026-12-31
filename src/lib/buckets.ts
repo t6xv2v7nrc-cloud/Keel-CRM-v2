@@ -101,6 +101,9 @@ export function quietOf(a: Applicant, contactAt: string | null, now = new Date()
 
 export interface Owed { kind: 'reply' | 'record' | 'outcome' | 'step'; late: boolean; words: string }
 
+/** A day near enough to say without its year: "Mon 28 Dec". An older one keeps it: "28 Dec 2025". */
+const dayOf = (iso: string, now: Date) => (Math.abs(now.getTime() - Date.parse(iso)) < 180 * DAY ? shortDay(iso.length === 10 ? `${iso}T12:00:00` : iso) : shortDate(iso));
+
 /** What someone is waiting for today: the officer's first reply, a viewing to record, its outcome to send back, or a next
  *  step due. The late ones first. The same rules triage uses for what is late. */
 export function owedToday(a: Applicant, deals: Deal[], now = new Date()): Owed[] {
@@ -108,7 +111,7 @@ export function owedToday(a: Applicant, deals: Deal[], now = new Date()): Owed[]
   const reply = replyState(a, now);
   if (reply?.waiting) out.push({ kind: 'reply', late: reply.overdue, words: reply.overdue ? 'Their officer is still waiting for a first reply' : 'Their officer is owed a first reply' });
   const sent = deals.filter(wasSent);
-  for (const d of toRecord(sent, now)) out.push({ kind: 'record', late: now.getTime() - Date.parse(d.viewing_at!) > 2 * 3_600_000, words: `Viewing on ${shortDate(d.viewing_at)} to record` });
+  for (const d of toRecord(sent, now)) out.push({ kind: 'record', late: now.getTime() - Date.parse(d.viewing_at!) > 2 * 3_600_000, words: `Viewing on ${dayOf(d.viewing_at!, now)} to record` });
   for (const d of sent) {
     const back = outcomeBack(d, a, now);
     if (back?.waiting) out.push({ kind: 'outcome', late: back.overdue, words: 'Their officer is owed how the viewing went' });
@@ -116,7 +119,7 @@ export function owedToday(a: Applicant, deals: Deal[], now = new Date()): Owed[]
   const today = isoDay(now);
   if (a.next_call_at && a.next_call_at <= today) {
     const late = a.next_call_at < today;
-    out.push({ kind: 'step', late, words: late ? `Next step was due ${shortDate(a.next_call_at)}` : 'Next step due today' });
+    out.push({ kind: 'step', late, words: late ? `Next step was due ${dayOf(a.next_call_at, now)}` : 'Next step due today' });
   }
   return out.sort((x, y) => Number(y.late) - Number(x.late));
 }
@@ -159,7 +162,7 @@ function inPlay(a: Applicant, mine: Deal[], quiet: Quiet, now: Date, quietDays: 
   if (offer) return offer.status === 'accepted' ? 'Offer accepted, moving in' : 'Offer made, waiting for an answer';
   const viewing = live.find((d) => d.status === 'viewing') ?? live.find((d) => AT_VIEWING.has(d.status));
   if (viewing?.status === 'viewed') return 'Viewed a home, waiting for an answer';
-  if (viewing) return !viewing.viewing_at ? 'Viewing being booked' : Date.parse(viewing.viewing_at) > now.getTime() ? `Viewing booked for ${shortDay(viewing.viewing_at)}` : `Viewing on ${shortDate(viewing.viewing_at)}, not recorded`;
+  if (viewing) return !viewing.viewing_at ? 'Viewing being booked' : Date.parse(viewing.viewing_at) > now.getTime() ? `Viewing booked for ${shortDay(viewing.viewing_at)}` : `Viewing on ${dayOf(viewing.viewing_at, now)}, not recorded`;
   const recent = (d: Deal) => now.getTime() - Date.parse(d.updated_at) < quietDays * DAY;
   if (live.some((d) => isGoing(d) && recent(d))) return 'Interested in a home';
   if (live.some(recent) && quiet.days < quietDays) return 'Sent a home, waiting to hear';
@@ -186,7 +189,7 @@ export function placeOf(a: Applicant, mine: Deal[], x: Omit<BucketInput, 'deals'
   if (quiet.days >= quietDays && !a.next_call_at) return put('cooled', quiet.words);
   const gaps = gapsOf(a);
   if (gaps.length) return put('missing', `Missing: ${gapWords(gaps)}`);
-  return put('ready', a.next_call_at ? `Next step booked for ${shortDate(a.next_call_at)}` : 'Everything matching needs is there');
+  return put('ready', a.next_call_at ? `Next step booked for ${dayOf(a.next_call_at, now)}` : 'Everything matching needs is there');
 }
 
 export interface Buckets { by: Record<BucketKey, Placed[]>; of: Map<string, Placed>; total: number }

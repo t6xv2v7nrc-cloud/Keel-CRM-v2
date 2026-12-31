@@ -1,68 +1,42 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { gapsOf } from '../../lib/prospects';
-import { useApplicants, useCalls, useDeals, useKeptEmails, useLastContacts, useLostLines, useMerges, useNotDuplicates, useOfficers, usePeople, useProviders, useRequests, useSettings } from '../../lib/hooks';
-import { CHANNEL_LABEL } from '../../lib/contacts';
-import { NeedsBadge } from '../applicants/AskInfo';
-import type { LastContact } from '../../lib/contacts';
-import { Button, Card, Help, IceBadge, Icon, Menu, NewBadge, PageHeader, PageSkeleton, UrgentChip, useLandOn, useShowMore } from '../../components/ui';
+import { useApplicants, useCalls, useContactLines, useDeals, useKeptEmails, useLastContacts, useLostLines, useMerges, useNotDuplicates, useOfficers, usePatchMySettings, usePeople, useSettings } from '../../lib/hooks';
+import { Button, Card, Help, Icon, Menu, PageHeader, PageSkeleton, useLandOn } from '../../components/ui';
 import { HousingOfficersBox } from './Officers';
 import { DuplicatesBox } from './Duplicates';
 import { EmailsToFixBox } from './EmailsToFix';
 import { emailsToFix } from '../../lib/emailsToFix';
-import { StarButton } from './Star';
-import { ColourAvatar, ColourLegend, ShadeSelect } from './Colour';
-import { colourHex, colourKey, colourName, coloursInUse, shadingOf, washCss, washOf } from '../../lib/clientColours';
+import { colourKey, colourName } from '../../lib/clientColours';
 import { AwaitingReply } from './AwaitingReply';
-import { useStageChange } from '../applicants/StageAsk';
-import { iceToReview, lostCounts, lostReasons, LOST_GROUPS, stageAgeWords } from '../../lib/stageRules';
-import { OutreachChip, OutreachPaste } from './Outreach';
-import { hasOutreach, outreachOf } from '../../lib/outreach';
-import { activeSettings } from '../../lib/settings';
+import { iceToReview, lostCounts, lostReasons, LOST_GROUPS } from '../../lib/stageRules';
+import { OutreachPaste } from './Outreach';
+import { hasOutreach } from '../../lib/outreach';
 import { duplicateGroups } from '../../lib/duplicates';
-import { callState, dayLabel, dayWord, lastCallMap, todayIso } from '../../lib/calls';
-import { readNotes } from '../../lib/readNotes';
-import type { CallState } from '../../lib/calls';
-import { APPLICANT_STAGES } from '../../types/extraction';
+import { callState, lastCallMap, todayIso } from '../../lib/calls';
 import type { ApplicantStage } from '../../types/extraction';
-import type { Applicant, Deal, ProviderRequest } from '../../lib/types';
-import { RequestChip } from '../requests/RequestSheet';
+import type { Applicant, Deal } from '../../lib/types';
 import { coldDays, DEAL_STEPS, isLive, stuckDays } from '../../lib/progress';
-import { DealChip, StuckChip } from '../progress/Progress';
-import { clockTime, money, shortDate, timeAgo } from '../../lib/format';
 import { HOUSEHOLD_LABEL, tierLabel, tierNumbers, URGENCY_LABEL, WORK_STATUS_LABEL } from '../../lib/tiering';
 import {
-  applyFilters, areaOf, BENEFITS, benefitsOf, councilOf, DEFAULT_FILTERS, effectiveTier, filtersFromParams,
-  filtersToParams, hasOfficer, householdOf, inStage, missingAge, isActive, isFresh, isIced, isUrgent, officerName, officerOrg, parseQuery, previewText, receivedAt, receivedWords, referralAgeDays, searchText,
-  sortApplicants, starredFirst,
+  applyFilters, BENEFITS, councilOf, DEFAULT_FILTERS, filtersFromParams, filtersToParams, hasOfficer, inStage, missingAge, isActive, parseQuery, searchText, stillToHouse,
 } from '../../lib/search';
 import type { BenefitKey, PipelineFilters, SortKey, StageFilter } from '../../lib/search';
 import { clientCounts, countWords } from '../../lib/counts';
+import { bucketsOf, isBucket } from '../../lib/buckets';
+import type { BucketKey, Placed } from '../../lib/buckets';
+import { realContacts, triesOf } from '../../lib/warmUp';
+import { bucketsCanShow, viewOf, visitView, withView } from '../../lib/pipelineView';
+import type { PipelineView } from '../../lib/pipelineView';
 import { Tip } from '../guide/Guide';
-import { PriorityChip } from '../triage/Triage';
-import { ProgressBar } from '../triage/ProgressBar';
 import { useTriageInputs } from '../triage/useTriage';
-import { progressLineOf } from '../../lib/progressLine';
-import { heatOf, triageOf } from '../../lib/triage';
+import { triageOf } from '../../lib/triage';
 import type { Triage } from '../../lib/triage';
-
-const STAGE_LABEL: Record<ApplicantStage, string> = {
-  lead: 'Lead', referred: 'Referred', viewing: 'Viewing', offer: 'Offer',
-  placed: 'Placed', fee_invoiced: 'Fee invoiced', fee_paid: 'Fee paid', lost: 'Lost',
-};
-
-// Fee stages are no longer used; clients left at one still show it in their row.
-const PICKABLE_STAGES: ApplicantStage[] = APPLICANT_STAGES.filter((s) => s !== 'fee_invoiced' && s !== 'fee_paid');
-
-/** Placed, and the two fee stages from before Finances: together they are Housed. */
-const HOUSED_STAGES: ApplicantStage[] = ['placed', 'fee_invoiced', 'fee_paid'];
+import { Classic } from './Classic';
+import { Buckets } from './Buckets';
+import { HOUSED_STAGES, SORT_OPTIONS, STAGE_LABEL } from './words';
 
 const stageWords = (s: StageFilter) => (s === 'active' ? 'Active' : s === 'iced' ? 'On ice' : s === 'housed' ? 'Housed' : s === 'all' ? 'All stages' : STAGE_LABEL[s]);
-
-const SORT_OPTIONS: Array<[SortKey, string]> = [
-  ['tier', 'Tier'], ['triage', 'Hottest first'], ['name', 'Name'], ['officer', 'Housing officer first'], ['household', 'Client type'], ['benefits', 'Benefits'],
-  ['area', 'Area'], ['budget', 'Budget'], ['stage', 'Stage'], ['received', 'Recently received'], ['contacted', 'Recently contacted'], ['updated', 'Recently updated'], ['instage', 'Longest at their stage'],
-];
 
 const PROGRESS_LABEL: Record<PipelineFilters['progress'], string> = {
   any: 'Any', stuck: 'Stuck', cold: 'Gone cold', viewing: 'Viewing booked', offer: 'Offer made or accepted', nothing: 'No properties sent yet',
@@ -72,12 +46,12 @@ const CALLS_LABEL: Record<PipelineFilters['calls'], string> = {
   any: 'Any', due: 'Next step due', never: 'Never contacted', scheduled: 'Next step booked',
 };
 
-const TYPE_SHORT: Record<string, string> = { single: 'Single', couple: 'Couple', family: 'Family', other: 'Other' };
-
 /** The boxes behind Tools. */
 const BOXES = ['duplicates', 'emails', 'officers', 'outreach'] as const;
 type ToolBox = (typeof BOXES)[number];
 const boxFrom = (p: URLSearchParams): ToolBox | null => BOXES.find((b) => p.get(b) === '1') ?? null;
+
+const bucketFrom = (p: URLSearchParams): BucketKey | null => { const b = p.get('bucket'); return isBucket(b) ? b : null; };
 
 const SORT_KEYS: SortKey[] = SORT_OPTIONS.map(([k]) => k);
 
@@ -92,7 +66,7 @@ function sortToParams(s: { key: SortKey; dir: 1 | -1 }, p: URLSearchParams): URL
   return p;
 }
 
-/** Pipeline table with combined search + filters. Filters live in the URL so a
+/** The Pipeline: one search, one set of filters, seen as buckets (Buckets.tsx) or as the list (Classic.tsx). Filters live in the URL so a
  *  search like "UC clients wanting North Finchley" survives refresh and can be
  *  bookmarked. Stage changes from the row dropdown log an activity. */
 export function PipelinePage() {
@@ -101,14 +75,7 @@ export function PipelinePage() {
   const last = useMemo(() => lastCallMap(calls), [calls]);
   const contacts = useLastContacts(); // notes, calls and WhatsApp sends
   const { deals, ready: progressReady } = useDeals();
-  const { requests } = useRequests();
-  const { providers } = useProviders();
-  // each client's latest request still waiting on a provider
-  const openRequestOf = useMemo(() => {
-    const m = new Map<string, ProviderRequest>();
-    for (const r of requests) if (r.status === 'sent') for (const id of r.client_ids) if (!m.has(id)) m.set(id, r);
-    return m;
-  }, [requests]);
+  const lines = useContactLines();
   // per client: days stuck (or null), and their furthest live deal
   const progressOf = useMemo(() => {
     const byClient = new Map<string, Deal[]>();
@@ -137,43 +104,11 @@ export function PipelinePage() {
     }
     return out;
   }, [applicants, tx.properties, tx.deals, tx.opts, tx.ctx, tx.myName]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Their progress line, for the rows on screen: housed, paused and lost clients have one too (no matching is done for them)
-  const lineOf = useMemo(() => {
-    const byClient = new Map<string, typeof tx.deals>();
-    for (const d of tx.deals) byClient.set(d.applicant_id, [...(byClient.get(d.applicant_id) ?? []), d]);
-    return (a: Applicant) => {
-      try {
-        return progressLineOf(triaged.get(a.id) ?? triageOf(a, { ...tx, deals: byClient.get(a.id) ?? [] }), { iced: isIced(a), lost: a.stage === 'lost' });
-      } catch { return null; }
-    };
-  }, [triaged, tx.deals]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // How many form answers a client's own notes could fill in. Read only for the rows on screen, as they are drawn:
-  // reading all 500 clients' notes before showing anything is what froze the page on a phone.
-  const fromNotes = useMemo(() => {
-    const kept = new Map<string, number>();
-    return (a: Applicant) => {
-      let n = kept.get(a.id);
-      if (n === undefined) {
-        try {
-          const r = readNotes(a);
-          n = r.suggestions.filter((s) => s.confidence >= 0.55).length + r.flags.filter((f) => f.fix).length;
-        } catch (e) {
-          console.error(`Keel: could not read the notes of client ${a.id}`, e);
-          n = 0; // one odd record only loses its chip, never the list
-        }
-        kept.set(a.id, n);
-      }
-      return n;
-    };
-  }, [applicants]);
-  const stageChange = useStageChange();
-  const { settings } = useSettings();
+  const { settings, isLoading: settingsLoading } = useSettings();
+  const saveMine = usePatchMySettings();
   // this person's stars: pinned to the top
   const starred = useMemo(() => new Set(settings.starredClients), [settings.starredClients]);
-  // this person's colours, and how the rows are shaded
-  const colours = settings.clientColours;
-  const shading = shadingOf(settings.pipelineShading);
+
 
   // ── Filters + sort ──
   // React state is the source of truth (so rapid changes never overwrite each
@@ -183,6 +118,11 @@ export function PipelinePage() {
   const [params, setParams] = useSearchParams();
   const [filters, setFilters] = useState<PipelineFilters>(() => filtersFromParams(params));
   const [sort, setSort] = useState(() => sortFromParams(params));
+  // the view this address asked for, or the one tapped; null is the person's own setting
+  const [visit, setVisit] = useState<PipelineView | null>(() => visitView(params));
+  const [bucket, setBucket] = useState<BucketKey | null>(() => bucketFrom(params));
+  const mine: PipelineView = settings.pipelineView === 'classic' ? 'classic' : 'buckets';
+  const view = viewOf(filters, visit, mine);
   const [moreOpen, setMoreOpen] = useState(false);
   // the box open from Tools, or from a link (?duplicates=1, ?emails=1, ?officers=1, ?outreach=1): one at a time
   const [box, setBox] = useState<ToolBox | null>(() => boxFrom(params));
@@ -201,23 +141,31 @@ export function PipelinePage() {
     setFilters(filtersFromParams(params));
     setSort(sortFromParams(params));
     setBox(boxFrom(params));
+    setVisit(visitView(params));
+    setBucket(bucketFrom(params));
   }, [params]);
 
   useEffect(() => {
+    if (settingsLoading) return; // which view the address needs to name depends on the person's setting
     const next = sortToParams(sort, filtersToParams(filters));
     // the box a link can open stays in the address while open: the page draws afresh once when the LHA rates come in
     if (box) next.set(box, '1');
-    const s = next.toString();
+    if (bucket && view === 'buckets') next.set('bucket', bucket);
+    const s = withView(next, visit, mine).toString();
     if (s === written.current) return;
     written.current = s;
     setParams(next, { replace: true });
-  }, [filters, sort, box, setParams]);
+  }, [filters, sort, box, bucket, visit, view, mine, settingsLoading, setParams]);
 
-  const { key: sortKey, dir } = sort;
   const update = (patch: Partial<PipelineFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const clearAll = () => setFilters(DEFAULT_FILTERS);
-  const toggleSort = (key: SortKey) =>
-    setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
+  /** Buckets or Classic: kept for this person, and the search stays. Lost, housed and everyone are not in any bucket, so
+   *  going to Buckets from them starts at everyone still being housed. */
+  const show = (v: PipelineView) => {
+    setVisit(v);
+    if (v === 'buckets' && !bucketsCanShow(filters)) update({ stage: 'active', lost: 'any' });
+    if (v !== mine) saveMine.mutate(() => ({ pipelineView: v }));
+  };
 
   // ── Results ──
   // each client's searchable text, made the first time a search needs it and kept until the list changes
@@ -234,6 +182,7 @@ export function PipelinePage() {
   const lostLines = useLostLines(filters.stage === 'lost');
   const lostWhy = useMemo(() => (filters.stage === 'lost' ? lostReasons(applicants, lostLines) : new Map<string, never>() as ReturnType<typeof lostReasons>), [applicants, lostLines, filters.stage]);
   const iceReview = useMemo(() => new Set(iceToReview(applicants, settings.iceReviewDays).map((a) => a.id)), [applicants, settings.iceReviewDays]);
+  const everyone = view === 'buckets' && filters.stage === 'active';
   const scoped = useMemo(() => {
     const today = todayIso();
     const byCalls = (a: Applicant) => {
@@ -259,18 +208,18 @@ export function PipelinePage() {
     const byLost = (a: Applicant) => filters.stage !== 'lost' || filters.lost === 'any' || lostWhy.get(a.id)?.group === filters.lost;
     const byMissing = (a: Applicant) => filters.missing === 'any' || gapsOf(a).length > 0;
     const byIce = (a: Applicant) => filters.stage !== 'iced' || filters.ice === 'any' || iceReview.has(a.id);
-    return applyFilters(applicants, filters, textOf).filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar).filter(byLost).filter(byIce).filter(byMissing);
-  }, [applicants, filters, textOf, last, contacts, people.meId, progressOf, starred, lostWhy, iceReview]);
-  // the colours in use among them (before the colour filter, so every colour stays tappable)
-  const inUse = useMemo(() => coloursInUse(colours, scoped.map((a) => a.id), settings.colourNames), [scoped, colours, settings.colourNames]);
-  const rows = useMemo(() => {
-    const byColour = (a: Applicant) => filters.colour === 'any' || colourKey(colours[a.id]) === filters.colour;
-    return starredFirst(sortApplicants(scoped.filter(byColour),
-      sortKey, dir, (a) => contacts.get(a.id)?.at ?? null, (a) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; }), starred);
-  }, [scoped, filters.colour, colours, sortKey, dir, contacts, starred, triaged]);
-  const starredShown = rows.filter((a) => starred.has(a.id)).length;
-  // the first rows straight away, the rest as you scroll: a long list still opens quickly
-  const more = useShowMore(rows.length, 40, 60);
+    // the buckets hold everyone still being housed, on ice too
+    const list = everyone ? applyFilters(applicants, { ...filters, stage: 'all' }, textOf).filter(stillToHouse) : applyFilters(applicants, filters, textOf);
+    return list.filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar).filter(byLost).filter(byIce).filter(byMissing);
+  }, [applicants, filters, textOf, last, contacts, people.meId, progressOf, starred, lostWhy, iceReview, everyone, deals]);
+  // this person's colours, a filter of their own
+  const colours = settings.clientColours;
+  const shown = useMemo(() => (filters.colour === 'any' ? scoped : scoped.filter((a) => colourKey(colours[a.id]) === filters.colour)), [scoped, filters.colour, colours]);
+  // everyone still being housed, each in one bucket; worked out once, whatever the search
+  const tries = useMemo(() => triesOf(lines.rows), [lines.rows]);
+  const spoken = useMemo(() => realContacts(lines.rows, lines.calls), [lines.rows, lines.calls]);
+  const buckets = useMemo(() => (view === 'buckets' ? bucketsOf(applicants, { deals, contactAt: (id) => spoken.get(id)?.at ?? null, tries, quietDays: settings.quietDays }) : null), [view, applicants, deals, spoken, tries, settings.quietDays]);
+  const placed = useMemo(() => (buckets ? shown.map((a) => buckets.of.get(a.id)).filter((p): p is Placed => !!p) : []), [buckets, shown]);
   const starredCount = applicants.filter((a) => starred.has(a.id)).length;
 
   // the figures on the chips: every client in one group, and they add up to All (lib/counts.ts)
@@ -284,14 +233,14 @@ export function PipelinePage() {
     return m;
   }, [applicants]);
   const councils = [...councilCount.keys()].sort();
-  const scopeCount = countOf(filters.stage);
-  const scopeLabel = filters.stage === 'active' ? 'active clients' : filters.stage === 'iced' ? 'clients on ice' : filters.stage === 'housed' ? 'housed clients'
+  const scopeCount = everyone ? counts.active + counts.iced : countOf(filters.stage);
+  const scopeLabel = everyone ? 'clients still being housed' : filters.stage === 'active' ? 'active clients' : filters.stage === 'iced' ? 'clients on ice' : filters.stage === 'housed' ? 'housed clients'
     : filters.stage === 'all' ? 'clients' : `at ${STAGE_LABEL[filters.stage].toLowerCase()}`;
   // a search that only looks at one stage says how many more it would find among everyone
   const elsewhere = useMemo(() => {
     if (!terms.length || filters.stage === 'all') return 0;
-    return applyFilters(applicants, { ...DEFAULT_FILTERS, q: filters.q, stage: 'all' }, textOf).filter((a) => !inStage(a, filters.stage)).length;
-  }, [applicants, terms, filters.q, filters.stage, textOf]);
+    return applyFilters(applicants, { ...DEFAULT_FILTERS, q: filters.q, stage: 'all' }, textOf).filter((a) => (everyone ? !stillToHouse(a) : !inStage(a, filters.stage))).length;
+  }, [applicants, terms, filters.q, filters.stage, textOf, everyone]);
 
   // Removable pills describing the current search. Each removal works on the
   // latest state, so clearing several quickly never brings one back.
@@ -317,6 +266,7 @@ export function PipelinePage() {
   if (filters.stage === 'lost' && filters.lost !== 'any') pills.push({ label: LOST_GROUPS.find((g) => g.key === filters.lost)!.label, remove: (f) => ({ ...f, lost: 'any' }) });
   if (filters.stage === 'iced' && filters.ice !== 'any') pills.push({ label: 'No return date', remove: (f) => ({ ...f, ice: 'any' }) });
   if (filters.atStage !== 'any') pills.push({ label: `${filters.atStage} days or more at their stage`, remove: (f) => ({ ...f, atStage: 'any' }) });
+  if (filters.missing !== 'any') pills.push({ label: 'Something missing', remove: (f) => ({ ...f, missing: 'any' }) });
   if (filters.age === 'missing') pills.push({ label: 'Missing age', remove: (f) => ({ ...f, age: 'any' }) });
   for (const b of filters.benefits) {
     pills.push({ label: BENEFITS.find((x) => x.key === b)?.label ?? b, remove: (f) => ({ ...f, benefits: f.benefits.filter((x) => x !== b) }) });
@@ -340,15 +290,14 @@ export function PipelinePage() {
   const toggleBenefit = (key: BenefitKey) =>
     setFilters((f) => ({ ...f, benefits: f.benefits.includes(key) ? f.benefits.filter((b) => b !== key) : [...f.benefits, key] }));
 
-  // ── Row actions ──
-
   useLandOn('client-list', params.get('missing') === '1' || params.get('owner') === 'none', !isLoading);
   useLandOn('pipeline-box', box === 'duplicates' || box === 'emails', !isLoading);
-  if (isLoading) return <PageSkeleton />;
+  if (isLoading || settingsLoading) return <PageSkeleton />;
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-4 pb-24 sm:p-6 sm:pb-24">
+    <div className={`mx-auto flex max-w-[1240px] flex-col gap-4 p-4 pb-24 sm:p-6 sm:pb-24 ${view === 'buckets' ? 'keel-flat' : ''}`}>
       <PageHeader icon="list" title="Pipeline" help="pipeline" sub={<>{countWords(counts)} <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span></>}>
+        <ViewSwitch view={view} onPick={show} />
         <Menu label="Tools" name="Pipeline" icon="cog" items={[
           { key: 'duplicates', label: 'Duplicates', icon: 'layers', onPick: () => setBox('duplicates'), on: box === 'duplicates',
             badge: { count: dupes.length, what: dupes.length === 1 ? 'person who may be here twice' : 'people who may be here twice' },
@@ -360,7 +309,7 @@ export function PipelinePage() {
           ...(applicants.some(hasOutreach) ? [{ key: 'outreach', label: 'Paste outreach results', icon: 'chat', onPick: () => setBox('outreach'), on: box === 'outreach', sub: 'Mark who replied on WhatsApp' }] : []),
         ]} />
       </PageHeader>
-      <Tip id="pipeline" />
+      <Tip key={view} id={view === 'buckets' ? 'buckets' : 'pipeline'} />
 
       {box && <div id="pipeline-box" className="-mb-4 scroll-mt-[var(--land)]" />}
       {box === 'duplicates' && <DuplicatesBox groups={dupes} applicants={applicants} onClose={() => setBox(null)} />}
@@ -392,7 +341,8 @@ export function PipelinePage() {
           </Button>
         </div>
 
-        <div role="group" aria-label="Stage" className="flex flex-wrap gap-1.5">
+        {/* in Buckets on a phone the stages wait with the other filters, so the buckets themselves are in view */}
+        <div role="group" aria-label="Stage" className={`flex-wrap gap-1.5 ${view === 'buckets' && !showMore ? 'hidden sm:flex' : 'flex'}`}>
           {stageChips.map((key) => {
             const on = filters.stage === key || (key === 'housed' && inHoused);
             return (
@@ -509,216 +459,27 @@ export function PipelinePage() {
         )}
       </div>
 
-      {/* Result summary */}
-      <div className="flex flex-wrap items-center gap-2 text-[13px]" aria-live="polite">
-        <span className="text-[var(--ink-muted)]">
-          Showing <strong className="text-[var(--ink)]">{rows.length}</strong> of {scopeCount} {scopeLabel}
-        </span>
-        {starredCount > 0 && !filters.starred && (
-          <button type="button" onClick={() => update({ starred: true })} className="inline-flex items-center gap-1 text-[var(--link)] hover:underline">
-            <Icon name="star" size={13} filled className="text-[var(--accent)]" />{starredCount} starred
-          </button>
-        )}
-        {elsewhere > 0 && (
-          <button type="button" onClick={() => update({ stage: 'all' })} className="text-[var(--link)] hover:underline">
-            {elsewhere} more in other stages
-          </button>
-        )}
-        {pills.map((p) => (
-          <button
-            key={p.label}
-            onClick={() => setFilters(p.remove)}
-            className="inline-flex items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent-ink)] hover:bg-[var(--surface)]"
-            aria-label={`Remove filter ${p.label}`}
-          >
-            {p.label} <Icon name="x" size={12} />
-          </button>
-        ))}
-        {pills.length > 0 && (
-          <button onClick={clearAll} className="text-[var(--link)] hover:underline">Clear all</button>
-        )}
-        <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-2">
-        <ShadeSelect />
-        <label className="inline-flex items-center gap-1.5 text-[var(--ink-muted)]">
-          Sort by
-          <select value={sortKey} onChange={(e) => setSort({ key: e.target.value as SortKey, dir: 1 })} aria-label="Sort by"
-            className="h-8 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 text-[13px] text-[var(--ink)]">
-            {SORT_OPTIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-          </select>
-          <button type="button" onClick={() => setSort((x) => ({ ...x, dir: x.dir === 1 ? -1 : 1 }))}
-            aria-label={dir === 1 ? 'Reverse the order' : 'Back to the usual order'} title={dir === 1 ? 'Reverse the order' : 'Back to the usual order'}
-            className="grid h-8 w-8 place-items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)]">
-            {dir === 1 ? '↓' : '↑'}
-          </button>
-        </label>
-        </span>
-      </div>
+      {view === 'classic' ? (
+        <Classic applicants={applicants} scoped={scoped} shown={shown} terms={terms} filters={filters} update={update} setFilters={setFilters} clearAll={clearAll} pills={pills}
+          scopeCount={scopeCount} scopeLabel={scopeLabel} elsewhere={elsewhere} starred={starred} starredCount={starredCount} sort={sort} setSort={setSort}
+          contacts={contacts} last={last} triaged={triaged} tx={tx} progressOf={progressOf} lostWhy={lostWhy} />
+      ) : (
+        <Buckets placed={placed} total={scopeCount} totalWords={everyone ? 'still being housed' : scopeLabel} searching={terms.length > 0} open={bucket ?? (filters.stage === 'iced' ? 'ice' : null)} onOpen={setBucket} triaged={triaged}
+          pills={pills} setFilters={setFilters} clearAll={clearAll} elsewhere={elsewhere} onElsewhere={() => update({ stage: 'all' })}
+          starredCount={filters.starred ? 0 : starredCount} onStarred={() => update({ starred: true })} />
+      )}
+    </div>
+  );
+}
 
-      <ColourLegend colours={inUse} active={filters.colour} onPick={(colour) => update({ colour })} />
-
-      {/* solid, not glass: a long list has to stay easy to read */}
-      <Card className="keel-plain overflow-hidden">
-        {/* Column names on wide screens; the blocks stack on narrower ones, so there is never any sideways scrolling */}
-        <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] gap-x-5 bg-[var(--surface-2)] px-5 py-2 text-[13px] text-[var(--ink-muted)] xl:grid">
-          <SortLabel k="name" sortKey={sortKey} dir={dir} onSort={toggleSort}>Client</SortLabel>
-          <SortLabel k="area" sortKey={sortKey} dir={dir} onSort={toggleSort}>Looking for</SortLabel>
-          <span className="inline-flex items-center gap-1.5">
-            <SortLabel k="officer" sortKey={sortKey} dir={dir} onSort={toggleSort}>Housing officer</SortLabel> and next step <Help topic="pipelineCalls" />
-          </span>
-          <SortLabel k="stage" sortKey={sortKey} dir={dir} onSort={toggleSort}>Stage</SortLabel>
-        </div>
-        <ul className="m-0 list-none p-0">
-          {rows.slice(0, more.limit).map((a, i) => {
-            const preview = terms.length ? previewText(a, terms) : '';
-            const household = householdOf(a);
-            const benefits = benefitsOf(a);
-            const pr = progressOf(a);
-            const req = openRequestOf.get(a.id);
-            const needs = [household ? TYPE_SHORT[household] : null, a.budget_pcm ? `${money(a.budget_pcm)} budget` : null].filter(Boolean).join(' · ');
-            // a label above the starred clients, and above everyone else once they end
-            const label = starredShown > 0 && starredShown < rows.length && (i === 0 || i === starredShown)
-              ? (i === 0 ? `Starred (${starredShown})` : 'Everyone else') : null;
-            const outreach = outreachOf(a, activeSettings().outreach.noReplyDays);
-            const found = fromNotes(a);
-            const chips = pr.stuck !== null || (pr.lead && pr.lead.status !== 'sent') || req || found > 0 || a.assigned_to
-              || (outreach && outreach.status !== 'sent' && outreach.status !== 'replied');
-            // their colour as a bar down the left; the shading as a soft wash from the left
-            const t = triaged.get(a.id);
-            const line = lineOf(a);
-            const hex = colourHex(colours[a.id]);
-            const wash = washCss(washOf(shading, shading === 'age'
-              ? { ageDays: referralAgeDays(a), staleDays: settings.staleReferralDays }
-              : { priority: t?.priority ?? null, score: t?.score ?? null, late: t?.late }));
-            return (
-              <Fragment key={a.id}>
-                {label && (
-                  <li className="flex items-center gap-1.5 border-t border-[var(--line)] bg-[var(--surface-2)] px-5 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] first:border-t-0 xl:first:border-t">
-                    {i === 0 && <Icon name="star" size={12} filled className="text-[var(--accent)]" />}{label}
-                  </li>
-                )}
-              <li style={{ backgroundImage: wash, boxShadow: hex ? `inset 4px 0 0 ${hex}` : undefined }}
-                className="grid gap-x-5 gap-y-2.5 border-t border-[var(--line)] px-4 py-3.5 first:border-t-0 hover:bg-[var(--surface-2)] sm:px-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] xl:first:border-t">
-                {/* Who: the star sits at the end on a phone (top right of the card), before the name on a wide screen */}
-                <div className="flex min-w-0 items-start gap-3">
-                  <StarButton applicant={a} className="order-last -mr-1 -mt-1 xl:order-first xl:-ml-2 xl:mr-0" />
-                  <ColourAvatar applicant={a} size={34} accent={effectiveTier(a) === 1} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Link to={`/applicants/${a.id}`} className="text-left text-[15px] font-semibold text-[var(--ink)] hover:underline">
-                        <Highlight text={a.full_name} terms={terms} />
-                      </Link>
-                      <NeedsBadge applicant={a} contact={contacts.get(a.id)} />
-                      {triaged.get(a.id) && triaged.get(a.id)!.priority !== 'cool' && (
-                        <PriorityChip priority={triaged.get(a.id)!.priority} score={triaged.get(a.id)!.score}
-                          title={triaged.get(a.id)!.next ? `Do next: ${triaged.get(a.id)!.next!.words}` : undefined} />
-                      )}
-                      {isFresh(a) && <NewBadge />}
-                      {isIced(a) && <IceBadge until={a.iced_until ? shortDate(a.iced_until) : null} />}
-                      {isUrgent(a) && <UrgentChip reason={URGENCY_LABEL[a.urgency ?? '']} />}
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--ink-muted)]">
-                      <span className="inline-flex items-center gap-1" title={`${shortDate(receivedAt(a))}, ${clockTime(receivedAt(a))}`}>
-                        <Icon name="inbox" size={13} className="shrink-0" />{receivedWords(a)}
-                      </span>
-                      {a.phone && <a href={`tel:${a.phone}`} className="tabular-nums hover:text-[var(--link)]">{a.phone}</a>}
-                    </div>
-                    {chips && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                        {pr.stuck !== null && <StuckChip days={pr.stuck} />}
-                        {pr.lead && pr.lead.status !== 'sent' && <span title={pr.lead.address}><DealChip deal={pr.lead} /></span>}
-                        {req && <RequestChip request={req} providers={providers} />}
-                        <OutreachChip applicant={a} />
-                        {found > 0 && (
-                          <Link to={`/applicants/${a.id}#details`} title="Answers Keel found in their notes"
-                            className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--accent-ink)] hover:underline">
-                            <Icon name="sparkle" size={12} /> {found} found in notes
-                          </Link>
-                        )}
-                        {a.assigned_to && (
-                          <span className="inline-flex items-center gap-1 text-[12px] text-[var(--ink-muted)]">
-                            <Icon name="user" size={12} />{people.whoOf(a.assigned_to) === 'you' ? 'You' : people.nameOf(a.assigned_to)}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {preview && (
-                      <div className="mt-1 truncate text-[13px] text-[var(--ink-muted)]" title={a.notes || a.requirements || ''}>
-                        <Highlight text={preview} terms={terms} />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* How far they have got: under their name on a phone, along the foot of the row on a wider screen */}
-                {line && <ProgressBar line={line} className="pl-[46px] md:order-last md:col-span-full md:pl-0 xl:pl-[82px]" />}
-
-                {/* Looking for */}
-                <div className="min-w-0 pl-[46px] text-[14px] md:pl-0">
-                  <div className="flex flex-wrap items-center gap-1">
-                    {needs && <span className="text-[var(--ink)]">{needs}</span>}
-                    {benefits.map((b) => (
-                      <span key={b.key} className="rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--chip-fg)]">{b.label}</span>
-                    ))}
-                    {!needs && benefits.length === 0 && <span className="text-[var(--ink-muted)]">Type and benefits not known</span>}
-                  </div>
-                  <div className="mt-0.5 line-clamp-2 text-[13px] text-[var(--ink-muted)]" title={areaOf(a) || undefined}>
-                    {areaOf(a) || 'Area not given'}
-                  </div>
-                </div>
-
-                {/* Housing officer and next step */}
-                <div className="flex min-w-0 flex-col gap-1 pl-[46px] text-[14px] xl:pl-0">
-                  {hasOfficer(a) ? (
-                    <div className="min-w-0" title={[a.officer_name, a.officer_email, a.officer_phone].filter(Boolean).join('\n')}>
-                      <div className="flex items-center gap-1.5 truncate text-[var(--ink)]">
-                        <Icon name="user" size={13} className="shrink-0 text-[var(--ink-muted)]" />
-                        <span className="truncate">{officerName(a) ?? a.officer_email ?? a.officer_phone}</span>
-                        {officerOrg(a) && <span className="truncate text-[13px] text-[var(--ink-muted)]">{officerOrg(a)}</span>}
-                      </div>
-                      {councilOf(a) && councilOf(a) !== officerOrg(a) && (
-                        <div className="truncate pl-[19px] text-[12px] text-[var(--ink-muted)]">Client's council: {councilOf(a)}</div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-[13px] text-[var(--ink-muted)]">No housing officer</div>
-                  )}
-                  <CallCell state={callState(a, last.get(a.id))} contact={contacts.get(a.id) ?? null} />
-                </div>
-
-                {/* Stage */}
-                <div className="pl-[46px] md:col-span-2 xl:col-span-1 xl:pl-0">
-                  <select
-                    value={a.stage}
-                    onChange={(e) => stageChange.change(a, e.target.value as ApplicantStage)}
-                    aria-label={`Stage for ${a.full_name}`}
-                    className="min-h-[36px] w-full max-w-[220px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--ink)] xl:max-w-none"
-                  >
-                    {(PICKABLE_STAGES.includes(a.stage) ? PICKABLE_STAGES : [...PICKABLE_STAGES, a.stage]).map((s) => (
-                      <option key={s} value={s}>{STAGE_LABEL[s]}</option>
-                    ))}
-                  </select>
-                  <div className="mt-1 text-[12px] text-[var(--ink-muted)]">
-                    {a.stage === 'lost' ? lostWhy.get(a.id)?.words ?? stageAgeWords(a) : stageAgeWords(a)}
-                  </div>
-                </div>
-              </li>
-              </Fragment>
-            );
-          })}
-          {more.more && (
-            <li ref={more.ref} className="border-t border-[var(--line)] px-5 py-4 text-center text-[13px] text-[var(--ink-muted)]">
-              Showing {more.limit} of {rows.length}.{' '}
-              <button type="button" onClick={more.showAll} className="font-medium text-[var(--link)] hover:underline">Show all {rows.length}</button>
-            </li>
-          )}
-          {rows.length === 0 && (
-            <li className="px-5 py-10 text-center text-[var(--ink-muted)]">
-              {filters.starred && starredCount === 0 ? 'No starred clients yet. Tap the star on any client to pin them here.' : 'No clients match this search.'}{' '}
-              {pills.length > 0 && <button onClick={clearAll} className="text-[var(--link)] hover:underline">Clear all filters</button>}
-            </li>
-          )}
-        </ul>
-      </Card>
+/** Buckets or Classic, for this person. */
+function ViewSwitch({ view, onPick }: { view: PipelineView; onPick: (v: PipelineView) => void }) {
+  return (
+    <div role="group" aria-label="See the Pipeline as" className="flex rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5">
+      {([['buckets', 'Buckets'], ['classic', 'Classic']] as const).map(([v, label]) => (
+        <button key={v} type="button" aria-pressed={view === v} onClick={() => onPick(v)}
+          className={`min-h-[38px] rounded px-3.5 text-[14px] font-medium transition-colors pointer-coarse:min-h-[44px] ${view === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>{label}</button>
+      ))}
     </div>
   );
 }
@@ -748,53 +509,5 @@ function SmallChip({ on, n, onClick, children }: { on: boolean; n: number; onCli
       style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
       {children}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{n}</span>
     </button>
-  );
-}
-
-function SortLabel({ k, sortKey, dir, onSort, children }: {
-  k: SortKey; sortKey: SortKey; dir: 1 | -1; onSort: (k: SortKey) => void; children: React.ReactNode;
-}) {
-  const active = k === sortKey;
-  return (
-    <button type="button" onClick={() => onSort(k)} aria-sort={active ? (dir === 1 ? 'ascending' : 'descending') : 'none'}
-      className={`inline-flex items-center gap-1 self-start font-medium hover:text-[var(--ink)] ${active ? 'text-[var(--ink)]' : ''}`}>
-      {children}
-      {active && <span aria-hidden>{dir === 1 ? '↑' : '↓'}</span>}
-    </button>
-  );
-}
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** Marks the searched words inside a piece of text. */
-function Highlight({ text, terms }: { text: string; terms: string[] }) {
-  const words = [...new Set(terms.flatMap((t) => t.split(' ')))].filter((w) => w.length > 1);
-  if (words.length === 0) return <>{text}</>;
-  const parts = text.split(new RegExp(`(${words.map(escapeRe).join('|')})`, 'ig'));
-  return (
-    <>
-      {parts.map((p, i) =>
-        i % 2 === 1 ? <mark key={i} className="rounded-sm bg-[var(--accent-soft)] px-0.5 text-[var(--ink)]">{p}</mark> : p,
-      )}
-    </>
-  );
-}
-
-/** When the next step is due, and the last call if there was one, for a pipeline row. Quiet on purpose: new clients show nothing. */
-function CallCell({ state, contact }: { state: CallState; contact: LastContact | null }) {
-  const today = todayIso();
-  const next = state.kind === 'due' || state.kind === 'scheduled' ? state.date : null;
-  const dueNow = state.kind === 'due' || (state.kind === 'first' && state.date <= today);
-  return (
-    <div className="flex min-w-[130px] flex-col gap-0.5 text-[13px]">
-      {next ? (
-        <span className={`inline-flex items-center gap-1 ${dueNow ? 'font-semibold text-[var(--accent-ink)]' : 'text-[var(--ink)]'}`}>
-          <Icon name="calendar" size={13} /> {next < today ? `Overdue, ${dayWord(next)}` : dayLabel(next)}
-        </span>
-      ) : null}
-      <span className="truncate text-[var(--ink-muted)]" title={contact ? contact.text : undefined}>
-        {contact ? `Last contact ${timeAgo(contact.at)} (${CHANNEL_LABEL[contact.channel]})` : 'Not contacted yet'}
-      </span>
-    </div>
   );
 }
