@@ -86,7 +86,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
       {fold.open && <>
 
       {/* Stage and tier */}
-      <div className="grid grid-cols-1 gap-5 border-b border-[var(--line)] p-4 sm:p-5 md:grid-cols-[220px_1fr]">
+      <div className="grid grid-cols-1 gap-5 p-4 sm:p-5 md:grid-cols-[220px_1fr]">
         <div className="flex flex-col gap-1.5">
           <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">Stage <Help topic="stage" /></span>
           <select value={a.stage} onChange={(e) => stage.change(a, e.target.value as ApplicantStage)} disabled={stage.pending} aria-label="Stage"
@@ -147,7 +147,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
       </Section>
 
       <div className="grid grid-cols-1 md:grid-cols-2">
-        <Section icon="phone" title="Contact" border="md:border-r">
+        <Section icon="phone" title="Contact">
           <Box label="Full name" value={a.full_name} onSave={(v) => {
             if (!v.trim()) { toast('A client needs a name', 'danger'); return; }
             if (v.trim() !== a.full_name) save({ full_name: v.trim() }, `Name changed to ${v.trim()}`);
@@ -213,7 +213,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           )}
         </Section>
 
-        <Section icon="layers" title="Benefits and work" border="md:border-r">
+        <Section icon="layers" title="Benefits and work">
           {([['on_uc', 'On UC'], ['pip', 'PIP'], ['lcwra', 'LCWRA']] as const).map(([key, label]) => (
             <Row key={key} label={label}>
               <YesNo value={a[key]} onChange={(v) => save({ [key]: v } as Partial<Applicant>, `${label} set to ${yesNoWord(v)}`)} />
@@ -303,7 +303,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
         )}
       </Section>
 
-      <Section icon="user" title="Housing officer" last>
+      <Section icon="user" title="Housing officer">
         <div className="grid grid-cols-1 gap-x-6 md:grid-cols-3">
           <Box label="Name" value={a.officer_name ?? ''} placeholder="Not given" onSave={text('Officer name', 'officer_name')} />
           <div className="flex min-w-0 flex-col gap-1">
@@ -336,8 +336,8 @@ function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p
   if (!hasText && flags.length === 0) return null;
 
   return (
-    <div className="mt-1 rounded-lg border border-[var(--line)] bg-[var(--surface-2)]">
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-4 py-2.5">
+    <div className="mt-3">
+      <div className="flex flex-wrap items-center gap-2 pb-1">
         <Icon name="file" size={16} className="text-[var(--ink-muted)]" />
         <span className="text-[15px] font-semibold text-[var(--ink)]">Read from their notes, please check</span>
         <Help topic="readNotes" />
@@ -351,7 +351,7 @@ function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p
       </div>
 
       {suggestions.length === 0 && flags.length === 0 ? (
-        <p className="m-0 px-4 py-3 text-[13px] text-[var(--ink-muted)]">Nothing new to fill in from their notes.</p>
+        <p className="m-0 py-1 text-[13px] text-[var(--ink-muted)]">Nothing new to fill in from their notes.</p>
       ) : (
         <ul className="m-0 list-none p-0">
           {flags.map((f) => <FlagRow key={f.id} f={f} busy={busy} onFix={() => f.fix && save(f.fix.patch, f.fix.label === 'Move it to their notes' ? 'Area moved from the Council field to their notes' : f.fix.label)} onHide={() => hide(f.id)} />)}
@@ -360,7 +360,7 @@ function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p
       )}
 
       {reading.understood.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] px-4 py-2.5 text-[13px] text-[var(--ink-muted)]">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1.5 text-[13px] text-[var(--ink-muted)]">
           Property matching already reads:
           {reading.understood.map((u) => <span key={u} className="rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[12px] text-[var(--chip-fg)]">{u}</span>)}
         </div>
@@ -371,7 +371,7 @@ function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p
 
 function SuggestionRow({ s, busy, onUse, onHide }: { s: Suggestion; busy: boolean; onUse: () => void; onHide: () => void }) {
   return (
-    <li className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] px-4 py-3 last:border-b-0">
+    <li className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] py-3 last:border-b-0">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[13px] text-[var(--ink-muted)]">{s.field}</span>
@@ -395,7 +395,7 @@ function SuggestionRow({ s, busy, onUse, onHide }: { s: Suggestion; busy: boolea
 
 function FlagRow({ f, busy, onFix, onHide }: { f: Flag; busy: boolean; onFix: () => void; onHide: () => void }) {
   return (
-    <li className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] px-4 py-3 last:border-b-0">
+    <li className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] py-3 last:border-b-0">
       <Icon name="alert" size={16} className="keel-mark mt-0.5" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2 text-[15px] text-[var(--ink)]">{f.text} <Accuracy c={f.confidence} /></div>
@@ -475,9 +475,9 @@ function Amber({ children }: { children: ReactNode }) {
   );
 }
 
-function Section({ icon, title, children, border = '', last = false, help }: { icon: IconName; title: string; children: ReactNode; border?: string; last?: boolean; help?: HelpTopic }) {
+function Section({ icon, title, children, help }: { icon: IconName; title: string; children: ReactNode; help?: HelpTopic }) {
   return (
-    <section className={`flex min-w-0 flex-col gap-1 p-4 sm:p-5 ${last ? '' : 'border-b border-[var(--line)]'} ${border} border-[var(--line)]`}>
+    <section className="flex min-w-0 flex-col gap-1 px-4 pb-5 sm:px-5">
       <h4 className="m-0 mb-1 flex items-center gap-2 text-[13px] font-semibold text-[var(--ink-muted)]">
         <Icon name={icon} size={14} /> {title}{help && <Help topic={help} />}
       </h4>

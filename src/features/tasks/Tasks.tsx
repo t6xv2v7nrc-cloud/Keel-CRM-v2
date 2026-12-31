@@ -30,7 +30,7 @@ export function TaskForm({ about: what = {}, task, onDone }: { about?: TaskAbout
     });
   };
   return (
-    <form onSubmit={go} className="keel-rise flex flex-wrap items-center gap-2 rounded-lg bg-[var(--surface-2)] p-3">
+    <form onSubmit={go} className="keel-rise flex flex-wrap items-center gap-2 py-1">
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What needs doing?" aria-label="What needs doing" maxLength={200} autoFocus className={`${box} min-w-0 flex-1 basis-[220px]`} />
       <label className="flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">By<input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={box} /></label>
       {people.members.length > 1 && (

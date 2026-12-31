@@ -58,9 +58,9 @@ export function CloseList<P extends RuleProperty>({ items }: { items: CloseMatch
   return (
     <section className="flex flex-col gap-2">
       <h5 className="m-0 text-[14px] font-medium text-[var(--ink)]">{items.length === 1 ? 'One comes close' : 'These come close'}</h5>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
         {items.map(({ property: p, ask }) => (
-          <li key={p.id} className="rounded-lg border border-[var(--line)] px-3 py-2.5">
+          <li key={p.id} className="py-2.5">
             <span className="block text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
             <span className="mb-1.5 mt-0.5 block text-[14px] text-[var(--ink-muted)]">{[p.property_type, rentShown(p)].filter(Boolean).join(' · ')}</span>
             <AskChip ask={ask} />
@@ -120,5 +120,5 @@ export function GapsNote({ gaps, id }: { gaps: string[]; id: string }) {
 
 /** Why the chance is what it is, under a match. */
 export function ProspectWhy({ prospect, ctx }: { prospect: Prospect; ctx: Pick<ProspectContext, 'base' | 'closed'> }) {
-  return <p className="keel-rise m-0 mt-1 rounded-md bg-[var(--surface-2)] px-2.5 py-1.5 text-[12px] leading-snug text-[var(--ink-muted)]">{whyWords(prospect, ctx)}</p>;
+  return <p className="keel-rise m-0 mt-1 text-[13px] leading-snug text-[var(--ink-muted)]">{whyWords(prospect, ctx)}</p>;
 }

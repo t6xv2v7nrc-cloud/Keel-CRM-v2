@@ -33,7 +33,7 @@ export function WaitingOnUs({ applicants }: { applicants: Applicant[] }) {
         {list.map((i) => <Row key={`${i.kind}-${i.kind === 'reply' ? i.applicant.id : i.deal.id}`} item={i} />)}
       </ul>
       {shown.length > 6 && (
-        <div className="border-t border-[var(--line)] px-5 py-2.5 text-[13px]">
+        <div className="px-4 pb-3 text-[13px] sm:px-5">
           <button type="button" onClick={() => setAll((v) => !v)} className="text-[var(--link)] hover:underline">{all ? 'Show fewer' : `Show all ${shown.length}`}</button>
         </div>
       )}

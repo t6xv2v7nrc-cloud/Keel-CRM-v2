@@ -297,7 +297,7 @@ export function ReceivableForm({ initial, was = null, council, onDone }: { initi
   });
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-[var(--accent)] bg-[var(--surface)] p-4 shadow-[0_0_0_4px_var(--accent-soft)]">
+    <div className="flex flex-col gap-4">
       <div className="text-[15px] font-semibold text-[var(--ink)]">{was ? 'Edit' : 'Add'} {KIND_LABEL[d.kind].toLowerCase()}{d.property_address ? ` · ${shortAddress(d.property_address)}` : ''}</div>
       {was?.invoice_number && (
         <p className="m-0 text-[13px] text-[var(--ink-muted)]">Invoiced as {was.invoice_number}{was.invoiced_on ? ` on ${shortDate(was.invoiced_on)}` : ''}. If the amount changes, print the invoice again.</p>
@@ -441,7 +441,7 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
         <Button className={small} onClick={() => setAdding(lettingFeeFor({ ...base, provider, rentPcm }))}><Icon name="plus" size={14} />Letting fee</Button>
         <Button className={small} onClick={addIncentive}><Icon name="plus" size={14} />Incentive</Button>
       </CardHeader>
-      {fold.open && <div className="flex flex-col gap-2 px-5 py-3">
+      {fold.open && <div className="flex flex-col gap-2 px-4 py-3 sm:px-5">
         {adding && <ReceivableForm initial={adding} council={councilOf(applicant)} onDone={() => setAdding(null)} />}
         {views.map((v) => (
           <PlacementPanel key={v.deal.id} view={v} full={placementsFull} providers={providers} council={councilOf(applicant)}
@@ -450,7 +450,7 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
             startOpen={movedInLately(v.deal.move_in_on)} />
         ))}
         {potential && (
-          <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-[var(--surface-2)] px-3 py-2 text-[14px] text-[var(--ink)]">
+          <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-[14px] text-[var(--ink)]">
             <Icon name="trend" size={15} className="text-[var(--accent)]" />
             <span>Potential <strong className="tabular-nums">{potential.amount != null ? moneyFee(potential.amount) : 'fee not known'}</strong> from {potential.payer} if {shortAddress(potential.deal.address)} goes ahead</span>
             <span className="text-[var(--ink-muted)]">({DEAL_LABEL[potential.deal.status].toLowerCase()})</span>
@@ -495,7 +495,7 @@ export function MoneyOwedSummary({ applicants }: { applicants: Applicant[] }) {
         sub={`${money(t.owed)} owed${t.overdueCount ? ` · ${money(t.overdue)} overdue` : ''}${pt.total + t.signing ? ` · ${money(pt.total + t.signing)} potential` : ''}`}>
         <Link to="/finances" className="text-[13px] text-[var(--link)] hover:underline">See all {list.length}</Link>
       </CardHeader>
-      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-5 py-0">
+      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-0 sm:px-5">
         {list.slice(0, 4).map((r) => <MoneyRow key={r.id} r={r} client={byId.get(r.applicant_id) ?? null} provider={providers.find((p) => p.id === r.provider_id) ?? null} />)}
       </ul>
     </Card>

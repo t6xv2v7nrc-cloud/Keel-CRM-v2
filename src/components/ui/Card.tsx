@@ -71,17 +71,13 @@ export function CardHeader({
   const isOpen = onToggle ? !!open : ctx ? ctx.open : true;
   const heading = (
     <>
-      {icon && (
-        <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-ink)]">
-          <Icon name={icon} size={15} />
-        </span>
-      )}
+      {icon && <Icon name={icon} size={18} className="shrink-0 text-[var(--accent)]" />}
       <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{title}</h3>
       <CountBadge badge={badge} />
     </>
   );
   return (
-    <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-2 px-4 py-3 sm:px-5 ${toggle && !isOpen ? 'cursor-pointer' : 'border-b border-[var(--line)]'}`}
+    <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-2 px-4 sm:px-5 ${toggle && !isOpen ? 'cursor-pointer py-3' : 'pb-0.5 pt-3'}`}
       // folded, the whole row opens it (not only the title), so it is easy to hit on a phone
       onClick={toggle && !isOpen ? (e) => {
         if ((e.target as HTMLElement).closest('button, a, input, select, textarea, label')) return;

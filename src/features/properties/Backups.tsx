@@ -33,8 +33,8 @@ export function Backups<T>({ load, stopsOf, idOf, what, sub, start = [], startOp
   const flip = (rule: Hidden) => { const n = new Set(off); if (n.has(rule)) n.delete(rule); else n.add(rule); change(n); };
 
   return (
-    <section className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)]">
-      <button type="button" onClick={() => setOpened(!open)} aria-expanded={open} className="flex min-h-[44px] w-full items-center gap-2 px-3 py-2 text-left">
+    <section>
+      <button type="button" onClick={() => setOpened(!open)} aria-expanded={open} className="flex min-h-[44px] w-full items-center gap-2 py-2 text-left">
         <Icon name="chevronDown" size={16} className={`shrink-0 text-[var(--ink-muted)] transition-transform ${open ? '' : '-rotate-90'}`} />
         <span className="min-w-0 flex-1 text-[14px]">
           <span className="font-medium text-[var(--ink)]">{what === 'homes' ? 'Back-up homes' : 'Back-up clients'}</span>
@@ -42,7 +42,7 @@ export function Backups<T>({ load, stopsOf, idOf, what, sub, start = [], startOp
         </span>
       </button>
       {open && (
-        <div className="flex flex-col gap-3 px-3 pb-3">
+        <div className="flex flex-col gap-3 pb-1">
           {rules.length === 0 ? <p className="m-0 text-[13px] text-[var(--ink-muted)]">Nothing is being held back.</p> : (
             <>
               <p className="m-0 text-[13px] text-[var(--ink-muted)]">Tap what you are happy to let go. The number is how many more {what} it brings in.</p>

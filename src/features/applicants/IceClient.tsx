@@ -24,7 +24,7 @@ export function IcePanel({ applicant, onClose, plain = false }: { applicant: App
   });
 
   return (
-    <div className={`flex flex-col gap-3 ${plain ? '' : 'mt-5 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4'}`}>
+    <div className={`flex flex-col gap-3 ${plain ? '' : 'mt-6'}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[15px] font-semibold text-[var(--ink)]">Put {first} on ice</span>
         <Help topic="ice" />
@@ -69,7 +69,7 @@ export function IceBand({ applicant }: { applicant: Applicant }) {
   const { toast } = useToast();
   const first = applicant.full_name.split(' ')[0];
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-3 text-[14px]" style={{ background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
+    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--ink)]">
       <Icon name="clock" size={16} />
       <span className="min-w-0 flex-1 basis-[220px]">
         <strong>On ice</strong>{applicant.iced_until ? ` until ${shortDate(applicant.iced_until)}` : ' until someone takes them off'}
