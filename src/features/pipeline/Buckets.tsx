@@ -5,10 +5,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Card, Empty, Icon, useShowMore } from '../../components/ui';
-import { askForInfo } from '../applicants/AskInfo';
+import { Button, Card, CardHeader, Empty, Icon, useShowMore } from '../../components/ui';
+import { askForInfo, askOneByOne } from '../applicants/AskInfo';
 import { useSetIce } from '../../lib/hooks';
-import { effectiveTier } from '../../lib/search';
+import { effectiveTier, isHoused } from '../../lib/search';
 import type { PipelineFilters } from '../../lib/search';
 import { tierLabel } from '../../lib/tiering';
 import { BUCKETS, bucketHint, BUCKET_LABEL, mainButton, sortPlaced, tierSplit } from '../../lib/buckets';
@@ -16,7 +16,13 @@ import type { BucketKey, BucketSort, Placed } from '../../lib/buckets';
 import { heatOf } from '../../lib/triage';
 import type { Triage } from '../../lib/triage';
 import { small, useSaid } from '../health/styles';
-import { tierMark } from './tierMark';
+import { gapsOf } from '../../lib/prospects';
+import { groupingOf, pickOf } from '../../lib/pipelineCharts';
+import type { GroupBy, WarmKey, Week } from '../../lib/pipelineCharts';
+import { useFold } from '../../lib/collapse';
+import type { Applicant } from '../../lib/types';
+import { bucketMark, tierMark } from './tierMark';
+import { BubbleMapCard, FiguresSwitch, NumbersCard, WhereBar } from './Pictures';
 import { WarmUp } from './WarmUp';
 import type { WarmUpProps } from './WarmUp';
 
@@ -41,6 +47,12 @@ export interface BucketsProps {
   warm: string | null;
   onWarm: (id: string | null) => void;
   warmWith: Pick<WarmUpProps, 'find' | 'placedOf' | 'lines' | 'tx'>;
+  /** the part of a picture whose people are showing (pipelineCharts.ts), kept in the address */
+  pick: string | null;
+  onPick: (pick: string | null) => void;
+  /** what the charts under Numbers need, worked out only while they are open */
+  numbers: { weeks: Week[]; warm: Record<WarmKey, string[]> };
+  onNumbers: (open: boolean) => void;
 }
 
 const NOBODY: Record<BucketKey, string> = {
@@ -49,27 +61,40 @@ const NOBODY: Record<BucketKey, string> = {
 };
 const people = (n: number) => `${n} ${n === 1 ? 'client' : 'clients'}`;
 
-export function Buckets({ placed, total, totalWords, searching, open, onOpen, triaged, pills, setFilters, clearAll, elsewhere, onElsewhere, starredCount, onStarred, warm, onWarm, warmWith }: BucketsProps) {
+export function Buckets({ placed, total, totalWords, searching, open, onOpen, triaged, pills, setFilters, clearAll, elsewhere, onElsewhere, starredCount, onStarred, warm, onWarm, warmWith, pick, onPick, numbers, onNumbers }: BucketsProps) {
   const [sort, setSort] = useState<BucketSort>('best');
   const heat = (a: Placed['applicant']) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; };
-  const by = useMemo(() => {
+  const held = useMemo(() => {
     const m = new Map<BucketKey, Placed[]>(BUCKETS.map((b) => [b.key, []]));
     for (const p of placed) m.get(p.bucket)!.push(p);
     return m;
   }, [placed]);
   const narrowed = pills.length > 0;
   const tiers = tierSplit(placed);
+  const [figures, setFigures] = useState(false);
+  const [by, setBy] = useState<GroupBy>(() => groupingOf(pick) ?? 'bucket');
+  const fold = useFold('pipeline.numbers', false);
+  useEffect(() => onNumbers(fold.open), [fold.open, onNumbers]);
+  // the people behind the part of a picture that was tapped: under the map, or under Numbers
+  const picked = useMemo(() => pickOf(pick, { placed, ...numbers }), [pick, placed, numbers]);
   const under = useRef<HTMLDivElement | null>(null);
   const tapped = useRef(false);
   useEffect(() => {
-    if (!tapped.current || !open) return;
+    if (!tapped.current || !(open || picked)) return;
     tapped.current = false;
-    const el = under.current;
-    if (!el || el.getBoundingClientRect().top < window.innerHeight * 0.55) return; // already in view
+    const el = under.current, top = el?.getBoundingClientRect().top ?? 0;
+    if (!el || (top >= 0 && top < window.innerHeight * 0.55)) return; // already in view
     el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }, [open]);
+  }, [open, picked]);
+  const openBucket = (b: BucketKey) => { tapped.current = true; onOpen(open === b ? null : b); };
+  const openPick = (k: string) => { tapped.current = true; onPick(pick === k ? null : k); };
+  const pickedList = picked && (
+    <div ref={under} className="scroll-mt-[var(--land)]">
+      <PickedList key={pick} title={picked.title} ids={picked.ids} ask={picked.ask} find={warmWith.find} placedOf={warmWith.placedOf} triaged={triaged} heat={heat} onWarm={onWarm} onClose={() => onPick(null)} />
+    </div>
+  );
 
-  if (warm) return <WarmUp order={sortPlaced(by.get('cooled')!, sort, heat).map((p) => p.applicant.id)} at={warm} onAt={onWarm} onBack={() => onWarm(null)} {...warmWith} />;
+  if (warm) return <WarmUp order={sortPlaced(held.get('cooled')!, sort, heat).map((p) => p.applicant.id)} at={warm} onAt={onWarm} onBack={() => onWarm(null)} {...warmWith} />;
 
   return (
     <>
@@ -88,25 +113,42 @@ export function Buckets({ placed, total, totalWords, searching, open, onOpen, tr
           </button>
         ))}
         {narrowed && <button type="button" onClick={clearAll} className="min-h-[32px] text-[var(--link)] hover:underline pointer-coarse:min-h-[44px]">Clear all</button>}
-        {tiers.length > 0 && (
-          <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-            {tiers.map(({ tier }) => <TierKey key={tier} tier={tier} />)}
-          </span>
-        )}
+        <span className="ml-auto"><FiguresSwitch figures={figures} onFigures={setFigures} /></span>
       </div>
 
       {/* a search is for someone: who it found comes first, above the buckets */}
       {!open && searching && <BucketList key="found" bucket={null} list={placed} triaged={triaged} narrowed={narrowed} onClear={clearAll} sort={sort} onSort={setSort} onWarm={onWarm} />}
 
+      <WhereBar placed={placed} open={open} onOpen={openBucket} figures={figures} />
+
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {BUCKETS.map((b) => (
-          <Tile key={b.key} bucket={b.key} list={by.get(b.key)!} on={open === b.key} onClick={() => { tapped.current = true; onOpen(open === b.key ? null : b.key); }} />
+          <Tile key={b.key} bucket={b.key} list={held.get(b.key)!} on={open === b.key} onClick={() => openBucket(b.key)} />
         ))}
       </div>
 
-      <div ref={under} className="scroll-mt-[var(--land)]">
-        {open && <BucketList key={open} bucket={open} list={by.get(open)!} triaged={triaged} narrowed={narrowed} onClose={() => onOpen(null)} onClear={clearAll} sort={sort} onSort={setSort} onWarm={onWarm} />}
+      {tiers.length > 0 && (
+        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--ink-muted)]">
+          The thin bars are tiers: {tiers.map(({ tier }) => <TierKey key={tier} tier={tier} />)}
+        </p>
+      )}
+
+      <div ref={open ? under : undefined} className="scroll-mt-[var(--land)]">
+        {open && <BucketList key={open} bucket={open} list={held.get(open)!} triaged={triaged} narrowed={narrowed} onClose={() => onOpen(null)} onClear={clearAll} sort={sort} onSort={setSort} onWarm={onWarm} />}
       </div>
+
+      <BubbleMapCard placed={placed} by={by} onBy={(k) => { setBy(k); if (groupingOf(pick)) onPick(null); }} figures={figures} onFigures={setFigures}
+        onTap={(t) => ('bucket' in t ? openBucket(t.bucket) : openPick(t.pick))} on={groupingOf(pick) === by ? pick!.slice(by.length + 1) : by === 'bucket' ? open : null} />
+      {picked?.under === 'map' && pickedList}
+
+      <Card>
+        <CardHeader icon="trend" title="Numbers" help="pipelineNumbers" open={fold.open} onToggle={fold.toggle} sub={fold.open ? undefined : 'How long quiet, what is missing, in and out, warm-ups'}>
+          <FiguresSwitch figures={figures} onFigures={setFigures} />
+        </CardHeader>
+        {fold.open && <NumbersCard placed={placed} {...numbers} figures={figures} onPick={openPick} on={pick}
+          onAsk={(gap) => askOneByOne(sortPlaced(placed.filter((p) => gapsOf(p.applicant).includes(gap)), 'best', heat).map((p) => p.applicant.id))} />}
+      </Card>
+      {picked?.under === 'numbers' && pickedList}
     </>
   );
 }
@@ -124,7 +166,7 @@ function Tile({ bucket, list, on, onClick }: { bucket: BucketKey; list: Placed[]
       className="flex min-h-[124px] min-w-0 flex-col items-stretch rounded-lg border bg-[var(--surface)] p-3.5 text-left transition-colors hover:border-[var(--accent)] sm:p-4"
       style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', boxShadow: on ? 'inset 0 0 0 1px var(--accent)' : undefined }}>
       <span className="flex items-center justify-between gap-2 text-[15px] font-semibold text-[var(--ink)]">
-        <span className="min-w-0">{BUCKET_LABEL[bucket]}</span>
+        <span className="flex min-w-0 items-center gap-2"><span aria-hidden className="h-3 w-3 shrink-0" style={{ background: bucketMark(bucket).fill }} />{BUCKET_LABEL[bucket]}</span>
         <Icon name="chevronDown" size={16} className={`shrink-0 text-[var(--ink-muted)] transition-transform ${on ? 'rotate-180' : ''}`} />
       </span>
       <span className="mt-1 flex flex-wrap items-baseline gap-x-3">
@@ -155,7 +197,7 @@ function BucketList({ bucket, list, triaged, narrowed, onClose, onClear, sort: b
   return (
     <Card className="keel-rise overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
-        <h2 className="m-0 min-w-0 flex-1 basis-[180px] text-[17px] font-semibold text-[var(--ink)]">{title}<span className="pl-2 text-[15px] font-normal text-[var(--ink-muted)]">{people(sorted.length)}</span></h2>
+        <h2 className="m-0 min-w-0 flex-1 basis-[180px] text-[17px] font-semibold text-[var(--ink)]">{title} <span className="pl-1 text-[15px] font-normal text-[var(--ink-muted)]">{people(sorted.length)}</span></h2>
         {bucket === 'cooled' && sorted.length > 1 && <Button variant="primary" className={`${small} pointer-coarse:min-h-[44px]`} onClick={() => onWarm(sorted[0].applicant.id)}>Warm up all</Button>}
         {sorted.length > 1 && (
           <label className="order-last inline-flex items-center gap-2 text-[13px] text-[var(--ink-muted)] sm:order-none">
@@ -183,6 +225,50 @@ function BucketList({ bucket, list, triaged, narrowed, onClose, onClear, sort: b
         </ul>
       )}
     </Card>
+  );
+}
+
+/** The people behind part of a picture. Those still being housed have the same card as in a bucket; the rest say how it ended. */
+function PickedList({ title, ids, ask, find, placedOf, triaged, heat, onWarm, onClose }: {
+  title: string; ids: string[]; ask?: boolean; find: (id: string) => Applicant | null | undefined; placedOf: (id: string) => Placed | null | undefined;
+  triaged: Map<string, Triage>; heat: (a: Applicant) => number | null; onWarm: (id: string) => void; onClose: () => void;
+}) {
+  const here = sortPlaced(ids.map((id) => placedOf(id)).filter((p): p is Placed => !!p), 'best', heat);
+  const rest = ids.filter((id) => !placedOf(id)).map((id) => find(id)).filter((a): a is Applicant => !!a).sort((x, y) => x.full_name.localeCompare(y.full_name));
+  const { limit, more, ref, showAll } = useShowMore(here.length + rest.length, 10, 20);
+  const total = here.length + rest.length;
+  return (
+    <Card className="keel-rise overflow-hidden">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+        <h2 className="m-0 min-w-0 flex-1 basis-[180px] text-[17px] font-semibold text-[var(--ink)]">{title} <span className="pl-1 text-[15px] font-normal text-[var(--ink-muted)]">{people(total)}</span></h2>
+        {ask && here.length > 1 && <Button variant="primary" className={`${small} pointer-coarse:min-h-[44px]`} onClick={() => askOneByOne(here.map((p) => p.applicant.id))}>Ask them one at a time</Button>}
+        <button type="button" onClick={onClose} aria-label={`Close ${title}`} className="-mr-2 grid h-9 w-9 place-items-center rounded text-[var(--ink-muted)] hover:bg-[var(--surface-2)] pointer-coarse:h-11 pointer-coarse:w-11"><Icon name="x" size={16} /></button>
+      </div>
+      {total === 0 ? <Empty icon="users" title="Nobody here now">The search, the filters or a change since have left nobody in it.</Empty> : (
+        <ul className="m-0 list-none p-0">
+          {here.slice(0, limit).map((p) => <ClientCard key={p.applicant.id} p={p} next={triaged.get(p.applicant.id)?.next ?? null} showBucket onWarm={onWarm} />)}
+          {rest.slice(0, Math.max(0, limit - here.length)).map((a) => <PastRow key={a.id} a={a} />)}
+          {more && (
+            <li ref={ref} className="border-t border-[var(--line)] px-5 py-3 text-center text-[13px] text-[var(--ink-muted)]">
+              Showing {limit} of {total}. <button type="button" onClick={showAll} className="min-h-[32px] font-medium text-[var(--link)] hover:underline pointer-coarse:min-h-[44px]">Show all {total}</button>
+            </li>
+          )}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Someone no longer being housed, on a list from In and out or How warm-ups went. */
+function PastRow({ a }: { a: Applicant }) {
+  return (
+    <li className="flex items-center gap-x-3 border-t border-[var(--line)] px-4 py-3 sm:px-5">
+      <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1.5fr)] md:items-center md:gap-x-5">
+        <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-semibold text-[var(--ink)] hover:underline pointer-coarse:py-1">{a.full_name}</Link>
+        <div className="text-[13px] text-[var(--ink-muted)]"><TierKey brief tier={effectiveTier(a)} /></div>
+        <div className="text-[14px] text-[var(--ink)]">{isHoused(a) ? 'Housed' : 'Closed'}</div>
+      </div>
+    </li>
   );
 }
 

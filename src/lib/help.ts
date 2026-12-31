@@ -41,6 +41,15 @@ export const HELP = {
       'Make a client from it, or add it to one: sends the note back to the review list at the top of the Bin, where you can choose Create new client or Update.',
     ],
   },
+  pipelineNumbers: {
+    title: 'Numbers',
+    body: [
+      'Every chart follows the search and filters, and tapping a part shows those clients under it. Figures shows the same numbers as tables.',
+      'Quiet is counted from the last time either of you was in touch. Never contacted means nothing from us is logged, even if you spoke on WhatsApp.',
+      'In and out: came in by the day they got in touch, housed by the day they moved in, closed by the day they were moved to Lost. A striped block is 15 or more within minutes of each other, such as a pasted list or a tidy-up, so it does not look like a busy week.',
+      'Warm-ups: tried is everyone sent a warm-up. Replied and closed count what happened since their first one, so someone can be in both.',
+    ],
+  },
   pipeline: {
     title: 'Pipeline',
     body: [

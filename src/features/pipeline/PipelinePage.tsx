@@ -27,6 +27,7 @@ import { bucketsOf, isBucket } from '../../lib/buckets';
 import type { BucketKey, Placed } from '../../lib/buckets';
 import { realContacts, triesOf } from '../../lib/warmUp';
 import { bucketsCanShow, viewOf, visitView, withView } from '../../lib/pipelineView';
+import { inAndOut, isPick, pickNeedsLost, warmResults } from '../../lib/pipelineCharts';
 import type { PipelineView } from '../../lib/pipelineView';
 import { Tip } from '../guide/Guide';
 import { useTriageInputs } from '../triage/useTriage';
@@ -51,6 +52,7 @@ const BOXES = ['duplicates', 'emails', 'officers', 'outreach'] as const;
 type ToolBox = (typeof BOXES)[number];
 const boxFrom = (p: URLSearchParams): ToolBox | null => BOXES.find((b) => p.get(b) === '1') ?? null;
 
+const pickFrom = (p: URLSearchParams): string | null => { const k = p.get('pick'); return isPick(k) ? k : null; };
 const bucketFrom = (p: URLSearchParams): BucketKey | null => { const b = p.get('bucket'); return isBucket(b) ? b : null; };
 
 const SORT_KEYS: SortKey[] = SORT_OPTIONS.map(([k]) => k);
@@ -123,6 +125,9 @@ export function PipelinePage() {
   const [bucket, setBucket] = useState<BucketKey | null>(() => bucketFrom(params));
   // Warm up: the cooled off client open, one at a time (?bucket=cooled&warm=)
   const [warm, setWarm] = useState<string | null>(() => params.get('warm'));
+  // part of a picture tapped, showing its people (?pick=council:Islington); never beside an open bucket
+  const [pick, setPick] = useState<string | null>(() => pickFrom(params));
+  const [numbersOpen, setNumbersOpen] = useState(false);
   const mine: PipelineView = settings.pipelineView === 'classic' ? 'classic' : 'buckets';
   const view = viewOf(filters, visit, mine);
   const warming = view === 'buckets' && !!warm; // one client to look at, and nothing else to choose
@@ -147,6 +152,7 @@ export function PipelinePage() {
     setVisit(visitView(params));
     setBucket(bucketFrom(params));
     setWarm(params.get('warm'));
+    setPick(pickFrom(params));
   }, [params]);
 
   useEffect(() => {
@@ -155,12 +161,13 @@ export function PipelinePage() {
     // the box a link can open stays in the address while open: the page draws afresh once when the LHA rates come in
     if (box) next.set(box, '1');
     if (bucket && view === 'buckets') next.set('bucket', bucket);
+    if (pick && !bucket && view === 'buckets') next.set('pick', pick);
     if (warm && view === 'buckets') { next.set('bucket', 'cooled'); next.set('warm', warm); }
     const s = withView(next, visit, mine).toString();
     if (s === written.current) return;
     written.current = s;
     setParams(next, { replace: true });
-  }, [filters, sort, box, bucket, warm, visit, view, mine, settingsLoading, setParams]);
+  }, [filters, sort, box, bucket, pick, warm, visit, view, mine, settingsLoading, setParams]);
 
   const update = (patch: Partial<PipelineFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const clearAll = () => setFilters(DEFAULT_FILTERS);
@@ -185,11 +192,14 @@ export function PipelinePage() {
   }, [applicants]);
   const terms = useMemo(() => parseQuery(filters.q), [filters.q]);
   // under Lost, why each was lost (from their timeline); under On ice, who has been there a while with no date
-  const lostLines = useLostLines(filters.stage === 'lost');
-  const lostWhy = useMemo(() => (filters.stage === 'lost' ? lostReasons(applicants, lostLines) : new Map<string, never>() as ReturnType<typeof lostReasons>), [applicants, lostLines, filters.stage]);
+  // the charts under Numbers, in Buckets, want that too: only while they are open, or a link opens the people behind one
+  const counting = view === 'buckets' && (numbersOpen || pickNeedsLost(pick));
+  const lostLines = useLostLines(filters.stage === 'lost' || counting);
+  const lostWhy = useMemo(() => (filters.stage === 'lost' || counting ? lostReasons(applicants, lostLines) : new Map<string, never>() as ReturnType<typeof lostReasons>), [applicants, lostLines, filters.stage, counting]);
   const iceReview = useMemo(() => new Set(iceToReview(applicants, settings.iceReviewDays).map((a) => a.id)), [applicants, settings.iceReviewDays]);
   const everyone = view === 'buckets' && filters.stage === 'active';
-  const scoped = useMemo(() => {
+  // the search and every filter; `stage: false` leaves the stage out, for the charts about people who came and went
+  const narrow = useMemo(() => {
     const today = todayIso();
     const byCalls = (a: Applicant) => {
       if (filters.calls === 'any') return true;
@@ -215,17 +225,26 @@ export function PipelinePage() {
     const byMissing = (a: Applicant) => filters.missing === 'any' || gapsOf(a).length > 0;
     const byIce = (a: Applicant) => filters.stage !== 'iced' || filters.ice === 'any' || iceReview.has(a.id);
     // the buckets hold everyone still being housed, on ice too
-    const list = everyone ? applyFilters(applicants, { ...filters, stage: 'all' }, textOf).filter(stillToHouse) : applyFilters(applicants, filters, textOf);
-    return list.filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar).filter(byLost).filter(byIce).filter(byMissing);
+    return (stage: boolean) => {
+      const list = !stage ? applyFilters(applicants, { ...filters, stage: 'all' }, textOf)
+        : everyone ? applyFilters(applicants, { ...filters, stage: 'all' }, textOf).filter(stillToHouse) : applyFilters(applicants, filters, textOf);
+      return list.filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar).filter(byLost).filter(byIce).filter(byMissing);
+    };
   }, [applicants, filters, textOf, last, contacts, people.meId, progressOf, starred, lostWhy, iceReview, everyone, deals]);
+  const scoped = useMemo(() => narrow(true), [narrow]);
   // this person's colours, a filter of their own
   const colours = settings.clientColours;
-  const shown = useMemo(() => (filters.colour === 'any' ? scoped : scoped.filter((a) => colourKey(colours[a.id]) === filters.colour)), [scoped, filters.colour, colours]);
+  const inColour = useMemo(() => (l: Applicant[]) => (filters.colour === 'any' ? l : l.filter((a) => colourKey(colours[a.id]) === filters.colour)), [filters.colour, colours]);
+  const shown = useMemo(() => inColour(scoped), [inColour, scoped]);
   // everyone still being housed, each in one bucket; worked out once, whatever the search
   const tries = useMemo(() => triesOf(lines.rows), [lines.rows]);
   const spoken = useMemo(() => realContacts(lines.rows, lines.calls), [lines.rows, lines.calls]);
   const buckets = useMemo(() => (view === 'buckets' ? bucketsOf(applicants, { deals, contactAt: (id) => spoken.get(id)?.at ?? null, tries, quietDays: settings.quietDays }) : null), [view, applicants, deals, spoken, tries, settings.quietDays]);
   const placed = useMemo(() => (buckets ? shown.map((a) => buckets.of.get(a.id)).filter((p): p is Placed => !!p) : []), [buckets, shown]);
+  const numbers = useMemo(() => {
+    const who = counting ? inColour(narrow(false)) : [];
+    return { weeks: counting ? inAndOut(who, applicants, deals, lostWhy) : [], warm: warmResults(who, tries, lostWhy) };
+  }, [counting, inColour, narrow, applicants, deals, lostWhy, tries]);
   const starredCount = applicants.filter((a) => starred.has(a.id)).length;
 
   // the figures on the chips: every client in one group, and they add up to All (lib/counts.ts)
@@ -470,7 +489,8 @@ export function PipelinePage() {
           scopeCount={scopeCount} scopeLabel={scopeLabel} elsewhere={elsewhere} starred={starred} starredCount={starredCount} sort={sort} setSort={setSort}
           contacts={contacts} last={last} triaged={triaged} tx={tx} progressOf={progressOf} lostWhy={lostWhy} />
       ) : (
-        <Buckets placed={placed} total={scopeCount} totalWords={everyone ? 'still being housed' : scopeLabel} searching={terms.length > 0} open={bucket ?? (filters.stage === 'iced' ? 'ice' : null)} onOpen={setBucket} triaged={triaged}
+        <Buckets placed={placed} total={scopeCount} totalWords={everyone ? 'still being housed' : scopeLabel} searching={terms.length > 0} open={bucket ?? (filters.stage === 'iced' && !pick ? 'ice' : null)} onOpen={(b) => { setBucket(b); setPick(null); }}
+          pick={bucket ? null : pick} onPick={(k) => { setPick(k); setBucket(null); }} numbers={numbers} onNumbers={setNumbersOpen} triaged={triaged}
           pills={pills} setFilters={setFilters} clearAll={clearAll} elsewhere={elsewhere} onElsewhere={() => update({ stage: 'all' })}
           starredCount={filters.starred ? 0 : starredCount} onStarred={() => update({ starred: true })}
           warm={warm} onWarm={(id) => { setWarm(id); setBucket('cooled'); }} warmWith={{ find: (id) => applicants.find((a) => a.id === id), placedOf: (id) => buckets?.of.get(id), lines, tx }} />

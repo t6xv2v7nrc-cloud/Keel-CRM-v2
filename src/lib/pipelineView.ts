@@ -25,7 +25,7 @@ export function visitView(p: URLSearchParams): PipelineView | null {
   if (isView(v)) return v;
   if (p.has('sort') || p.has('dir')) return 'classic';
   if ([...filtersToParams({ ...filtersFromParams(p), q: '' }).keys()].length) return 'classic';
-  return p.has('bucket') ? 'buckets' : null;
+  return p.has('bucket') || p.has('pick') ? 'buckets' : null;
 }
 
 /** What is shown. */

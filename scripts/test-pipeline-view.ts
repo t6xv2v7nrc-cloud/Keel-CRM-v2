@@ -19,6 +19,7 @@ for (const link of ['stage=lost', 'stage=lost&why=quiet', 'missing=1', 'owner=no
   check(`a link with ${link} lands on the list`, shows(link) === 'classic', shows(link));
 }
 check('a link to a bucket opens the buckets, whatever the setting', shows('bucket=cooled', 'classic') === 'buckets');
+check('so does a link to the people behind part of a picture', shows('pick=council:Harrow', 'classic') === 'buckets');
 check('?view= wins', shows('view=classic') === 'classic' && shows('view=buckets&tier=2') === 'buckets' && shows('view=buckets', 'classic') === 'buckets' && shows('view=sideways') === 'buckets');
 check('people no longer being housed are only on the list', (['lost', 'housed', 'all', 'placed', 'fee_invoiced', 'fee_paid'] as StageFilter[]).every((stage) => !bucketsCanShow({ stage }) && viewOf({ stage }, 'buckets', 'buckets') === 'classic'));
 check('everyone still being housed can be in the buckets', (['active', 'iced', 'lead', 'referred', 'viewing', 'offer'] as StageFilter[]).every((stage) => bucketsCanShow({ stage })) && bucketsCanShow(DEFAULT_FILTERS));

@@ -19,8 +19,10 @@ import { ClientMessage } from './ClientMessage';
 
 const EVENT = 'keel:ask-info';
 /** `note`: how it goes on their timeline, when it is part of something else (a warm-up try). */
-interface Asking { id: string; note?: (words: string) => string }
+interface Asking { id: string; note?: (words: string) => string; /** asking several one at a time: everyone, and which this is */ line?: string[]; at?: number }
 export const askForInfo = (id: string, note?: Asking['note']) => { window.dispatchEvent(new CustomEvent<Asking>(EVENT, { detail: { id, note } })); };
+/** The same message for several clients, one at a time: each is looked at and sent by hand, or skipped. */
+export const askOneByOne = (ids: string[]) => { if (ids.length) window.dispatchEvent(new CustomEvent<Asking>(EVENT, { detail: { id: ids[0], line: ids, at: 0 } })); };
 
 /** A client's tier; while answers are missing, "Needs info" (or "Asked 2d ago"), which opens the message asking for them. */
 export function NeedsBadge({ applicant, contact }: { applicant: Applicant; contact?: LastContact | null }) {
@@ -43,23 +45,27 @@ export function AskInfoHost() {
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, [id]);
-  return ask ? <AskSheet key={ask.id} id={ask.id} noteAs={ask.note} onClose={() => setAsk(null)} /> : null;
+  if (!ask) return null;
+  const at = ask.at ?? 0, n = ask.line?.length ?? 0;
+  const next = ask.line ? () => setAsk(at + 1 < n ? { ...ask, id: ask.line![at + 1], at: at + 1 } : null) : undefined;
+  return <AskSheet key={ask.id} id={ask.id} noteAs={ask.note} line={next && { words: `${at + 1} of ${n}`, last: at + 1 >= n, next }} onClose={() => setAsk(null)} />;
 }
 
-function AskSheet({ id, noteAs, onClose }: { id: string; noteAs?: Asking['note']; onClose: () => void }) {
+interface InLine { words: string; last: boolean; next: () => void }
+function AskSheet({ id, noteAs, line, onClose }: { id: string; noteAs?: Asking['note']; line?: InLine; onClose: () => void }) {
   const { data: live } = useApplicant(id);
   if (!live) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Ask ${live.full_name} for what is missing`} onClick={(e) => e.stopPropagation()}
         className="keel-rise max-h-[92dvh] w-full overflow-y-auto overscroll-contain keel-glass rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:max-w-[580px] sm:rounded-2xl sm:p-5">
-        <AskForm applicant={live} noteAs={noteAs} onClose={onClose} />
+        <AskForm applicant={live} noteAs={noteAs} line={line} onClose={onClose} />
       </div>
     </div>
   );
 }
 
-function AskForm({ applicant: a, noteAs = (words) => words, onClose }: { applicant: Applicant; noteAs?: Asking['note']; onClose: () => void }) {
+function AskForm({ applicant: a, noteAs = (words) => words, line, onClose }: { applicant: Applicant; noteAs?: Asking['note']; line?: InLine; onClose: () => void }) {
   const { myName } = usePeople();
   const { toast } = useToast();
   const note = useAddNote();
@@ -133,7 +139,12 @@ function AskForm({ applicant: a, noteAs = (words) => words, onClose }: { applica
         <strong className="text-[var(--ink)]">When they answer:</strong> put a screenshot of the chat, or their email, in <Link to="/bin" onClick={onClose} className="font-medium text-[var(--link)] hover:underline">the Bin</Link> and Keel fills in their answers.
         On WhatsApp, Meta AI can carry on the chat if it is switched on in your WhatsApp Business app.
       </p>
-      {sent && <div><Button variant="primary" onClick={onClose}>Done</Button></div>}
+      {line ? (
+        <div className="flex items-center gap-3 border-t border-[var(--line)] pt-3.5">
+          <span className="min-w-0 flex-1 text-[14px] text-[var(--ink-muted)]"><strong className="text-[var(--ink)] tabular-nums">{line.words}</strong>{sent ? ', noted on their timeline' : ''}</span>
+          <Button variant={sent ? 'primary' : undefined} onClick={line.next}>{line.last ? 'Finish' : sent ? 'Next' : 'Skip'}</Button>
+        </div>
+      ) : sent && <div><Button variant="primary" onClick={onClose}>Done</Button></div>}
     </div>
   );
 }
