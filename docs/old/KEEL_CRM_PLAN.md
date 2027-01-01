@@ -1,3 +1,6 @@
+> **History, not instructions.** This is the plan Keel was first built from, in June 2026. All of it was built, and much of it has
+> changed since (there is no kanban, Contacts page or brass line any more). What holds today is in `CLAUDE.md` and `docs/`.
+
 # Keel CRM v2 — Build Plan for Claude Code
 
 A ground-up rebuild of Keel Pipeline for Keel Lettings Ltd. The headline feature is **The Bin**: paste a screenshot anywhere in the app, Claude reads it (OCR + understanding in one step), classifies what it is, matches it to existing records, and proposes exactly what should happen — you confirm with one tap. Every record keeps a visible trail of *what happened where*.
