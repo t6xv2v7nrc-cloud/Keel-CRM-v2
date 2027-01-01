@@ -14,54 +14,39 @@ import type { Property } from '../../lib/types';
 // The smaller pieces of the Mailer: what must be done before sending, the WhatsApp version, and the copy for the old
 // Keel Mailer. The composer itself is MailerPage.tsx.
 
-export const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-export const tick = 'mt-[3px] h-4 w-4 shrink-0 accent-[var(--action)]';
+export const small = 'min-h-0 px-3 py-1.5 text-[14px]';
+export const tick = 'mt-px h-5 w-5 shrink-0 accent-[var(--action)]';
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // "On leave until 20 Nov 2026" reads "on leave until 20 Nov 2026" mid-sentence: only the first letter drops
 export const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-export const TONES = {
-  chip: { background: 'var(--soft)', color: 'var(--text)' },
-  good: { background: 'var(--soft)', color: 'var(--good)' },
-  danger: { background: 'var(--danger-soft)', color: 'var(--danger)' },
-} as const;
 
-export function Note({ tone, icon, children }: { tone: keyof typeof TONES | 'note'; icon: 'alert' | 'x' | 'check'; children: ReactNode }) {
-  if (tone === 'note') return <p className="keel-note m-0 flex items-start gap-2 text-[13px]"><Icon name={icon} size={13} className="mt-px" /><span className="min-w-0">{children}</span></p>;
-  return <p className="m-0 flex items-start gap-1.5 rounded-md px-3 py-2 text-[13px]" style={TONES[tone]}><Icon name={icon} size={14} strokeWidth={icon === 'alert' ? 1.8 : 3} className="mt-[2px] shrink-0" /><span className="min-w-0">{children}</span></p>;
+/** Something to know before it goes: in red when it is a problem, and the words always say what. */
+export function Note({ tone, children }: { tone: 'danger' | 'note'; children: ReactNode }) {
+  return <p className="keel-note m-0 text-[14px]">{tone === 'danger' ? <span className="text-[var(--late)]">{children}</span> : children}</p>;
 }
 
-/** What stands between Keel and sending: the gov.uk LHA rates (nothing goes without them) and the footer's business
- *  details (left out of the email until added). Gone once both are done. */
-export function BeforeYouSend({ why, missing }: { why: string | null; missing: string[] }) {
-  if (!why && !missing.length) return null;
-  const items = (
-    <ul className="m-0 flex list-none flex-col gap-2 px-5 py-3">
-      {why && (
-        <li className="flex items-start gap-2.5 text-[14px]">
-          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}><Icon name="x" size={12} strokeWidth={3} /></span>
-          <span className="min-w-0 text-[var(--text)]">
-            <strong className="font-semibold">Load the gov.uk LHA rates.</strong> Nothing can be sent until then, so an email never quotes the built-in figures.{' '}
-            <Link to="/settings?tab=team#lha" className="font-medium text-[var(--action)] hover:underline">Team settings, LHA rates</Link>
-          </span>
-        </li>
-      )}
-      {missing.length > 0 && (
-        <li className="flex items-start gap-2.5 text-[14px]">
-          <Icon name="alert" size={16} className="keel-mark mt-0.5" />
-          <span className="min-w-0 text-[var(--text)]">
-            <strong className="font-semibold">Business details for the footer.</strong> Still to add: {missing.join(', ')}. Emails go without them until then.{' '}
-            <Link to="/settings?tab=team#business" className="font-medium text-[var(--action)] hover:underline">Business details</Link>
-          </span>
-        </li>
-      )}
-    </ul>
+/** Nothing goes until the gov.uk LHA rates are in: said at the top, until it is done. */
+export function RatesFirst({ why }: { why: string | null }) {
+  if (!why) return null;
+  return (
+    <p className="keel-note m-0 text-[15px]">
+      <strong className="keel-late">Nothing can be sent yet.</strong> <strong className="font-semibold">Load the gov.uk LHA rates</strong> first, so an email never quotes the built-in figures.{' '}
+      <Link to="/settings?tab=team#lha" className="font-semibold text-[var(--action)] hover:underline">Team settings, LHA rates</Link>
+    </p>
   );
-  const sub = why ? 'Nothing can be sent yet' : `${plural(missing.length, 'detail')} to add`;
-  // the LHA rates hold everything back, so that card stays open; the footer alone can be folded away
-  return why ? (
-    <Card><CardHeader title="Before you send" sub={sub} />{items}</Card>
-  ) : (
-    <Card fold="mailer.before" startsFolded><CardHeader title="Before you send" sub={sub} />{items}</Card>
+}
+
+/** The business details the footer goes without until someone adds them. Gone once they are all there. */
+export function BusinessToAdd({ missing }: { missing: string[] }) {
+  if (!missing.length) return null;
+  return (
+    <Card fold="mailer.before" startsFolded>
+      <CardHeader title="Before you send" badge={{ count: missing.length, what: 'business details to add' }} sub={`${plural(missing.length, 'detail')} to add to the foot of the email`} />
+      <p className="m-0 py-3 text-[15px] text-[var(--text)]">
+        Still to add: {missing.join(', ')}. Emails go without them until then.{' '}
+        <Link to="/settings?tab=team#business" className="font-semibold text-[var(--action)] hover:underline">Business details</Link>
+      </p>
+    </Card>
   );
 }
 
@@ -83,7 +68,7 @@ export function WhatsAppVersion({ kind, to, off, subject, text, properties, disa
     { to: who.map(({ officer, number }) => ({ officer, address: `+${number}` })), kind, subject, properties, channel: 'whatsapp' },
     { onSuccess: () => setDone((d) => new Set(d).add(key)), onError: (e) => toast((e as Error).message, 'danger') },
   );
-  const link = 'inline-flex items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 py-1.5 text-[14px] font-medium text-[var(--action)] hover:border-[var(--action)]';
+  const link = 'inline-flex items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] min-h-[44px] px-3.5 text-[15px] font-semibold text-[var(--action)] hover:border-[var(--action)]';
   // copied to paste into a chat or group: noted on the properties like Pick a chat or group
   const copy = async () => {
     const ok = await copyText(group);
@@ -93,16 +78,14 @@ export function WhatsAppVersion({ kind, to, off, subject, text, properties, disa
   };
 
   return (
-    <div className="mt-1 flex flex-col gap-2 rounded-md border border-[var(--line)] bg-[var(--card)]">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex items-center gap-2 px-3 py-2.5 text-left text-[14px] font-medium text-[var(--text)]">
-        <Icon name="chat" size={15} className="text-[var(--quiet)]" />Or send it on WhatsApp
-        <span className="ml-auto flex items-center gap-1 text-[13px] font-normal text-[var(--quiet)]">
-          {people.length > 0 && <span className="hidden sm:inline">{people.length} with a mobile</span>}<Icon name="chevronDown" size={14} className={open ? 'rotate-180' : ''} />
-        </span>
+    <div className="flex flex-col border-y border-[var(--line)]">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-h-[52px] items-center gap-2 text-left text-[16px] font-semibold text-[var(--text)] hover:bg-[var(--soft)]">
+        <span className="min-w-0 flex-1">Or send it on WhatsApp{people.length > 0 && <span className="text-[14px] font-normal text-[var(--quiet)]">, {people.length} with a mobile</span>}</span>
+        <Icon name="chevronDown" size={19} strokeWidth={2.1} className={`text-[var(--action)] ${open ? 'rotate-180' : '-rotate-90'}`} />
       </button>
       {open && (
-        <div className="flex flex-col gap-2 border-t border-[var(--line)] px-3 pb-3 pt-2">
-          <div className="max-h-[220px] overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-[var(--soft)] px-3 py-2 text-[13px] leading-relaxed text-[var(--text)]">{group}</div>
+        <div className="flex flex-col gap-3 pb-4 pt-1">
+          <div className="max-h-[220px] overflow-y-auto whitespace-pre-wrap break-words border-l-2 border-[var(--edge)] pl-4 text-[14px] leading-relaxed text-[var(--text)]">{group}</div>
           <div className="flex flex-wrap gap-2">
             {people.map(({ officer, number }) => {
               const key = String(officer.id);
@@ -121,10 +104,10 @@ export function WhatsAppVersion({ kind, to, off, subject, text, properties, disa
             <Button className={small} onClick={copy}><Icon name={done.has('copy') ? 'check' : 'file'} size={14} />Copy the message</Button>
           </div>
           {group.length > 3000 && (
-            <p className="m-0 text-[12px] text-[var(--quiet)]">A long message: if WhatsApp opens without it, copy it and paste it into the chat.</p>
+            <p className="m-0 text-[14px] text-[var(--quiet)]">A long message: if WhatsApp opens without it, copy it and paste it into the chat.</p>
           )}
-          {wa.left.length > 0 && <p className="m-0 text-[12px] text-[var(--quiet)]">Not on WhatsApp from here: {wa.left.map(({ officer, why }) => `${officer.name ?? 'Officer'} (${lower(why)})`).join(', ')}.</p>}
-          <p className="m-0 text-[12px] text-[var(--quiet)]">Each officer you open it for is recorded as sent to, like the email. A chat or group you pick, or a copy, is noted on the properties.</p>
+          {wa.left.length > 0 && <p className="m-0 text-[14px] text-[var(--quiet)]">Not on WhatsApp from here: {wa.left.map(({ officer, why }) => `${officer.name ?? 'Officer'} (${lower(why)})`).join(', ')}.</p>}
+          <p className="m-0 text-[14px] text-[var(--quiet)]">Each officer you open it for is recorded as sent to, like the email. A chat or group you pick, or a copy, is noted on the properties.</p>
         </div>
       )}
     </div>
@@ -145,16 +128,16 @@ export function OldMailer({ list, canSend, mailing }: { list: Sendable[]; canSen
   return (
     <Card fold="mailer.old" startsFolded>
       <CardHeader title="Still using the old Keel Mailer?" sub="Copy a clean list for its Restore box" />
-      <div className="flex flex-col gap-3 px-5 py-4">
+      <div className="flex flex-col gap-3 py-4">
         <p className="m-0 text-[14px] text-[var(--text)]">
           Sending from here is the safe way: Keel checks every property and every address as it writes the email. If you still use the separate Keel Mailer, this copies only the properties ready to send and the officers who can be emailed, for its Restore data box.
         </p>
-        <p className="keel-note m-0 text-[13px]">
+        <p className="keel-note m-0 text-[14px]">
           The Keel Mailer keeps everyone already on its own list when you restore, so leavers and opt-outs already there stay until you remove them by hand (the × on each officer). It also uses its own LHA figures. Keel cannot change that tool.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button className={small} disabled={!canSend || ok.length === 0} onClick={copy}><Icon name="file" size={14} />Copy for the Keel Mailer</Button>
-          <span className="text-[13px] text-[var(--quiet)]">{plural(ok.length, 'property', 'properties')}, {plural(mailing.addresses.length, 'address', 'addresses')}</span>
+          <span className="text-[14px] text-[var(--quiet)]">{plural(ok.length, 'property', 'properties')}, {plural(mailing.addresses.length, 'address', 'addresses')}</span>
         </div>
       </div>
     </Card>

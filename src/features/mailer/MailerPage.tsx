@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Card, Empty, Help, Icon, useToast } from '../../components/ui';
+import { Button, Empty, Help, Icon, Ruled, Tabs, useToast, WORD_LINK } from '../../components/ui';
 import { copyFormatted, copyText } from '../../lib/clipboard';
 import { clockTime, money, moneyExact, shortDate } from '../../lib/format';
 import { todayIso } from '../../lib/calls';
+import { openCard } from '../../lib/collapse';
 import { saveFile } from '../../lib/files';
 import { emailProblem } from '../../lib/email';
 import { activeSettings } from '../../lib/settings';
@@ -27,14 +28,14 @@ import {
 import { LONDON_BOROUGHS } from '../../lib/london';
 import type { Unlisted } from '../../lib/councilActivity';
 import type { CouncilData } from '../councils/useCouncilActivity';
-import { BeforeYouSend, lower, Note, plural, small, tick, TONES, WhatsAppVersion } from './parts';
+import { BusinessToAdd, lower, Note, RatesFirst, plural, small, tick, WhatsAppVersion } from './parts';
 import { EmailPreview } from './EmailPreview';
 import { LondonMap } from './LondonMap';
 import type { Reach } from './LondonMap';
 import { CheckFirst, FoundMailboxes, HeldBack, PastMailers } from './MailerCards';
 
 const box = 'w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
-const link = 'text-[13px] font-medium text-[var(--action)] hover:underline';
+const link = 'text-[14px] font-semibold text-[var(--action)] hover:underline';
 
 type Mode = 'all' | 'borough' | 'home';
 const KIND: Record<Mode, SendKind> = { all: 'bulk', borough: 'digest', home: 'alert' };
@@ -180,30 +181,26 @@ export function MailerView({ list, data }: { list: Sendable[]; data: CouncilData
   const over = chosen.filter((s) => s.over).length;
   const guesses = chosen.filter((s) => s.lhaGuess);
 
-  const MODES: Array<{ k: Mode; icon: 'list' | 'pin' | 'building'; title: string; sub: string }> = [
-    { k: 'all', icon: 'list', title: 'Full list', sub: `${plural(all.items.length, 'home')}, every council` },
-    { k: 'borough', icon: 'pin', title: 'One borough', sub: 'Theirs and next door' },
-    { k: 'home', icon: 'building', title: 'One home', sub: 'Officers it suits' },
-  ];
+  const MODES: Record<Mode, { label: string; words: string }> = {
+    all: { label: 'Full list', words: `${plural(all.items.length, 'home')}, to every council on your list.` },
+    borough: { label: 'One borough', words: 'The homes in one borough and next door, to that council.' },
+    home: { label: 'One home', words: 'One home, to the officers whose clients it suits.' },
+  };
 
   return (
-    <div className="flex flex-col gap-4">
-      <BeforeYouSend why={gate.ok ? null : gate.why} missing={missing} />
-      <div role="group" aria-label="What to send" className="grid grid-cols-3 gap-2">
-        {MODES.map((m) => (
-          <button key={m.k} type="button" aria-pressed={mode === m.k} onClick={() => { setPicked(new Map()); setTypedSubject(null); go(m.k === 'all' ? {} : { mode: m.k }); }}
-            className={`flex min-w-0 flex-col gap-1 rounded-lg border bg-[var(--card)] p-3 text-left sm:flex-row sm:items-center sm:gap-3 sm:p-4 ${mode === m.k ? 'border-[var(--text)] bg-[var(--picked)]' : 'border-[var(--line)] hover:border-[var(--action)]'}`}>
-            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-md ${mode === m.k ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'bg-[var(--picked)] text-[var(--text)]'}`}><Icon name={m.icon} size={17} /></span>
-            <span className="min-w-0"><span className="block text-[14px] font-semibold text-[var(--text)] sm:text-[15px]">{m.title}</span><span className="block text-[12px] text-[var(--quiet)] sm:text-[13px]">{m.sub}</span></span>
-          </button>
-        ))}
+    <div className="flex flex-col gap-7">
+      <RatesFirst why={gate.ok ? null : gate.why} />
+      <div className="flex flex-col gap-1">
+        <Tabs label="What to send" value={mode} options={(Object.keys(MODES) as Mode[]).map((k) => ({ key: k, label: MODES[k].label }))}
+          onPick={(k) => { setPicked(new Map()); setTypedSubject(null); go(k === 'all' ? {} : { mode: k }); }} />
+        <p className="m-0 text-[14px] text-[var(--quiet)]">{MODES[mode].words}</p>
       </div>
 
       {ready.length === 0 ? (
-        <Card><Empty title="Nothing ready to send">Every available home can go once Keel knows what kind of home it is, its rent and its LHA area. See what each one needs under Held back.</Empty></Card>
+        <Empty boat title="Nothing ready to send">Every available home can go once Keel knows what kind of home it is, its rent and its LHA area. See what each one needs under Held back.</Empty>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[400px_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-4">
+        <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[400px_minmax(0,1fr)]">
+          <div className="flex min-w-0 flex-col gap-8">
             <Panel n={1} title="What goes">
               {mode === 'borough' && (
                 <select value={borough} aria-label="Borough" onChange={(e) => { setPicked(new Map()); go({ mode: 'borough', borough: e.target.value }); }} className={`${box} h-11 px-2`}>
@@ -217,39 +214,30 @@ export function MailerView({ list, data }: { list: Sendable[]; data: CouncilData
               )}
               {mode === 'home' && home ? <OneHome s={home} /> : (
                 <>
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <Figure n={doc.homes.length} label={doc.homes.length === 1 ? 'home' : 'homes'} />
-                    <Figure n={doc.sections.length} label={doc.sections.length === 1 ? 'area' : 'areas'} />
-                    <Figure n={doc.homes.length - over} label="within LHA" />
-                  </div>
+                  <p className="m-0 text-[15px] text-[var(--text)]"><strong className="text-[22px] font-bold tabular-nums" style={{ fontFamily: 'var(--font-display)' }}>{doc.homes.length}</strong> {doc.homes.length === 1 ? 'home' : 'homes'} in {plural(doc.sections.length, 'area')}, {over ? `${doc.homes.length - over} within the LHA and ${over} over it` : 'all within the LHA'}.</p>
                   <div className="flex flex-col gap-1.5">
                     <Option checked={includeOver} onChange={setWantOver}>Include homes over the LHA{!includeOver && mode === 'all' && all.leftOver ? ` (${all.leftOver} left out)` : ''}</Option>
                     <Option checked={includeOutside} onChange={setWantOutside}>Include homes outside Greater London{!includeOutside && mode === 'all' && all.leftOutside ? ` (${all.leftOutside} left out)` : ''}</Option>
                   </div>
                   {pool.length > 0 ? <AreaPicker pool={pool} figures={areaFigures(poolDoc)} poolSections={poolDoc.sections.map((s) => ({ heading: s.heading, homes: s.rows.flatMap((r) => r.homes) }))} isIn={isIn} pick={pick} />
-                    : <Note tone="note" icon="alert">Nothing ready to send{mode === 'borough' ? ` in or around ${borough}` : ''}. Tick a box above to include more.</Note>}
+                    : <Note tone="note">Nothing ready to send{mode === 'borough' ? ` in or around ${borough}` : ''}. Tick a box above to include more.</Note>}
                 </>
               )}
             </Panel>
 
             <Panel n={2} title="Who gets it">
-              <div role="group" aria-label="Send to" className="grid grid-cols-2 gap-1 rounded-md border border-[var(--line)] bg-[var(--soft)] p-1">
-                {([['councils', 'Councils'], ['partner', 'A partner agent']] as const).map(([k, label]) => (
-                  <button key={k} type="button" aria-pressed={audience === k} onClick={() => setAudience(k)}
-                    className={`rounded px-2 py-1.5 text-[13px] font-medium ${audience === k ? 'bg-[var(--card)] text-[var(--text)]' : 'text-[var(--quiet)]'}`}>{label}</button>
-                ))}
-              </div>
+              <Tabs label="Send to" small value={audience} onPick={setAudience} options={[{ key: 'councils', label: 'Councils' }, { key: 'partner', label: 'A partner agent' }]} />
               {partner ? (
                 <div className="flex flex-col gap-2">
                   <input value={agent.name} onChange={(e) => setAgent((a) => ({ ...a, name: e.target.value }))} placeholder="Their first name" aria-label="Agent's name" className={`${box} h-10`} />
                   <input type="email" value={agent.email} onChange={(e) => setAgent((a) => ({ ...a, email: e.target.value }))} placeholder="Their email" aria-label="Agent's email" className={`${box} h-10`} />
-                  {agentRefused && <span className="keel-due text-[13px]">{agentRefused}</span>}
+                  {agentRefused && <span className="keel-due text-[14px]">{agentRefused}</span>}
                   {settings.mailPartners.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
-                      {settings.mailPartners.map((p) => <button key={p.email} type="button" onClick={() => setAgent(p)} className="rounded border border-[var(--edge)] px-3 py-1.5 text-[13px] text-[var(--text)] hover:border-[var(--action)]">{p.name || p.email}</button>)}
+                      {settings.mailPartners.map((p) => <button key={p.email} type="button" onClick={() => setAgent(p)} className="min-h-[40px] rounded border border-[var(--edge)] px-3 text-[14px] font-semibold text-[var(--action)] hover:border-[var(--action)]">{p.name || p.email}</button>)}
                     </div>
                   )}
-                  <span className="text-[12px] text-[var(--quiet)]">An agent gets every home, each rent beside its LHA rate. Remembered for next time once sent.</span>
+                  <span className="text-[13px] text-[var(--quiet)]">An agent gets every home, each rent beside its LHA rate. Remembered for next time once sent.</span>
                 </div>
               ) : (
                 <Councils to={to} off={off} setOff={setOff} recent={recent} sends={sends} going={going} addresses={addresses} chosen={chosen} mode={mode} alert={alert}
@@ -259,11 +247,11 @@ export function MailerView({ list, data }: { list: Sendable[]; data: CouncilData
 
             <Panel n={3} title="Your words" aside={<Help topic="mailerLayout" />}>
               <label className="flex flex-col gap-1">
-                <span className="text-[13px] font-medium text-[var(--quiet)]">Subject</span>
+                <span className="text-[14px] font-medium text-[var(--quiet)]">Subject</span>
                 <input value={typedSubject ?? mailSubject(doc, words)} onChange={(e) => setTypedSubject(e.target.value)} onBlur={() => { if (!typedSubject?.trim()) setTypedSubject(null); }} className={`${box} h-10`} />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-[13px] font-medium text-[var(--quiet)]">A line of your own (optional)</span>
+                <span className="text-[14px] font-medium text-[var(--quiet)]">A line of your own (optional)</span>
                 <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Goes under the greeting" className={`${box} py-2`} />
               </label>
               <Deposit doc={doc} chosen={chosen} providers={providers} canEdit={canEditTeam} />
@@ -272,17 +260,13 @@ export function MailerView({ list, data }: { list: Sendable[]; data: CouncilData
           </div>
 
           <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[76px]">
-            <Card className="overflow-hidden">
-              <div className="flex flex-col gap-1 border-b border-[var(--line)] px-4 py-3 text-[13px]">
+            {/* the email as a sheet of its own: who it is to, the subject, then the page as it arrives */}
+            <div className="overflow-hidden border border-[var(--edge)]">
+              <div className="flex flex-col gap-1 border-b border-[var(--line)] px-4 py-3 text-[14px]">
                 <div className="flex items-start gap-2">
                   <span className="w-[52px] shrink-0 text-[var(--quiet)]">{addresses.length > 1 ? 'Bcc' : 'To'}</span>
                   <span className="min-w-0 flex-1 break-words text-[var(--text)]">{addresses.length ? (addresses.length === 1 ? addresses[0] : audienceWords) : <span className="text-[var(--quiet)]">Nobody picked yet</span>}</span>
-                  <span className="flex shrink-0 rounded-md border border-[var(--line)] bg-[var(--soft)] p-0.5" role="group" aria-label="Preview as">
-                    {(['computer', 'phone'] as const).map((v) => (
-                      <button key={v} type="button" aria-pressed={view === v} aria-label={v === 'phone' ? 'As on a phone' : 'As on a computer'} title={v === 'phone' ? 'As on a phone' : 'As on a computer'} onClick={() => setView(v)}
-                        className={`grid h-8 w-9 place-items-center rounded ${view === v ? 'bg-[var(--card)] text-[var(--text)]' : 'text-[var(--quiet)]'}`}><Icon name={v === 'phone' ? 'smartphone' : 'monitor'} size={15} /></button>
-                    ))}
-                  </span>
+                  <Tabs label="See it as on a" small className="-my-2 shrink-0" value={view} onPick={setView} options={[{ key: 'computer', label: 'Computer' }, { key: 'phone', label: 'Phone' }]} />
                 </div>
                 <div className="flex gap-2"><span className="w-[52px] shrink-0 text-[var(--quiet)]">Subject</span><strong className="min-w-0 break-words font-semibold text-[var(--text)]">{subject}</strong></div>
               </div>
@@ -291,64 +275,56 @@ export function MailerView({ list, data }: { list: Sendable[]; data: CouncilData
                   <div className="relative" style={{ background: 'var(--track)' }}>
                     <div className={`overflow-hidden ${whole ? '' : 'max-h-[min(54vh,600px)] lg:overflow-y-auto'}`}><EmailPreview html={html} view={view} min={mailMinWidth(doc.mixed)} /></div>
                   </div>
-                  <button type="button" onClick={() => setWhole((v) => !v)} aria-expanded={whole} className="flex w-full items-center justify-center gap-1 border-t border-[var(--line)] px-4 py-2 text-[13px] font-medium text-[var(--action)] hover:bg-[var(--soft)]">
-                    <Icon name="chevronDown" size={14} className={whole ? 'rotate-180' : ''} />{whole ? 'Show less' : 'Show the whole email'}
+                  <button type="button" onClick={() => setWhole((v) => !v)} aria-expanded={whole} className="flex w-full items-center justify-center gap-1 border-t border-[var(--line)] px-4 py-2.5 text-[14px] font-semibold text-[var(--action)] hover:bg-[var(--soft)]">
+                    {whole ? 'Show less' : 'Show the whole email'}<Icon name="chevronDown" size={16} className={whole ? 'rotate-180' : ''} />
                   </button>
                 </>
               )}
-              <div className="flex flex-col gap-2.5 border-t border-[var(--line)] px-4 py-3">
-                {over > 0 && !partner && <Note tone="danger" icon="x"><strong className="font-semibold">{plural(over, 'home')} over the LHA</strong>: the email shows each rate and how far over.</Note>}
-                {outside > 0 && toLondon && <Note tone="note" icon="alert">{plural(outside, 'home')} outside Greater London going to London councils, by your choice.</Note>}
-                {guesses.length > 0 && <Note tone="note" icon="alert">{guesses.length === 1 ? '1 home has' : `${guesses.length} homes have`} an LHA area marked TBC, so the rate printed is Keel's estimate: {guesses.slice(0, 3).map((s) => mailAddress(s.property).split(',')[0]).join('; ')}{guesses.length > 3 ? ` and ${guesses.length - 3} more` : ''}.</Note>}
+            </div>
+            <div className="flex flex-col gap-3">
+                {over > 0 && !partner && <Note tone="danger"><strong className="font-semibold">{plural(over, 'home')} over the LHA</strong>: the email shows each rate and how far over.</Note>}
+                {outside > 0 && toLondon && <Note tone="note">{plural(outside, 'home')} outside Greater London going to London councils, by your choice.</Note>}
+                {guesses.length > 0 && <Note tone="note">{guesses.length === 1 ? '1 home has' : `${guesses.length} homes have`} an LHA area marked TBC, so the rate printed is Keel's estimate: {guesses.slice(0, 3).map((s) => mailAddress(s.property).split(',')[0]).join('; ')}{guesses.length > 3 ? ` and ${guesses.length - 3} more` : ''}.</Note>}
                 {done ? (
-                  <p className="keel-rise m-0 flex items-center gap-2 rounded-md px-3 py-2 text-[14px] font-medium" style={TONES.good}><Icon name="check" size={16} strokeWidth={3} />Sent and recorded at {clockTime(done.at)}, to {plural(done.n, 'address', 'addresses')}. Replies show under Past mailers.</p>
+                  <p className="keel-rise m-0 flex items-start gap-2 text-[16px] font-semibold text-[var(--good)]"><Icon name="check" size={20} strokeWidth={2.6} className="mt-0.5 shrink-0" />Sent and recorded at {clockTime(done.at)}, to {plural(done.n, 'address', 'addresses')}. Replies show under Past mailers.</p>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <OutlookSendButton to={addresses} subject={subject} body={text} html={mailHtml(doc, { ...options, logo: 'cid:keel-logo' })} images={LOGO} disabled={blocked} what={`${plural(chosen.length, 'home')} to ${audienceWords}`} onSent={save} />
-                    <Button variant={account ? 'secondary' : 'primary'} className={small} disabled={!gate.ok || !chosen.length} onClick={copyEmail}><Icon name="file" size={14} />Copy the email</Button>
-                    <Button className={small} disabled={blocked} onClick={copyBcc}><Icon name="users" size={14} />Copy {addresses.length > 1 ? 'addresses' : 'address'}</Button>
-                    {href && !blocked && <a href={href} onClick={save} className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 py-1.5 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)]"><Icon name="mail" size={14} />Open in my email</a>}
-                    <Button variant="ghost" className={small} busy={record.isPending} disabled={blocked || record.isPending} onClick={save}><Icon name="check" size={14} />I've sent it</Button>
-                    <Button variant="ghost" className={small} disabled={!chosen.length} onClick={spreadsheet}><Icon name="download" size={14} />Spreadsheet</Button>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <OutlookSendButton className="min-h-[50px] px-5 text-[16px]" to={addresses} subject={subject} body={text} html={mailHtml(doc, { ...options, logo: 'cid:keel-logo' })} images={LOGO} disabled={blocked} what={`${plural(chosen.length, 'home')} to ${audienceWords}`} onSent={save} />
+                    {account ? <button type="button" className={word} disabled={!gate.ok || !chosen.length} onClick={copyEmail}>Copy the email</button>
+                      : <Button variant="primary" className="min-h-[50px] px-5 text-[16px]" disabled={!gate.ok || !chosen.length} onClick={copyEmail}><Icon name="file" size={17} />Copy the email</Button>}
+                    <button type="button" className={word} disabled={blocked} onClick={copyBcc}>Copy {addresses.length > 1 ? 'addresses' : 'address'}</button>
+                    {href && !blocked && <a href={href} onClick={save} className={word}>Open in my email</a>}
+                    <button type="button" className={word} aria-busy={record.isPending} disabled={blocked || record.isPending} onClick={save}>I've sent it</button>
+                    <button type="button" className={word} disabled={!chosen.length} onClick={spreadsheet}>Save a spreadsheet</button>
                   </div>
                 )}
-                {!done && <p className="m-0 text-[12px] text-[var(--quiet)]">{account ? 'Send from Outlook asks first, then sends and records it. ' : <>Connect your Outlook in <Link to="/settings#myoutlook" className="text-[var(--action)] hover:underline">My settings</Link> to send from here in one go. </>}Copied and sent it yourself? Press I've sent it, so nobody gets it twice.</p>}
+                {!done && <p className="m-0 text-[14px] text-[var(--quiet)]">{account ? 'Send from Outlook asks first, then sends and records it. ' : <>Connect your Outlook in <Link to="/settings#myoutlook" className="text-[var(--action)] hover:underline">My settings</Link> to send from here in one go. </>}Copied and sent it yourself? Press I've sent it, so nobody gets it twice.</p>}
                 {!partner && gate.ok && chosen.length > 0 && (
                   <WhatsAppVersion key={which} kind={KIND[mode]} to={to} off={off} subject={subject} properties={properties} disabled={!gate.ok}
                     text={(greeting, name) => mailWhatsApp(doc, { ...options, greeting, myName: name })} />
                 )}
               </div>
-            </Card>
           </div>
         </div>
       )}
 
-      <FoundMailboxes found={data.unlisted} />
-      <CheckFirst list={ready.filter((s) => s.lhaGuess)} />
-      <HeldBack held={list.filter((s) => s.blockers.length > 0)} />
-      <PastMailers results={data.results} officers={officers} />
+      <Ruled>
+        <BusinessToAdd missing={missing} />
+        <FoundMailboxes found={data.unlisted} />
+        <CheckFirst list={ready.filter((s) => s.lhaGuess)} />
+        <HeldBack held={list.filter((s) => s.blockers.length > 0)} />
+        <PastMailers results={data.results} officers={officers} />
+      </Ruled>
     </div>
   );
 }
+const word = `${WORD_LINK} disabled:text-[var(--quiet)] disabled:no-underline disabled:opacity-70`;
 
 // ── Pieces ─────────────────────────────────────────────────────────
 
 function Panel({ n, title, aside, children }: { n: number; title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <Card className="flex flex-col gap-3 p-4">
-      <div className="flex items-center gap-2.5">
-        <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded bg-[var(--soft)] text-[12px] font-semibold text-[var(--text)]">{n}</span>
-        <h3 className="m-0 text-[15px] font-semibold text-[var(--text)]">{title}</h3>
-        {aside && <span className="ml-auto">{aside}</span>}
-      </div>
-      {children}
-    </Card>
-  );
+  return <Ruled title={`${n}. ${title}`} side={aside} list={false}><div className="flex flex-col gap-3.5 pt-4">{children}</div></Ruled>;
 }
-
-const Figure = ({ n, label }: { n: number; label: string }) => (
-  <div className="rounded-md bg-[var(--soft)] px-1 py-2"><div className="text-[22px] font-semibold leading-tight tabular-nums text-[var(--text)]">{n}</div><div className="text-[12px] text-[var(--quiet)]">{label}</div></div>
-);
 
 function Option({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return <label className="flex cursor-pointer items-start gap-2 text-[14px] text-[var(--text)]"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className={tick} /><span>{children}</span></label>;
@@ -362,13 +338,13 @@ function OneHome({ s }: { s: Sendable }) {
   const top = Math.max(rent, r.rate) * 1.12;
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-[14px] text-[var(--text)]"><strong className="font-semibold">{mailAddress(s.property)}</strong><span className="block text-[13px] text-[var(--quiet)]">{mailType(s.property, s.checks)}</span></div>
+      <div className="text-[14px] text-[var(--text)]"><strong className="font-semibold">{mailAddress(s.property)}</strong><span className="block text-[14px] text-[var(--quiet)]">{mailType(s.property, s.checks)}</span></div>
       <div role="img" aria-label={`Rent ${moneyExact(rent)}, LHA rate ${moneyExact(r.rate)}, ${againstWords(r)}`}>
-        <div className="relative h-4 rounded bg-[var(--soft)]">
-          <span className="absolute inset-y-0 left-0 rounded-r" style={{ width: `${(rent / top) * 100}%`, background: s.over ? 'var(--chart-late)' : 'var(--chart-in)' }} />
+        <div className="relative h-4 border border-[var(--chart-edge)]">
+          <span className="absolute inset-y-0 left-0 rounded-r" style={{ width: `${(rent / top) * 100}%`, background: s.over ? 'var(--chart-late)' : 'var(--chart)' }} />
           <span className="absolute -bottom-1 -top-1 w-[2px]" style={{ left: `${(r.rate / top) * 100}%`, background: 'var(--text)' }} />
         </div>
-        <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-[13px] text-[var(--text)]"><span>Rent <strong className="font-semibold">{moneyExact(rent)}</strong></span><span>LHA <strong className="font-semibold">{moneyExact(r.rate)}</strong>, {againstWords(r)}</span></div>
+        <div className="mt-2 flex flex-wrap justify-between gap-x-3 text-[14px] text-[var(--text)]"><span>Rent <strong className="font-semibold">{moneyExact(rent)}</strong></span><span>LHA <strong className="font-semibold">{moneyExact(r.rate)}</strong>, {againstWords(r)}</span></div>
       </div>
     </div>
   );
@@ -388,9 +364,9 @@ function AreaPicker({ pool, figures, poolSections, isIn, pick }: {
   const inAll = pool.filter(isIn).length;
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--quiet)]">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--quiet)]">
         <span className="font-medium">Homes by area</span>
-        {anyOver && <><Key colour="var(--chart-in)">Within LHA</Key><Key colour="var(--chart-late)">Over</Key></>}
+        {anyOver && <><Key colour="var(--chart)">Within LHA</Key><Key colour="var(--chart-late)">Over</Key></>}
         <button type="button" className={`ml-auto ${link}`} onClick={() => pick(pool, inAll < pool.length)}>{inAll < pool.length ? `Tick all ${pool.length}` : 'Untick all'}</button>
       </div>
       <ul className="m-0 flex list-none flex-col p-0">
@@ -400,21 +376,21 @@ function AreaPicker({ pool, figures, poolSections, isIn, pick }: {
           return (
             <li key={f.heading} className="border-b border-[var(--line)] last:border-0">
               <div className={`flex items-center gap-2.5 py-1.5 ${n ? '' : 'opacity-55'}`}>
-                <input type="checkbox" aria-label={`${f.heading}: ${plural(f.homes, 'home')}`} checked={n > 0} ref={(el) => { if (el) el.indeterminate = n > 0 && n < homes.length; }} onChange={() => pick(homes, n < homes.length)} className="h-4 w-4 shrink-0 accent-[var(--action)]" />
+                <input type="checkbox" aria-label={`${f.heading}: ${plural(f.homes, 'home')}`} checked={n > 0} ref={(el) => { if (el) el.indeterminate = n > 0 && n < homes.length; }} onChange={() => pick(homes, n < homes.length)} className="h-5 w-5 shrink-0 accent-[var(--action)]" />
                 <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : f.heading)} className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_96px_44px] items-center gap-2 text-left" title="Pick homes one by one">
-                  <span className="min-w-0"><span className="block break-words text-[13px] font-medium text-[var(--text)]">{f.heading}</span><span className="block text-[12px] tabular-nums text-[var(--quiet)]">{f.low === f.high ? money(f.low) : `${money(f.low)} to ${money(f.high)}`}</span></span>
+                  <span className="min-w-0"><span className="block break-words text-[14px] font-medium text-[var(--text)]">{f.heading}</span><span className="block text-[13px] tabular-nums text-[var(--quiet)]">{f.low === f.high ? money(f.low) : `${money(f.low)} to ${money(f.high)}`}{f.over > 0 ? `, ${f.over} over` : ''}</span></span>
                   <span aria-hidden className="flex h-3 gap-[2px]">
-                    {f.within > 0 && <span className={f.over ? '' : 'rounded-r'} style={{ width: `${(f.within / max) * 100}%`, background: 'var(--chart-in)' }} />}
+                    {f.within > 0 && <span className={f.over ? '' : 'rounded-r'} style={{ width: `${(f.within / max) * 100}%`, background: 'var(--chart)' }} />}
                     {f.over > 0 && <span className="rounded-r" style={{ width: `${(f.over / max) * 100}%`, background: 'var(--chart-late)' }} />}
                   </span>
-                  <span className="flex items-center justify-end gap-1 text-[13px] font-semibold tabular-nums text-[var(--text)]">{n < homes.length && n > 0 ? `${n}/` : ''}{f.homes}<Icon name="chevronDown" size={12} className={`text-[var(--quiet)] ${isOpen ? 'rotate-180' : ''}`} /></span>
+                  <span className="flex items-center justify-end gap-1 text-[14px] font-semibold tabular-nums text-[var(--text)]">{n < homes.length && n > 0 ? `${n}/` : ''}{f.homes}<Icon name="chevronDown" size={16} className={`text-[var(--action)] ${isOpen ? 'rotate-180' : '-rotate-90'}`} /></span>
                 </button>
               </div>
               {isOpen && (
-                <ul className="keel-rise m-0 mb-2 flex list-none flex-col gap-1 rounded-md bg-[var(--soft)] p-2">
+                <ul className="keel-rise m-0 mb-3 flex list-none flex-col gap-2 border-l-2 border-[var(--text)] py-1 pl-4">
                   {homes.map((s) => { const r = mailRate(s.property, s.checks); return (
-                    <li key={s.property.id}><label className="flex cursor-pointer items-start gap-2 text-[13px] text-[var(--text)]"><input type="checkbox" checked={isIn(s)} onChange={(e) => pick([s], e.target.checked)} className={tick} />
-                      <span className="min-w-0 break-words">{mailAddress(s.property)}<span className="block text-[12px] text-[var(--quiet)]">{mailType(s.property, s.checks)}, {money(s.checks.lha?.rent ?? 0)}{r ? `, ${againstWords(r)}` : ''}</span></span></label></li>
+                    <li key={s.property.id}><label className="flex cursor-pointer items-start gap-2 text-[14px] text-[var(--text)]"><input type="checkbox" checked={isIn(s)} onChange={(e) => pick([s], e.target.checked)} className={tick} />
+                      <span className="min-w-0 break-words">{mailAddress(s.property)}<span className="block text-[13px] text-[var(--quiet)]">{mailType(s.property, s.checks)}, {money(s.checks.lha?.rent ?? 0)}{r ? `, ${againstWords(r)}` : ''}</span></span></label></li>
                   ); })}
                 </ul>
               )}
@@ -458,36 +434,36 @@ function Councils({ to, off, setOff, recent, sends, going, addresses, chosen, mo
     <div className="flex flex-col gap-3">
       <p className="m-0 text-[14px] text-[var(--text)]">
         <strong className="text-[22px] font-semibold tabular-nums">{councils.size}</strong> {councils.size === 1 ? 'council' : 'councils'}, {plural(addresses.length, 'address', 'addresses')}{outsideLondon ? `, ${outsideLondon} outside London` : ''}
-        {recentOff > 0 && <span className="keel-due block text-[13px]">{recentOff} left out: they had a list in the last 30 days</span>}
-        {again > 0 && <span className="keel-due block text-[13px]">{again} of these had a list in the last 30 days</span>}
-        {mode === 'home' && alert && <span className="block text-[13px] text-[var(--quiet)]">It suits {plural(alert.clients, 'client')} referred by a housing officer.{alert.notListed.length > 0 ? ` Not on your officer list: ${alert.notListed.join(', ')}.` : ''}</span>}
+        {recentOff > 0 && <span className="keel-due block text-[14px]">{recentOff} left out: they had a list in the last 30 days</span>}
+        {again > 0 && <span className="keel-due block text-[14px]">{again} of these had a list in the last 30 days</span>}
+        {mode === 'home' && alert && <span className="block text-[14px] text-[var(--quiet)]">It suits {plural(alert.clients, 'client')} referred by a housing officer.{alert.notListed.length > 0 ? ` Not on your officer list: ${alert.notListed.join(', ')}.` : ''}</span>}
       </p>
       {mode === 'home' && outsideHome && (
-        <label className="keel-note flex items-start gap-2 text-[13px]"><input type="checkbox" checked={includeLondon} onChange={(e) => setIncludeLondon(e.target.checked)} className={tick} />
+        <label className="keel-note flex items-start gap-2 text-[14px]"><input type="checkbox" checked={includeLondon} onChange={(e) => setIncludeLondon(e.target.checked)} className={tick} />
           <span>Outside Greater London, so not sent to London officers as standard{alert?.londonHeld ? ` (${alert.londonHeld} held back)` : ''}. Include them</span></label>
       )}
       <LondonMap reach={reach} homes={homes} onToggle={(b) => { const m = members.get(b) ?? []; toggle(m, !m.some(isOn)); }} />
       {mode === 'all' && gap > 0 && (
-        <p className="m-0 text-[13px] text-[var(--text)]">{plural(gap, 'council')} with homes in this email {gap === 1 ? 'has' : 'have'} nobody you may send to.{' '}
-          {found.length > 0 ? <a href="#mailboxes" className="font-medium text-[var(--action)] hover:underline">Add the {plural(found.length, 'team mailbox', 'team mailboxes')} from your Outlook</a> : <Link to="/councils?tab=officers" className="font-medium text-[var(--action)] hover:underline">Add a contact or mailbox</Link>}</p>
+        <p className="m-0 text-[14px] text-[var(--text)]">{plural(gap, 'council')} with homes in this email {gap === 1 ? 'has' : 'have'} nobody you may send to.{' '}
+          {found.length > 0 ? <a href="#mailboxes" onClick={() => openCard('mailer.mailboxes.v2')} className="font-semibold text-[var(--action)] hover:underline">Add the {plural(found.length, 'team mailbox', 'team mailboxes')} from your Outlook</a> : <Link to="/councils?tab=officers" className="font-medium text-[var(--action)] hover:underline">Add a contact or mailbox</Link>}</p>
       )}
       {borough && !to.to.length && <NobodyThere borough={borough} found={found.filter((u) => u.council === borough)} />}
       {(to.to.length > 0 || to.left.length > 0) && <button type="button" aria-expanded={show} onClick={() => setShow((v) => !v)} className={`self-start ${link}`}>{show ? 'Hide the names' : 'Show who, by name'}</button>}
       {show && (
-        <div className="flex max-h-[340px] flex-col gap-2.5 overflow-y-auto rounded-md border border-[var(--line)] p-3">
+        <div className="flex max-h-[340px] flex-col gap-3 overflow-y-auto border-l-2 border-[var(--text)] py-1 pl-4">
           {byCouncil.map(([name, people]) => (
             <div key={name}>
-              <label className="flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-[var(--text)]"><input type="checkbox" checked={people.some(isOn)} ref={(el) => { if (el) el.indeterminate = people.some(isOn) && !people.every(isOn); }} onChange={() => toggle(people, !people.some(isOn))} className="h-4 w-4 accent-[var(--action)]" />{name}</label>
+              <label className="flex cursor-pointer items-center gap-2 text-[14px] font-semibold text-[var(--text)]"><input type="checkbox" checked={people.some(isOn)} ref={(el) => { if (el) el.indeterminate = people.some(isOn) && !people.every(isOn); }} onChange={() => toggle(people, !people.some(isOn))} className="h-5 w-5 accent-[var(--action)]" />{name}</label>
               {people.map((t) => (
-                <label key={String(t.officer.id)} className="ml-6 mt-1 flex cursor-pointer items-start gap-2 text-[13px] text-[var(--text)]">
+                <label key={String(t.officer.id)} className="ml-6 mt-1 flex cursor-pointer items-start gap-2 text-[14px] text-[var(--text)]">
                   <input type="checkbox" checked={isOn(t)} onChange={(e) => toggle([t], e.target.checked)} className={tick} />
-                  <span className="min-w-0 break-words">{t.officer.name && !t.officer.send_to_mailbox?.trim() ? <>{t.officer.name}<span className="block break-all text-[12px] text-[var(--quiet)]">{t.address}</span></> : <span className="break-all">{t.address}</span>}
-                    {recent?.has(String(t.officer.id)) && <span className="keel-due block text-[12px]">Had a list {lastList(t.officer) ? shortDate(lastList(t.officer)!) : 'in the last 30 days'}</span>}</span>
+                  <span className="min-w-0 break-words">{t.officer.name && !t.officer.send_to_mailbox?.trim() ? <>{t.officer.name}<span className="block break-all text-[13px] text-[var(--quiet)]">{t.address}</span></> : <span className="break-all">{t.address}</span>}
+                    {recent?.has(String(t.officer.id)) && <span className="keel-due block text-[13px]">Had a list {lastList(t.officer) ? shortDate(lastList(t.officer)!) : 'in the last 30 days'}</span>}</span>
                 </label>
               ))}
             </div>
           ))}
-          {to.left.length > 0 && <p className="m-0 text-[12px] text-[var(--quiet)]">Left out by the rules: {countWhys(to.left.map((l) => l.why))}. <Link to="/councils?tab=officers" className="text-[var(--action)] hover:underline">See Officers</Link></p>}
+          {to.left.length > 0 && <p className="m-0 text-[13px] text-[var(--quiet)]">Left out by the rules: {countWhys(to.left.map((l) => l.why))}. <Link to="/councils?tab=officers" className="text-[var(--action)] hover:underline">See Officers</Link></p>}
         </div>
       )}
     </div>
@@ -499,7 +475,7 @@ function NobodyThere({ borough, found }: { borough: string; found: Unlisted[] })
   const add = useAddCouncilMailboxes();
   const { toast } = useToast();
   return (
-    <div className="flex flex-col items-start gap-2 text-[13px] text-[var(--text)]">
+    <div className="flex flex-col items-start gap-2 text-[14px] text-[var(--text)]">
       <span>Nobody at {borough} you may send a list to yet.{found.length ? ' You already write to:' : ''}</span>
       {found.map((u) => (
         <Button key={u.address} className={`${small} max-w-full`} busy={add.isPending} disabled={add.isPending} onClick={() => add.mutate([u], { onSuccess: () => toast(`Added ${u.address}`, 'success'), onError: (e) => toast((e as Error).message, 'danger') })}>
@@ -527,19 +503,19 @@ function Deposit({ doc, chosen, providers, canEdit }: { doc: ReturnType<typeof m
   const none = chosen.filter((s) => !s.property.provider_id).length;
   const set = (id: string, on: boolean) => save.mutate({ scope: 'team', value: { ...settings, noDepositProviders: on ? [...new Set([...settings.noDepositProviders, id])] : settings.noDepositProviders.filter((x) => x !== id) } }, { onError: (e) => toast((e as Error).message, 'danger') });
   return (
-    <fieldset className="m-0 flex flex-col gap-1.5 rounded-md border border-[var(--line)] px-3 py-2.5">
-      <legend className="px-1 text-[13px] font-medium text-[var(--quiet)]">No deposit or RIA</legend>
-      <span className="text-[12px] text-[var(--quiet)]">{doc.noDeposit ? 'The email says it, as it is true of every home in it.' : 'The email says it only when it is true of every home. Tick the suppliers who never ask for one.'}</span>
+    <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
+      <legend className="p-0 pb-1 text-[14px] font-semibold text-[var(--text)]">No deposit or RIA</legend>
+      <span className="text-[13px] text-[var(--quiet)]">{doc.noDeposit ? 'The email says it, as it is true of every home in it.' : 'The email says it only when it is true of every home. Tick the suppliers who never ask for one.'}</span>
       <div className="flex flex-wrap gap-x-4 gap-y-1.5">
         {named.map((p) => <Tickable key={p.id} on={settings.noDepositProviders.includes(p.id)} disabled={!canEdit || save.isPending} onChange={(v) => set(p.id, v)}>{p.name}</Tickable>)}
       </div>
-      {none > 0 && <span className="text-[12px] text-[var(--quiet)]">{none === 1 ? '1 home has' : `${none} homes have`} no supplier recorded, so it cannot be said of {none === 1 ? 'it' : 'them'}.</span>}
+      {none > 0 && <span className="text-[13px] text-[var(--quiet)]">{none === 1 ? '1 home has' : `${none} homes have`} no supplier recorded, so it cannot be said of {none === 1 ? 'it' : 'them'}.</span>}
     </fieldset>
   );
 }
 
 const Tickable = ({ on, disabled, onChange, children }: { on: boolean; disabled: boolean; onChange: (v: boolean) => void; children: ReactNode }) => (
-  <label className="flex cursor-pointer items-center gap-1.5 text-[13px] text-[var(--text)]"><input type="checkbox" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-[var(--action)]" />{children}</label>
+  <label className="flex cursor-pointer items-center gap-1.5 text-[14px] text-[var(--text)]"><input type="checkbox" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 accent-[var(--action)]" />{children}</label>
 );
 
 /** The job title in this person's signature ("Director"), saved for them alone. */
@@ -548,7 +524,7 @@ function JobTitle({ value, onSave }: { value: string; onSave: (v: string) => voi
   useEffect(() => setV(value), [value]);
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[13px] font-medium text-[var(--quiet)]">Your job title, for the signature</span>
+      <span className="text-[14px] font-medium text-[var(--quiet)]">Your job title, for the signature</span>
       <input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== value && onSave(v.trim())} placeholder="e.g. Director" className={`${box} h-10`} />
     </label>
   );

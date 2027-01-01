@@ -275,9 +275,9 @@ export function OutlookImport() {
   const chosen = found.filter((f) => !off.has(f.address));
   const pick = (f: FoundAddress, on: boolean) => setOff((s) => { const n = new Set(s); if (on) n.delete(f.address); else n.add(f.address); return n; });
   return (
-    <Card fold="councils.outlook">
-      <CardHeader title="Officers from your Outlook" help="outlook" sub={find.isSuccess ? `${found.length} not on the list` : undefined} />
-      <div className="flex flex-col gap-3 px-5 py-4">
+    <Card fold="councils.outlook.v2" startsFolded>
+      <CardHeader title="Officers from your Outlook" help="outlook" sub={find.isSuccess ? `${found.length} not on the list` : 'Find the council officers you email'} />
+      <div className="flex flex-col gap-3 py-4">
         {!account ? (
           <p className="m-0 text-[14px] text-[var(--quiet)]">Connect your Outlook in <Link to="/settings" className="text-[var(--action)] hover:underline">Settings, My settings</Link> to find the council officers you email.</p>
         ) : (
@@ -295,11 +295,11 @@ export function OutlookImport() {
               {found.map((f) => (
                 <li key={f.address}>
                   <label className="flex items-start gap-2 py-2 text-[14px] text-[var(--text)]">
-                    <input type="checkbox" checked={!off.has(f.address)} onChange={(e) => pick(f, e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[var(--action)]" />
+                    <input type="checkbox" checked={!off.has(f.address)} onChange={(e) => pick(f, e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--action)]" />
                     <span className="min-w-0">
                       {f.name ?? f.address}{f.council ? <span className="text-[var(--quiet)]">, {f.council}</span> : null}
-                      <span className="block break-all text-[12px] text-[var(--quiet)]">{f.address}</span>
-                      <span className="block text-[12px] text-[var(--quiet)]">
+                      <span className="block break-all text-[13px] text-[var(--quiet)]">{f.address}</span>
+                      <span className="block text-[13px] text-[var(--quiet)]">
                         {[f.sent ? `you emailed ${f.sent}` : null, f.received ? `they emailed ${f.received}` : null].filter(Boolean).join(', ')}{f.last ? `, last ${shortDate(f.last)}` : ''}
                       </span>
                     </span>
@@ -312,7 +312,7 @@ export function OutlookImport() {
                 onSuccess: () => { toast(`Added ${chosen.length} to the officer list`, 'success'); find.reset(); },
                 onError: (e) => toast((e as Error).message, 'danger'),
               })}>{add.isPending ? 'Adding…' : `Add ${chosen.length} to the officer list`}</Button>
-              <span className="text-[12px] text-[var(--quiet)]">People are added as not opted in: never sent property emails until they opt in or refer a client. A team's lettings or procurement mailbox can be sent them straight away.</span>
+              <span className="text-[13px] text-[var(--quiet)]">People are added as not opted in: never sent property emails until they opt in or refer a client. A team's lettings or procurement mailbox can be sent them straight away.</span>
             </div>
           </>
         )}
