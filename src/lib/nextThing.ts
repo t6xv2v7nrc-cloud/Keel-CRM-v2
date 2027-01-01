@@ -25,7 +25,7 @@ export function nextWords(a: Pick<Applicant, 'full_name' | 'officer_name'>, t: P
     outcome: [`Tell ${officer} how the viewing went`, `Tell ${officer}`],
     viewing: ['Confirm the viewing', 'Confirm the viewing'],
     offer: ['Get an answer on the offer', 'Open the offer'],
-    movein: [`Get ${name} moved in`, 'Open the move-in checks'],
+    movein: [`Get ${name} moved in`, 'Open move-in checks'],
     step: [t.words, 'Open the next step'],
     send: [t.words, 'See the homes to send'],
     ask: [t.words, t.words.startsWith('Wait') ? 'See what was asked' : `Ask ${name}`],
@@ -36,6 +36,9 @@ export function nextWords(a: Pick<Applicant, 'full_name' | 'officer_name'>, t: P
   const [heading, button] = say[t.kind];
   return { heading, line: t.why, button };
 }
+
+/** Where it is done: the reply is drafted at the top of their page, the rest in the card each is done on. */
+export const nextLink = (id: string, t: Pick<TriageAction, 'kind' | 'card'>): string => (t.kind === 'reply' ? `/applicants/${id}` : `/applicants/${id}#${t.card}`);
 
 /** The same as a sentence or two for Home, where whose it is has to be said as well: "Alex is waiting for a first reply
  *  about Ben. It was due 1pm on Thursday." */

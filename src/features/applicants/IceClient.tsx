@@ -62,27 +62,3 @@ export function IcePanel({ applicant, onClose, plain = false }: { applicant: App
     </div>
   );
 }
-
-/** Shown on a client who is on ice: until when, why, and a way to bring them back now. */
-export function IceBand({ applicant }: { applicant: Applicant }) {
-  const ice = useSetIce();
-  const { toast } = useToast();
-  const first = applicant.full_name.split(' ')[0];
-  return (
-    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--text)]">
-      <Icon name="clock" size={16} />
-      <span className="min-w-0 flex-1 basis-[220px]">
-        <strong>On ice</strong>{applicant.iced_until ? ` until ${shortDate(applicant.iced_until)}` : ' until someone takes them off'}
-        {applicant.iced_reason ? `: ${applicant.iced_reason}` : ''}
-        {applicant.iced_at ? <span className="opacity-80"> (since {shortDate(applicant.iced_at)})</span> : null}
-      </span>
-      <Button busy={ice.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={ice.isPending}
-        onClick={() => ice.mutate({ applicant, on: false }, {
-          onSuccess: () => toast(`${first} is back: next step is to check in today`, 'success'),
-          onError: (e) => toast((e as Error).message, 'danger'),
-        })}>
-        Take {first} off ice
-      </Button>
-    </div>
-  );
-}

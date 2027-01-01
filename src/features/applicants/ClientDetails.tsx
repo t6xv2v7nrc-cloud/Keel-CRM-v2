@@ -78,7 +78,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
   return (
     <Card id="details" className="scroll-mt-[var(--land)] lg:scroll-mt-20">
       <CardHeader title="Client details" help="clientDetails" open={fold.open} onToggle={fold.toggle}
-        sub={fold.open ? undefined : [council || null, a.household_type ? HOUSEHOLD_LABEL[a.household_type] ?? a.household_type : null, tierLabel(effective)].filter(Boolean).join(' · ')}>
+        sub={fold.open ? undefined : [council || null, a.household_type ? HOUSEHOLD_LABEL[a.household_type] ?? a.household_type : null, tierLabel(effective)].filter(Boolean).join(', ')}>
         <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--quiet)]">
           {triage.isPending || stage.pending ? 'Saving…' : <><Icon name="check" size={13} />Saves as you go</>}
         </span>
@@ -146,7 +146,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
         <NotesReader applicant={a} save={save} busy={triage.isPending} />
       </Section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-9 md:grid-cols-2">
         <Section icon="phone" title="Contact">
           <Box label="Full name" value={a.full_name} onSave={(v) => {
             if (!v.trim()) { toast('A client needs a name', 'danger'); return; }
@@ -454,7 +454,7 @@ function NothingShared({ applicant, busy, onChange }: { applicant: Applicant; bu
               <button key={label} type="button" role="radio" aria-checked={picked} disabled={busy || (from === 'notes' && !v)}
                 onClick={() => !picked && onChange(v)}
                 className={`rounded px-2.5 py-1 text-[13px] font-medium transition-colors disabled:cursor-not-allowed ${
-                  picked ? (v ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'bg-[var(--text)] text-[var(--card)]') : 'text-[var(--quiet)] hover:text-[var(--text)] disabled:opacity-50'}`}>
+                  picked ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)] disabled:opacity-50'}`}>
                 {label}
               </button>
             );
@@ -477,7 +477,7 @@ function Amber({ children }: { children: ReactNode }) {
 
 function Section({ icon, title, children, help }: { icon: IconName; title: string; children: ReactNode; help?: HelpTopic }) {
   return (
-    <section className="flex min-w-0 flex-col gap-1 px-4 pb-5 sm:px-5">
+    <section className="flex min-w-0 flex-col gap-1 pb-5">
       <h4 className="m-0 mb-1 flex items-center gap-2 text-[13px] font-semibold text-[var(--quiet)]">
         <Icon name={icon} size={14} /> {title}{help && <Help topic={help} />}
       </h4>
@@ -565,7 +565,7 @@ function YesNo({ value, onChange }: { value: boolean | null | undefined; onChang
         return (
           <button key={label} type="button" onClick={() => !on && onChange(v)} aria-pressed={on}
             className={`rounded px-2.5 py-1 text-[13px] font-medium transition-colors ${
-              on ? (v === true ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'bg-[var(--text)] text-[var(--card)]') : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>
+              on ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>
             {label}
           </button>
         );

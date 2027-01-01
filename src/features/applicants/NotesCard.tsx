@@ -50,7 +50,7 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
   return (
     <Card>
       <CardHeader title="Notes and contact" help="notes" open={fold.open} onToggle={fold.toggle}
-        sub={[waiting ? waitWords(waiting) : null, last ? `Last contact ${timeAgo(last.at)} (${CHANNEL_LABEL[last.channel]})` : 'Not contacted yet'].filter(Boolean).join(' · ')}
+        sub={[waiting ? waitWords(waiting) : null, last ? `${waiting ? 'last' : 'Last'} contact ${timeAgo(last.at)} (${CHANNEL_LABEL[last.channel]})` : waiting ? 'not contacted yet' : 'Not contacted yet'].filter(Boolean).join(', ')}
         badge={{ count: waiting ? 1 : 0, late: waiting?.late, what: waiting?.late ? 'message waiting over a day for a reply' : 'message waiting for a reply' }} />
       {fold.open && <div className="flex flex-col gap-4 p-4 sm:p-5">
         <OutreachRow applicant={applicant} />

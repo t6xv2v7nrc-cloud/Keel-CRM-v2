@@ -3,11 +3,12 @@
 // all). The thinking is src/lib/triage.ts; nothing here decides anything.
 
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Avatar, Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
+import { Avatar, Beside, Button, Card, CardHeader, Icon, MAIN_BUTTON, useToast, WORD_LINK } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import { useMachineTicks, useOfficerReply, useOfficers } from '../../lib/hooks';
-import { goToCard, useMachine, useTriage } from './useTriage';
+import { goToCard, goToTop, useMachine, useTriage } from './useTriage';
 import { byUrgency, PRIORITY_HINT, PRIORITY_WORDS } from '../../lib/triage';
 import type { Priority, Station, StationKey, Triage, TriageAction } from '../../lib/triage';
 import { caseworkAddress, dueWords, mailtoLink } from '../../lib/viewings';
@@ -95,7 +96,7 @@ function ActionLine({ action, go, onGo }: { action: TriageAction; go: string; on
 
 // ── The client page ────────────────────────────────────────────────
 
-/** At the top of a client's page: how hot, where on the line, the one thing to do next, and the rest after it. */
+/** On a client's page: how hot, where on the line, and everything to do in order. The first of them is at the top of the page. */
 export function TriageCard({ applicant }: { applicant: Applicant }) {
   const t = useTriage(applicant);
   const [showWhy, setShowWhy] = useState(false);
@@ -104,7 +105,7 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
     <Card fold={clientFold('triage')} startsFolded id="card-triage" className="scroll-mt-[var(--land)] overflow-hidden lg:scroll-mt-20">
       {/* folded, the header still says what to do next */}
       <CardHeader title="Triage" help="triage"
-        sub={[t.priority === 'parked' ? 'Parked' : PRIORITY_HINT[t.priority], next ? `${next.late ? 'late' : 'next'}: ${next.words}` : null].filter(Boolean).join(' · ')}
+        sub={next ? `${next.late ? '' : 'next: '}${next.words.charAt(0).toLowerCase()}${next.words.slice(1)}` : t.priority === 'parked' ? 'Parked' : PRIORITY_HINT[t.priority]}
         badge={{ count: t.actions.length, late: t.actions.some((a) => a.late), what: t.actions.some((a) => a.late) ? 'to do, one late' : 'to do' }}>
         <PriorityChip priority={t.priority} score={t.score} />
       </CardHeader>
@@ -112,32 +113,17 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
         <p className="m-0 text-[15px] leading-snug text-[var(--text)]">{t.verdict}</p>
         <Conveyor stations={t.stations} at={t.at} />
 
-        {next ? (
-          <div className="keel-rise">
-            <p className={`m-0 text-[13px] font-semibold ${next.late ? 'keel-late' : 'text-[var(--text)]'}`}>
-              {next.late ? 'Late: do this now' : 'Do next'}
-            </p>
-            <p className="m-0 mt-0.5 text-[17px] font-semibold leading-snug text-[var(--text)]">{next.words}</p>
-            <p className="m-0 mt-0.5 text-[13px] text-[var(--quiet)]">{next.why}</p>
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              {next.kind === 'reply' && t.reply ? <ReplyButtons applicant={applicant} triage={t} />
-                : next.kind === 'ask' ? <Button variant="primary" className={small} onClick={() => askForInfo(applicant.id)}><Icon name="chat" size={14} />Ask on WhatsApp or by email</Button>
-                : <Button variant="primary" className={small} onClick={() => goToCard(next.card)}><Icon name="arrowRight" size={14} />{goWords(next)}</Button>}
-            </div>
+        {t.actions.length > 0 ? (
+          <div>
+            <p className="m-0 text-[14px] font-semibold text-[var(--text)]">To do, in order</p>
+            <ul className="m-0 list-none divide-y divide-[var(--line)] p-0">
+              {t.actions.slice(0, 5).map((a, i) => <ActionLine key={`${a.kind}${i}`} action={a} go={a.kind === 'ask' ? 'Ask' : 'Go'} onGo={() => (a.kind === 'ask' ? askForInfo(applicant.id) : a.kind === 'reply' ? goToTop() : goToCard(a.card))} />)}
+            </ul>
           </div>
         ) : (
           <p className="m-0 text-[14px] text-[var(--quiet)]">
             {t.priority === 'parked' ? 'Nothing to do: they are not being housed right now.' : 'Nothing is due for them now.'}
           </p>
-        )}
-
-        {t.actions.length > 1 && (
-          <div>
-            <p className="m-0 text-[12px] font-semibold text-[var(--quiet)]">After that</p>
-            <ul className="m-0 list-none divide-y divide-[var(--line)] p-0">
-              {t.actions.slice(1, 5).map((a, i) => <ActionLine key={`${a.kind}${i}`} action={a} go={a.kind === 'ask' ? 'Ask' : 'Go'} onGo={() => (a.kind === 'ask' ? askForInfo(applicant.id) : goToCard(a.card))} />)}
-            </ul>
-          </div>
         )}
 
         {t.factors.length > 0 && (
@@ -161,17 +147,11 @@ export function TriageCard({ applicant }: { applicant: Applicant }) {
   );
 }
 
-const goWords = (a: TriageAction) => ({
-  reply: 'Reply', record: 'Record the viewing', outcome: 'Tell the officer', viewing: 'Open the viewing', offer: 'Open the offer', movein: 'Open the checklist',
-  step: 'Open the next step', send: 'Pick what to send', ask: 'Fill in their details', chase: 'Add a note', source: 'Ask providers', checkin: 'Add a note',
-}[a.kind]);
-
-/** The drafted first reply: email it, send it from Outlook, copy it, then mark it done. */
-export function ReplyButtons({ applicant, triage }: { applicant: Applicant; triage: Triage }) {
+/** The first reply to their officer, drafted, and where it goes; `mark` records that it went. */
+function useFirstReply(applicant: Applicant, triage: Triage) {
   const { officers } = useOfficers();
   const reply = useOfficerReply();
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
   const draft = triage.reply!;
   const to = caseworkAddress(applicant, officers);
   const officer = applicant.officer_name?.trim() || 'the officer';
@@ -179,22 +159,57 @@ export function ReplyButtons({ applicant, triage }: { applicant: Applicant; tria
     onSuccess: () => toast(`First reply to ${officer} recorded`, 'success'),
     onError: (e) => toast((e as Error).message, 'danger'),
   });
+  const copy = async () => { if (await copyText(draft.body)) toast('Reply copied', 'success'); };
+  return { draft, to, officer, mark, copy, pending: reply.isPending };
+}
+
+const Draft = ({ body }: { body: string }) => <pre className="keel-rise m-0 basis-full whitespace-pre-wrap break-words border-l-2 border-[var(--edge)] py-1 pl-3 font-sans text-[14px] leading-relaxed text-[var(--text)]">{body}</pre>;
+
+/** At the top of their page: one button that opens the drafted reply in an email, then the other ways in words. */
+export function ReplyFirst({ applicant, triage, more }: { applicant: Applicant; triage: Triage; more: ReactNode }) {
+  const r = useFirstReply(applicant, triage);
+  const [open, setOpen] = useState(false);
+  const officer = r.officer.split(/\s+/)[0];
   return (
     <>
-      {to.address && (
-        <a href={mailtoLink(to.address, { subject: draft.subject, body: draft.body })} onClick={mark}
+      <Beside>
+        {r.to.address
+          ? <a href={mailtoLink(r.to.address, { subject: r.draft.subject, body: r.draft.body })} onClick={r.mark} className={MAIN_BUTTON}><Icon name="mail" size={18} />{r.officer === 'the officer' ? 'Email the reply' : `Reply to ${officer}`}</a>
+          : <button type="button" onClick={r.copy} className={MAIN_BUTTON}><Icon name="file" size={18} />Copy the reply</button>}
+        {more}
+      </Beside>
+      <div className="flex basis-full flex-wrap items-center gap-x-6">
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={WORD_LINK}>{open ? 'Hide the reply' : 'See the reply'}</button>
+        {r.to.address && <button type="button" onClick={r.copy} className={WORD_LINK}>Copy it</button>}
+        <button type="button" onClick={r.mark} disabled={r.pending} className={WORD_LINK}>I replied another way</button>
+        {r.to.address && <OutlookSendButton plain to={[r.to.address]} subject={r.draft.subject} body={r.draft.body} what={`the first reply to ${r.officer}`} onSent={r.mark} disabled={r.pending} />}
+      </div>
+      {r.to.note && <span className="basis-full text-[13px] text-[var(--quiet)]">{r.to.note}</span>}
+      {open && <Draft body={r.draft.body} />}
+    </>
+  );
+}
+
+/** The same in the Bin's last step: email it, send it from Outlook, copy it, then mark it done. */
+export function ReplyButtons({ applicant, triage }: { applicant: Applicant; triage: Triage }) {
+  const r = useFirstReply(applicant, triage);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {r.to.address && (
+        <a href={mailtoLink(r.to.address, { subject: r.draft.subject, body: r.draft.body })} onClick={r.mark}
           className={`inline-flex items-center gap-1.5 rounded-md bg-[var(--action)] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] pointer-coarse:min-h-[44px] ${small}`}>
           <Icon name="mail" size={14} />Email the reply
         </a>
       )}
-      {to.address && <OutlookSendButton to={[to.address]} subject={draft.subject} body={draft.body} what={`the first reply to ${officer}`} onSent={mark} disabled={reply.isPending} />}
-      <Button className={small} onClick={async () => { if (await copyText(draft.body)) toast('Reply copied', 'success'); }}><Icon name="file" size={14} />Copy</Button>
-      <Button busy={reply.isPending} className={small} disabled={reply.isPending} onClick={mark}>Replied another way</Button>
+      {r.to.address && <OutlookSendButton to={[r.to.address]} subject={r.draft.subject} body={r.draft.body} what={`the first reply to ${r.officer}`} onSent={r.mark} disabled={r.pending} />}
+      <Button className={small} onClick={r.copy}><Icon name="file" size={14} />Copy</Button>
+      <Button busy={r.pending} className={small} disabled={r.pending} onClick={r.mark}>Replied another way</Button>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="text-[13px] text-[var(--action)] hover:underline">
         {open ? 'Hide the draft' : 'See the draft'}
       </button>
-      {to.note && <span className="basis-full text-[12px] text-[var(--quiet)]">{to.note}</span>}
-      {open && <pre className="keel-rise m-0 basis-full whitespace-pre-wrap break-words rounded-md border border-[var(--line)] bg-[var(--card)] p-3 font-sans text-[13px] text-[var(--text)]">{draft.body}</pre>}
+      {r.to.note && <span className="basis-full text-[12px] text-[var(--quiet)]">{r.to.note}</span>}
+      {open && <Draft body={r.draft.body} />}
     </>
   );
 }

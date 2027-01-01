@@ -13,6 +13,8 @@ export interface ProgressLine {
   /** pieces filled, of how many */
   done: number;
   of: number;
+  /** the furthest piece they have got to, counted from 1 */
+  step: number;
   /** "Homes sent", "Viewing booked, Tue 5 Jan, 2pm" */
   at: string;
   /** "Chase [client]", or null when nothing is owed */
@@ -59,7 +61,7 @@ export function progressLineOf(t: Pick<Triage, 'stations' | 'next' | 'late'>, wh
   }));
   const words = atWords(got, shown, still);
   return {
-    segments, done: segments.filter((s) => s.state === 'done').length, of: segments.length,
+    segments, done: segments.filter((s) => s.state === 'done').length, of: segments.length, step: shown.indexOf(got) + 1,
     at: why.lost ? `Closed. Got as far as ${got.label.toLowerCase()}` : why.iced ? `On ice. ${words}` : words,
     next: still ? null : t.next?.words ?? null,
     late: !still && t.late, still,

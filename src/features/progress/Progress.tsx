@@ -9,7 +9,7 @@ import { timeAgo, shortDate } from '../../lib/format';
 import { matchesForApplicant } from '../../lib/matchRules';
 import {
   checklistProgress, DEAL_LABEL, DEAL_STEPS, isLive, isPlaced, needsChecklist, nextMove, shortAddress, stuckDays,
-  viewingShort, viewingWords,
+  viewingWhen, viewingWords,
 } from '../../lib/progress';
 import { OUTCOMES, outcomeBack, outcomeStep, responsesDue } from '../../lib/viewings';
 import { LostReasonSelect, OfficerReply, OutcomeBackRow } from './Responses';
@@ -59,7 +59,7 @@ function DealSteps({ status }: { status: DealStatus }) {
 
 /** "Viewing Thu 2 Oct, 2pm", "Offer made", "Moved in". */
 export function dealWords(d: Deal): string {
-  if (d.status === 'viewing' && d.viewing_at) return `Viewing ${viewingShort(d.viewing_at)}`;
+  if (d.status === 'viewing' && d.viewing_at) return `Viewing ${viewingWhen(d.viewing_at)}`;
   if (d.status === 'interested' && d.viewing_outcome === 'no_show') return 'Did not turn up: rebook';
   if (d.status === 'moved_in' && d.move_in_on) return `Moved in ${shortDate(d.move_in_on)}`;
   if (d.status === 'fell_through') return `Fell through${d.fell_through_reason ? `: ${d.fell_through_reason}` : ''}`;
@@ -122,10 +122,10 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
   const owedLate = owedHere.some((i) => i.overdue);
   // folded away, the header still says where things stand: "going for 1 · West Green Road: Viewing today, 4pm"
   const summary = [
-    inPlay.length ? `going for ${inPlay.length}` : null,
+    inPlay.length ? `going for ${inPlay.length} ${inPlay.length === 1 ? 'home' : 'homes'}` : null,
     !fold.open && live[0] ? `${short(live[0].address)}: ${dealWords(live[0])}` : null,
-    !fold.open && stuck !== null ? `stuck ${stuck}d` : null,
-  ].filter(Boolean).join(' · ') || undefined;
+    !fold.open && stuck !== null ? `stuck ${stuck} days` : null,
+  ].filter(Boolean).map((w, i) => (i || owedHere.length ? w : w!.charAt(0).toUpperCase() + w!.slice(1))).join(', ') || undefined;
 
   return (
     <Card>
@@ -266,7 +266,7 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
         )}
         {deal.status === 'added' && property && <WhatsAppLink to={applicant} properties={[property]} label="Send on WhatsApp" />}
         {next && deal.status !== 'moved_in' && !viewingPassed && (
-          <Button variant={deal.status === 'added' ? 'secondary' : 'primary'} className="min-h-0 px-3 py-1.5 text-[13px]" onClick={onNext} disabled={busy}>{next.label}</Button>
+          <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={onNext} disabled={busy}>{next.label}</Button>
         )}
         <select value="" onChange={(e) => onPick(e.target.value)} aria-label={`More for ${deal.address}`} disabled={busy}
           className="h-8 rounded-md border border-[var(--edge)] bg-[var(--card)] px-1.5 text-[13px] text-[var(--quiet)]">
@@ -282,10 +282,10 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
       <DealSteps status={deal.status} />
       {viewingPassed && mode === null && (
         <div className="flex flex-col gap-2 text-[14px]">
-          <span className="font-medium text-[var(--text)]">How did the viewing go? <span className="font-normal text-[var(--quiet)]">It was {viewingShort(deal.viewing_at!).replace(/^(Today|Yesterday)/, (w) => w.toLowerCase())}.</span></span>
+          <span className="font-medium text-[var(--text)]">How did the viewing go? <span className="font-normal text-[var(--quiet)]">It was {viewingWhen(deal.viewing_at!)}.</span></span>
           <div className="flex flex-wrap gap-1.5">
             {OUTCOMES.map((o) => (
-              <Button key={o.key} variant={o.key === 'viewed' ? 'primary' : 'secondary'} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy}
+              <Button key={o.key} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy}
                 onClick={() => onOutcome(o.key)}>
                 {o.label}{o.key === 'declined' ? '…' : ''}
               </Button>

@@ -132,6 +132,9 @@ h1, h2, h3 { font-family: var(--font-display); }
   .keel-head { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 18px; grid-template-areas: 'title acts help' 'sub sub sub'; }
   .keel-head > [class*='grid-area:acts'] { margin-top: 0; justify-content: flex-end; }
 }
+/* A client's own page: the one thing first, then who they are, then the cards; on a computer who they are stands beside both */
+.keel-client { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 26px; grid-template-areas: 'first' 'about' 'cards'; }
+@media (min-width: 70rem) { .keel-client { grid-template-columns: minmax(0, 1fr) 350px; column-gap: 56px; grid-template-rows: auto 1fr; grid-template-areas: 'first about' 'cards about'; } }
 /* Home: the one thing first, then the list, then the figures; on a computer the list is beside them. More on Home stands
    under the list, and what it opens is full width below */
 .keel-home { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 28px; grid-template-areas: 'first' 'list' 'paste' 'figures' 'more'; }
@@ -182,7 +185,12 @@ h1, h2, h3 { font-family: var(--font-display); }
 .keel-rows { display: flex; flex-direction: column; }
 /* room for the counts at the start of its rows, unless none of them has one */
 .keel-rows:not(:has(.keel-count > *)) .keel-count { display: none; }
-@media (min-width: 40rem) { .keel-fold-acts { padding-left: 48px; } .keel-rows:not(:has(.keel-count > *)) .keel-fold-acts { padding-left: 0; } }
+/* what an open row holds starts where its title does: under the count's room on a wider screen, at the edge on a phone */
+.keel-pane:has(> .keel-fold) > :not(.keel-fold) { padding-inline: 0; }
+@media (min-width: 40rem) {
+  .keel-rows .keel-fold-acts, .keel-rows .keel-pane:has(> .keel-fold) > :not(.keel-fold) { padding-left: 48px; }
+  .keel-rows:not(:has(.keel-count > *)) :is(.keel-fold-acts, .keel-pane > :not(.keel-fold)) { padding-left: 0; }
+}
 
 /* ── Surfaces ────────────────────────────────────────────────────
    Solid, all of them (31 December 2026, his look brief): no blur, no haze, no grain, no see-through. */
@@ -191,7 +199,6 @@ h1, h2, h3 { font-family: var(--font-display); }
   .keel-pane { background: var(--card); border: 1px solid var(--line); }
   /* one that opens is a row in a list, with a line under it and no box: nothing is a box in a box */
   .keel-pane:has(> .keel-fold) { background: transparent; border-width: 0 0 1px; border-radius: 0; overflow: visible; }
-  .keel-pane:has(> .keel-fold) > :not(.keel-fold) { padding-inline: 0; }
   /* what floats over the page: pop-ups, sheets, toasts, the search box */
   .keel-float { background: var(--card); color: var(--text); border: 1px solid var(--edge); box-shadow: var(--shadow-pop); }
 }

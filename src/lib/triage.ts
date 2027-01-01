@@ -23,7 +23,7 @@ import { askedState } from './askInfo';
 import type { LastContact } from './contacts';
 import { clientNeeds } from './propertyMatch';
 import { replyState, outcomeBack, dueWords } from './viewings';
-import { coldDays, isLive, shortAddress, viewingShort, wasSent } from './progress';
+import { coldDays, isLive, shortAddress, viewingShort, viewingWhen, wasSent } from './progress';
 import { benefitsOf, councilOf, isActive, stillToHouse, isHoused, isIced, isUrgent, isFresh, receivedAt, referralAgeDays } from './search';
 import { fromHousingOfficer } from './money';
 import { outreachOf } from './outreach';
@@ -232,7 +232,7 @@ function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
     }
     for (const d of unrecorded) {
       actions.push({ kind: 'record', card: 'progress', due: d.viewing_at, late: now.getTime() - new Date(d.viewing_at!).getTime() > 2 * HOUR,
-        words: `Record how ${name}'s viewing went`, why: `${shortAddress(d.address)}, ${viewingShort(d.viewing_at!)}` });
+        words: `Record how ${name}'s viewing went`, why: `${shortAddress(d.address)}, ${viewingWhen(d.viewing_at!)}` });
     }
     for (const d of deals) {
       const back = outcomeBack(d, a, now);

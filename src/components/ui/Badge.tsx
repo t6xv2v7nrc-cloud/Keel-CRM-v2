@@ -25,6 +25,11 @@ export function StageBadge({ stage }: { stage: ApplicantStage }) {
   );
 }
 
+/** The same in plain words, on a line with other words. */
+export function StageWords({ stage }: { stage: ApplicantStage }) {
+  return <span style={{ color: `var(--${STAGE_INK[stage]})` }} className={STAGE_INK[stage] === 'good' ? 'font-semibold' : ''}>{STAGE_LABELS[stage]}</span>;
+}
+
 /** "New": a client who got in touch in the last 7 days. */
 export function NewBadge() {
   return (

@@ -25,7 +25,7 @@ import { MoneyOwedSummary } from '../money/Money';
 import { GettingStarted, WhatsNewCard } from '../guide/Guide';
 import { MachineCard } from '../triage/Triage';
 import { useMachine } from '../triage/useTriage';
-import { nextSentence, nextWords } from '../../lib/nextThing';
+import { nextLink, nextSentence, nextWords } from '../../lib/nextThing';
 import { ALL_IN } from '../../lib/names';
 import { openCard } from '../../lib/collapse';
 import { NeedsPush } from './NeedsPush';
@@ -127,7 +127,7 @@ function Home() {
           {start ? (
             <DoFirst ring={machine.late ? `${machine.late} late` : undefined} title={`Start with ${firstName(start.applicant)}`}
               actions={<>
-                <Link to={`/applicants/${start.applicant.id}#${start.triage.next!.card}`} className={MAIN_BUTTON}>{nextWords(start.applicant, start.triage.next!).button}</Link>
+                <Link to={nextLink(start.applicant.id, start.triage.next!)} className={MAIN_BUTTON}>{nextWords(start.applicant, start.triage.next!).button}</Link>
                 {others > 0 && <button type="button" onClick={seeOthers} className={WORD_LINK}>See the other {others}<Icon name="chevronRight" size={17} /></button>}
               </>}>
               {nextSentence(start.applicant, start.triage.next!)}

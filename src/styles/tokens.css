@@ -11,6 +11,7 @@
    scripts/test-inks.ts works every one of them out again and fails when one is too faint. */
 
 :root {
+  color-scheme: light;
   /* paper */
   --page:   #FFFFFF;   /* the paper behind everything */
   --card:   #FFFFFF;   /* boxes, menus, sheets: the same paper. Its own name, so it can be told apart later */
@@ -72,6 +73,8 @@
 }
 
 [data-theme='dark'] {
+  /* the browser's own parts too: the calendar in a date box, scrollbars */
+  color-scheme: dark;
   --page:   #0B1730;
   --card:   #0B1730;
   --soft:   #172B52;

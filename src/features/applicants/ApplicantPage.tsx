@@ -1,10 +1,10 @@
 import { OK_KIND, okWords } from '../../lib/healthOk';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useNoteViewed } from '../../lib/securityHooks';
-import { Button, Card, CardHeader, Empty, Help, IceBadge, Icon, NewBadge, PageSkeleton, StageBadge, UrgentChip, useToast } from '../../components/ui';
-import { sentKey, useActivities, useApplicant, useApplicants, useAssign, useCalls, useDeals, useDeleteApplicant, useLastContacts, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useRequests, useSaveSettings, useSentOnWhatsApp, useSettings, useTasks } from '../../lib/hooks';
+import { Button, Card, CardHeader, Empty, Help, Ruled, WORD_LINK, Icon, PageSkeleton, useToast } from '../../components/ui';
+import { sentKey, useActivities, useApplicant, useApplicants, useCalls, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useSaveSettings, useSentOnWhatsApp, useSettings, useTasks } from '../../lib/hooks';
 import { brief } from '../../lib/propertyMatch';
 import { backupsForApplicant, bestForClient, closeMatches, matchesForApplicant, ruledMatch } from '../../lib/matchRules';
 import { AskChip, FitBadge, GapsNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from '../properties/MatchBits';
@@ -15,33 +15,26 @@ import type { Prospect, ProspectContext } from '../../lib/prospects';
 import type { Hidden, RuledPropertyMatch } from '../../lib/matchRules';
 import { OfficerMatchesLink } from '../properties/ShareLinks';
 import { activeSettings } from '../../lib/settings';
-import { money, shortDate, timeAgo } from '../../lib/format';
-import { effectiveTier, isActive, isFresh, isIced, stillToHouse, isUrgent, receivedWords } from '../../lib/search';
-import { URGENCY_LABEL } from '../../lib/tiering';
-import { callState, dayWord, todayIso } from '../../lib/calls';
+import { timeAgo } from '../../lib/format';
+import { isActive, isIced } from '../../lib/search';
+import { callState, dayWord } from '../../lib/calls';
 import type { Activity, Applicant, Property } from '../../lib/types';
 import { CallsNeedUpdate } from '../calls/CallsPage';
 import { ClientDetails } from './ClientDetails';
+import { ClientFacts, ClientFirst, ClientHeader } from './ClientTop';
 import { ProfileCard } from './ProfileCard';
 import { NotesCard } from './NotesCard';
-import { ShareClient } from './ShareClient';
-import { ClosePanel, LostBand } from './CloseReferral';
-import { StarButton } from '../pipeline/Star';
-import { ColourAvatar } from '../pipeline/Colour';
-import { IceBand, IcePanel } from './IceClient';
 import { CHANNEL_ICON } from './channelIcon';
 import { CHANNEL_LABEL, readNote } from '../../lib/contacts';
 import { LhaChip } from '../properties/Lha';
 import { rentShown } from '../../lib/lha';
 import { SentTag, WhatsAppLink } from '../properties/WhatsApp';
 import { AreaKey, LazyMap } from '../map/MapView';
-import { NeedsBadge } from './AskInfo';
 import { ProviderKey } from '../properties/ProviderTag';
 import { lookOf, sharesOf } from '../../lib/providerColours';
-import { NextStepRow, ProgressCard, StuckChip } from '../progress/Progress';
-import { RequestButton, RequestChip } from '../requests/RequestSheet';
+import { NextStepRow, ProgressCard } from '../progress/Progress';
+import { RequestButton } from '../requests/RequestSheet';
 import { MoneyCard } from '../money/Money';
-import { stuckDays } from '../../lib/progress';
 import { duplicateGroups } from '../../lib/duplicates';
 import { openCard, useFold } from '../../lib/collapse';
 import { TasksFor } from '../tasks/Tasks';
@@ -50,35 +43,34 @@ import { CLIENT_CARDS, cardOrder, clientFold, isStandardOrder, moveCard } from '
 import type { ClientCard } from '../../lib/clientLayout';
 import { anchorKey, clientAreas, placeKey } from '../../lib/geo';
 import { TriageCard } from '../triage/Triage';
-import { ProgressBar } from '../triage/ProgressBar';
 import { useTriage } from '../triage/useTriage';
-import { progressLineOf } from '../../lib/progressLine';
 
 export function ApplicantPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { data: applicant, isLoading } = useApplicant(id);
   useNoteViewed(applicant?.id); // who opened whose record, for the activity log in Settings
+  if (isLoading) return <PageSkeleton />;
+  if (!applicant) return <div className="grid min-h-[50vh] place-items-center text-[var(--quiet)]">Client not found.</div>;
+  return <ClientPage key={applicant.id} applicant={applicant} />;
+}
+
+function ClientPage({ applicant }: { applicant: Applicant }) {
+  const { id } = applicant;
+  const triage = useTriage(applicant);
   const { data: activities = [] } = useActivities('applicant', id);
   const { calls, ready: callsReady } = useCalls();
-  const deleteApplicant = useDeleteApplicant();
   const { settings } = useSettings();
   const save = useSaveSettings();
   const { toast } = useToast();
-  const [arranging, setArranging] = useState(false);
   const [order, setOrder] = useState<ClientCard[] | null>(null); // while arranging, ahead of the saved setting
   const { hash } = useLocation();
-  const loaded = !!applicant;
   useEffect(() => {
     // "/applicants/x#notes" opens that card: how Home's lists land on the thing to do
     const key = hash.slice(1) as ClientCard;
-    if (!loaded || !CLIENT_CARDS.some((c) => c.key === key)) return;
+    if (!CLIENT_CARDS.some((c) => c.key === key)) return;
     openCard(clientFold(key));
     setTimeout(() => document.getElementById(`card-${key}`)?.scrollIntoView({ block: 'start' }), 80);
-  }, [loaded, hash]);
-
-  if (isLoading) return <PageSkeleton />;
-  if (!applicant) return <div className="grid min-h-[50vh] place-items-center text-[var(--quiet)]">Client not found.</div>;
+  }, [hash]);
 
   const mine = calls.filter((c) => c.applicant_id === applicant.id);
   const cards = order ?? cardOrder(settings.clientPageOrder);
@@ -86,14 +78,6 @@ export function ApplicantPage() {
     setOrder(next);
     save.mutate({ scope: 'me', value: { ...settings, clientPageOrder: next } }, {
       onError: (e) => toast(`Could not save the order: ${(e as Error).message}`, 'danger'),
-    });
-  };
-
-  const handleDelete = () => {
-    if (!window.confirm(`Delete ${applicant.full_name}? This removes their record, calls and activity. This cannot be undone.`)) return;
-    deleteApplicant.mutate(applicant.id, {
-      onSuccess: () => { toast(`Deleted ${applicant.full_name}`, 'success'); navigate('/pipeline'); },
-      onError: (e) => toast(`Delete failed: ${(e as Error).message}`, 'danger'),
     });
   };
 
@@ -110,30 +94,20 @@ export function ApplicantPage() {
 
   return (
     <div className="keel-wide flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button onClick={() => navigate('/pipeline')} className="inline-flex items-center gap-1.5 text-[15px] text-[var(--action)] hover:underline">
-          <Icon name="arrowRight" size={16} className="rotate-180" /> Pipeline
-        </button>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setArranging((v) => !v)} aria-expanded={arranging}>
-            <Icon name="layers" size={14} />{arranging ? 'Done arranging' : 'Arrange'}
-          </Button>
-          <Button busy={deleteApplicant.isPending} variant="danger" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={handleDelete} disabled={deleteApplicant.isPending}>
-            <Icon name="trash" size={14} />{deleteApplicant.isPending ? 'Deleting…' : 'Delete'}
-          </Button>
+      <ClientHeader applicant={applicant} />
+      <div className="keel-client">
+        <ClientFirst applicant={applicant} activities={activities} triage={triage}
+          arrange={(done) => <ArrangePanel order={cards} onChange={arrange} onDone={done} />} />
+        <ClientFacts applicant={applicant} />
+        <div className="flex min-w-0 flex-col gap-5 [grid-area:cards]">
+          <DuplicateNote applicant={applicant} />
+          <Ruled>
+            {/* Keel's read of them: how hot, where on the line, everything to do in order */}
+            <TriageCard applicant={applicant} />
+            {cards.map((k) => <div key={k} id={`card-${k}`} className="scroll-mt-[var(--land)] empty:hidden lg:scroll-mt-20">{card[k]}</div>)}
+          </Ruled>
         </div>
       </div>
-
-      {arranging && <ArrangePanel order={cards} onChange={arrange} onDone={() => setArranging(false)} />}
-
-      <HeroCard applicant={applicant} activities={activities} />
-
-      <DuplicateNote applicant={applicant} />
-
-      {/* Keel's read of them: how hot, where on the line, the one thing to do next */}
-      <TriageCard applicant={applicant} />
-
-      {cards.map((k) => <div key={k} id={`card-${k}`} className="scroll-mt-[var(--land)] empty:hidden lg:scroll-mt-20">{card[k]}</div>)}
     </div>
   );
 }
@@ -143,11 +117,12 @@ function ArrangePanel({ order, onChange, onDone }: { order: ClientCard[]; onChan
   const label = (k: ClientCard) => CLIENT_CARDS.find((c) => c.key === k)?.label ?? k;
   const arrow = 'grid h-9 w-9 place-items-center rounded-md border border-[var(--edge)] text-[var(--text)] hover:border-[var(--action)] disabled:opacity-30';
   return (
-    <Card>
-      <CardHeader title="Arrange this page" help="arrange">
-        <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={onDone}>Done</Button>
-      </CardHeader>
-      <ol className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-1 sm:px-5">
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="m-0 text-[20px] font-semibold text-[var(--text)]">Arrange the cards</h2><Help topic="arrange" />
+        <Button variant="primary" onClick={onDone}>Done</Button>
+      </div>
+      <ol className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
         {order.map((k, i) => (
           <li key={k} className="flex items-center gap-2 py-1.5">
             <span className="w-5 text-right tabular-nums text-[13px] text-[var(--quiet)]">{i + 1}</span>
@@ -162,11 +137,9 @@ function ArrangePanel({ order, onChange, onDone }: { order: ClientCard[]; onChan
         ))}
       </ol>
       {!isStandardOrder(order) && (
-        <div className="px-4 pb-4">
-          <button type="button" onClick={() => onChange(cardOrder([]))} className="text-[13px] text-[var(--action)] hover:underline">Use the standard order</button>
-        </div>
+        <button type="button" onClick={() => onChange(cardOrder([]))} className={`${WORD_LINK} self-start`}>Use the standard order</button>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -244,7 +217,7 @@ function DuplicateNote({ applicant }: { applicant: Applicant }) {
   if (!group) return null;
   const others = group.clients.filter((c) => c.id !== applicant.id);
   return (
-    <div role="note" className="keel-note flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--edge)] px-4 py-3 text-[14px]">
+    <div role="note" className="keel-note flex flex-wrap items-center gap-x-3 gap-y-1 py-1 text-[14px]">
       <Icon name="layers" size={16} className="shrink-0" />
       <span className="min-w-0 flex-1 basis-[220px]">
         {group.sure ? 'Looks like the same person as ' : 'May be the same person as '}
@@ -270,7 +243,7 @@ function NextStepCard({ applicant, ready }: { applicant: Applicant; ready: boole
   const dueTasks = theirs.filter((t) => isDue(t));
   const late = !!due?.overdue || dueTasks.some((t) => isLate(t));
   const n = (due ? 1 : 0) + dueTasks.length;
-  const summary = !fold.open ? [next ? `${applicant.next_step ? `${applicant.next_step}, ` : ''}${dayWord(next)}` : 'Not set', theirs.length ? `${theirs.length} ${theirs.length === 1 ? 'task' : 'tasks'}` : null].filter(Boolean).join(' · ') : undefined;
+  const summary = !fold.open ? [next ? `${applicant.next_step ? `${applicant.next_step}, ` : ''}${dayWord(next)}` : 'Not set', theirs.length ? `${theirs.length} ${theirs.length === 1 ? 'task' : 'tasks'}` : null].filter(Boolean).join(', ') : undefined;
   return (
     <Card>
       <CardHeader title="Next step and tasks" sub={summary} help="nextCall" open={fold.open} onToggle={fold.toggle}
@@ -344,7 +317,7 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   const unsent = isActive(applicant) ? best.filter((x) => !sent.get(sentKey(applicant.id, x.property.address_line))).length : 0;
   return (
     <Card>
-      <CardHeader title="Suitable properties" sub={available.length ? `${all.length} of ${available.length} available` : undefined} help="suitable"
+      <CardHeader title="Suitable properties" sub={available.length ? `${all.length} of ${available.length} available ${all.length === 1 ? 'fits' : 'fit'}${unsent ? `, ${unsent === 1 ? 'the best one' : `the best ${unsent}`} not sent yet` : ''}` : undefined} help="suitable"
         open={fold.open} onToggle={fold.toggle} badge={{ count: unsent, what: unsent === 1 ? 'best match not sent yet' : 'best matches not sent yet' }}>
         {available.length > 0 && (
           <button type="button" onClick={() => { setMapOpen((v) => !v); setPinned(null); }} aria-pressed={mapOpen}
@@ -466,127 +439,5 @@ function SuitableRow({ x, applicant, prospect, ctx, sent, ask, backup = false }:
         <WhatsAppLink to={applicant} properties={[p]} icon />
       </div>
     </div>
-  );
-}
-
-// ── Hero ───────────────────────────────────────────────────────────
-
-/** Client header: who they are, where they are, and the quick actions. */
-function HeroCard({ applicant, activities }: { applicant: Applicant; activities: Activity[] }) {
-  const lastContact = useLastContacts().get(applicant.id);
-  const tier = effectiveTier(applicant);
-  const household = [
-    applicant.adults ? `${applicant.adults} adult${applicant.adults > 1 ? 's' : ''}` : null,
-    applicant.children ? `${applicant.children} child${applicant.children > 1 ? 'ren' : ''}` : null,
-  ].filter(Boolean).join(', ');
-
-  const next = applicant.next_call_at;
-  const { deals } = useDeals();
-  const stuck = stuckDays(applicant, deals);
-  const { requests } = useRequests();
-  const { providers } = useProviders();
-  const latestRequest = requests.find((r) => r.status === 'sent' && r.client_ids.includes(applicant.id)) ?? null;
-  const [sharing, setSharing] = useState(false);
-  const [icing, setIcing] = useState(false);
-  const [closing, setClosing] = useState(false); // stays open after the move, to tell the officer
-  const iced = isIced(applicant);
-  const progress = progressLineOf(useTriage(applicant), { iced, lost: applicant.stage === 'lost' });
-  return (
-    <Card className="overflow-hidden">
-      <div className="p-4 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-4">
-            <ColourAvatar applicant={applicant} size={60} accent={tier === 1} />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="m-0 text-[28px] font-bold leading-tight text-[var(--text)]">{applicant.full_name}</h1>
-                <StarButton applicant={applicant} size={20} className="-ml-1" />
-                <NeedsBadge applicant={applicant} contact={lastContact} />
-                {isUrgent(applicant) && <UrgentChip reason={URGENCY_LABEL[applicant.urgency ?? '']} showReason />}
-                <StageBadge stage={applicant.stage} />
-                {isFresh(applicant) && <NewBadge />}
-                {iced && <IceBadge until={applicant.iced_until ? shortDate(applicant.iced_until) : null} />}
-                {stuck !== null && <StuckChip days={stuck} />}
-                {latestRequest && <RequestChip request={latestRequest} providers={providers} />}
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-[var(--quiet)] pointer-coarse:mt-3.5">
-                {applicant.phone && <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 tabular-nums hover:text-[var(--action)]"><Icon name="phone" size={15} />{applicant.phone}</a>}
-                {applicant.email && <a href={`mailto:${applicant.email}`} className="inline-flex items-center gap-1.5 hover:text-[var(--action)]"><Icon name="inbox" size={15} />{applicant.email}</a>}
-                {(applicant.council || applicant.referring_borough) && <span className="inline-flex items-center gap-1.5"><Icon name="pin" size={15} />{applicant.council || applicant.referring_borough}</span>}
-                <span className="inline-flex items-center gap-1.5"><Icon name="clock" size={15} />{receivedWords(applicant)}</span>
-              </div>
-            </div>
-          </div>
-          {/* under their name on a phone, along the foot of the row on wider screens */}
-          <ProgressBar line={progress} big className="basis-full sm:order-last sm:mt-1" />
-          <div className="flex flex-wrap items-center gap-2">
-            <AssignPicker applicant={applicant} />
-            <Button onClick={() => setSharing((v) => !v)} aria-expanded={sharing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="share" size={14} />Share</Button>
-            {stillToHouse(applicant) && (
-              <Button onClick={() => { setIcing((v) => !v); setClosing(false); }} aria-expanded={icing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="clock" size={14} />Put on ice</Button>
-            )}
-            {stillToHouse(applicant) && (
-              <Button onClick={() => { setClosing((v) => !v); setIcing(false); }} aria-expanded={closing} className="min-h-0 px-3 py-2 text-[13px]"><Icon name="x" size={14} />Reject referral</Button>
-            )}
-            <Button onClick={() => { openCard(clientFold('details')); setTimeout(() => document.getElementById('details')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); }}
-              className="min-h-0 px-3 py-2 text-[13px]"><Icon name="pencil" size={14} />Edit details</Button>
-          </div>
-        </div>
-
-        <dl className="mb-0 mt-5 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-          <Meta icon="users" label="Household" value={household || 'Not known'} />
-          <Meta icon="flag" label="Budget" value={applicant.budget_pcm ? money(applicant.budget_pcm) : 'Not given'} figures />
-          <Meta icon="calendar" label="Next step" wide value={next ? `${applicant.next_step ? `${applicant.next_step}, ` : ''}${dayWord(next)}` : 'Not set'}
-            strong={!!next && next <= todayIso()} />
-        </dl>
-
-        {iced && <IceBand applicant={applicant} />}
-        {icing && !iced && <IcePanel applicant={applicant} onClose={() => setIcing(false)} />}
-        {closing && <ClosePanel applicant={applicant} onClose={() => setClosing(false)} />}
-        {applicant.stage === 'lost' && !closing && <LostBand applicant={applicant} activities={activities} />}
-        {sharing && <ShareClient applicant={applicant} onClose={() => setSharing(false)} />}
-
-      </div>
-    </Card>
-  );
-}
-
-function Meta({ icon, label, value, figures, strong, wide }: { icon: Parameters<typeof Icon>[0]['name']; label: string; value: string; figures?: boolean; strong?: boolean; wide?: boolean }) {
-  return (
-    <div className={`flex min-w-0 items-start gap-2.5 ${wide ? 'col-span-2 sm:col-span-1' : ''}`}>
-      <Icon name={icon} size={16} className="mt-0.5 text-[var(--quiet)]" />
-      <div className="min-w-0">
-        <dt className="text-[12px] text-[var(--quiet)]">{label}</dt>
-        <dd className={`m-0 truncate text-[15px] ${strong ? 'font-semibold text-[var(--text)]' : 'text-[var(--text)]'} ${figures ? 'tabular-nums' : ''}`}>{value}</dd>
-      </div>
-    </div>
-  );
-}
-
-/** Who is looking after this client. */
-function AssignPicker({ applicant }: { applicant: Applicant }) {
-  const people = usePeople();
-  const assign = useAssign();
-  const { toast } = useToast();
-  if (!people.ready || people.members.length === 0) return null;
-  const change = (userId: string | null) => {
-    const name = people.nameOf(userId);
-    assign.mutate({ applicant, userId, name }, {
-      onSuccess: () => toast(userId ? `Assigned to ${userId === people.meId ? 'you' : name}` : 'No longer assigned', 'success'),
-      onError: (e) => toast((e as Error).message, 'danger'),
-    });
-  };
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] py-1 pl-2.5 pr-1.5">
-      <Icon name="user" size={14} className="text-[var(--quiet)]" />
-      <select value={applicant.assigned_to ?? ''} onChange={(e) => change(e.target.value || null)} disabled={assign.isPending}
-        aria-label="Assigned to" className="bg-transparent text-[13px] text-[var(--text)] outline-none">
-        <option value="">Not assigned</option>
-        {people.members.map((m) => (
-          <option key={m.id} value={m.id}>{people.nameOf(m.id)}{m.id === people.meId ? ' (you)' : ''}</option>
-        ))}
-      </select>
-      <Help topic="assign" />
-    </span>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
+import { Button, Card, CardHeader, Icon, useToast, WORD_LINK } from '../../components/ui';
 import {
   lastOutlookCheck, OUTLOOK_UPDATE, useAddOutlookOfficers, useApplicants, useCouncilMailSync, useFileOutlookMessage, useFindOutlookOfficers, useOfficers, useOutlook,
   useOutlookMessages, useOutlookState, useOutlookSync, useSendFromOutlook,
@@ -27,7 +27,9 @@ const checkWords = (c: OutlookCheck | null) => !c ? 'Not checked yet on this dev
 
 /** "Send from Outlook": shown only to someone with Outlook connected on this device. Asks first, then sends from
  *  their own mailbox (kept in their Sent Items). Several addresses go in Bcc, with the sender in To. */
-export function OutlookSendButton({ to, subject, body, html, images, what, onSent, disabled = false, className = '', label = 'Send from Outlook' }: {
+export function OutlookSendButton({ to, subject, body, html, images, what, onSent, disabled = false, className = '', label = 'Send from Outlook', plain = false }: {
+  /** in words, beside the page's one filled button */
+  plain?: boolean;
   to: string[]; subject: string; body: string; what: string; onSent?: () => void; disabled?: boolean; className?: string; label?: string;
   /** the same email laid out, with the pictures that go in it (fetched when it is sent) */
   html?: string; images?: () => Promise<InlineImage[]>;
@@ -44,6 +46,7 @@ export function OutlookSendButton({ to, subject, body, html, images, what, onSen
       onError: (e) => toast((e as Error).message, 'danger'),
     });
   };
+  if (plain) return <button type="button" className={WORD_LINK} disabled={disabled || !to.length || send.isPending} onClick={go}>{send.isPending ? 'Sending…' : label}</button>;
   return (
     <Button busy={send.isPending} variant="primary" className={`${small} ${className}`} disabled={disabled || !to.length || send.isPending} onClick={go}>
       <Icon name="send" size={14} />{send.isPending ? 'Sending…' : label}

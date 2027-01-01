@@ -42,9 +42,9 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
   const sub = [
     p.household.value ? HOUSEHOLD_LABEL[p.household.value] : null,
     p.size.value ? `${sizeWords(p.size.value)} rate` : null,
-    fit ? `${fit} ${fit === 1 ? 'property fits' : 'properties fit'}` : null,
+    fit ? `${fit} ${fit === 1 ? 'home fits' : 'homes fit'}` : null,
     gaps.length ? `${gaps.length} needed for matching` : p.toAsk.length ? `${p.toAsk.length} to ask` : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(', ');
 
   return (
     <Card>
@@ -78,7 +78,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
             <div className="keel-note flex flex-wrap items-center gap-2 text-[14px]">
               <Icon name="alert" size={15} />
               <span className="min-w-0 flex-1 basis-[220px]">Needed for matching: {gaps.join(', ')}. Until then matches are a best guess.</span>
-              <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => askForInfo(a.id)}><Icon name="chat" size={14} />Ask {a.full_name.split(' ')[0]}</Button>
+              <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => askForInfo(a.id)}><Icon name="chat" size={14} />Ask {a.full_name.split(' ')[0]}</Button>
               <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={toDetails}>Fill in Client details</Button>
             </div>
           )}
