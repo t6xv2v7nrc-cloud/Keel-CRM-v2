@@ -85,7 +85,7 @@ export function TargetBar({ line, period }: { line: TargetLine; period: Period }
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="text-[15px] font-medium text-[var(--text)]">{line.label}</span>
+        <span className="text-[15px] font-semibold text-[var(--text)]">{line.label}</span>
         <span className="tabular-nums text-[15px] font-semibold text-[var(--text)]">{line.amount}</span>
       </div>
       <div className="relative h-3 w-full rounded bg-[var(--track)]" role="progressbar" aria-label={`${line.label}, ${period.label}`}
@@ -96,7 +96,7 @@ export function TargetBar({ line, period }: { line: TargetLine; period: Period }
           <span aria-hidden className="absolute -bottom-1 -top-1 w-[2px] rounded bg-[var(--quiet)]" style={{ left: `calc(${line.pace * 100}% - 1px)` }} />
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 text-[13px]">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 text-[14px]">
         <span className="text-[var(--quiet)]">{line.words}</span>
         <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: status.color }}>
           <Icon name={status.icon} size={13} className={status.late ? 'keel-mark' : ''} />{status.text}

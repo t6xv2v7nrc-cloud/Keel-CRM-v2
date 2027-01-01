@@ -30,7 +30,7 @@ src/
               places.ts (31 December 2026, his brief: "Every page should open on one thing, with everything else one tap away" and "Never
                            hide something that needs me"): the main menu (`MAIN`: Home, Bin, Pipeline, Properties) and what More holds
                            (`MORE`), for the bar and the phone's dock alike; `menuTotal`: a menu's button carries the total of the counts
-                           inside, gold when one is late (`counted`: already in another's, not added twice); `placeAt`, `councilsTab`,
+                           inside, red when one is late (`counted`: already in another's, not added twice); `placeAt`, `councilsTab`,
                            `financesView` land every old link. The counts on More are the page's own (features/more/useMoreItems.ts:
                            Finances' Do next through `useFinanceTasks`, councils waiting through `councilsWaiting`). Anything newly put away
                            needs its count there. scripts/test-put-away.ts also checks every link written in Keel,
@@ -66,8 +66,8 @@ src/
               propertyEdit.ts (editing a saved property: typed rent, bedrooms from the type, what changed in words;
                                the Edit button on each property card, features/properties/EditProperty.tsx),
               propertyChecks.ts (0019, 0025: kind of place, who it suits, safety papers; LHA gap and shared-rate gap worked
-                               out, never typed (the shared rate is never shown as a note); flags red over LHA, amber outside
-                               Greater London or recorded papers lapsed, grey marked not ready by hand (`not_ready_at`, `not_ready_note`); `sendBlockers`
+                               out, never typed (the shared rate is never shown as a note); flags red over LHA, bold (`amber` in code) outside
+                               Greater London or recorded papers lapsed, not ready marked by hand (`not_ready_at`, `not_ready_note`); `sendBlockers`
                                = grey only (over LHA is red but still sendable from the Mailer, marked red); card and Mark
                                not ready / Mark ready in features/properties/Checks.tsx),
               matchRules.ts (Step 6, 0023: the rules on top of propertyMatch's scores; every screen matches through it:
@@ -89,7 +89,7 @@ src/
                            recorded shows with an amber "ask first" (`accessOf`, `floorOf` reads the notes and address; `askTheFloor` puts it in the message); over
                            LHA is fine within `max_top_up` ("£50 over LHA, within their £200 top-up") or, with PIP, LCWRA or work, their budget (`budgetReach`); `too_far` from their
                            anchor (geo.ts `minutesToAnchor`: district only, 10 min + 3.5 a km); `female_only`;
-                           `landlord_criteria` (`landlordFit`); red `staleAvailability` after 7 days (Confirmed available on
+                           `landlord_criteria` (`landlordFit`); red `staleAvailability` after 7 days (Mark as still free on
                            the card, 0031); amber no photos or video (`hasMedia`); a client's list in `placeOrder`
                            (self-contained, en-suite, room; exempt housing association first for PIP/ESA; nearest; photos;
                            most room under LHA); a client's page suggests the best 1 to 3 (`bestForClient`, used by the client page, Bin and triage: made up to 3 for
@@ -120,7 +120,7 @@ src/
               mapPins.ts (26 December 2026, his brief: the Properties map is readable on a phone: two pins only, a circle with a count and,
                       from `RENTS_FROM` (zoom 11.5, about a borough), one home's rent; `gather` joins homes by how close they are on the
                       screen (60 pixels), afresh at every zoom, so no two pins ever touch: keep that true, sizes in map.css must match;
-                      each provider its own colour (providerColours.ts), gold only for the one picked; opens on `LONDON`, never fitted to every home (`frameOf`), with a live
+                      each provider its own colour (providerColours.ts), blue for the one picked; opens on `LONDON`, never fitted to every home (`frameOf`), with a live
                       "N outside London" button; a tap zooms (`zoomFor`), or lists homes at one address (`comesApart`); officers'
                       squares only where there is room (`clearOf`), off as standard; scripts/test-map-pins.ts),
               providerColours.ts (28 December 2026, his ask: "different providers different colours", "providers offices on the maps"; 0055
@@ -296,7 +296,7 @@ src/
                            `readOpen`: which one is open is kept on the device, ids only, 12 hours, gone at sign out; one place builds a
                            client from what was read, `asClient`; scripts/test-bin-process.ts),
               progressLine.ts (his ask: a progress bar on every Pipeline row and client page, features/triage/ProgressBar.tsx: triage's
-                           stations as pieces, where they are in words, what is next; gold is late, grey is on ice or lost;
+                           stations as pieces, where they are in words, what is next; red is late, grey is on ice or lost;
                            scripts/test-progress-line.ts),
               closeReferral.ts (December 2026: Reject referral on a client's page (features/applicants/CloseReferral.tsx,
                            active clients): rejected (Keel cannot help) or lost (went elsewhere), a reason from `CLOSE_REASONS`;
@@ -366,12 +366,12 @@ src/
                         table: ask him first. Who has what is each person's clients, overdue, tasks due; scripts/test-data-health.ts),
               pipelineView.ts, buckets.ts (31 December 2026, his brief: the Pipeline opens as Buckets, with Classic (the list) one tap away;
                         personal setting `pipelineView`, ?view=). `bucketsOf`: everyone still being housed in exactly one of six, first match
-                        wins (On ice, Do today, In play, Cooled off, Missing info, Ready to match), adding up to Active plus On ice
+                        wins (On ice, Do today, Close to a home, Cooled off, Missing info, Ready to match), adding up to Active plus On ice
                         (`addsUp`). Quiet is `quietOf` (last contact, their last message, last outreach, else received), never `coldDays`;
                         "Quiet for 34 days" and "No reply from us logged, 34 days" are different things, never mix them up; Team setting
                         `quietDays` (30). A link with filters opens Classic for that visit (`visitView`), so old links land on the same list;
                         ?bucket=, ?warm=, ?pick= open a bucket, a client in Warm up, the people behind part of a picture. No kanban, no
-                        cream, gold only for tier 1 and late (tierMark.ts); scripts/test-buckets.ts, test-pipeline-view.ts),
+                        cream; a tier is its number (tierMark.ts); scripts/test-buckets.ts, test-pipeline-view.ts),
               warmUp.ts (Warm up, features/pipeline/WarmUp.tsx: a cooled off client, one at a time): `warmUp` says where they stand (never
                         answered, never OK to close; worth warming; one more try; OK to close) and what is needed; a try is a contact line
                         opening "Warm-up 1 of 2: ..." (`tryNote`, `readTry`, no migration) and does not end the quiet by itself; only a reply
@@ -407,29 +407,34 @@ src/
               and such small buttons are 44px tall on touch screens), StageBadge, Card, Field, Toast (icon, slide in, close, countdown bar), Icon,
               Visuals: avatars, page headers, stat tiles (numbers count up), PageSkeleton, Empty (with `action`),
               SVG charts, UpdateNote for "run this migration"; Menu.tsx (`Menu`, `MenuButton`: one button for the things put away behind it, drawn at
-              the end of the page so nothing sits over it) and CountBadge.tsx, the one square count, hidden at 0, gold when late). Motion tokens (--ease-*, --dur-*) and keel-* animations
+              the end of the page so nothing sits over it) and CountBadge.tsx, the one square count, hidden at 0, red when late). Motion tokens (--ease-*, --dur-*) and keel-* animations
               in index.css (keel-page, keel-stagger, keel-rise, keel-pop, keel-skeleton); all off with reduced motion
-  features/   councils/ (the Councils page at /councils, everything for councils; opens on Who needs you first (WhoNeedsYou.tsx: state buttons,
-              councils in the order they need you, one opened in place; no map fetched), the rest in one menu at the top: Map
-              (?tab=map, CouncilsMapView.tsx, pieces shared with the first page in parts.tsx: Outlook line, five state tiles that filter, CouncilMap.tsx (Leaflet, lazy: boroughs filled, offices pinned,
-              coloured by where things stand, emails, clients sent or homes there, `lens.ts`), Who needs you first with 12-week
-              bars, a panel per council with its next step, Latest from councils), Mailer (features/mailer), Officers
-              (one-click opted out / left, list health, paste, the old Mailer copy) and Schemes; `useCouncilActivity` once for
-              the page; Councils is under More, with no separate Mailer)
-              triage/ (Triage.tsx: TriageCard at the top of every client page (verdict, the line, Do next with Go to the card
-              it is done on, the drafted reply to email, send from Outlook or copy), MachineCard on Home (stations with
+  features/   councils/ (the Councils page at /councils, everything for councils; opens on the council that has waited longest in its box, then Then
+              these (WhoNeedsYou.tsx, one opened in place; no map fetched; `StateFilter`, `StateWords`, `NextActions`); beside it Map (?tab=map,
+              CouncilsMapView.tsx, pieces shared in parts.tsx; CouncilMap.tsx, Leaflet, lazy; `lens.ts`), Mailer (features/mailer: three steps, What
+              goes, Who gets it, Your words, the email beside them, business details, mailboxes and past mailers folded at the foot), Officers
+              (the list first; paste, Outlook and the old Mailer copy folded at the foot) and Schemes; `useCouncilActivity` once for the page;
+              under More, with no separate Mailer)
+              settings/ (SettingsPage.tsx: word tabs; Team settings under five headings, Who comes first, Matching homes, Messages and sharing,
+              Money and the business, Following up; each card's `sub` says what is inside; `SaveBar` is a bar only once something changed;
+              `Row`, `Switch`, `Toggle`, `WhoNote` in pieces.tsx)
+              triage/ (Triage.tsx: TriageCard, a card on the client page (verdict, the line, why), MachineCard on Home (stations with
               counts and late, the Do next queue, "Ticked" from machine_ticks), ReplyButtons (the
               drafted reply to the officer, also in the Bin's last step), PriorityChip, Conveyor; useTriage.ts has the hooks and `goToCard`;
               client page cards sit in `#card-<key>` wrappers so Go can scroll to them)
-              dashboard/ bin/ pipeline/ (PipelinePage.tsx: the search, stages, filters and Tools both views share, then Buckets.tsx or
-              Classic.tsx, the list as it was; Duplicates, Emails to fix, Housing officers and the outreach paste box open from its Tools menu, one at a time;
-              Awaiting reply is one line that opens) calls/ applicants/ properties/ settings/ map/ (Leaflet, lazy-loaded;
+              applicants/ClientTop.tsx (the top of a client's page: name, the next thing in its box, one filled button, and More: edit, share, ice, reject,
+              colour, arrange, delete; whatever is picked opens in the box, on ice and lost are said there too)
+              dashboard/ (Home: the one thing first, Needs you now, four figures, More on Home ?more=1; Weekly numbers) bin/ (`FirstInBin`, who has waited
+              longest, in its box, then `BinRow` lines; Paste a screenshot at the top, Add something lower down) pipeline/ (PipelinePage.tsx: the buckets
+              first, then the search, stages, filters and Tools both views share; Classic.tsx, the list as it was; Duplicates, Emails to fix, Housing officers and the outreach paste box open from its Tools menu, one at a time;
+              Awaiting reply is one line that opens, under the buckets) calls/ properties/ (PropertyCard.tsx: a home as a row with room for a photo
+              (homePhoto.ts, only from Keel's own storage, blurred while it loads), Share, and the rest under More) map/ (Leaflet, lazy-loaded;
               December 2026 rework for touch: pins from mapPins.ts, tapping a pin or council opens a card over the map
               (PlaceSheet: address, type, rent, LHA, provider, Directions, Open the home; CouncilSheet); in Map view on Properties
               the map sits right under the search box and fills the screen (`--map-h`), and status, type, borough, LHA, provider,
               Homes for one client (only what suits them) and Housing officers are behind Filters, the other cards under the map; Full screen (hides the top bar) and Near me (geolocation, kept
               on the device), 44px controls, no tooltips on touch; on touch screens a double tap zooms in (`doubleTapZoom` in
-              PropertyMap.tsx: Leaflet's own wants both taps within 0.2 seconds and iPhones send no double click)) progress/ requests/ (request sheet, Awaiting providers) money/ (the Finances page at /finances: opens on the figures, Do next and Owed; At a glance (Charts.tsx), Potential, Paid, Placements
+              PropertyMap.tsx: Leaflet's own wants both taps within 0.2 seconds and iPhones send no double click)) progress/ requests/ (request sheet, Awaiting providers) money/ (the Finances page at /finances: opens on the first task in its box, Then these, four figures, Who owes what; At a glance (Charts.tsx), Potential, Paid, Placements
               and Calendar in its menu, ?view=; invoice page at /finances/invoice/:id;
               client card, Home summary)
   types/      extraction.ts (shared contract, imported by netlify functions; also EXTRACTION_SCHEMA for Claude's
@@ -456,40 +461,47 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
 - Every DB write that changes state creates an `activities` row.
 - Commit per phase with `phase-N:` prefix; work since the phases finished reads `Area: what changed`.
 - Styling: Tailwind utilities + CSS custom-property tokens from `src/styles/tokens.css`. No component libraries.
-  Palette (December 2026, the Keel Lettings logo): navy (`--navy`, `--bar` for the top bar, `--ink`), royal blue accent
-  (`--accent`), sky and pale blue, and gold (`--gold`, `--on-gold`: Hot, late and tier 1); brick red only
-  for delete and errors. The top bar is `.keel-bar` (white and gold tokens on navy); pop-ups inside it carry `.keel-panel`
-  to get the page tokens back. The logo is src/assets/brand (keel-lettings.webp navy, -white.webp on navy); icons in
-  public/ were made from it (favicon.svg is a simplified mark). Bump `?v=` on the icon links and `CACHE` in sw.js when
-  they change.
-  THE LOOK (31 December 2026, his look brief: "make it stop looking AI-made, without losing anything it does"). scripts/test-look.ts
-  fails when any of it comes back; an exception goes on its list there, with the reason. The rules:
-  - Solid surfaces. No blur, haze, grain or see-through, no slider. `.keel-pane` (a card, drawn by `Card`: white, one thin line, no shadow;
-    in the dark a step lighter than the page), `.keel-float` (pop-ups, sheets, toasts, search: one line and one small shadow), `.keel-bar`
-    and `.keel-dock` solid navy. The dock sits `--dock-lift` above the foot of the screen, 24px in the iPhone app so it clears the home line.
-  - A flat page: one colour (`--paper`), no glow, no gradient behind anything. A gradient only where it is data (shares on the map, stripes
-    on a chart).
-  - No cream, no pale yellow, and no brown in the dark. A caution is plain, with a solid gold mark, dark text and clear words ("Late by 3
-    days"): `.keel-note` (a sentence), `.keel-due` (a few words on a line), `.keel-flag` (a small tag), `.keel-mark` (the gold tile an icon
-    sits in). Gold only for Hot, late and tier 1; red only for errors, delete and a rent over the LHA. Words always say it too, never colour alone.
-  - No sparkles. What the computer read or suggested says so ("Read from their notes, please check").
-  - Nothing pulses, flashes or loops. "New" is a label.
-  - One typeface: no code font for numbers, references or typing boxes; `tabular-nums` where figures sit in a column.
-  - Sentence case, normal spacing. Capitals only where right (UC, LHA, PIP, postcodes, a box that turns typing into capitals).
-  - One box deep: never a card in a card or a box in a card. A heading and a gap, no line under it; thin lines only between rows in a list or table.
-  - Pills only for what decides something: tier, stage, urgent, hot, late, needs info, council, new, on ice. Everything else is words on the
-    row (stuck, benefits, LHA, chance and money, sent, requests). Three pills at most on a row; the rest in words (`pilled`, `inWords` in Classic.tsx).
-    Filters that are buttons stay buttons.
-  - Plain words: no full stop on a heading or button, no slogans, no cheer, no line that repeats the heading. An empty page says what is
-    empty and what to press next.
+  THE PEN LOOK (1 January 2027, his design brief "give it its own look and make each page say one thing first"; he chose the pen
+  version). White paper, navy in the dark, and a four-colour pen. Every colour is named by its job in `tokens.css`, light and dark in
+  that one file (`npx tsx scripts/test-inks.ts --table` prints the names, colours and contrast scores; words need 4.5 to 1):
+  - `--action` blue: only what you can press (and `--new`, a new client). `--good` green: going well, a viewing booked, paid. `--late`
+    red: late or cooled off, always with words that say so. `--danger` red: Delete, always with the bin icon and the word Delete.
+    `--text` black (white in the dark) and `--quiet`: words. `--picked` with a `--text` edge: the filter or tab chosen. `--chart-*` slate.
+    Gold is in the logo only. Never tell things apart by colour alone. Before you use a colour, ask what it is for and use that name.
+  - One thing first. Each page opens on the next thing to do, in `DoFirst` (ui/DoFirst.tsx, a blue pen box, what is late ringed in red),
+    with the page's ONE filled button (`MAIN_BUTTON`). Every other button is outlined, or blue words (`WORD_LINK`) down a list. Save buttons
+    inside forms and lists are outlined, Cancel is words. `nextThing.ts` puts the next step in words.
+  - What opens and what does not: a blue chevron opens something here, a blue arrow (`FigureLink`, rows) goes to another page, a plain number
+    is only a number. Everything you can do to a client or a home that is not the main thing is under More (`MenuButton`, `Beside`), Delete last.
+  - One "?" a page (`PageHeader`, helpHere.ts): `<Help topic=... />` draws nothing, it adds its words to the page's own "?". The tip, one short
+    sentence (`TIPS` in guide.ts), opens there too. No icon by a title: every title starts on the same line.
+  - Lists, not boxes: `Ruled` is a heading over a pen line with rows under it. A fold card must sit in a `Ruled` or its title is indented.
+    An editor opens with a 2px line down its side, never a grey panel. Tabs are words (`Tabs`, pen line under the one chosen), a choice in a
+    sentence is `WordSelect`.
+  - Pen shading (lib/pen.ts, ui/Pen.tsx) in four places only: the Pipeline's buckets (`Tubs`), the sign-in pages, the loading screen and
+    empty pages (`Empty boat`). It draws once, then stops, and is still with Reduce motion. Lists, forms and client pages stay clean.
+  - Warnings are words: `.keel-late` (red), `.keel-due` (black, bold), `.keel-note` (a sentence with a line down the margin), `.keel-flag` (a
+    small tag), `.keel-mark`. `CountBadge` is a quiet number, red when late.
+  - Facts on a line are joined with commas and full stops (`asSentences`), never dots. "None" or words where there is no figure.
+  - The plainer names he asked for are in lib/names.ts: `ALL_IN` "If it all comes in" (was Ghost total), `CLOSE_TO_A_HOME` "Close to a home"
+    (was In play), `IS_KEEL_WORKING` "Is Keel working?" (was Keel itself). Change one there and it changes everywhere.
+  - The top bar (`.keel-bar`) and the phone's bar (`.keel-dock`) are paper with a pen line; the strip under an iPhone's clock is navy (`--strip`).
+    The logo is src/assets/brand (-white.webp in the dark), the app icon the house on a boat (public/, favicon.svg). Bump `?v=` on the icon
+    links and `CACHE` in sw.js when they change. A shared link shows only "Keel CRM" and the icon.
+  Still standing from his look brief (31 December 2026, scripts/test-look.ts fails when any comes back; an exception goes on its list there):
+  - Solid surfaces: no blur, haze, grain or see-through; a flat page, no glow. `.keel-float` is for pop-ups, sheets and toasts. No cream, no
+    pale yellow. No sparkles: what the computer read says so ("Read from their notes, please check"). Nothing pulses, flashes or loops.
+  - One typeface for the page and one for headings; `tabular-nums` where figures sit in a column. Sentence case; capitals only where right.
+  - One box deep. Tags only for what decides something: tier, stage, urgent, needs info, new, on ice (`pilled`, `inWords` in Classic.tsx).
+  - Plain words: no full stop on a heading or button, no slogans, no cheer. An empty page says what is empty and what to press next.
   - A thumb gets 44px: on touch screens a smaller button is given room round it (the `::after` rule in index.css, base layer), so space
     small links apart; a row's `truncate` link clips it and needs its own padding.
+  - Nothing jumps while a page loads: pictures have a fixed space (Bin screenshots 340px, a home's photo HomePhoto.tsx).
   The invoice, emails (mailerFormat.ts) and the logo keep their own look.
   Square corners (31 December 2026, his words: "I don't like rounded boxes"): one corner everywhere, 2px, set by the `--radius-*` values in
-  `@theme` (index.css). Never a corner of your own (`rounded-[8px]`, `border-radius: 8px`, `rx={6}`), never `rounded-full` on a chip,
+  `@theme` (index.css). Never a corner of your own (`rounded-[8px]`, `border-radius: 8px`, `rx={6}`), never `rounded-full` on a tag,
   badge, bar or button: only what is really a circle is round (initials, status dots, radio buttons, map pins, the bubble map).
-  Emails (mailerFormat.ts), invoices and the logo keep their own. scripts/test-square.ts checks every file; add a real circle there.
-  Use the semantic tokens (`--chip-*` for tags, `--tier-N-*`, `--viz-*` for charts), not stage colours.
+  scripts/test-square.ts checks every file; add a real circle there. scripts/test-pen.ts checks the pen rules.
 - Rules that change behaviour (tiers, urgency, premium rent, call follow-ups) live in Settings (`lib/settings.ts`), not constants.
   Tiers are data (`tierLogic`: any number of tiers, conditions on client answers); never assume 3 tiers, use `tierNumbers()`/`tierLabel()`.
   The database works tiers out too (0029, `keel_tier_for`, `keel_canonical_borough`): a change to tiering.ts FIELDS or
@@ -565,12 +577,10 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   CardHeader, remembered per device (collapse.ts); a link to a Settings card (#targets) opens it. A folded card opens from
   anywhere on its header row (its buttons and links still work), and an open one carries `data-open`. Every Home card starts
   folded (Ridwan's call, December 2026; fold names `home.v2.*`) with a CardHeader `badge`: how many things inside want
-  someone, blue waiting, gold late, overdue or urgent, hidden at 0; give a new Home card both. Home (31 December 2026 tidy):
-  the four figures and Needs you now; From Keel (getting started, What's new), Money and targets and Your clients wait
-  behind Show more (/?more=1), which says when a payment is overdue (`Section` in DashboardPage.tsx), folded cards two to a row on a computer (`.keel-tiles` in index.css), an
-  opened one full width, an empty section hidden. Property cards fold too (Cards: Open or Folded in the Properties filters,
-  remembered; folded on a phone, their buttons wait; rent first, LHA, checks, deals and provider in one box when open),
-  the Mailer folds a long officer list to a line. The Pipeline and Properties each have one search bar with a Filters
+  someone, a quiet number, red when late or urgent, hidden at 0; give a new Home card both, and a `sub` that says what is inside. Home:
+  the one thing to do, Needs you now, four figures; From Keel (getting started, What's new), Money and targets and Your clients wait
+  behind More on Home (/?more=1), which says when a payment is late (`Section` in DashboardPage.tsx), an empty section hidden.
+  Homes fold too (Cards: Open or Folded in the Properties filters, remembered), the Mailer folds a long officer list to a line. The Pipeline and Properties each have one search bar with a Filters
   button (a count of filters in use; the rest in a panel with Clear and Done), and the Pipeline has its stages as
   buttons with counts. Properties always opens on the list, with search, Filters and a Map button and nothing else
   (the map is not fetched until it is tapped): status, a Type row (pick one or more, Any type clears, counts within the
@@ -622,9 +632,9 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
 - A client is dated (`created_at`) from when they got in touch (their Bin item arriving), never from when it was confirmed.
 - Every card on a client's page (Triage, Profile, Notes and contact, Progress, Finances, Suitable properties, Client details,
   Next step, Timeline) starts folded (Ridwan's call, December 2026; `clientFold` in clientLayout.ts, names `client.v2.*`)
-  with a `badge` like Home's (to ask or check, a message waiting for a reply, owed on Progress, overdue money, best few
+  with a `badge` like Home's (to ask or check, a message waiting for a reply, owed on Progress, late money, best few
   not sent, next step due); the summary stays in the header and opening one is remembered per device, for every client. Each person arranges the
-  cards' order (Arrange, saved as their own setting). The call log is gone from the client page: notes cover calls. Share (client header) sends their details to a landlord or agent
+  cards' order (Arrange, saved as their own setting). The call log is gone from the client page: notes cover calls. Share (under More) sends their details to a landlord or agent
   on WhatsApp, by email or copied, only once they agreed; it is logged (activity kind "shared"), not counted as contact.
 - Notes: each client page has Notes and contact (how you were in touch, what was said, who, when); the Pipeline shows
   last contact per client and sorts by Recently contacted.
@@ -637,10 +647,10 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   Pipeline sorts by Recently received. Rows carry no delete button (delete is on the client page).
 - Calls are kept quiet on request: not in the top bar, not on Home, not on the client page (the /calls page still exists
   but nothing links to it); log a call as a note. Home shows next steps due instead. Do not make calls prominent again unasked.
-- Finances (December 2026 rework, after Ridwan called it "utter shit") leads with three figures, Owed now, Coming, Came in
-  this month (with what Keel keeps after a partner's share, `keelMoney` in financesToDo.ts), the ghost total on one line
-  under them, then Do next (`financeTasks`: late money longest late first, invoices to raise, claims, first rents to
-  check, sign-ups from the last 60 days; older ones one line), then what is owed; the rest is in its menu. Each row leads with its one next step
+- Finances (December 2026 rework, after Ridwan called it "utter shit") leads with the first task in its box and the rest beside it, then four figures: Owed now, Coming, Came in
+  this month (with what Keel keeps after a partner's share, `keelMoney` in financesToDo.ts) and If it all comes in (the old ghost
+  total, `ghostTotal`). The tasks (`financeTasks`: late money longest late first, invoices to raise, claims, first rents to
+  check, sign-ups from the last 60 days; older ones one line) come before Who owes what; the rest is in its menu. Each row leads with its one next step
   (`moneyStep` in money.ts: Mark signed up, Raise invoice, Mark claim submitted, Chase, First rent paid), then Mark paid,
   the invoice and the pencil; a split incentive says "Keel keeps £2,200 (44%), SLE £2,800" (`keelPartOf` from its
   placement's `keel_share_pct` and `fee_splits`; letting fees are all Keel's; an incentive the partner invoices never asks
@@ -685,7 +695,7 @@ incentives (Step 4, done: 0021), viewings (Step 5, done: 0022), matching (Step 6
   are now sent from Keel's own Mailer page; the old tool only gets a clean list to paste into its Restore box.
 - Decided for matching (Step 6): the LHA rule wins for everyone (over-LHA hidden unless the warning switch is on), the
   £1,100 UC-only cap stays (superseded 21 Nov 2026: it follows each client's LHA, see House rules). Out-of-London stock is
-  never offered to London officers by default (amber when sent).
+  never offered to London officers by default (marked when sent).
 - Money is in council incentives (£1,500 to £8,000), not fees: show expected Keel income per match, incentive-bearing first.
   Placements read amounts from `receivables` (never typed twice) and use `provider_id` for the partner.
 - Focus boroughs: Harrow, Hounslow, Hillingdon, Croydon, Haringey, Islington (wish-list Sutton, Kingston).

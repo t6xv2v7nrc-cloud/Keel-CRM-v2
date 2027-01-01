@@ -154,10 +154,10 @@ function Home() {
           <Link to="/pipeline"><FigureLink value={<CountUp value={active.length} />} label="Active clients" beside={<Sparkline values={newPerDay} />}
             hint={`${newThisWeek} new this week${housed ? `, ${housed} housed` : ''}`} /></Link>
           <Link to="/properties"><FigureLink value={<CountUp value={available.length} />} label="Available properties" hint={`${strongCount} with a strong match`} /></Link>
-          <Link to="/finances"><FigureLink value={moneyReady ? money(owedNow.owed) : '·'} label="Owed"
+          <Link to="/finances"><FigureLink value={moneyReady ? money(owedNow.owed) : '\u00a0'} label="Owed"
             late={moneyReady && owedNow.overdueCount ? `${money(owedNow.overdue)} late` : undefined}
             hint={!moneyReady ? 'Finances not set up yet' : owedNow.overdueCount ? undefined : `${owedNow.owedCount} ${owedNow.owedCount === 1 ? 'item' : 'items'}, none late`} /></Link>
-          <Link to="/finances?view=potential"><FigureLink value={moneyReady ? money(ghost.total) : '·'} label={ALL_IN} hint="Owed, viewings and offers" /></Link>
+          <Link to="/finances?view=potential"><FigureLink value={moneyReady ? money(ghost.total) : '\u00a0'} label={ALL_IN} hint="Owed, viewings and offers" /></Link>
         </div>
 
         {/* what is put away says so when money inside is late */}

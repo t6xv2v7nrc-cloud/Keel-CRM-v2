@@ -220,7 +220,7 @@ function FeeAmount({ d, patch, rentFromListing }: { d: ReceivableDraft; patch: (
           <span>{basis === 'percent' ? '% of' : d.fee_rate === 1 ? 'week of' : 'weeks of'}</span>
           <Pounds value={d.rent_pcm} onChange={setRent} placeholder="Rent" label="Monthly rent" className="w-36" />
           <span>pcm</span>
-          <span className="tabular-nums text-[17px] font-semibold">= {d.amount != null ? moneyExact(d.amount) : '·'}</span>
+          {d.amount != null && <span className="tabular-nums text-[17px] font-semibold">= {moneyExact(d.amount)}</span>}
         </div>
       )}
       {worked && (

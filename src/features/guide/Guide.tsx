@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, CardHeader, Icon, PageHeader } from '../../components/ui';
+import { Card, CardHeader, Icon, PageHeader, Ruled, WORD_LINK } from '../../components/ui';
 import { useOfficers, useOutlook, usePeople, useProperties, useSettings } from '../../lib/hooks';
 import { openCard } from '../../lib/collapse';
 import { lhaVerified } from '../../lib/lha';
@@ -44,9 +44,9 @@ export function GettingStarted() {
     <Card fold="home.v2.gettingstarted" startsFolded>
       <CardHeader title="Getting started" sub={`${done} of ${steps.length} done`} badge={{ count: steps.length - done, what: 'steps to do' }}>
         <button type="button" onClick={() => { try { localStorage.setItem(GUIDE_KEY, '1'); } catch { /* fine */ } setHidden(true); }}
-          className="text-[13px] text-[var(--quiet)] hover:text-[var(--text)]">Put this away</button>
+          className={WORD_LINK}>Put this away</button>
       </CardHeader>
-      <div className="flex flex-col gap-3 px-5 py-4">
+      <div className="flex flex-col gap-3 pb-5">
         <div className="h-2 overflow-hidden rounded bg-[var(--track)]" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} aria-label="Steps done">
           <div className="h-full rounded bg-[var(--chart)] transition-[width] duration-700 ease-[var(--ease-out)]" style={{ width: `${(done / steps.length) * 100}%` }} />
         </div>
@@ -56,13 +56,13 @@ export function GettingStarted() {
             const notMine = s.owner && !people.canEditTeam && !s.done;
             return (
               <li key={s.id}>
-                <Link to={s.href} className={`flex items-start gap-3 rounded-lg px-2.5 py-2 hover:bg-[var(--soft)] ${isNext ? 'bg-[var(--soft)]' : ''}`}>
+                <Link to={s.href} className={`flex items-start gap-3 py-2.5 hover:bg-[var(--soft)]`}>
                   <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded border-2 ${s.done ? 'border-[var(--good)] bg-[var(--good)] text-[var(--page)]' : isNext ? 'border-[var(--action)] text-transparent' : 'border-[var(--edge)] text-transparent'}`}>
                     <Icon name="check" size={13} strokeWidth={3} />
                   </span>
                   <span className="min-w-0">
-                    <span className={`block text-[14px] font-medium ${s.done ? 'text-[var(--quiet)] line-through decoration-[var(--edge)]' : 'text-[var(--text)]'}`}>{s.title}</span>
-                    {!s.done && <span className="block text-[13px] leading-snug text-[var(--quiet)]">{notMine ? `${people.ownerName ?? 'The owner'} does this, in Team settings. ` : ''}{s.why}</span>}
+                    <span className={`block text-[15px] font-semibold ${s.done ? 'text-[var(--quiet)] line-through decoration-[var(--edge)]' : 'text-[var(--text)]'}`}>{s.title}</span>
+                    {!s.done && <span className="block text-[14px] leading-snug text-[var(--quiet)]">{notMine ? `${people.ownerName ?? 'The owner'} does this, in Team settings. ` : ''}{s.why}</span>}
                   </span>
                   {isNext && <Icon name="arrowRight" size={15} className="ml-auto mt-1 text-[var(--action)]" />}
                 </Link>
@@ -87,15 +87,15 @@ export function WhatsNewCard() {
     <Card fold="home.v2.whatsnew" startsFolded>
       <CardHeader title="What's new in Keel"
         badge={{ count: unseen.length, what: unseen.length === 1 ? 'new change' : 'new changes' }}>
-        <Link to="/whats-new" className="text-[13px] text-[var(--action)] hover:underline">See them all</Link>
-        <button type="button" onClick={gotIt} className="rounded-md border border-[var(--edge)] px-3 py-1 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)]">Got it</button>
+        <Link to="/whats-new" className={WORD_LINK}>See them all</Link>
+        <button type="button" onClick={gotIt} className={WORD_LINK}>Got it</button>
       </CardHeader>
-      <ul className="keel-stagger m-0 grid list-none gap-5 p-5 sm:grid-cols-3">
+      <ul className="keel-stagger m-0 grid list-none gap-6 pb-5 pl-0 sm:grid-cols-3">
         {unseen.slice(0, 3).map((n) => (
           <li key={n.id} className="flex flex-col gap-1">
-            <span className="text-[14px] font-semibold text-[var(--text)]">{n.title}</span>
-            <span className="text-[13px] leading-snug text-[var(--quiet)]">{n.body}</span>
-            {n.href && <Link to={n.href} className="mt-auto pt-1 text-[13px] font-medium text-[var(--action)] hover:underline">Show me</Link>}
+            <span className="text-[15px] font-semibold text-[var(--text)]">{n.title}</span>
+            <span className="text-[14px] leading-snug text-[var(--quiet)]">{n.body}</span>
+            {n.href && <Link to={n.href} className={`mt-auto ${WORD_LINK}`}>Show me<Icon name="arrowRight" size={16} /></Link>}
           </li>
         ))}
       </ul>
@@ -108,28 +108,25 @@ export function WhatsNewPage() {
   useEffect(() => { sawNews(); }, []);
   const days = [...new Set(WHATS_NEW.map((n) => n.date))];
   return (
-    <div className="keel-wide keel-narrow flex flex-col gap-5">
+    <div className="keel-wide keel-narrow flex flex-col gap-8">
       <PageHeader title="What's new" sub="Changes to Keel, newest first" />
       {days.map((d) => (
-        <section key={d} className="flex flex-col gap-3">
-          <h2 className="m-0 text-[13px] font-semibold text-[var(--quiet)]">{fullDate(d)}</h2>
-          <ul className="keel-stagger m-0 flex list-none flex-col gap-3 p-0">
+        <Ruled key={d} title={fullDate(d)} list={false}>
+          <ul className="m-0 flex list-none flex-col p-0">
             {WHATS_NEW.filter((n) => n.date === d).map((n) => (
-              <li key={n.id}>
-                <Card className="flex flex-col gap-1.5 p-4">
-                  <span className="text-[16px] font-semibold text-[var(--text)]">{n.title}</span>
-                  <span className="text-[14px] text-[var(--quiet)]">{n.body}</span>
-                  {(n.where || n.href) && (
-                    <span className="flex flex-wrap items-center gap-x-3 text-[13px]">
-                      {n.where && <span className="text-[var(--quiet)]">Where: {n.where}</span>}
-                      {n.href && <Link to={n.href} className="font-medium text-[var(--action)] hover:underline">Show me</Link>}
-                    </span>
-                  )}
-                </Card>
+              <li key={n.id} className="flex max-w-[72ch] flex-col gap-1 border-b border-[var(--line)] py-4 last:border-b-0">
+                <span className="text-[17px] font-semibold text-[var(--text)]">{n.title}</span>
+                <span className="text-[15px] text-[var(--text)]">{n.body}</span>
+                {(n.where || n.href) && (
+                  <span className="flex flex-wrap items-center gap-x-4 text-[14px]">
+                    {n.where && <span className="text-[var(--quiet)]">Where: {n.where}</span>}
+                    {n.href && <Link to={n.href} className={WORD_LINK}>Show me<Icon name="arrowRight" size={16} /></Link>}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
-        </section>
+        </Ruled>
       ))}
     </div>
   );

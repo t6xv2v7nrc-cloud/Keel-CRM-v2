@@ -8,7 +8,7 @@ export const HELP = {
     title: 'Home',
     body: [
       'The team\'s day at a glance: active clients, available properties, what is owed and what it comes to if it all comes in, this week\'s viewings, next steps due, how clients split across tiers, the pipeline and the latest activity.',
-      'Click any tile, chart or row to open the list behind it.',
+      'The box at the top is the next thing to do. A blue arrow goes to another page; a blue chevron opens something here.',
       'Every card starts folded, so Home reads as a short list. The number by a card\'s title is how many things inside want someone, red when one is late or urgent. Tap the title to open it; Keel remembers which ones you keep open on this device.',
     ],
   },
@@ -38,7 +38,7 @@ export const HELP = {
     body: [
       'Everything filed with Just log a note, newest first, with the full text that was pasted or read from the screenshot.',
       'Search finds a name, phone number or area in any note. Open a note to read it all.',
-      'Make a client from it, or add it to one: sends the note back to the review list at the top of the Bin, where you can choose Create new client or Update.',
+      'Make a client from it, or add it to one: sends the note back to the review list at the top of the Bin, where you can choose New client or Add to.',
     ],
   },
   buckets: {
@@ -211,7 +211,7 @@ export const HELP = {
     title: 'Weekly numbers',
     body: [
       'How Keel is doing, a week at a time (Monday to Sunday), or a month. Everything comes from what Keel already holds: nothing here is typed in.',
-      'Placements are clients who moved in, by the council that placed them (focus boroughs first, starred) and by route. Viewings per placement counts viewings that took place (no-shows left out). Why properties were lost uses the six reason groups; a client\'s other properties closing when they move in with Keel is not counted as a loss.',
+      'Placements are clients who moved in, by the council that placed them (focus boroughs first) and by route. Viewings per placement counts viewings that took place (no-shows left out). Why properties were lost uses the six reason groups; a client\'s other properties closing when they move in with Keel is not counted as a loss.',
       'Incentive per placement is the incentive on Finances for each placement that has one; Split in writing is how many of those have the split agreed in writing. Sign up to cash is the middle number of days from sign up to paid, for fees and incentives paid in the period.',
       'Sent within LHA is the share of properties sent in the period (to clients, or in the Mailer) whose rent was within LHA: the target is 100%. First replies and outcomes back follow the targets in Team settings.',
       'The month\'s goal (Team settings, Targets) shows placements against a range, and how many carry a council incentive, with an even-pace marker.',
@@ -445,7 +445,7 @@ export const HELP = {
     title: 'Who needs you first',
     body: [
       'Every council in the order it needs you: a reply owed, homes in an area where you may email nobody, then a list worth sending. Tap one to open it: its emails lately, who you know there, your homes in its area and the next thing worth doing.',
-      'The Map, from the button at the top, puts every council at its main office, London boroughs filled in. The colour is how things stand: red when they wrote last and nobody has answered, green when you are talking, blue-grey when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
+      'The Map puts every council at its main office, London boroughs filled in. The colour is how things stand: red when they wrote last and nobody has answered, green when you are talking, blue-grey when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
       'The buttons with a coloured dot count each kind: tap one to see only those.',
       'It is fed by your Outlook, once connected (Settings, My settings), and looks back a year. Keel keeps only who, when and the subject of emails with councils: never the email itself, and nothing from anyone else. A mailer going out does not count as answering them.',
     ],
@@ -453,11 +453,11 @@ export const HELP = {
   councils: {
     title: 'Councils',
     body: [
-      'Everything to do with councils and their housing officers. It opens on who needs you first. The button at the top holds the rest: Map is where things stand with each; Mailer sends them homes; Officers is the list of who may be emailed; Schemes is each council\'s scheme.',
+      'Everything to do with councils and their housing officers. It opens on who needs you first. The rest is beside it: Map is where things stand with each; Mailer sends them homes; Officers is the list of who may be emailed; Schemes is each council\'s scheme.',
       'Officers: your housing officer list. Each officer is active, left, on leave, opted out or bounced. Mark as opted out and Mark as left are one click; More has on leave (until a day), bounced, the route, a shared mailbox and how they came to be on the list.',
       'The mailing list leaves out everyone who has left, is on leave, opted out or bounced, and any housing officer who has not opted in or sent you a client. When a shared mailbox is set (rental.alert@islington.gov.uk, say), that is the only address used. Every list Keel copies for officers follows this rule.',
       'Record a bulk email after you send one: Keel keeps who was sent what and when, and warns when someone would get a second bulk email or digest inside 30 days.',
-      'The boxes at the top are the list\'s health: who can be emailed, who has not opted in, bounces, leavers, leave, opt-outs, and anyone sent to twice in 30 days. Tap one to see who.',
+      'The buttons over the list are its health: who can be emailed, who has not opted in, bounces, leavers, leave, opt-outs, and anyone sent to twice in 30 days. Tap one to see who.',
       'Schemes: each council\'s procurement or landlord scheme, registered once per council, with its route mailbox, incentive terms, the most it pays and the documents it wants. Focus boroughs (Team settings) come first, marked with a star.',
     ],
   },
@@ -484,11 +484,11 @@ export const HELP = {
     title: 'Ready to send?',
     body: [
       'Each property shows its BRMA, the monthly LHA rate for its size, and the gap: the rent minus that rate. An HMO room is measured against the shared rate; an HMO studio is a studio, so the 1 bed rate.',
-      'Red: the rent is at least £1 above LHA, so a client on benefits would have a shortfall to make up. It shows in red everywhere; clients only see it as a back-up, or with Show over LHA on.',
+      'Over LHA, in red: the rent is at least £1 above it, so a client on benefits would have a shortfall to make up. It says so everywhere; clients only see it as a back-up, or with Show over LHA on. You can still send it from the Mailer.',
       'Every property is ready to send as standard: the suppliers make sure their safety checks are done. Mark not ready, under More on the home, holds one back with your reason until you mark it ready again.',
-      'Amber: a property outside Greater London (not offered to London councils by default), or safety papers you recorded that have run out or an EPC below E (worth a word with the supplier). Amber is a warning, not a stop.',
-      'Grey: marked not ready by hand, the only thing that stops a property going out. Red (at least £1 over LHA) can still be sent from the Mailer, marked red; clients are only offered it with Show over LHA on.',
-      'Papers and photos are optional: fill them in with Edit on the property card, under Letting details and safety papers, and the Mailer prints their dates. Who it suits: UC 35 plus, SAR-exempt, under 35 standard, couples, families. Every change goes on the property\'s history.',
+      'Worth a look, in bold: a property outside Greater London (not offered to London councils by default), or safety papers you recorded that have run out or an EPC below E (worth a word with the supplier). These never stop a home being sent.',
+      'Not ready to send: marked by hand, and the only thing that stops a property going out.',
+      'Papers and photos are optional: fill them in with Edit, under More on the home, under Letting details and safety papers, and the Mailer prints their dates. Who it suits: UC 35 plus, SAR-exempt, under 35 standard, couples, families. Every change goes on the property\'s history.',
     ],
   },
   lha: {
@@ -674,7 +674,7 @@ export const HELP = {
   savedLists: {
     title: 'Saved lists',
     body: [
-      'Each paste is kept as a list with the date and where it came from. Purging a list removes it for everyone.',
+      'Each paste is kept as a list with the date and where it came from. Deleting a list removes it for everyone.',
       'To take out just some of a list, press Choose properties on it, tick the ones to go (or Tick all), then Remove. The rest of the list stays.',
       'Each property card says when it was added: today, yesterday, or the date.',
     ],
@@ -762,7 +762,7 @@ export const HELP = {
     title: 'One person\'s details',
     body: [
       'Save a copy makes one page with everything Keel holds about them, to answer a request.',
-      'Erase removes them everywhere in Keel for good. Fees and incentives stay, without their name, because accounts must be kept.',
+      'Delete them for good removes them everywhere in Keel. Fees and incentives stay, without their name, because accounts must be kept.',
     ],
   },
   triage: {
