@@ -135,6 +135,9 @@ h1, h2, h3 { font-family: var(--font-display); }
 /* A client's own page: the one thing first, then who they are, then the cards; on a computer who they are stands beside both */
 .keel-client { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 26px; grid-template-areas: 'first' 'about' 'cards'; }
 @media (min-width: 70rem) { .keel-client { grid-template-columns: minmax(0, 1fr) 350px; column-gap: 56px; grid-template-rows: auto 1fr; grid-template-areas: 'first about' 'cards about'; } }
+/* Data health: the worst first, the other checks, then the score; on a computer the score stands beside them */
+.keel-health { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 28px; grid-template-areas: 'first' 'lists' 'side' 'below'; }
+@media (min-width: 64rem) { .keel-health { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 60px; grid-template-rows: auto auto 1fr; grid-template-areas: 'first side' 'lists side' 'below side'; } }
 /* Home: the one thing first, then the list, then the figures; on a computer the list is beside them. More on Home stands
    under the list, and what it opens is full width below */
 .keel-home { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 28px; grid-template-areas: 'first' 'list' 'paste' 'figures' 'more'; }

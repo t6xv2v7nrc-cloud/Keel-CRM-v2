@@ -88,7 +88,7 @@ export function GroupCard({ g, ready, canUndo, bare = false }: { g: DuplicateGro
         ))}
       </fieldset>
       <div className="flex flex-wrap items-center gap-2">
-        <Button busy={merge.isPending} variant="primary" className={small} disabled={!ready || busy} onClick={go}>
+        <Button busy={merge.isPending} className={small} disabled={!ready || busy} onClick={go}>
           {merge.isPending ? 'Merging…' : `Merge into ${first(kept.full_name)}`}
         </Button>
         <Button busy={say.isPending} className={small} disabled={busy} onClick={notSame}>Not the same person</Button>

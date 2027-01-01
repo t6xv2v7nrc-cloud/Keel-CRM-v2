@@ -12,7 +12,7 @@ import { hasNumber } from '../../lib/propertyHealth';
 import { providerFor } from '../../lib/requests';
 import type { AccommodationType, Property, Provider } from '../../lib/types';
 import { BrmaSelect } from '../properties/Lha';
-import { Line, Pick, Quiet } from './pieces';
+import { Do, Line, Pick, Quiet } from './pieces';
 import { box, small, useSaid } from './styles';
 
 export function StatusFix({ p, item }: { p: Property; item: HealthItem }) {
@@ -21,7 +21,7 @@ export function StatusFix({ p, item }: { p: Property; item: HealthItem }) {
   if (!to) return null;
   return (
     <Line>
-      <Button type="button" variant="primary" className={small} busy={save.isPending} onClick={() => save.mutate({ p, status: to }, said(`${p.address_line}: ${PROPERTY_STATUS_LABEL[to].toLowerCase()}`))}>{item.suggest!.words}</Button>
+      <Do type="button" busy={save.isPending} onClick={() => save.mutate({ p, status: to }, said(`${p.address_line}: ${PROPERTY_STATUS_LABEL[to].toLowerCase()}`))}>{item.suggest!.words}</Do>
       <Quiet>It says {PROPERTY_STATUS_LABEL[p.status].toLowerCase()} now.</Quiet>
     </Line>
   );
@@ -32,7 +32,7 @@ export function StillThereFix({ p }: { p: Property }) {
   const going = save.isPending && !!save.variables?.gone.length;
   return (
     <Line>
-      <Button type="button" variant="primary" className={small} busy={save.isPending && !going} disabled={save.isPending} onClick={() => save.mutate({ free: [p], gone: [] }, said(`${p.address_line}: confirmed`))}>Still available</Button>
+      <Do type="button" busy={save.isPending && !going} disabled={save.isPending} onClick={() => save.mutate({ free: [p], gone: [] }, said(`${p.address_line}: confirmed`))}>Still available</Do>
       <Button type="button" className={small} busy={going} disabled={save.isPending} onClick={() => save.mutate({ free: [], gone: [p] }, said(`${p.address_line}: taken off`))}>It has gone</Button>
     </Line>
   );
@@ -58,7 +58,7 @@ export function RentFix({ p }: { p: Property }) {
   return (
     <Line onSubmit={() => save.mutate({ p, next: { ...p, ...rent } }, said(`${p.address_line}: rent saved`))}>
       <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Such as £1,100 pcm" aria-label={`Rent of ${p.address_line}`} className={`${box} flex-1 basis-[180px] sm:max-w-[240px]`} />
-      <Button type="submit" variant="primary" className={small} busy={save.isPending} disabled={!ok || v.trim() === rentWords(p)}>Save the rent</Button>
+      <Do type="submit" busy={save.isPending} disabled={!ok || v.trim() === rentWords(p)}>Save the rent</Do>
     </Line>
   );
 }
@@ -92,7 +92,7 @@ export function FloorFix({ p }: { p: Property }) {
           <option value="">Lift not known</option><option value="yes">Has a lift</option><option value="no">No lift</option>
         </select>
       )}
-      <Button type="submit" variant="primary" className={small} busy={save.isPending} disabled={floor === '' && lift !== 'yes'}>Save</Button>
+      <Do type="submit" busy={save.isPending} disabled={floor === '' && lift !== 'yes'}>Save</Do>
     </Line>
   );
 }

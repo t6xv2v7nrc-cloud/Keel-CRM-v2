@@ -2,7 +2,7 @@
 // Run: npx tsx scripts/test-data-health.ts
 import { availabilityOf, daysSinceConfirmed, freshWords, recheckGroups } from '../src/lib/recheck';
 import { homesToFix, PROPERTY_FIXES, statusClashes } from '../src/lib/propertyHealth';
-import { healthChecks, healthScore, HEALTH_GROUPS, HEALTH_LEVELS, keelFacts, missingAnswers, meantPhone, missingMost, namesTwoWays, officersTwice, phoneProblem } from '../src/lib/dataHealth';
+import { foundWords, healthChecks, healthScore, HEALTH_GROUPS, HEALTH_LEVELS, keelFacts, missingAnswers, meantPhone, missingMost, namesTwoWays, officersTwice, phoneProblem } from '../src/lib/dataHealth';
 import { okKey, okLine, okWords, readOk } from '../src/lib/healthOk';
 import type { HealthInput } from '../src/lib/dataHealth';
 import { redact, sensitiveIn, TAKEN_OUT } from '../src/lib/sensitive';
@@ -247,6 +247,8 @@ const took = performance.now() - start;
 check(`600 clients and 110 homes checked quickly (${took.toFixed(0)} ms)`, took < 900);
 check('every key once, every check with a level, a label and a reason', new Set(big.map((c) => c.key)).size === big.length && big.every((c) => HEALTH_LEVELS.some((l) => l.key === c.level) && c.label && c.why && /^[a-z_]+$/.test(c.key)), big.map((c) => c.key));
 const BEFORE = ['bin', 'gaps', 'duplicates', 'emails', 'unassigned', ...PROPERTY_FIXES.map((f) => `home_${f.key}`), 'splits', 'signups', 'no_contact', 'not_allowed'];
+check('every check can be said as a sentence, for one and for more', big.every((c) => [1, 2].every((n) => { const w = foundWords({ ...c, items: Array.from({ length: n }, () => ({}) as never) }); return !w.includes(':') && (c.key.startsWith('keel_') ? /^The /.test(w) : w.startsWith(`${n} `)); })), big.map((c) => foundWords({ ...c, items: [{} as never] })).filter((w) => w.includes(':')));
+check('and reads right', foundWords({ key: 'gaps', label: '', items: [{} as never] }) === '1 client is missing an answer' && foundWords({ key: 'gaps', label: '', items: Array.from({ length: 1046 }, () => ({}) as never) }) === '1,046 clients are missing an answer');
 check('the checks it had before are all still there', BEFORE.every((k) => big.some((c) => c.key === k)), BEFORE.filter((k) => !big.some((c) => c.key === k)));
 check('no em dashes in any of the words', !/\u2014/.test(JSON.stringify(big.map((c) => [c.label, c.why])) + JSON.stringify(HEALTH_LEVELS)));
 check('missing most, biggest first', missingMost(big).every((c, i, all) => c.items.length > 0 && (i === 0 || c.items.length <= all[i - 1].items.length)));

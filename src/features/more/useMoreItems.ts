@@ -9,7 +9,7 @@ import { hasNews, NEWS_SEEN } from '../guide/news';
 import { useFinanceTasks } from '../money/useFinanceTasks';
 
 /** What More holds, with how much each page wants you: the figure is the page's own list (Finances' Do next, the councils
- *  waiting for an answer, what has gone wrong in Keel itself on Data health), so tapping it always finds what was counted. */
+ *  waiting for an answer, what has stopped working in Keel on Data health), so tapping it always finds what was counted. */
 export function useMoreItems(): MenuItem[] {
   const { pathname } = useLocation();
   const tasks = useFinanceTasks();
@@ -25,7 +25,7 @@ export function useMoreItems(): MenuItem[] {
   const counts: Record<string, Count | undefined> = {
     '/finances': { count: tasks.length, late: late > 0, what: late ? `to do, ${late} late` : 'to do' },
     '/councils': { count: councils, what: councils === 1 ? 'council waiting for you' : 'councils waiting for you' },
-    '/data-health': { count: wrong, late: true, what: wrong === 1 ? 'thing in Keel itself to look at' : 'things in Keel itself to look at' },
+    '/data-health': { count: wrong, late: true, what: wrong === 1 ? 'thing in Keel has stopped working' : 'things in Keel have stopped working' },
   };
   const here = placeAt(pathname)?.to;
   return MORE.map((p) => ({ key: p.to, to: p.to, label: p.label, icon: p.icon, on: here === p.to, badge: counts[p.to], note: p.to === '/whats-new' && news ? 'New' : undefined }));

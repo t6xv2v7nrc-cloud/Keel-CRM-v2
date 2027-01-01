@@ -1,7 +1,7 @@
 // Putting a client's record right from Data health: the answer typed, picked, or Keel's suggestion pressed. Each save is the
 // same one the client's own page makes, with its line on the timeline.
 
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui';
 import { useAssign, usePeople, useSetIce, useSetNextStep, useUpdateTriage } from '../../lib/hooks';
@@ -17,16 +17,17 @@ import { birthProblem, meantPhone, phoneProblem } from '../../lib/dataHealth';
 import type { HealthItem } from '../../lib/dataHealth';
 import { shortDate, toE164 } from '../../lib/format';
 import type { Applicant } from '../../lib/types';
-import { Line, Pick, Quiet } from './pieces';
-import { box, small, useSaid } from './styles';
+import { Do, Line, Pick, Quiet } from './pieces';
+import { OneAtATime, box, small, useSaid } from './styles';
 
 const first = (a: Applicant) => a.full_name.trim().split(/\s+/)[0];
 
 /** Keel's suggestion for a client, taken with one press. */
 export function TakeSuggestion({ a, item, note, primary = true }: { a: Applicant; item: HealthItem; note: string; primary?: boolean }) {
+  const alone = useContext(OneAtATime);
   const save = useUpdateTriage(), said = useSaid();
   if (!item.suggest) return null;
-  return <Button type="button" variant={primary ? 'primary' : 'secondary'} className={small} busy={save.isPending} onClick={() => save.mutate({ applicant: a, patch: item.suggest!.patch as Partial<Applicant>, note }, said(`${a.full_name}: saved`))}>{item.suggest.words}</Button>;
+  return <Button type="button" variant={primary && alone ? 'primary' : 'secondary'} className={small} busy={save.isPending} onClick={() => save.mutate({ applicant: a, patch: item.suggest!.patch as Partial<Applicant>, note }, said(`${a.full_name}: saved`))}>{item.suggest.words}</Button>;
 }
 
 /** The answers matching needs: tapped in here, or asked for by message. */
@@ -53,7 +54,7 @@ export function PhoneFix({ a }: { a: Applicant }) {
   return (
     <Line onSubmit={() => save.mutate({ applicant: a, patch: { phone: toE164(typed) ?? typed }, note: 'Phone number corrected' }, said(`${a.full_name}: number saved`))}>
       <input type="tel" value={v} onChange={(e) => setV(e.target.value)} aria-label={`Right phone number for ${a.full_name}`} className={`${box} flex-1 basis-[200px] tabular-nums`} />
-      <Button type="submit" variant="primary" className={small} busy={save.isPending} disabled={!typed || !!wrong}>Save the number</Button>
+      <Do type="submit" busy={save.isPending} disabled={!typed || !!wrong}>Save the number</Do>
       <Quiet>{wrong ?? (meant && typed === meant ? 'What they probably meant. Change it if not.' : '')}</Quiet>
     </Line>
   );
@@ -106,7 +107,7 @@ export function SpokenFix({ a, onDone }: { a: Applicant; onDone?: () => void }) 
         {CHANNELS.filter((c) => c.key !== 'note').map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
       </select>
       <input value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What was said, if you like" aria-label="What was said" className={`${box} flex-1 basis-[180px]`} />
-      <Button type="submit" variant="primary" className={small} busy={save.isPending} disabled={!day || day > todayIso()}>We've already spoken</Button>
+      <Do type="submit" busy={save.isPending} disabled={!day || day > todayIso()}>We've already spoken</Do>
       {early && <Quiet>That is before they got in touch on {shortDate(a.created_at)}.</Quiet>}
     </Line>
   );
@@ -128,7 +129,7 @@ export function StepFix({ a, onDone }: { a: Applicant; onDone?: () => void }) {
         {SOON.map(([n, words]) => <Tap key={n} on={date === addDays(n)} onClick={() => setDate(addDays(n))}>{words}</Tap>)}
       </span>
       <input type="date" value={date} min={todayIso()} onChange={(e) => setDate(e.target.value)} aria-label="Another day" className={box} />
-      <Button type="submit" variant="primary" className={small} busy={save.isPending} disabled={!date || !step.trim()}>Book it</Button>
+      <Do type="submit" busy={save.isPending} disabled={!date || !step.trim()}>Book it</Do>
     </Line>
   );
 }
@@ -143,7 +144,7 @@ export function CouncilFix({ a, item }: { a: Applicant; item: HealthItem }) {
   const found = (item.suggest?.patch as Partial<Applicant> | undefined)?.council;
   return (
     <Line>
-      {found && <Button type="button" variant="primary" className={small} busy={save.isPending} onClick={() => set(found)}>{item.suggest!.words}</Button>}
+      {found && <Do type="button" busy={save.isPending} onClick={() => set(found)}>{item.suggest!.words}</Do>}
       <Pick label={`Council for ${a.full_name}`} first={found ? 'Or pick another' : 'Pick their council'} options={COUNCIL_GROUPS} busy={save.isPending} onPick={set} />
     </Line>
   );
@@ -154,7 +155,7 @@ export function IceFix({ a }: { a: Applicant }) {
   const save = useSetIce(), said = useSaid();
   return (
     <Line onSubmit={() => save.mutate({ applicant: a, on: true, until, reason: a.iced_reason }, said(`${a.full_name}: on ice until ${shortDate(until)}`))}>
-      <Button type="button" variant="primary" className={small} busy={save.isPending && save.variables?.on === false} onClick={() => save.mutate({ applicant: a, on: false }, said(`${a.full_name} is back`))}>Bring back now</Button>
+      <Do type="button" busy={save.isPending && save.variables?.on === false} onClick={() => save.mutate({ applicant: a, on: false }, said(`${a.full_name} is back`))}>Bring back now</Do>
       <Quiet>or back on</Quiet>
       <input type="date" value={until} min={addDays(1)} onChange={(e) => setUntil(e.target.value)} aria-label={`The day ${a.full_name} comes back`} className={box} />
       <Button type="submit" className={small} busy={save.isPending && save.variables?.on === true} disabled={!until}>Save the date</Button>
@@ -167,7 +168,7 @@ export function AssignFix({ a }: { a: Applicant }) {
   const give = (id: string) => save.mutate({ applicant: a, userId: id, name: people.nameOf(id) }, said(`${a.full_name}: ${people.whoOf(id) === 'you' ? 'yours' : people.nameOf(id) ?? 'given to them'}`));
   return (
     <Line>
-      {people.meId && <Button type="button" variant="primary" className={small} busy={save.isPending} onClick={() => give(people.meId!)}>Give to me</Button>}
+      {people.meId && <Do type="button" busy={save.isPending} onClick={() => give(people.meId!)}>Give to me</Do>}
       <Pick label={`Who has ${a.full_name}`} first="Or someone else" busy={save.isPending} onPick={give} options={people.members.filter((m) => m.id !== people.meId).map((m): [string, string] => [m.id, people.nameOf(m.id) ?? 'Someone'])} />
     </Line>
   );
@@ -175,7 +176,7 @@ export function AssignFix({ a }: { a: Applicant }) {
 
 export function BinFix({ i }: { i: InboxItem }) {
   const navigate = useNavigate();
-  return <Line><Button type="button" variant="primary" className={small} onClick={() => navigate(`/bin?item=${i.id}`)}>Open in the Bin</Button></Line>;
+  return <Line><Do type="button" onClick={() => navigate(`/bin?item=${i.id}`)}>Open in the Bin</Do></Line>;
 }
 
 /** Words for their page, on every row. */
