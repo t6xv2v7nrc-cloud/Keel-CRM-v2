@@ -18,7 +18,7 @@ import { bestForClient, matchesForApplicant, overTheirLha } from './matchRules';
 import type { RuleOptions, RuleProperty, RuledPropertyMatch } from './matchRules';
 import { prospectFor } from './prospects';
 import type { Prospect, ProspectContext } from './prospects';
-import { gapWords, matchingGaps, rateOf } from './clientProfile';
+import { gapWords, holdsUp, matchingGaps, rateOf } from './clientProfile';
 import { askedState } from './askInfo';
 import type { LastContact } from './contacts';
 import { clientNeeds } from './propertyMatch';
@@ -269,7 +269,7 @@ function triageNow(a: Applicant, x: TriageInput, now: Date): Triage {
       actions.push(days !== null && days < ASK_AGAIN_DAYS
         ? { kind: 'ask', card: 'details', due: null, late: false, words: `Wait for ${name}'s answers`, why: `Asked ${days < 1 ? 'in the last day' : 'yesterday'}: ${gapWords(gaps)}` }
         : { kind: 'ask', card: 'details', due: null, late: false, words: `Ask ${name}${days === null ? '' : ' again'}: ${gapWords(gaps)}`,
-          why: days === null ? 'Matching needs these answers' : `Asked ${Math.floor(days)} days ago, no answer yet` });
+          why: days === null ? (holdsUp(gaps).length ? 'Matching needs these answers' : 'To check before a viewing') : `Asked ${Math.floor(days)} days ago, no answer yet` });
     }
     const out = outreachOf(a, s.outreach.noReplyDays, now);
     if (!liveDeal && out?.status === 'no_reply') {

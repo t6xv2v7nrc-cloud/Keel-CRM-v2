@@ -171,6 +171,8 @@ export function targetsOf(a: Applicant): Targets {
     else if (need.councilBorough) {
       targets = { brmas: nearCouncil(need.councilBorough), how: 'council' };
     }
+    // nobody has said where: anywhere in London, and each home still says the area is to be asked
+    else if (!a.postcode_area?.trim() && !a.council?.trim() && !a.referring_borough?.trim() && !need.askNames.length) targets = { brmas: new Set(londonBrmas()), how: 'london' };
   }
   targetCache.set(a, { table, targets });
   return targets;

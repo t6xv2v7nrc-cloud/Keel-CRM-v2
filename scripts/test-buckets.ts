@@ -29,7 +29,11 @@ const is = (name: string, a: Applicant, want: BucketKey | null, deals: Deal[] = 
 
 // ── the order, first match wins ──
 is('a new client with every answer is ready to match', client(), 'ready');
-is('one with an answer missing is missing info', client({ on_uc: null }), 'missing');
+is('nobody knows who is moving in: missing info', client({ household_type: null, bedrooms_needed: 2 }), 'missing');
+is('UC not known holds nobody up', client({ on_uc: null }), 'ready');
+is('PIP, the cap or their age not known holds nobody up', client({ pip: null, lcwra: null, benefit_cap: null, age_band: null, date_of_birth: null }), 'ready');
+is('nor the area', client({ postcode_area: null, council: null }), 'ready');
+check('their card says what to check', where(client({ benefit_cap: null, lcwra: null, pip: null }))!.why === 'Check before a viewing: benefit cap, PIP or LCWRA', where(client({ benefit_cap: null, lcwra: null, pip: null }))!.why);
 is('one quiet for 30 days has cooled off, whatever is missing', client({ created_at: ago(34), on_uc: null }), 'cooled');
 is('29 days is not yet', client({ created_at: ago(29) }), 'ready');
 is('a next step still to come: not cooled off', client({ created_at: ago(60), next_call_at: day(3) }), 'ready');
@@ -92,7 +96,7 @@ for (let i = 0; i < 600; i += 1) {
   const a = client({
     stage: some(['lead', 'referred', 'referred', 'referred', 'viewing', 'offer', 'placed', 'fee_paid', 'lost', 'lost'] as Applicant['stage'][]), created_at: ago(Math.floor(rnd() * 90)), tier: some([1, 2, 3]),
     iced_at: rnd() < 0.06 ? ago(4) : null, next_step: 'Call back', iced_until: some([null, day(-2), day(0), day(1), day(9)]), next_call_at: rnd() < 0.12 ? day(Math.floor(rnd() * 12) - 6) : null,
-    last_contact_at: rnd() < 0.3 ? ago(Math.floor(rnd() * 60)) : null, last_inbound_at: rnd() < 0.8 ? ago(Math.floor(rnd() * 60)) : null, on_uc: rnd() < 0.4 ? null : true, date_of_birth: rnd() < 0.5 ? null : '1980-01-01', age_band: null,
+    last_contact_at: rnd() < 0.3 ? ago(Math.floor(rnd() * 60)) : null, last_inbound_at: rnd() < 0.8 ? ago(Math.floor(rnd() * 60)) : null, on_uc: rnd() < 0.4 ? null : true, household_type: rnd() < 0.2 ? null : 'single', date_of_birth: rnd() < 0.5 ? null : '1980-01-01', age_band: null,
     ...(rnd() < 0.1 ? { officer_name: 'First Last', officer_email: 'first.last@example.gov.uk', nominated_at: ago(Math.floor(rnd() * 20)), officer_replied_at: some([null, ago(1)]) } : {}),
   });
   crowd.push(a);
