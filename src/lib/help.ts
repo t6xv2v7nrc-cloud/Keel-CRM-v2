@@ -44,10 +44,11 @@ export const HELP = {
   buckets: {
     title: 'Buckets',
     body: [
-      'Everyone still being housed is in one bucket, the first that fits: On ice, Do today, In play, Cooled off, Missing info, then Ready to match. So the six add up to everyone active or on ice.',
+      'Everyone still being housed is in one bucket, the first that fits: On ice, Do today, Close to a home, Cooled off, Missing info, then Ready to match. So the six add up to everyone active or on ice.',
       'Do today is anything late, a reply owed to an officer, or a next step due. Cooled off is nobody in touch for 30 days (Team settings can change it) and no next step booked.',
       'Quiet for 34 days means you have been in touch and it has gone quiet. No reply from us logged means Keel has nothing from you at all, though you may have spoken on WhatsApp.',
-      'On the dots, one is one client. The colour is their tier, a gold ring means something is late, and a bigger one was referred by a housing officer. Group them by bucket, tier, council or LHA area. A client\'s LHA area is the first one they asked for, or their council\'s.',
+      'The fuller the drawing, the more people are in that bucket beside the others. Show as figures gives the same as a table, with how many of each tier.',
+      'On the dots, one is one client. The number is their tier, a red ring means something is late, and a bigger one was sent by a housing officer. Group them by bucket, tier, council or LHA area. A client\'s LHA area is the first one they asked for, or their council\'s.',
       'Classic is the list as it was. Keel remembers which you like, and links to a filtered list still open Classic.',
     ],
   },
@@ -201,7 +202,7 @@ export const HELP = {
       'The client\'s stage follows their furthest property, forwards only: a viewing booked makes them Viewing, an offer makes them Offer, a move-in makes them Placed. You can still change the stage by hand in Client details.',
       'When an offer is accepted the property goes under offer; when they move in it is marked as let, and anyone else going for it is told it was let to someone else.',
       'Stuck means nothing has moved for longer than Team settings allow at that stage. A viewing coming up always counts as moving.',
-      'Gone cold means a lead or referral with no property in play, no next step booked and nothing moving for 30 days (Team settings). Home offers to move them all to Lost in one tap; each gets a line on their timeline, and you can set any back on their page.',
+      'Gone cold means a lead or referral not going for any home, no next step booked and nothing moving for 30 days (Team settings). Home offers to move them all to Lost in one tap; each gets a line on their timeline, and you can set any back on their page.',
       'Active clients are the ones still being housed: lead, referred, viewing or offer. Clients who have moved in are counted as housed.',
       'Once a viewing\'s time has passed, Keel asks how it went: they viewed it, offer made, signed up, not going ahead (with why), or did not turn up (back to Interested, to rebook). Why a property was lost is kept in six groups (too far, too small, failed affordability or referencing, client dropped out, problem with the property, other) so the reasons can be counted.',
     ],

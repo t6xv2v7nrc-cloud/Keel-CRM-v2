@@ -86,7 +86,7 @@ export function CardHeader({ title, sub, late, help, badge, children, open, onTo
       <button type="button" aria-expanded={isOpen} title={isOpen ? `Fold ${title} away` : `Open ${title}`}
         onClick={(e) => { rise(e.currentTarget); toggle(); }}
         className="flex min-h-[58px] w-full items-center gap-1.5 py-2.5 text-left hover:bg-[var(--soft)]">
-        <span className="w-[42px] shrink-0 text-[20px] font-bold leading-none tabular-nums text-[var(--text)]" style={{ fontFamily: 'var(--font-display)' }}>
+        <span className="keel-count w-[42px] shrink-0 text-[20px] font-bold leading-none tabular-nums text-[var(--text)]" style={{ fontFamily: 'var(--font-display)' }}>
           {count && <span key={count.count} className="keel-bump inline-block" title={`${count.count} ${count.what}`}><span aria-hidden>{count.count > 99 ? '99+' : count.count}</span><span className="sr-only">{`${count.count} ${count.what}, `}</span></span>}
         </span>
         <span className="min-w-0 flex-1">
@@ -96,7 +96,7 @@ export function CardHeader({ title, sub, late, help, badge, children, open, onTo
         <Icon name="chevronDown" size={19} strokeWidth={2.1} className={`mr-0.5 shrink-0 text-[var(--action)] transition-transform ${isOpen ? 'rotate-180' : '-rotate-90'}`} />
       </button>
       {/* its buttons, once it is open */}
-      {children && isOpen && <div className="flex max-w-full flex-wrap items-center gap-2 pb-3 sm:pl-12">{children}</div>}
+      {children && isOpen && <div className="keel-fold-acts flex max-w-full flex-wrap items-center gap-2 pb-3">{children}</div>}
     </div>
   );
 }

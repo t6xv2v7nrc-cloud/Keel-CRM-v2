@@ -27,8 +27,7 @@ const SHADED: Record<string, string> = {
   'src/components/ui/Pen.tsx': 'the drawings themselves',
   'src/components/ui/Visuals.tsx': 'a page with nothing on it',
   'src/features/auth/AuthGate.tsx': 'sign in, and Keel opening',
-  'src/features/pipeline/Buckets.tsx': 'the buckets',
-  'src/App.tsx': 'Keel opening',
+  'src/features/pipeline/Tubs.tsx': 'the buckets',
 };
 const shaded = files.filter((f) => /<Pen(Picture|Scene|Boat)\b/.test(text(f)) && !(f in SHADED));
 check('pen shading only on the buckets, sign in, loading and empty pages', shaded.length === 0, shaded.join(', '));
