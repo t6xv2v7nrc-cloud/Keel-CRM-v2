@@ -52,7 +52,8 @@ export async function keys(db: SupabaseClient): Promise<{ publicKey: string; pri
 }
 
 export interface Sub { id: string; user_id: string; endpoint: string; p256dh: string; auth: string }
-export interface Push { title: string; body: string; url: string; tag: string }
+/** `n`: how many new things it is about, added to the number on Keel's icon while Keel is closed (public/sw.js) */
+export interface Push { title: string; body: string; url: string; tag: string; n: number }
 
 /** Send one notification to some devices. Devices that have gone (unsubscribed, app removed) are forgotten. */
 export async function send(db: SupabaseClient, subs: Sub[], push: Push): Promise<number> {
