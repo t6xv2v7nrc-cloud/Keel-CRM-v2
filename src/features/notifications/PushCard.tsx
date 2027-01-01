@@ -43,6 +43,7 @@ export function PushCard() {
           <li>A client back from ice, and a short summary each working morning</li>
         </ul>
         <p className="m-0 text-[14px] text-[var(--quiet)]">First names and short addresses only, as they can show on a locked screen.</p>
+        <p className="m-0 text-[14px] text-[var(--quiet)]">Keel's icon shows how many things are new. On an iPhone, only once Keel is on your Home Screen with notifications on.</p>
 
         {state?.kind === 'unsupported' && (
           <div className="keel-note text-[14px]">

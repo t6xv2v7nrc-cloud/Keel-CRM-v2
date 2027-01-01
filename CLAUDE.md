@@ -276,6 +276,18 @@ src/
                       what goes to phones: new things once each, a viewing within the hour, more than 3 as one, and a
                       morning summary on working days 8:30 to 11 London time); the bell, panel and pop-ups are
                       features/notifications/Notifications.tsx (read state per person per device),
+              newBadges.ts, moneyIn.ts, appIcon.ts (pen and flow, 1 January 2027: the red numbers for what is new): `TAB_OF` sends each notice to a
+                      tab, `newCounts` counts the things inside that are not seen on the tab nor read in the bell, opening the tab's own page
+                      clears it (kept per person per device). One list for the bell, pop-ups, badges and icon: NoticesProvider.tsx. `paidByOthers`:
+                      what someone else marked paid, only for people who can see Finances, Keel's part. `iconNumber` puts the same total on
+                      Keel's icon; sw.js adds each push's `n` while Keel is closed. scripts/test-new-badges.ts),
+              flow.ts, moments.ts, drawings.ts, momentNow.ts (pen and flow: what moves). flow.ts is the sums of the lines drawn from a tapped tab
+                      (features/flow: Pages.tsx keeps the old page under the new one for 450 ms, flowPlay.ts draws; View Transitions were tried and
+                      lose taps); only a tap on a tab plays them, never back, a link or a notification, and the page is always there first.
+                      moments.ts is the rule for the six drawings: what plays for whom (`howItPlays`: My settings Movement Full, Small, Off;
+                      Reduce Motion shows them finished), the bigger one wins (`wins`), payments together (`together`), the boat once a day
+                      (`allDone`, `clearedWell`), `momentOf`. Ask for one with `toast(words, 'success', { draw })`, `moneyIn(part)` or the bell's
+                      `DRAWN`, after the save has worked; there is no name for bad news, never add one. scripts/test-flow.ts, test-moments.ts),
               push.ts (notifications on this device: Web Push via sw.js; turn on per device in My settings
                       (features/notifications/PushCard.tsx); on iPhone only from the Home Screen; 0027 push_subscriptions;
                       server side netlify/functions/push-key.ts (public key; the key pair is made once into push_keys,
@@ -489,8 +501,11 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
     sentence is `WordSelect`.
   - Pen shading (lib/pen.ts, ui/Pen.tsx) in four places only: the Pipeline's buckets (`Tubs`), the sign-in pages, the loading screen and
     empty pages (`Empty boat`). It draws once, then stops, and is still with Reduce motion. Lists, forms and client pages stay clean.
+    Since his pen and flow brief (1 January 2027) the pen also draws in two more places and no others: the lines between the tabs, and
+    the six moments of moments.ts (`Drawing`: on a pop-up, over the screen for Money in, the boat on the empty Do today bucket).
   - Warnings are words: `.keel-late` (red), `.keel-due` (black, bold), `.keel-note` (a sentence with a line down the margin), `.keel-flag` (a
-    small tag), `.keel-mark`. `CountBadge` is a quiet number, red when late.
+    small tag), `.keel-mark`. `CountBadge` is a quiet number, red when late. `NewBadge` is the other one: a red circle with a white number
+    (`--badge`), only on a tab and on Finances in More, and only for what is new since it was last opened. Never use it for late, or anywhere else.
   - Facts on a line are joined with commas and full stops (`asSentences`), never dots. "None" or words where there is no figure.
   - The plainer names he asked for are in lib/names.ts: `ALL_IN` "If it all comes in" (was Ghost total), `CLOSE_TO_A_HOME` "Close to a home"
     (was In play), `IS_KEEL_WORKING` "Is Keel working?" (was Keel itself). Change one there and it changes everywhere.
@@ -499,7 +514,7 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
     links and `CACHE` in sw.js when they change. A shared link shows only "Keel CRM" and the icon.
   Still standing from his look brief (31 December 2026, scripts/test-look.ts fails when any comes back; an exception goes on its list there):
   - Solid surfaces: no blur, haze, grain or see-through; a flat page, no glow. `.keel-float` is for pop-ups, sheets and toasts. No cream, no
-    pale yellow. No sparkles: what the computer read says so ("Read from their notes, please check"). Nothing pulses, flashes or loops.
+    pale yellow. No sparkles: what the computer read says so ("Read from their notes, please check"). Nothing pulses, flashes or loops: the lines, the drawings and a badge's pop each play once and stop.
   - One typeface for the page and one for headings; `tabular-nums` where figures sit in a column. Sentence case; capitals only where right.
   - One box deep. Tags only for what decides something: tier, stage, urgent, needs info, new, on ice (`pilled`, `inWords` in Classic.tsx).
   - Plain words: no full stop on a heading or button, no slogans, no cheer. An empty page says what is empty and what to press next.
@@ -509,7 +524,7 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   The invoice, emails (mailerFormat.ts) and the logo keep their own look.
   Square corners (31 December 2026, his words: "I don't like rounded boxes"): one corner everywhere, 2px, set by the `--radius-*` values in
   `@theme` (index.css). Never a corner of your own (`rounded-[8px]`, `border-radius: 8px`, `rx={6}`), never `rounded-full` on a tag,
-  badge, bar or button: only what is really a circle is round (initials, status dots, radio buttons, map pins, the bubble map).
+  badge, bar or button: only what is really a circle is round (the red `NewBadge`, initials, status dots, radio buttons, map pins, the bubble map).
   scripts/test-square.ts checks every file; add a real circle there. scripts/test-pen.ts checks the pen rules.
 - Rules that change behaviour (tiers, urgency, premium rent, call follow-ups) live in Settings (`lib/settings.ts`), not constants.
   Tiers are data (`tierLogic`: any number of tiers, conditions on client answers); never assume 3 tiers, use `tierNumbers()`/`tierLabel()`.
@@ -580,8 +595,9 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   (`placeOrder`'s first key), then the matching brief's order.
 - Short lists, not endless ones: each property shows only its best few clients (`bestFew`), one line each. No kanban.
 - Nothing scrolls sideways, on a phone especially.
-- Keel should feel alive but quiet: things rise into place, buttons give and spin while busy, toasts slide in; nothing
-  flashes or loops. Notifications (the bell, pop-ups, push) are worked out from the
+- Keel should feel alive but quiet: things rise into place, buttons give and spin while busy, toasts slide in, a tapped tab draws
+  the next page out and good news gets a pen drawing, once; nothing flashes or loops. It must never slow him down: a tap always goes
+  through, a new tap drops what is playing, and each person can have less (My settings, Pen and movement). Notifications (the bell, pop-ups, push) are worked out from the
   data by notifications.ts, never typed in, and carry first names only. New features get a What's new entry, and a page's
   first-time tip if it needs one; empty pages say what to do next.
 - Cards fold away: `<Card fold="page.name">` (startsFolded for Settings, which reads as a list of sections) folds from its

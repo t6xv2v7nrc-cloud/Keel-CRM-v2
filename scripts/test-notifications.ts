@@ -62,6 +62,7 @@ check('push: new things and a viewing within the hour; next steps and money wait
 const afternoon = pushPlan(list, new Set(), now, counts);
 check('push: more than three new at once go as one', afternoon.length === 1 && /things need you in Keel$/.test(afternoon[0].title) && afternoon[0].keys.length > 3, JSON.stringify(afternoon.map((m) => m.title)));
 const allSent = new Set(list.map((x) => x.id));
+check('push: each adds what it is about to the number on the icon', afternoon.every((m) => m.n === m.keys.length) && pushPlan([], new Set(), new Date(2026, 9, 20, 9, 0), counts)[0]?.n === 0);
 check('push: nothing is sent twice', pushPlan(list, allSent, now, counts).length === 0);
 const one = pushPlan(list, new Set([...allSent].filter((id) => !id.startsWith('bin:'))), now, counts);
 check('push: one new thing goes on its own, opening its page', one.length === 1 && one[0].title === '2 in the Bin to review' && one[0].url === '/bin', JSON.stringify(one));

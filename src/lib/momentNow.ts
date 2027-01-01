@@ -24,8 +24,8 @@ const watching = new Set<() => void>();
 const tell = () => watching.forEach((f) => f());
 const watch = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
 
-function take(moment: Moment): number | null {
-  if (!wins(moment, floor?.moment ?? null)) return null;
+function take(moment: Moment, asked = false): number | null {
+  if (!asked && !wins(moment, floor?.moment ?? null)) return null;
   floor = { id: ++ids, moment };
   tell();
   return floor.id;
@@ -43,7 +43,7 @@ export function useMoment(moment: Moment | null, shown = false): How | null {
   useEffect(() => {
     const how = moment && (shown ? asShown(moment) : playsNow(moment));
     if (!moment || !how) return;
-    const id = take(moment);
+    const id = take(moment, shown); // the newest one asked for is the one drawn
     setMine({ id, how }); // eslint-disable-line react-hooks/set-state-in-effect -- the floor is only known once it is on the page
     return () => leave(id);
   }, [moment, shown]);
@@ -76,7 +76,7 @@ export function moneyIn(part: number | null, shown = false) {
   const how = shown ? asShown('paid') : playsNow('paid');
   if (!how) return;
   if (money) { money = { ...money, total: together(money.total, part) }; tell(); return; }
-  const id = take('paid');
+  const id = take('paid', shown);
   if (id === null) return;
   money = { id, total: part, how };
   tell();

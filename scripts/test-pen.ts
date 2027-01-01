@@ -1,4 +1,5 @@
-// Checks the pen look (1 January 2027, his design brief): shading only where he said, drawn once; gold only in the logo; one
+// Checks the pen look (1 January 2027, his design brief): shading only where he said, drawn once; the pen drawings and lines only
+// at the moments in his pen and flow brief (the rules are in moments.ts, test-moments.ts and test-flow.ts); gold only in the logo; one
 // "?" a page; the thing to do in words. Run with: npx tsx scripts/test-pen.ts
 import { phoneShown } from '../src/lib/format';
 import { viewingWhen } from '../src/lib/progress';
@@ -35,6 +36,19 @@ const shaded = files.filter((f) => /<Pen(Picture|Scene|Boat)\b/.test(text(f)) &&
 check('pen shading only on the buckets, sign in, loading and empty pages', shaded.length === 0, shaded.join(', '));
 const pen = text('src/components/ui/Pen.tsx');
 check('it draws once, and not at all with Reduce motion', /DRAWN\.has\(name\)/.test(pen) && /prefers-reduced-motion: reduce/.test(pen) && !/setInterval/.test(pen));
+
+// the other pen drawings: one per moment (moments.ts), only in a pop-up, over the screen for money in, and the boat on Do today
+const DRAWN: Record<string, string> = {
+  'src/components/ui/Toast.tsx': 'a pop-up: a viewing booked, moved in',
+  'src/features/notifications/Notifications.tsx': 'a pop-up from the bell: a new client, an officer writing back',
+  'src/features/flow/MoneyInScreen.tsx': 'money in',
+  'src/features/pipeline/Tubs.tsx': 'the boat on the empty Do today bucket',
+  'src/features/pipeline/Buckets.tsx': 'the same, where an open bucket has a phone\'s screen',
+};
+const drawn = files.filter((f) => /<Drawing\b/.test(text(f)) && !(f in DRAWN));
+check('the pen moments are drawn only where his brief says: lists, forms and client pages stay clean', drawn.length === 0, drawn.join(', '));
+const inked = files.filter((f) => /linesOverAll|flowFrom|keel-flow/.test(text(f))).join();
+check('the lines are only between the tabs, and behind money in', inked === 'src/Shell.tsx,src/features/flow/MoneyInScreen.tsx', inked);
 
 // ── one "?" a page ────────────────────────────────────────────────
 const ASK = ['src/components/ui/Help.tsx', 'src/components/ui/Visuals.tsx', 'src/features/requests/RequestSheet.tsx'];

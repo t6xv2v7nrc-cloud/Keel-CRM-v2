@@ -2,6 +2,7 @@
 // More adds up what is inside it, and "Money in" is only for someone else's payment in the last day, as Keel's part.
 // Run with: npx tsx scripts/test-new-badges.ts
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { badgeFigure, badgeWords, newCounts, newTotal, tabOpen, TAB_OF, thingsUnder } from '../src/lib/newBadges';
 import { noticesFor } from '../src/lib/notifications';
 import type { Notice, NoticeKind } from '../src/lib/notifications';
@@ -85,6 +86,32 @@ check('only for people who can see Finances', !seesFinances('limited') && ['owne
 const provider = readFileSync('src/features/notifications/NoticesProvider.tsx', 'utf8');
 check('and it is not even asked for otherwise', /enabled: moneySeen/.test(provider));
 check('each thing has a name of its own', new Set(busy.flatMap((n: Notice) => n.of)).size === busy.flatMap((n) => n.of).length);
+
+// ── the number on Keel's icon ─────────────────────────────────────
+// the real service worker, with pretend notifications: a shelf for the number, and whether Keel is on the screen
+async function icon(start: string | null, pushes: unknown[], seen: 'visible' | 'hidden' | null, can = true) {
+  const shelf = new Map<string, string>(start === null ? [] : [['/icon-number', start]]), on: Record<string, (e: unknown) => void> = {}, shown: number[] = [];
+  let told = 0;
+  const self = {
+    addEventListener: (k: string, f: (e: unknown) => void) => { on[k] = f; }, location: { origin: 'https://keel' },
+    registration: { showNotification: async () => { told += 1; } }, navigator: can ? { setAppBadge: async (n: number) => { shown.push(n); } } : {},
+    clients: { matchAll: async () => (seen ? [{ visibilityState: seen }] : []) },
+  };
+  const caches = { open: async () => ({ match: async (k: string) => (shelf.has(k) ? { text: async () => shelf.get(k) } : undefined), put: async (k: string, v: { body: string }) => { shelf.set(k, v.body); } }) };
+  runInNewContext(readFileSync('public/sw.js', 'utf8'), { self, caches, URL, Response: class { body: string; constructor(b: string) { this.body = b; } }, Number, Promise, setTimeout });
+  const waits: Array<Promise<unknown>> = [];
+  for (const d of pushes) on.push({ data: { json: () => d }, waitUntil: (p: Promise<unknown>) => waits.push(p) });
+  await Promise.all(waits);
+  return { shown, told };
+}
+const closed = await icon('2', [{ n: 1 }, { n: 3 }], null);
+check('while Keel is closed each notification adds to it, two at once both counted', closed.shown.join() === '3,6' && closed.told === 2, closed.shown.join());
+check('the morning summary and a test add nothing', (await icon('2', [{ n: 0 }], null)).shown.length === 0);
+check('nothing is added while Keel is being looked at, but it is behind another app', (await icon('2', [{ n: 1 }], 'visible')).shown.length === 0 && (await icon('2', [{ n: 1 }], 'hidden')).shown.join() === '3');
+const cannot = await icon(null, [{ n: 1 }], null, false);
+check('where there is no icon number the notification still shows', cannot.told === 1 && cannot.shown.length === 0);
+check('Keel puts the true number in when it opens, and nothing at 0 or once signed out', /if \(loaded\) iconNumber\(newTotal\(fresh\)\)/.test(provider) && /clearAppBadge\(\)/.test(readFileSync('src/lib/appIcon.ts', 'utf8')) && /iconNumber\(0\)/.test(readFileSync('src/features/auth/session.ts', 'utf8')));
+check('the number is kept when the old pieces are cleared out', /key !== CACHE && key !== ICON/.test(readFileSync('public/sw.js', 'utf8')) && /ICON_CACHE = 'keel-icon', ICON_KEY = '\/icon-number'/.test(readFileSync('src/lib/appIcon.ts', 'utf8')));
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

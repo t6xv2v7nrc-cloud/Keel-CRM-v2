@@ -44,7 +44,7 @@ export function aboutWords(t: Task, x: { applicants: Applicant[]; properties: Pr
 export const tasksDueFor = (tasks: Task[], me: string | null, now = new Date()) => tasks.filter((t) => isMine(t, me) && isDue(t, isoDay(now)));
 
 /** For phones: each person's tasks due, once a morning on any day they have some (server time is London time). */
-export function taskPushes(tasks: Task[], people: string[], sent: ReadonlySet<string>, now: Date): Array<{ user: string; key: string; title: string; body: string }> {
+export function taskPushes(tasks: Task[], people: string[], sent: ReadonlySet<string>, now: Date): Array<{ user: string; key: string; title: string; body: string; n: number }> {
   const mins = now.getHours() * 60 + now.getMinutes();
   if (mins < 8 * 60 + 30 || mins >= 11 * 60) return [];
   const today = isoDay(now);
@@ -53,6 +53,6 @@ export function taskPushes(tasks: Task[], people: string[], sent: ReadonlySet<st
     const due = sortTasks(tasks.filter((t) => t.owner_id === user && isDue(t, today)));
     if (!due.length || sent.has(key)) return [];
     // titles are the person's own words and may name a client: the phone says how many, not what
-    return [{ user, key, title: due.length === 1 ? 'You have a task due today' : `You have ${due.length} tasks due today`, body: 'Open Keel to see them' }];
+    return [{ user, key, title: due.length === 1 ? 'You have a task due today' : `You have ${due.length} tasks due today`, body: 'Open Keel to see them', n: due.length }];
   });
 }

@@ -11,12 +11,13 @@ import { callQueue, lastCallMap } from '../../lib/calls';
 import { noticesFor, unreadOf } from '../../lib/notifications';
 import type { Notice } from '../../lib/notifications';
 import { paidByOthers, seesFinances } from '../../lib/moneyIn';
-import { BADGE_TABS, newCounts, NO_NEW, tabOpen, thingsUnder } from '../../lib/newBadges';
+import { BADGE_TABS, newCounts, newTotal, NO_NEW, tabOpen, thingsUnder } from '../../lib/newBadges';
 import type { Activity, Receivable } from '../../lib/types';
 import { useAccess } from '../auth/session';
 import { useKeelParts } from '../money/useFinanceTasks';
 import { playsNow } from '../../lib/momentNow';
 import type { InboxItem } from '../bin/useInbox';
+import { iconNumber } from '../../lib/appIcon';
 import { NoticesContext } from './useNotices';
 
 // kept on this device, per person: what was read in the bell, and what was there when each tab was last open
@@ -130,6 +131,8 @@ export function NoticesProvider({ children }: { children: ReactNode }) {
   }, [meId, notices]);
 
   const fresh = useMemo(() => (loaded ? newCounts(notices, read, seen, looking) : NO_NEW), [loaded, notices, read, seen, looking]);
+  // the same total on Keel's icon: again each minute, and each time Keel is looked at, as notifications add to it meanwhile
+  useEffect(() => { if (loaded) iconNumber(newTotal(fresh)); }, [loaded, fresh, onScreen]);
   // a badge pops when its number goes up while Keel is open, never for what was there when it opened
   const [pops, setPops] = useState(NO_NEW);
   const last = useRef(fresh);

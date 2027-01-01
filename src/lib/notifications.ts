@@ -180,7 +180,7 @@ export const unreadOf = (list: Notice[], read: ReadonlySet<string>) => list.filt
 
 // ── What goes to phones (push, sent by the server every 10 minutes) ─
 
-export interface PushMessage { title: string; body: string; url: string; tag: string; keys: string[] }
+export interface PushMessage { title: string; body: string; url: string; tag: string; keys: string[]; /** how many new things it is about, added to the number on Keel's icon */ n: number }
 
 /** Worth a phone notification as soon as it appears: something new, or a viewing within the hour. Money overdue and
  *  next steps wait for the morning summary. */
@@ -204,13 +204,13 @@ export function morningWords(c: MorningCounts): string {
 export function pushPlan(notices: Notice[], sent: ReadonlySet<string>, now: Date, morning: MorningCounts): PushMessage[] {
   const fresh = notices.filter((n) => pushWorthy(n) && !sent.has(n.id));
   const out: PushMessage[] = fresh.length > 3
-    ? [{ title: `${fresh.length} things need you in Keel`, body: fresh.slice(0, 4).map((n) => n.title).join(' · '), url: '/', tag: 'keel-batch', keys: fresh.map((n) => n.id) }]
-    : fresh.map((n) => ({ title: n.title, body: n.detail ?? 'Open Keel', url: n.href, tag: n.id, keys: [n.id] }));
+    ? [{ title: `${fresh.length} things need you in Keel`, body: fresh.slice(0, 4).map((n) => n.title).join(' · '), url: '/', tag: 'keel-batch', keys: fresh.map((n) => n.id), n: fresh.length }]
+    : fresh.map((n) => ({ title: n.title, body: n.detail ?? 'Open Keel', url: n.href, tag: n.id, keys: [n.id], n: 1 }));
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const mins = now.getHours() * 60 + now.getMinutes();
   const weekday = now.getDay() >= 1 && now.getDay() <= 5;
   if (weekday && mins >= 8 * 60 + 30 && mins < 11 * 60 && !sent.has(`morning:${day}`)) {
-    out.push({ title: 'Good morning from Keel', body: morningWords(morning), url: '/', tag: `morning:${day}`, keys: [`morning:${day}`] });
+    out.push({ title: 'Good morning from Keel', body: morningWords(morning), url: '/', tag: `morning:${day}`, keys: [`morning:${day}`], n: 0 });
   }
   return out;
 }
