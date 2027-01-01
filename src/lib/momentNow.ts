@@ -1,6 +1,6 @@
 // What is playing on this screen right now: how much moves for this person, which drawing has the floor (never two), and the
 // money that has just come in. The rules are in moments.ts.
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { howItPlays, together, wins } from './moments';
 import type { Moment, Movement, Plays } from './moments';
 
@@ -49,6 +49,26 @@ export function useMoment(moment: Moment | null, shown = false): How | null {
   }, [moment, shown]);
   const has = useSyncExternalStore(watch, () => floor?.id ?? null);
   return mine.id !== null && mine.id === has ? mine.how : null;
+}
+
+const BOAT_MS = 4500;
+/** The boat on the empty Do today bucket: it waits for the floor, sails in once, and then stays as it is for as long as the
+ *  bucket is empty and on the screen. `onDrawn` is told as it starts. */
+export function useBoat(due: boolean, onDrawn: () => void): How | null {
+  const taken = useSyncExternalStore(watch, () => floor !== null);
+  const [how, setHow] = useState<How | null>(null);
+  const mine = useRef<number | null>(null);
+  useEffect(() => {
+    if (!due || how || taken) return;
+    const plays = playsNow('done'), id = plays && take('done');
+    if (!plays || !id) return;
+    mine.current = id;
+    setHow(plays); // eslint-disable-line react-hooks/set-state-in-effect -- the floor is only known once it is on the page
+    onDrawn();
+    setTimeout(() => leave(id), BOAT_MS);
+  }, [due, how, taken, onDrawn]);
+  useEffect(() => () => leave(mine.current), []);
+  return due ? how : null;
 }
 
 /** Something was marked paid, and it has been saved. Another one while this is on the screen adds to it. */

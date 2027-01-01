@@ -5,7 +5,7 @@ import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { Location } from 'react-router-dom';
-import { askedFor, holdPages, play } from './flowPlay';
+import { askedFor, byTab, holdPages, play } from './flowPlay';
 
 /** One page. While it is being left it is not worked out again, whatever changes: it is only there to be covered. */
 const Screen = memo(function Screen({ location, screens }: { location: Location; screens: (l: Location) => ReactNode; fixed: boolean }) {
@@ -24,11 +24,12 @@ export function Pages({ screens }: { screens: (l: Location) => ReactNode }) {
   const page = useRef<HTMLDivElement>(null), old = useRef<HTMLDivElement>(null);
   const over = useCallback(() => setView((v) => (v.leaving ? { ...v, leaving: null } : v)), []);
   useLayoutEffect(() => holdPages(() => page.current), []);
-  const { leaving } = view;
+  const { leaving } = view, { pathname } = view.now;
+  useLayoutEffect(() => { if (byTab(pathname)) window.scrollTo(0, 0); }, [pathname]);
   useLayoutEffect(() => {
     if (!leaving) return;
-    return play({ page: page.current, old: old.current, to: view.now.pathname, over });
-  }, [leaving, view.now.pathname, over]);
+    return play({ page: page.current, old: old.current, to: pathname, over });
+  }, [leaving, pathname, over]);
 
   return (
     <>

@@ -4,6 +4,9 @@
 // Never anything when a deal falls through, a client is lost or rejected, someone goes on ice or money is late: there is no
 // name for those here, so nothing can ask for them. scripts/test-moments.ts checks it.
 
+import { isIced } from './search';
+import type { Applicant, Deal } from './types';
+
 /** My settings, Pen and movement: everything, only the small things (badges and pop-up drawings), or nothing. */
 export type Movement = 'full' | 'small' | 'off';
 export const MOVEMENTS: ReadonlyArray<{ key: Movement; label: string }> = [
@@ -43,3 +46,16 @@ export const together = (was: number | null, now: number | null): number | null 
 
 /** All done today: the count went from something to nothing in front of them, and it has not been drawn yet today. */
 export const allDone = (was: number | null, now: number, today: string, lastDrawn: string | null) => was !== null && was > 0 && now === 0 && lastDrawn !== today;
+
+/** Whether everyone who was in Do today left it for a good reason. Someone lost, put on ice or gone, or a home that fell through
+ *  since, is not something to draw a boat about, even when it empties the bucket. */
+export const clearedWell = (ids: readonly string[], since: number, applicants: readonly Applicant[], deals: readonly Deal[]) => ids.every((id) => {
+  const a = applicants.find((x) => x.id === id);
+  return !!a && a.stage !== 'lost' && !isIced(a) && !deals.some((d) => d.applicant_id === id && d.status === 'fell_through' && new Date(d.updated_at).getTime() >= since);
+});
+
+/** What a step on Progress draws: a viewing that has just been given a day and time (not one moved to another), or moving in. */
+export const momentOf = (was: Pick<Deal, 'status' | 'viewing_at'>, to: Deal['status'], viewingAt?: string): Moment | undefined => {
+  if (to === 'moved_in') return was.status === 'moved_in' ? undefined : 'moved';
+  return to === 'viewing' && viewingAt && !(was.status === 'viewing' && was.viewing_at) ? 'viewing' : undefined;
+};

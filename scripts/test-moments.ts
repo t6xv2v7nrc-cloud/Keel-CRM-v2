@@ -5,7 +5,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { DRAWINGS } from '../src/lib/drawings';
 import type { Stroke } from '../src/lib/drawings';
-import { allDone, EVERY_MOMENT, howItPlays, MOMENTS, MOVEMENTS, together, wins } from '../src/lib/moments';
+import { allDone, clearedWell, EVERY_MOMENT, howItPlays, momentOf, MOMENTS, MOVEMENTS, together, wins } from '../src/lib/moments';
+import type { Applicant, Deal } from '../src/lib/types';
 import { DEFAULT_SETTINGS, mergeSettings, myPart, teamPart } from '../src/lib/settings';
 
 let failed = 0;
@@ -39,6 +40,20 @@ check('once a day at most', !allDone(1, 0, '2027-01-04', '2027-01-04') && allDon
 check('not for a bucket that was empty when Keel opened', !allDone(null, 0, '2027-01-04', null) && !allDone(0, 0, '2027-01-04', null));
 check('not while anything is left', !allDone(3, 2, '2027-01-04', null));
 
+const T = Date.parse('2027-01-04T10:00:00Z');
+const who = (id: string, more: Partial<Applicant> = {}) => ({ id, stage: 'referred', iced_at: null, iced_until: null, ...more }) as Applicant;
+const home = (id: string, status: Deal['status'], mins: number) => ({ id: `d${id}`, applicant_id: id, status, updated_at: new Date(T + mins * 60_000).toISOString() }) as Deal;
+check('a reply sent, a next step done or a move in empties it well', clearedWell(['a', 'b'], T, [who('a'), who('b', { stage: 'placed' })], [home('b', 'moved_in', 2)]));
+check('never because someone was lost, put on ice or taken off', !clearedWell(['a'], T, [who('a', { stage: 'lost' })], []) && !clearedWell(['a'], T, [who('a', { iced_at: '2027-01-04T10:01:00Z' })], []) && !clearedWell(['a'], T, [], []));
+check('never because a home fell through just now, though an old one is no matter', !clearedWell(['a'], T, [who('a')], [home('a', 'fell_through', 3)]) && clearedWell(['a'], T, [who('a')], [home('a', 'fell_through', -60)]));
+
+// ── what a step on Progress draws ─────────────────────────────────
+const step = (status: Deal['status'], viewing_at: string | null = null) => ({ status, viewing_at });
+check('a viewing given a day and time is drawn', momentOf(step('sent'), 'viewing', '2027-01-06T11:00') === 'viewing' && momentOf(step('interested', '2026-12-01T11:00'), 'viewing', '2027-01-06T11:00') === 'viewing');
+check('one moved to another time is not, nor one with no time', momentOf(step('viewing', '2027-01-05T11:00'), 'viewing', '2027-01-06T11:00') === undefined && momentOf(step('sent'), 'viewing') === undefined);
+check('moving in is drawn, once', momentOf(step('accepted'), 'moved_in') === 'moved' && momentOf(step('moved_in'), 'moved_in') === undefined);
+check('falling through and every other step draw nothing', (['fell_through', 'added', 'sent', 'interested', 'viewed', 'offered', 'accepted'] as const).every((to) => momentOf(step('viewing', '2027-01-05T11:00'), to, '2027-01-06T11:00') === undefined));
+
 // ── the drawings ──────────────────────────────────────────────────
 const strokes = (m: (typeof EVERY_MOMENT)[number]): Stroke[] => DRAWINGS[m].flatMap((p) => (p.kind === 'line' ? [p] : p.kind === 'new' ? [] : p.lines));
 check('every moment has one', EVERY_MOMENT.every((m) => strokes(m).length >= 3));
@@ -61,6 +76,13 @@ check('only once it has been saved', (finances.match(/moneyIn\(/g) ?? []).length
 check('and only for something that was not paid already', /status === 'paid' && r\.status !== 'paid'\) moneyIn/.test(finances) && /was && was\.status !== 'paid' && d\.status === 'paid'\) moneyIn/.test(finances));
 check('it says Keel\'s part, not the full amount', (finances.match(/moneyIn\(partOf\([^;]*\)\.keel\)/g) ?? []).length === 2);
 check('the owed date fix on Data health never plays it', !/moneyIn|useMoment|draw:/.test(src('src/features/health/MoneyFixes.tsx')));
+const drawn = calls(/\{ draw: (?!Moment)/).filter((f) => f.startsWith('src/features/')).map((f) => f.replace('src/features/', ''));
+check('a pop-up is drawn on only from these', drawn.filter((f) => !/settings\//.test(f)).join() === 'applicants/StageAsk.tsx,progress/Progress.tsx,requests/AwaitingProviders.tsx', drawn.join());
+check('a client going back, to Lost or on ice draws nothing', !/draw|useMoment|moneyIn/.test(src('src/features/applicants/CloseReferral.tsx') + src('src/features/applicants/IceClient.tsx') + src('src/features/progress/ViewingChange.tsx')) && /draw: to === 'placed' && !isHoused\(a\)/.test(src('src/features/applicants/StageAsk.tsx')));
+const bell = src('src/features/notifications/Notifications.tsx');
+check('in the bell only a new client and an officer writing back are drawn, never late money or bad news', /DRAWN: [^=]*= \{ bin: 'client', email: 'reply', officer_email: 'reply' \}/.test(bell));
+check('the pop-ups are only for what came in since Keel opened', /settled/.test(bell));
+check('the boat waits until everything has been read, and is kept to once a day on the device', /reading/.test(src('src/features/pipeline/useAllDone.ts')) && /localStorage\.setItem\(KEY, todayIso\(\)\)/.test(src('src/features/pipeline/useAllDone.ts')));
 const screen = src('src/features/flow/MoneyInScreen.tsx');
 check('any tap closes it, and it sits under the toasts', /onClick=\{closeMoney\}/.test(screen) && /z-\[960\]/.test(screen) && /z-\[1000\]/.test(src('src/components/ui/Toast.tsx')));
 

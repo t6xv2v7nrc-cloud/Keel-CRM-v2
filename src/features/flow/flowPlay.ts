@@ -7,6 +7,7 @@ import { playsNow } from '../../lib/momentNow';
 
 interface Asked { to: string; cx: number; cy: number; page: DOMRect; at: number }
 let asked: Asked | null = null;
+let tapped: string | null = null;
 let stop: (() => void) | null = null;
 let pageNow: () => HTMLElement | null = () => null;
 let played = 0, lines = LINES;
@@ -40,11 +41,14 @@ function theCanvas(over = false): HTMLCanvasElement {
 export function flowFrom(tab: Element | null, to: string) {
   stop?.(); // one still playing is dropped: the newest tap always wins
   asked = null;
+  tapped = to;
   const page = pageNow();
   if (!tab || !page || !playsNow('flow') || !flowsBetween(placeAt(window.location.pathname), placeAt(to))) return;
   const t = tab.getBoundingClientRect();
   asked = { to, cx: t.left + t.width / 2, cy: t.top + t.height / 2, page: page.getBoundingClientRect(), at: performance.now() };
 }
+/** Whether this page was come to by tapping its tab, lines or no lines: it opens at the top. Asked once. */
+export const byTab = (pathname: string) => { const yes = tapped === pathname; tapped = null; return yes; };
 export const askedFor = (pathname: string): Asked | null => (asked && asked.to === pathname && performance.now() - asked.at < FORGET ? asked : null);
 
 const inksNow = (): Inks => {

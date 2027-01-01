@@ -88,7 +88,7 @@ function AwaitingRow({ request, overdue, provider, clients }: { request: Provide
             const deal = deals.find((d) => d.applicant_id === c.id && d.address === request.property_address);
             if (deal) await moveDeal.mutateAsync({ applicant: c, deal, to: 'viewing', viewingAt: when, allDeals: deals, property });
           }
-          toast(`Viewing booked for ${names || 'the client'}: ${slotWords(when)}`, 'success');
+          toast(`Viewing booked for ${names || 'the client'}: ${slotWords(when)}`, 'success', { draw: 'viewing' });
         } catch {
           toast(`${tag} confirmed. Book the viewing on the client's page once progress tracking is set up (0009).`, 'success');
         }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Icon, useToast } from '../../components/ui';
 import { useApplicant, useMoveStage } from '../../lib/hooks';
+import { isHoused } from '../../lib/search';
 import { BACK_REASONS, moveKind } from '../../lib/stageRules';
 import type { Applicant } from '../../lib/types';
 import type { ApplicantStage } from '../../types/extraction';
@@ -19,7 +20,7 @@ export function useStageChange(): { change: (a: Applicant, to: ApplicantStage) =
     if (kind === 'same') return;
     if (kind === 'back' || kind === 'lost') { window.dispatchEvent(new CustomEvent<Ask>(EVENT, { detail: { id: a.id, to } })); return; }
     move.mutate({ id: a.id, from: a.stage, to }, {
-      onSuccess: () => toast(kind === 'reopen' ? `${a.full_name.split(' ')[0]} is back in the Pipeline` : `${a.full_name.split(' ')[0]} → ${NAME[to]}`, 'success'),
+      onSuccess: () => toast(kind === 'reopen' ? `${a.full_name.split(' ')[0]} is back in the Pipeline` : `${a.full_name.split(' ')[0]} → ${NAME[to]}`, 'success', { draw: to === 'placed' && !isHoused(a) ? 'moved' : undefined }),
       onError: (e) => toast(`Could not change the stage: ${(e as Error).message}`, 'danger'),
     });
   }, [move, toast]);

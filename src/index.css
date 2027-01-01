@@ -169,6 +169,7 @@ h1, h2, h3 { font-family: var(--font-display); }
 .keel-tubs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; row-gap: 16px; }
 .keel-tub { display: flex; flex-direction: column; min-width: 0; text-align: center; color: var(--text); }
 .keel-tub-art { display: block; height: 74px; }
+.keel-tub-art .keel-tub-boat { width: auto; height: 100%; max-width: 100%; margin-inline: auto; }
 .keel-tub-words { display: flex; flex-direction: column; align-items: center; min-width: 0; padding-top: 2px; }
 .keel-tub-number { display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 .keel-tub-number { position: relative; gap: 8px; }

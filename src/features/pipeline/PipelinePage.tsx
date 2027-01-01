@@ -35,6 +35,7 @@ import type { Triage } from '../../lib/triage';
 import { Classic } from './Classic';
 import { Buckets } from './Buckets';
 import { Tub } from './Tubs';
+import { useAllDone } from './useAllDone';
 import { HOUSED_STAGES, SORT_OPTIONS, STAGE_LABEL } from './words';
 
 const stageWords = (s: StageFilter) => (s === 'active' ? 'Active' : s === 'iced' ? 'On ice' : s === 'housed' ? 'Housed' : s === 'all' ? 'All stages' : STAGE_LABEL[s]);
@@ -247,6 +248,7 @@ export function PipelinePage() {
   const tries = useMemo(() => triesOf(lines.rows), [lines.rows]);
   const spoken = useMemo(() => realContacts(lines.rows, lines.calls), [lines.rows, lines.calls]);
   const buckets = useMemo(() => (view === 'buckets' ? bucketsOf(applicants, { deals, contactAt: (id) => spoken.get(id)?.at ?? null, tries, quietDays: settings.quietDays }) : null), [view, applicants, deals, spoken, tries, settings.quietDays]);
+  const boat = useAllDone(buckets, applicants, deals);
   const placed = useMemo(() => (buckets ? shown.map((a) => buckets.of.get(a.id)).filter((p): p is Placed => !!p) : []), [buckets, shown]);
   const numbers = useMemo(() => {
     const who = counting ? inColour(narrow(false)) : [];
@@ -499,7 +501,7 @@ export function PipelinePage() {
           contacts={contacts} last={last} triaged={triaged} tx={tx} progressOf={progressOf} lostWhy={lostWhy} />
         </>
       ) : (
-        <Buckets awaiting={awaiting} finder={finder} placed={placed} total={scopeCount} totalWords={everyone ? 'still being housed' : scopeLabel} searching={terms.length > 0} open={openBucket} onOpen={(b) => { setBucket(b); setPick(null); }}
+        <Buckets boat={boat} awaiting={awaiting} finder={finder} placed={placed} total={scopeCount} totalWords={everyone ? 'still being housed' : scopeLabel} searching={terms.length > 0} open={openBucket} onOpen={(b) => { setBucket(b); setPick(null); }}
           pick={bucket ? null : pick} onPick={(k) => { setPick(k); setBucket(null); }} numbers={numbers} onNumbers={setNumbersOpen} triaged={triaged}
           pills={pills} setFilters={setFilters} clearAll={clearAll} elsewhere={elsewhere} onElsewhere={() => update({ stage: 'all' })}
           starredCount={filters.starred ? 0 : starredCount} onStarred={() => update({ starred: true })}

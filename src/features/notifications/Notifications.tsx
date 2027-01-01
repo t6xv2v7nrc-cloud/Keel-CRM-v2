@@ -13,8 +13,8 @@ const ICON: Record<NoticeKind, IconName> = {
   officer_email: 'mail', email: 'chat', ice: 'clock', hot: 'bolt', task: 'check', paid: 'pound',
 };
 
-/** What is drawn in its pop-up, once (moments.ts): someone new in the Bin. */
-const DRAWN: Partial<Record<NoticeKind, Moment>> = { bin: 'client' };
+/** What is drawn in its pop-up, once (moments.ts): someone new in the Bin, or an officer writing back. */
+const DRAWN: Partial<Record<NoticeKind, Moment>> = { bin: 'client', email: 'reply', officer_email: 'reply' };
 
 /** The bell in the top bar: how many things need you, and the list. New ones pop up briefly while you work. */
 export function Notifications() {
