@@ -35,6 +35,9 @@ export function goToCard(card: ActionCard) {
   setTimeout(() => document.getElementById(`card-${card}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 }
 
+/** Back to the top of their page, where the next thing to do is. */
+export const goToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
 /** Everyone still being housed, read at once: how many are late, and who to start with. */
 export function useMachine() {
   const { data: applicants = [] } = useApplicants();

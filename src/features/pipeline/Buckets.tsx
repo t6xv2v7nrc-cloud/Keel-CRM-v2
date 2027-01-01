@@ -3,6 +3,7 @@
 // says who, their tier, how long it has been quiet, why they are here and the one thing to do. Never notes, health or an address: only what `Placed` carries.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { nextLink } from '../../lib/nextThing';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, Card, CardHeader, Empty, Icon, MAIN_BUTTON, PenRule, Ruled, useShowMore, WORD_LINK } from '../../components/ui';
@@ -284,7 +285,7 @@ function ClientRow({ p, next, main = false, showBucket, onWarm }: {
     if (p.bucket === 'cooled') return onWarm(a.id);
     if (p.bucket === 'ready') return open('suitable');
     if (p.bucket === 'today' && next?.kind === 'ask') return askForInfo(a.id);
-    return open(next?.card ?? 'progress');
+    return next ? go(nextLink(a.id, next)) : open('progress');
   };
   // in Cooled off the quiet is the reason, so the second line says the rest of it instead of repeating it
   const why = p.why === p.quiet.words ? 'No next step booked' : p.why;

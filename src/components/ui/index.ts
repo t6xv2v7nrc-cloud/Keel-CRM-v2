@@ -1,5 +1,5 @@
 export { Button, Spinner } from './Button';
-export { IceBadge, NewBadge, StageBadge } from './Badge';
+export { IceBadge, NewBadge, StageBadge, StageWords } from './Badge';
 export { Card, CardHeader } from './Card';
 export { CountBadge } from './CountBadge';
 export type { CardBadge } from './CountBadge';
@@ -19,4 +19,4 @@ export { Help, PageHelp } from './Help';
 export { PenBoat, PenBox, PenPicture, PenRing, PenRule, PenUnderline } from './Pen';
 export type { Ink } from './Pen';
 export { Tabs } from './Tabs';
-export { DoFirst, FigureLink, MAIN_BUTTON, Ruled, WORD_LINK } from './DoFirst';
+export { Beside, DoFirst, FigureLink, MAIN_BUTTON, Ruled, WORD_LINK } from './DoFirst';

@@ -106,12 +106,12 @@ function Panel({ button, items, onClose }: { button: RefObject<HTMLButtonElement
 }
 
 function Row({ item, onClose }: { item: MenuItem; onClose: () => void }) {
-  const row = `flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--soft)] focus-visible:bg-[var(--soft)] ${item.on ? 'shadow-[inset_3px_0_0_var(--text)]' : ''}`;
+  const row = `flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--soft)] focus-visible:bg-[var(--soft)] ${item.on ? 'shadow-[inset_3px_0_0_var(--text)]' : ''} ${item.danger ? 'mt-1 border-t border-[var(--line)]' : ''}`;
   const inside = (
     <>
-      <Icon name={item.icon as IconName} size={18} className="text-[var(--quiet)]" />
+      <Icon name={item.icon as IconName} size={18} className={`shrink-0 ${item.danger ? 'text-[var(--danger)]' : item.on ? 'text-[var(--text)]' : 'text-[var(--action)]'}`} />
       <span className="min-w-0 flex-1">
-        <span className={`block text-[15px] leading-tight text-[var(--text)] ${item.on ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
+        <span className={`block text-[15px] font-semibold leading-tight ${item.danger ? 'text-[var(--danger)]' : item.on ? 'text-[var(--text)]' : 'text-[var(--action)]'}`}>{item.label}</span>
         {item.sub && <span className="mt-0.5 block text-[13px] leading-snug text-[var(--quiet)]">{item.sub}</span>}
       </span>
       {item.note && <span className="shrink-0 text-[13px] font-semibold text-[var(--new)]">{item.note}</span>}

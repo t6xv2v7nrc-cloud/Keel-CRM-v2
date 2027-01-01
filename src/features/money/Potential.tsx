@@ -3,7 +3,7 @@ import { Card, CardHeader, Empty, Help } from '../../components/ui';
 import { money, moneyFee } from '../../lib/format';
 import { basisRule, LANDLORD, POTENTIAL_STEPS } from '../../lib/money';
 import type { Potential, PotentialTotals } from '../../lib/money';
-import { DEAL_LABEL, shortAddress, viewingShort } from '../../lib/progress';
+import { DEAL_LABEL, shortAddress, viewingWhen } from '../../lib/progress';
 import type { Applicant, DealStatus } from '../../lib/types';
 
 /** Fees that could come in, furthest along first: accepted, offer made, viewed, viewing booked. */
@@ -48,7 +48,7 @@ export function PotentialList({ pots, byId, totals }: { pots: Potential[]; byId:
                       <div className="text-[13px] text-[var(--quiet)]">
                         {[p.payer === LANDLORD ? 'from the landlord' : `from ${p.payer}`,
                           p.basis && p.rate != null ? `${p.basis === 'fixed' ? 'usual fee' : basisRule(p.basis, p.rate)}${p.basis !== 'fixed' && p.rent ? ` at ${money(p.rent)} pcm` : ''}` : 'no usual fee set',
-                          p.deal.status === 'viewing' && p.deal.viewing_at ? `viewing ${viewingShort(p.deal.viewing_at)}` : null,
+                          p.deal.status === 'viewing' && p.deal.viewing_at ? `viewing ${viewingWhen(p.deal.viewing_at)}` : null,
                         ].filter(Boolean).join(' · ')}
                       </div>
                     </div>

@@ -4,7 +4,7 @@ import { PenBox, PenRing, PenRule } from './Pen';
 
 /** The one thing to do on a page, in a box ruled in blue pen: what is late is ringed in red. It holds the page's one filled
  *  button. */
-export function DoFirst({ ring, title, late, children, actions, className = '' }: {
+export function DoFirst({ ring, title, late, children, actions, plain = false, className = '' }: {
   /** "8 late", ringed in red */
   ring?: string;
   title: ReactNode;
@@ -13,11 +13,13 @@ export function DoFirst({ ring, title, late, children, actions, className = '' }
   /** why, in a line */
   children?: ReactNode;
   actions?: ReactNode;
+  /** nothing is waiting: the same words with no box round them, as there is nothing to pull the eye to */
+  plain?: boolean;
   className?: string;
 }) {
   return (
-    <section aria-label="Do this first" className={`relative flex flex-col gap-2 px-4 pb-4 pt-5 sm:px-7 sm:pb-6 sm:pt-6 ${className}`}>
-      <PenBox />
+    <section aria-label={plain ? 'Where they are' : 'Do this first'} className={`relative flex flex-col gap-2 ${plain ? '' : 'px-4 pb-4 pt-5 sm:px-7 sm:pb-6 sm:pt-6'} ${className}`}>
+      {!plain && <PenBox />}
       <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2.5 text-[23px] font-semibold leading-[1.2] text-[var(--text)] lg:text-[28px]" style={{ fontFamily: 'var(--font-display)' }}>
         {ring && <PenRing><span className="font-bold">{ring}</span></PenRing>}
         <h2 className="m-0 min-w-0 text-[1em] font-semibold leading-[1.2] [overflow-wrap:anywhere]">{title}</h2>
@@ -28,6 +30,11 @@ export function DoFirst({ ring, title, late, children, actions, className = '' }
     </section>
   );
 }
+
+/** The one button and More next to it: side by side on a phone as well, where they share the width of the box. */
+export const Beside = ({ children }: { children: ReactNode }) => (
+  <div className="flex w-full flex-wrap items-stretch gap-2.5 sm:w-auto sm:gap-3 [&>.keel-main]:flex-[1_1_180px] sm:[&>.keel-main]:flex-none">{children}</div>
+);
 
 /** The size of the one filled button in that box. */
 export const MAIN_BUTTON = 'keel-main inline-flex min-h-[50px] items-center justify-center gap-2 rounded-md bg-[var(--action)] px-5 text-[16px] font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)]';

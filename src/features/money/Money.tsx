@@ -424,13 +424,13 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
   const t = totals(mine);
   const splitMissing = views.some((v) => v.flags.some((f) => f.tone === 'red'));
   const summary = [
-    t.owedCount ? `${money(t.owed)} owed${t.overdueCount ? ` · ${t.overdueCount} overdue` : ''}` : null,
+    t.owedCount ? `${money(t.owed)} owed${t.overdueCount ? `, ${t.overdueCount} late` : ''}` : null,
     t.signingCount ? `${t.signing ? money(t.signing) : `${t.signingCount} ${t.signingCount === 1 ? 'item' : 'items'}`} once they sign up` : null,
     !open.length && mine.length ? 'All paid' : null,
     splitMissing ? 'Incentive split not in writing' : null,
     // folded away, the potential fee still shows
-    !fold.open && potential ? `Potential ${potential.amount != null ? moneyFee(potential.amount) : 'fee not known'}` : null,
-  ].filter(Boolean).join(' · ') || undefined;
+    !fold.open && potential ? `could bring ${potential.amount != null ? moneyFee(potential.amount) : 'a fee, not known yet'}` : null,
+  ].filter(Boolean).map((w, i) => (i ? w : w!.charAt(0).toUpperCase() + w!.slice(1))).join(', ') || undefined;
 
   return (
     <Card>

@@ -70,7 +70,7 @@ export function OfficerReply({ applicant }: { applicant: Applicant }) {
               : 'No first reply recorded.'}
         </span>
         {!r.repliedAt && (
-          <Button busy={reply.isPending} variant="primary" className={small} disabled={reply.isPending}
+          <Button busy={reply.isPending} className={small} disabled={reply.isPending}
             onClick={() => save({ officer_replied_at: new Date().toISOString() }, `First reply to ${officer} recorded`)}>
             I've replied to {firstOf(officer)}
           </Button>

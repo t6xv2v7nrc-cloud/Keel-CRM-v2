@@ -42,6 +42,7 @@ const at = new Date(2026, 11, 14, 11);
 const none = progressLineOf(triageOf(client, { properties: [], deals: [], now: at } as never));
 const sent = progressLineOf(triageOf(client, { properties: [], deals: [{ id: 'd1', applicant_id: 'c1', property_id: null, address: '1 Sample Road', status: 'sent', viewing_at: null, created_at: '2026-12-12T10:00:00Z', updated_at: '2026-12-12T10:00:00Z' } as unknown as Deal], now: at } as never));
 check('it moves on when homes are sent', none.at === 'No home fits yet' && sent.at === 'Homes sent' && sent.done > none.done, `${none.at} > ${sent.at}`);
+check('the step it says is the furthest piece they have got to', sent.step === sent.segments.map((s) => s.state).lastIndexOf('done') + 1 && none.step <= sent.step && sent.step <= sent.of, `${none.step}, ${sent.step} of ${sent.of}`);
 check('read aloud: how far, out of how many', /\d of \d/.test(progressSentence(sent)), progressSentence(sent));
 check('no em dashes', ![none, sent, lost, iced].some((l) => (l.at + (l.next ?? '')).includes('\u2014')));
 

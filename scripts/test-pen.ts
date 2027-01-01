@@ -1,9 +1,11 @@
 // Checks the pen look (1 January 2027, his design brief): shading only where he said, drawn once; gold only in the logo; one
 // "?" a page; the thing to do in words. Run with: npx tsx scripts/test-pen.ts
+import { phoneShown } from '../src/lib/format';
+import { viewingWhen } from '../src/lib/progress';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { bucketLevel } from '../src/lib/pen';
-import { nextSentence, nextWords } from '../src/lib/nextThing';
+import { nextLink, nextSentence, nextWords } from '../src/lib/nextThing';
 import { TIPS } from '../src/lib/guide';
 import { HELP } from '../src/lib/help';
 
@@ -51,6 +53,11 @@ check('Home says whose it is and when it was due', nextSentence(a, reply) === 'A
 check('one still to come reads right', nextSentence(a, { ...reply, why: 'First reply by 2pm today' }) === 'Alex is waiting for a first reply about Ben. It is due by 2pm today.');
 check('a viewing to record', nextWords(a, { kind: 'record', words: 'Record how Ben\'s viewing went', why: 'Sample Road, Thu 31 Dec', late: true }).button === 'Record the viewing');
 check('no officer named', nextWords({ full_name: 'Ben Example', officer_name: null }, reply).button === 'Reply to their officer');
+
+// ── A client's page ──
+check('a reply is done at the top of their page, the rest in its own card', nextLink('c1', { kind: 'reply', card: 'progress' }) === '/applicants/c1' && nextLink('c1', { kind: 'record', card: 'progress' }) === '/applicants/c1#progress');
+check('a phone number reads as people write it', phoneShown('+447700900123') === '07700 900123' && phoneShown('07700 900123') === '07700 900123' && phoneShown(' ext 12 ') === 'ext 12');
+check('a day in the middle of a sentence has no capital', /^yesterday, /.test(viewingWhen(new Date(Date.now() - 86_400_000).toISOString())));
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

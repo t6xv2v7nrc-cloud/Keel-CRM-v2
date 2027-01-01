@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Button, Help, Icon, useToast } from '../../components/ui';
 import { useAddNote, useCloseReferral, useOfficerReply, useOfficers, usePeople } from '../../lib/hooks';
-import { CLOSE_KINDS, CLOSE_REASONS, clientRejectText, closeLine, readCloseLine, rejectEmail, reopenStage, tellsClient } from '../../lib/closeReferral';
+import { CLOSE_KINDS, CLOSE_REASONS, clientRejectText, closeLine, rejectEmail, tellsClient } from '../../lib/closeReferral';
 import type { CloseKind } from '../../lib/closeReferral';
 import { closedEarly } from '../../lib/warmUp';
 import { fromHousingOfficer } from '../../lib/money';
 import { caseworkAddress, mailtoLink, replyState } from '../../lib/viewings';
 import { copyText } from '../../lib/clipboard';
-import { shortDate } from '../../lib/format';
 import { OutlookSendButton } from '../outlook/Outlook';
-import type { Activity, Applicant } from '../../lib/types';
+import type { Applicant } from '../../lib/types';
 import { ClientMessage } from './ClientMessage';
 
 const chip = (on: boolean) => `inline-flex min-h-[36px] pointer-coarse:min-h-[44px] items-center rounded border px-3 text-[13px] font-medium ${on
@@ -192,32 +191,6 @@ function TellOfficer({ applicant, kind, reason, owed }: { applicant: Applicant; 
       {done && <span className="keel-rise inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--good)]"><Icon name="check" size={14} strokeWidth={2.6} />Noted on their timeline</span>}
       {open && <pre className="keel-rise m-0 whitespace-pre-wrap break-words rounded-md border border-[var(--line)] bg-[var(--card)] p-3 font-sans text-[13px] text-[var(--text)]">{draft.body}</pre>}
     </section>
-  );
-}
-
-/** On a client who is Lost: rejected or lost, why and when (from their timeline), and Reopen. */
-export function LostBand({ applicant, activities }: { applicant: Applicant; activities: Activity[] }) {
-  const reopen = useCloseReferral();
-  const { toast } = useToast();
-  const first = applicant.full_name.split(' ')[0];
-  // their newest stage move (activities come newest first): its reason when it was a rejection or a move to Lost
-  const last = activities.find((a) => a.kind === 'stage_change');
-  const read = readCloseLine(last?.body);
-  const to = reopenStage(read?.from ?? null, fromHousingOfficer(applicant));
-  const go = () => reopen.mutate({ applicant, to, body: `Reopened: back to ${to}${read ? ` (was ${read.kind === 'rejected' ? 'rejected' : 'lost'}: ${read.reason})` : ''}` }, {
-    onSuccess: () => toast(`${first} is back in the Pipeline`, 'success'),
-    onError: (e) => toast((e as Error).message, 'danger'),
-  });
-  return (
-    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--text)]">
-      <Icon name="x" size={16} />
-      <span className="min-w-0 flex-1 basis-[220px]">
-        <strong>{read?.kind === 'rejected' ? 'Referral rejected' : 'Lost'}</strong>
-        {read ? `: ${read.reason}` : ''}
-        {last || applicant.stage_changed_at ? <span className="opacity-80"> ({shortDate(last?.created_at ?? applicant.stage_changed_at!)})</span> : null}
-      </span>
-      <Button busy={reopen.isPending} className={small} disabled={reopen.isPending} onClick={go}>Reopen {first}</Button>
-    </div>
   );
 }
 

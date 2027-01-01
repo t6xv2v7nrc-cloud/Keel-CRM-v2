@@ -8,6 +8,12 @@ export function toE164(raw: string): string | null {
   return null;
 }
 
+/** As people write it: "+447700900123" is "07700 900123". Anything Keel does not know the shape of is shown as it was given. */
+export function phoneShown(raw: string): string {
+  const uk = toE164(raw);
+  return uk ? `0${uk.slice(3, 7)} ${uk.slice(7)}` : raw.trim();
+}
+
 // made once: building a number format is slow, and money is written thousands of times when matching
 const POUNDS = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });
 
