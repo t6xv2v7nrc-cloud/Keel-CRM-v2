@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Card, Empty, Icon, Menu, PageHeader, UpdateNote, useToast } from '../../components/ui';
+import { Button, Empty, Icon, Menu, PageHeader, Ruled, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import { copyText } from '../../lib/clipboard';
 import { isEmail } from '../../lib/email';
@@ -27,7 +27,7 @@ import { CouncilsMapView } from './CouncilsMapView';
 import { WhoNeedsYou } from './WhoNeedsYou';
 import { useCouncilActivity } from './useCouncilActivity';
 
-const small = 'min-h-0 px-3 py-1.5 text-[13px]';
+const small = 'min-h-0 px-3 py-1.5 text-[14px]';
 const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -141,69 +141,67 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
 
   if (loading) return null;
   if (!ready) return <Empty title="No officer list yet">The officers table is missing from the database.</Empty>;
+  const paste = () => {
+    openCard('councils.paste.v2');
+    window.setTimeout(() => document.getElementById('paste-officers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
+  const some = HEALTH.filter((t) => h[t.key].length > 0 || health === t.key);
+  const none = HEALTH.filter((t) => h[t.key].length === 0 && health !== t.key);
   return (
-    <div className="flex flex-col gap-4">
-      <PasteOfficers />
-      <OutlookImport />
+    <div className="flex flex-col gap-8">
       {!sendStatus && <UpdateNote title="Send status (opted out, left, bounces) needs a one-off database update." file="0020_council_contacts.sql">
         Until then nobody can be marked, and no mailing list can be copied from here.</UpdateNote>}
 
-      {/* List health */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {HEALTH.map((t) => {
-          const n = h[t.key].length;
-          const on = health === t.key;
-          return (
-            <button key={t.key} type="button" aria-pressed={on} onClick={() => setHealth(on ? 'all' : t.key)} title={t.hint}
-              className={`flex min-w-0 flex-col items-start gap-0.5 rounded-lg border p-3 text-left bg-[var(--card)] ${on ? 'border-[var(--text)] bg-[var(--picked)]' : 'border-[var(--line)]'}`}>
-              <span className={`text-[13px] font-medium ${t.warn && n > 0 ? 'keel-due' : 'text-[var(--quiet)]'}`}>{t.label}</span>
-              <span className="tabular-nums text-[20px] font-semibold text-[var(--text)]">{n}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or council" aria-label="Search officers" className={`${box} flex-1 basis-[200px]`} />
-        <select value={council} onChange={(e) => setCouncil(e.target.value)} aria-label="Council" className={`${box} w-auto max-w-full px-2`}>
-          <option value="any">Every council ({officers.length})</option>
-          {councils.map(([c, n]) => <option key={c || 'none'} value={c}>{focusRank(c || null) === 0 ? '★ ' : ''}{c || 'Not known'} ({n})</option>)}
-        </select>
-        {health !== 'all' && <Button className={small} onClick={() => setHealth('all')}><Icon name="x" size={14} />{HEALTH.find((t) => t.key === health)?.label}</Button>}
-        <Button className={small} onClick={() => setAdding((v) => !v)}><Icon name="plus" size={14} />Add a contact or mailbox</Button>
-      </div>
-      {adding && <OfficerEditor officer={null} onDone={() => setAdding(false)} />}
-
-      {/* The mailing list: only ever from mailingList (the hard rule) */}
-      <Card className="flex flex-col gap-2 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" className={small} disabled={!sendStatus || !list.to.length} onClick={copy}>
-            <Icon name="mail" size={14} />Copy the mailing list ({list.addresses.length})
-          </Button>
-          <Button busy={logSends.isPending} className={small} disabled={!sendStatus || !list.to.length || logSends.isPending} onClick={record}>
-            <Icon name="send" size={14} />Record a bulk email to them
-          </Button>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or council" aria-label="Search officers" className={`${box} min-h-[44px] flex-1 basis-[220px]`} />
+          <select value={council} onChange={(e) => setCouncil(e.target.value)} aria-label="Council" className={`${box} min-h-[44px] max-w-full px-2 sm:w-[250px]`}>
+            <option value="any">Every council ({officers.length})</option>
+            {councils.map(([c, n]) => <option key={c || 'none'} value={c}>{focusRank(c || null) === 0 ? '★ ' : ''}{c || 'Not known'} ({n})</option>)}
+          </select>
+          <Button onClick={() => setAdding((v) => !v)}><Icon name="plus" size={16} />Add a contact or mailbox</Button>
+          <Button onClick={paste}><Icon name="file" size={16} />Paste officers</Button>
         </div>
-        <p className="m-0 text-[13px] text-[var(--quiet)]">
-          {list.to.length} of the {shown.length} shown can be emailed{list.addresses.length !== list.to.length ? `, at ${list.addresses.length} addresses (shared mailboxes are used where set)` : ''}.
-          {list.left.length > 0 && ` Left out: ${summarise(list.left.map((l) => l.why))}.`}
-        </p>
-        {twice.length > 0 && (
-          <p className="keel-due m-0 flex gap-1.5 text-[13px]">
-            <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
-            {twice.length} of them already had a bulk email or digest in the last 30 days: another would be their second.
-          </p>
-        )}
-      </Card>
+        {adding && <OfficerEditor officer={null} onDone={() => setAdding(false)} />}
 
-      <Card>
+        {/* List health: each is a filter */}
+        <div role="group" aria-label="Show only" className="flex flex-wrap gap-2">
+          {some.map((t) => {
+            const on = health === t.key;
+            return (
+              <button key={t.key} type="button" aria-pressed={on} onClick={() => setHealth(on ? 'all' : t.key)} title={t.hint}
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded border px-3 text-[14px] font-semibold ${on ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--action)] hover:border-[var(--action)]'}`}>
+                {t.label}<span className="font-normal tabular-nums text-[var(--quiet)]">{h[t.key].length}</span>
+              </button>
+            );
+          })}
+        </div>
+        {none.length > 0 && <p className="m-0 text-[14px] text-[var(--quiet)]">None: {none.map((t) => t.label.charAt(0).toLowerCase() + t.label.slice(1)).join(', ')}.</p>}
+      </div>
+
+      <Ruled title={health === 'all' ? 'Officers and mailboxes' : HEALTH.find((t) => t.key === health)?.label} side={<span className="text-[14px] text-[var(--quiet)]">{shown.length} shown</span>}>
+        {/* The mailing list: only ever from mailingList (the hard rule) */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[var(--line)] py-3">
+          <p className="m-0 min-w-0 flex-1 basis-[280px] text-[14.5px] text-[var(--text)]">
+            <strong className="font-semibold">{list.to.length} of the {shown.length} can be emailed</strong>{list.addresses.length !== list.to.length ? `, at ${list.addresses.length} addresses (shared mailboxes are used where set)` : ''}.
+            {list.left.length > 0 && <span className="text-[var(--quiet)]"> Left out: {summarise(list.left.map((l) => l.why))}.</span>}
+            {twice.length > 0 && <span className="keel-due"> {twice.length} of them already had a bulk email or digest in the last 30 days: another would be their second.</span>}
+          </p>
+          <Button disabled={!sendStatus || !list.to.length} onClick={copy}><Icon name="mail" size={16} />Copy the mailing list ({list.addresses.length})</Button>
+          <button type="button" aria-busy={logSends.isPending} disabled={!sendStatus || !list.to.length || logSends.isPending} onClick={record} className={`${WORD_LINK} disabled:opacity-50`}>Record a bulk email to them</button>
+        </div>
         {shown.length === 0 ? <Empty title="Nobody matches that">Change the search or the council.</Empty> : (
           <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
             {shown.map((o) => <OfficerRow key={String(o.id)} o={o} sends={sends} nominatedFromClients={fromClients(o)} canMark={sendStatus} />)}
           </ul>
         )}
-      </Card>
-      <OldMailer list={sendable} canSend={canSend} mailing={everyone} />
+      </Ruled>
+
+      <Ruled>
+        <PasteOfficers />
+        <OutlookImport />
+        <OldMailer list={sendable} canSend={canSend} mailing={everyone} />
+      </Ruled>
     </div>
   );
 }
@@ -214,14 +212,6 @@ function summarise(whys: string[]): string {
   for (const w of whys) { const k = w.startsWith('On leave') ? 'On leave' : w; counts.set(k, (counts.get(k) ?? 0) + 1); }
   return [...counts.entries()].map(([k, n]) => `${n} ${k.toLowerCase()}`).join(', ');
 }
-
-const STATUS_TONE: Record<OfficerStatus, { bg: string; fg: string }> = {
-  active: { bg: 'var(--soft)', fg: 'var(--good)' },
-  on_leave: { bg: 'var(--soft)', fg: 'var(--text)' },
-  left: { bg: 'var(--soft)', fg: 'var(--text)' },
-  opted_out: { bg: 'var(--text)', fg: 'var(--card)' },
-  bounced: { bg: 'var(--danger-soft)', fg: 'var(--danger)' },
-};
 
 function OfficerRow({ o, sends, nominatedFromClients, canMark }: { o: OfficerRecord; sends: OfficerSend[]; nominatedFromClients: string | null; canMark: boolean }) {
   const setStatus = useSetOfficerStatus();
@@ -238,27 +228,25 @@ function OfficerRow({ o, sends, nominatedFromClients, canMark }: { o: OfficerRec
     onSuccess: () => toast(`${o.name ?? 'Officer'}: ${STATUS_WORDS[s].toLowerCase()}`, 'success'),
     onError: (e) => toast((e as Error).message, 'danger'),
   });
-  const t = STATUS_TONE[status];
   return (
-    <li className="flex flex-col gap-2 px-4 py-3">
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-        <div className="min-w-0 flex-1 basis-[240px]">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[15px] font-medium text-[var(--text)]">{o.name ?? 'Name not given'}</span>
-            {o.title && <span className="text-[13px] text-[var(--quiet)]">{o.title}</span>}
-            {hasSendStatus(o) && <span className="rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: t.bg, color: t.fg }}>{STATUS_WORDS[status]}{status === 'on_leave' && o.leave_until ? ` until ${shortDate(o.leave_until)}` : ''}</span>}
-            {(borough || o.council) && <span className="rounded px-1.5 py-0.5 text-[12px] font-medium" style={{ background: 'var(--soft)', color: 'var(--text)' }}>{rank === 0 ? '★ ' : ''}{borough ?? o.council}</span>}
+    <li className="flex flex-col gap-2 py-3">
+      <div className="flex flex-wrap items-start gap-x-5 gap-y-1">
+        <div className="min-w-0 flex-1 basis-[260px]">
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-[16px] font-semibold text-[var(--text)]">{o.name ?? 'Name not given'}</span>
+            <span className="text-[14px] text-[var(--quiet)]">{[o.title, borough || o.council ? `${rank === 0 ? '★ ' : ''}${borough ?? o.council}` : null, o.route_type && o.route_type !== 'housing_officer' ? ROUTE_WORDS[o.route_type] : null].filter(Boolean).join(', ')}</span>
             {rank === 0 && <span className="sr-only">Focus borough</span>}
-            {o.route_type && o.route_type !== 'housing_officer' && <span className="text-[12px] text-[var(--quiet)]">{ROUTE_WORDS[o.route_type]}</span>}
           </div>
-          <div className="flex flex-wrap gap-x-3 text-[13px]">
-            {o.send_to_mailbox ? <span className="break-all text-[var(--text)]">Sends to {o.send_to_mailbox}{o.email ? <span className="text-[var(--quiet)]"> (not {o.email})</span> : null}</span>
-              : o.email ? <span className="break-all text-[var(--text)]">{o.email}</span> : <span className="text-[var(--quiet)]">No email</span>}
+          <div className="flex flex-wrap gap-x-4 text-[14px]">
+            {o.send_to_mailbox ? <span className="text-[var(--text)] [overflow-wrap:anywhere]">Sends to {o.send_to_mailbox}{o.email ? <span className="text-[var(--quiet)]"> (not {o.email})</span> : null}</span>
+              : o.email ? <span className="text-[var(--text)] [overflow-wrap:anywhere]">{o.email}</span> : <span className="text-[var(--quiet)]">No email</span>}
             {o.phone && <span className="tabular-nums text-[var(--text)]">{o.phone}</span>}
           </div>
-          <div className="text-[13px] text-[var(--quiet)]">
+          <div className="text-[14px] text-[var(--quiet)]">
             {[
-              why ? <span key="why" className={why === 'Not opted in yet' || why === 'Email bounced' ? 'keel-due' : undefined}>Not emailed: {why.charAt(0).toLowerCase() + why.slice(1)}</span> : <span key="ok" className="text-[var(--good)]">Can be emailed</span>,
+              // where they stand, when that is not simply active
+              hasSendStatus(o) && status !== 'active' ? <strong key="status" className={status === 'bounced' ? 'font-semibold text-[var(--late)]' : 'font-semibold text-[var(--text)]'}>{STATUS_WORDS[status]}{status === 'on_leave' && o.leave_until ? ` until ${shortDate(o.leave_until)}` : ''}</strong> : null,
+              why ? (hasSendStatus(o) && status !== 'active' ? 'not emailed' : <span key="why" className={why === 'Not opted in yet' ? 'keel-due' : undefined}>Not emailed: {why.charAt(0).toLowerCase() + why.slice(1)}</span>) : <span key="ok" className="text-[var(--good)]">Can be emailed</span>,
               needsOptIn(o) && optedIn(o, nominatedFromClients) ? (o.opt_in_source ? `opted in: ${o.opt_in_source}` : o.opted_in_at ? `opted in ${shortDate(o.opted_in_at)}` : null) : null,
               nominated ? `last sent a client ${shortDate(nominated)}` : null,
               last ? `last sent to ${shortDate(last.sent_at)}` : o.last_sent_at ? `last sent to ${shortDate(o.last_sent_at)}` : null,
@@ -269,11 +257,11 @@ function OfficerRow({ o, sends, nominatedFromClients, canMark }: { o: OfficerRec
           </div>
         </div>
         {canMark && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {status !== 'opted_out' && <Button busy={setStatus.isPending} className={small} disabled={setStatus.isPending} onClick={() => mark('opted_out')}>Mark as opted out</Button>}
-            {status !== 'left' && <Button busy={setStatus.isPending} className={small} disabled={setStatus.isPending} onClick={() => mark('left')}>Mark as left</Button>}
-            {status !== 'active' && <Button busy={setStatus.isPending} className={small} disabled={setStatus.isPending} onClick={() => mark('active')}>Back to active</Button>}
-            <Button className={small} aria-expanded={editing} onClick={() => setEditing((v) => !v)}><Icon name="pencil" size={14} />More</Button>
+          <div className="flex flex-wrap items-center gap-x-5">
+            {status !== 'opted_out' && <button type="button" className={mark_} disabled={setStatus.isPending} onClick={() => mark('opted_out')}>Mark as opted out</button>}
+            {status !== 'left' && <button type="button" className={mark_} disabled={setStatus.isPending} onClick={() => mark('left')}>Mark as left</button>}
+            {status !== 'active' && <button type="button" className={mark_} disabled={setStatus.isPending} onClick={() => mark('active')}>Back to active</button>}
+            <button type="button" className={mark_} aria-expanded={editing} onClick={() => setEditing((v) => !v)}>{editing ? 'Close' : 'Edit'}</button>
           </div>
         )}
       </div>
@@ -281,6 +269,7 @@ function OfficerRow({ o, sends, nominatedFromClients, canMark }: { o: OfficerRec
     </li>
   );
 }
+const mark_ = `${WORD_LINK} text-[14px] disabled:opacity-50`;
 
 const ROUTES = Object.keys(ROUTE_WORDS) as RouteType[];
 
@@ -317,11 +306,11 @@ function OfficerEditor({ officer, onDone }: { officer: OfficerRecord | null; onD
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-4">
+    <div className="keel-rise my-1 flex flex-col gap-3 border-l-2 border-[var(--text)] py-1 pl-4 sm:pl-5">
       {officer && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium text-[var(--quiet)]">On leave until</span>
+            <span className="text-[14px] font-medium text-[var(--quiet)]">On leave until</span>
             <input type="date" value={leave} min={todayIso()} onChange={(e) => setLeave(e.target.value)} className={`${box} w-auto`} />
           </label>
           <Button busy={setStatus.isPending} className={small} disabled={!leave || setStatus.isPending} onClick={() => status('on_leave', leave)}>Mark as on leave</Button>
@@ -350,9 +339,9 @@ function OfficerEditor({ officer, onDone }: { officer: OfficerRecord | null; onD
         <Field label="Notes" wide><input value={f.notes} onChange={(e) => set('notes')(e.target.value)} className={box} /></Field>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button busy={save.isPending} variant="primary" className={small} disabled={!valid || save.isPending} onClick={go}>{save.isPending ? 'Saving…' : officer ? 'Save changes' : 'Add to the list'}</Button>
-        <Button className={small} onClick={onDone}>Cancel</Button>
-        {officer && sendAddress(officer) && <span className="text-[12px] text-[var(--quiet)]">Mail goes to {sendAddress({ email: f.email, send_to_mailbox: f.send_to_mailbox }) ?? 'nobody'}.</span>}
+        <Button busy={save.isPending} disabled={!valid || save.isPending} onClick={go}>{save.isPending ? 'Saving…' : officer ? 'Save changes' : 'Add to the list'}</Button>
+        <Button variant="ghost" onClick={onDone}>Cancel</Button>
+        {officer && sendAddress(officer) && <span className="text-[13px] text-[var(--quiet)]">Mail goes to {sendAddress({ email: f.email, send_to_mailbox: f.send_to_mailbox }) ?? 'nobody'}.</span>}
       </div>
     </div>
   );
@@ -361,9 +350,9 @@ function OfficerEditor({ officer, onDone }: { officer: OfficerRecord | null; onD
 function Field({ label, hint, wide = false, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
   return (
     <label className={`flex min-w-0 flex-col gap-1 ${wide ? 'sm:col-span-2' : ''}`}>
-      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
+      <span className="text-[14px] font-medium text-[var(--quiet)]">{label}</span>
       {children}
-      {hint && <span className="text-[12px] text-[var(--quiet)]">{hint}</span>}
+      {hint && <span className="text-[13px] text-[var(--quiet)]">{hint}</span>}
     </label>
   );
 }

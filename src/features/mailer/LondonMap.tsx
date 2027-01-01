@@ -5,7 +5,7 @@ export type Reach = 'gets' | 'off' | 'nobody' | 'none';
 export const REACH: Record<Reach, { colour: string; opacity: number; words: string }> = {
   gets: { colour: 'var(--chart-in)', opacity: 0.85, words: 'Gets it' },
   off: { colour: 'var(--chart-due)', opacity: 0.35, words: 'Left out by you' },
-  nobody: { colour: 'var(--chart-late)', opacity: 0.75, words: 'Homes there, nobody to send to' },
+  nobody: { colour: 'var(--text)', opacity: 0.55, words: 'Homes there, nobody to send to' },
   none: { colour: 'var(--chart-none)', opacity: 0.35, words: 'Not on the list' },
 };
 
@@ -35,7 +35,7 @@ export function LondonMap({ reach, homes, onToggle }: { reach: (borough: string)
             fill="var(--text)" stroke="var(--card)" strokeWidth={3} paintOrder="stroke">{b.n}</text>
         ))}
       </svg>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[var(--quiet)]">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] text-[var(--quiet)]">
         {used.map((r) => <span key={r} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded" style={{ background: REACH[r].colour, opacity: REACH[r].opacity }} />{REACH[r].words}</span>)}
         {states.some((b) => b.n > 0) && <span>Numbers are homes in this email</span>}
       </div>
