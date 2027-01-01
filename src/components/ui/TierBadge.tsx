@@ -6,7 +6,7 @@ import { tierCount, tierLabel, tierStyle } from '../../lib/tiering';
  *  `onAsk` that is a button: it opens the message asking them (features/applicants/AskInfo.tsx); `asked` is when they were. */
 export function TierBadge({ tier, title, needs, onAsk, asked, who }: { tier: number | null | undefined; title?: string; needs?: string[]; onAsk?: () => void; asked?: string; who?: string }) {
   if (typeof tier !== 'number' || tier < 1 || tier > tierCount()) {
-    return <span className="text-[13px] text-[var(--quiet)]">·</span>;
+    return <span className="text-[14px] text-[var(--quiet)]">No tier</span>;
   }
   if (needs?.length) {
     const words = `Needs info: ${needs.join(', ')}`;

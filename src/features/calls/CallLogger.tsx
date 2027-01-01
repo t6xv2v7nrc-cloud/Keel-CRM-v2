@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Icon, useToast } from '../../components/ui';
+import { Button, Icon, Tabs, useToast } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import { useLogCall, usePeople } from '../../lib/hooks';
 import { addDays, dayLabel, dayWord, OUTCOME_LABEL, OUTCOMES, suggestedGap } from '../../lib/calls';
@@ -51,18 +51,9 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-md border border-[var(--edge)] p-0.5" role="group" aria-label="Direction">
-          {(['outgoing', 'incoming'] as const).map((d) => (
-            <button key={d} onClick={() => setDirection(d)} aria-pressed={direction === d}
-              className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-[13px] font-medium transition-colors ${
-                direction === d ? 'bg-[var(--text)] text-[var(--card)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>
-              <Icon name={d === 'outgoing' ? 'phoneOut' : 'phoneIn'} size={14} />
-              {d === 'outgoing' ? 'I called' : 'They called'}
-            </button>
-          ))}
-        </div>
+        <Tabs small label="Who called" value={direction} onPick={setDirection} options={[{ key: 'outgoing', label: 'I called' }, { key: 'incoming', label: 'They called' }]} />
         {applicant.phone && (
-          <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 tabular-nums text-[13px] text-[var(--action)] hover:underline">
+          <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 tabular-nums text-[14px] text-[var(--action)] hover:underline">
             <Icon name="phone" size={14} /> {applicant.phone}
           </a>
         )}
@@ -73,9 +64,9 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
           const on = outcome === o.key;
           return (
             <button key={o.key} onClick={() => pickOutcome(o.key)} aria-pressed={on} autoFocus={autoFocus && i === 0}
-              className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 text-[13px] font-medium transition-colors ${
+              className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 text-[14px] font-medium transition-colors ${
                 on ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]'
-                  : 'border-[var(--edge)] bg-[var(--card)] text-[var(--text)] hover:border-[var(--action)]'}`}>
+                  : 'border-[var(--edge)] text-[var(--action)] hover:border-[var(--action)]'}`}>
               <Icon name={OUTCOME_ICON[o.key]} size={18} />
               {o.label}
             </button>
@@ -88,30 +79,30 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
         className="rounded-md border border-[var(--edge)] bg-[var(--card)] p-2.5 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-[var(--quiet)]">Call again</span>
+        <span className="text-[15px] font-semibold text-[var(--text)]">Call again</span>
         <div className="flex flex-wrap items-center gap-1.5">
           {NEXT_OPTIONS.map((o) => {
             const date = o.days === null ? null : addDays(o.days);
             const on = next === date;
             return (
               <button key={o.label} onClick={() => pickNext(date)} aria-pressed={on}
-                className={`rounded border px-3 py-1 text-[13px] transition-colors ${
-                  on ? 'border-[var(--text)] bg-[var(--picked)] font-medium text-[var(--text)]'
-                    : 'border-[var(--edge)] text-[var(--quiet)] hover:text-[var(--text)]'}`}>
+                className={`min-h-[40px] rounded border px-3 text-[14px] font-semibold ${
+                  on ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]'
+                    : 'border-[var(--edge)] text-[var(--action)] hover:border-[var(--action)]'}`}>
                 {o.label}
               </button>
             );
           })}
-          <label className="inline-flex items-center gap-1.5 text-[13px] text-[var(--quiet)]">
+          <label className="inline-flex items-center gap-1.5 text-[14px] text-[var(--quiet)]">
             <Icon name="calendar" size={15} />
             <input type="date" value={next ?? ''} min={addDays(0)} onChange={(e) => pickNext(e.target.value || null)}
-              aria-label="Pick a date" className="rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 py-1 text-[13px] text-[var(--text)]" />
+              aria-label="Pick a date" className="rounded-md border border-[var(--edge)] bg-[var(--card)] min-h-[40px] px-2 text-[14px] text-[var(--text)]" />
           </label>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[13px] text-[var(--quiet)]">
+        <span className="text-[14px] text-[var(--quiet)]">
           {next ? <>Next call <strong className="text-[var(--text)]">{dayLabel(next)}</strong></> : 'No follow-up set'}
         </span>
         <Button busy={log.isPending} variant="primary" onClick={save} disabled={!outcome || log.isPending}>
@@ -150,7 +141,7 @@ export function CallHistory({ calls }: { calls: Call[] }) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="text-[15px] font-medium text-[var(--text)]">{OUTCOME_LABEL[c.outcome]}</span>
-                <span className="text-[13px] text-[var(--quiet)]">{callWho(c)}, {timeAgo(c.created_at)}</span>
+                <span className="text-[14px] text-[var(--quiet)]">{callWho(c)}, {timeAgo(c.created_at)}</span>
               </div>
               {c.notes && <p className="m-0 mt-0.5 whitespace-pre-wrap text-[15px] text-[var(--text)]">{c.notes}</p>}
             </div>

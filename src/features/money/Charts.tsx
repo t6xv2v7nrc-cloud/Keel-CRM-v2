@@ -173,7 +173,7 @@ function MonthColumns({ months }: { months: MonthColumn[] }) {
 function MonthTable({ months }: { months: MonthColumn[] }) {
   return (
     <FigureTable head={['Month', 'Came in', 'Late', 'Due']}
-      rows={months.map((m) => [`${m.label}${m.current ? ' (now)' : ''}`, m.cameIn ? money(m.cameIn) : '·', m.late ? money(m.late) : '·', m.due ? money(m.due) : '·'])} />
+      rows={months.map((m) => [`${m.label}${m.current ? ' (now)' : ''}`, money(m.cameIn), money(m.late), money(m.due)])} />
   );
 }
 
@@ -259,7 +259,7 @@ function PayerBars({ payers }: { payers: PayerOwed[] }) {
 }
 
 function PayerTable({ payers }: { payers: PayerOwed[] }) {
-  return <FigureTable head={['Who pays', 'Late', 'Not late yet', 'Owed']} rows={payers.map((p) => [p.payer, p.late ? money(p.late) : '·', p.onTime ? money(p.onTime) : '·', money(p.total)])} />;
+  return <FigureTable head={['Who pays', 'Late', 'Not late yet', 'Owed']} rows={payers.map((p) => [p.payer, money(p.late), money(p.onTime), money(p.total)])} />;
 }
 
 // ── Who gets what ───────────────────────────────────────────────────
