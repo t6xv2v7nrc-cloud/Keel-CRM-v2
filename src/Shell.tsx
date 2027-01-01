@@ -5,8 +5,8 @@ import { supabase } from './lib/supabase';
 import { useAuth } from './features/auth/useAuth';
 import { keepSignOutHours, useAccess } from './features/auth/session';
 import { LOOK_ONLY, passwordProblem } from './lib/security';
-import { CountBadge, Icon, MenuButton, PageSkeleton } from './components/ui';
-import type { IconName } from './components/ui';
+import { CountBadge, Icon, MenuButton, NewBadge, PageSkeleton } from './components/ui';
+import type { IconName, MenuItem } from './components/ui';
 import { CommandSearch, openSearch } from './features/search/CommandSearch';
 import { RequestSheetHost } from './features/requests/RequestSheet';
 import { AskInfoHost } from './features/applicants/AskInfo';
@@ -21,9 +21,12 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { PageError } from './components/PageError';
 import { OutlookAutoSync } from './features/outlook/Outlook';
 import { Notifications } from './features/notifications/Notifications';
+import { NoticesProvider } from './features/notifications/NoticesProvider';
+import { useNotices } from './features/notifications/useNotices';
+import { isBadgeTab } from './lib/newBadges';
 import { showGettingStarted, WhatsNewPage } from './features/guide/Guide';
 import { useMoreItems } from './features/more/useMoreItems';
-import { MAIN, menuTotal, placeAt } from './lib/places';
+import { MAIN, menuFresh, menuTotal, placeAt } from './lib/places';
 import { Logo } from './components/Logo';
 import { PenRule, PenUnderline } from './components/ui/Pen';
 
@@ -101,6 +104,7 @@ export default function Shell() {
   }, [navigate]);
 
   return (
+    <NoticesProvider>
     <div className="keel-frame flex min-h-screen flex-col">
       {/* Below lg the pages are in the dock at the foot of the screen (Dock). The strip under an
           iPhone's clock is in index.css. */}
@@ -115,6 +119,7 @@ export default function Shell() {
             <NavLink key={item.to} to={item.to} end={item.to === '/'} title={item.label} className={({ isActive }) => inBar(isActive)}>
               <Icon name={item.icon as IconName} size={18} />
               <span>{item.label}</span>
+              <TabBadge to={item.to} label={item.label} className="keel-new-bar" />
               <BarLine />
             </NavLink>
           ))}
@@ -181,6 +186,7 @@ export default function Shell() {
       <StageAskHost />
       <AskInfoHost />
     </div>
+    </NoticesProvider>
   );
 }
 
@@ -190,6 +196,18 @@ const inBar = (on: boolean) => `group relative flex h-16 items-center gap-2 text
 /** the pen line under the page you are on */
 const BarLine = () => <span aria-hidden className="absolute inset-x-0 bottom-[9px] hidden group-[.is-here]:block"><PenUnderline width={2} /></span>;
 
+/** What is new under a tab, in a red circle on it: gone once the tab is opened. */
+function TabBadge({ to, label, className }: { to: string; label: string; className: string }) {
+  const { fresh, pops } = useNotices();
+  return isBadgeTab(to) ? <NewBadge n={fresh[to]} where={label} pop={pops[to]} className={className} /> : null;
+}
+/** More's one number: what is new inside while anything is, else how much is to do there (its rows say both in turn). */
+function MoreBadge({ items, fresh, count = '' }: { items: MenuItem[]; fresh: string; count?: string }) {
+  const { pops } = useNotices();
+  const n = menuFresh(items);
+  return n ? <NewBadge n={n} where="More" pop={pops['/finances']} className={fresh} /> : <CountBadge badge={menuTotal(items)} className={count} />;
+}
+
 /** More on a computer: everything that is not one of the four pages, with the total of what is waiting inside. */
 function MoreInBar() {
   const items = useMoreItems();
@@ -197,7 +215,7 @@ function MoreInBar() {
     <MenuButton items={items} render={({ ref, open, toggle }) => (
       <button ref={ref} type="button" aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={inBar(open || items.some((i) => i.on))}>
         <Icon name="grid" size={18} />More
-        <CountBadge badge={menuTotal(items)} />
+        <MoreBadge items={items} fresh="keel-new-inline" />
         <Icon name="chevronDown" size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
         <BarLine />
       </button>
@@ -226,15 +244,14 @@ function Dock() {
           <NavLink key={item.to} to={item.to} end={item.to === '/'} className={inDock(i === at)}>
             <Icon name={item.icon as IconName} size={21} />
             <span>{item.label}</span>
+            <TabBadge to={item.to} label={item.label} className="keel-new-dock" />
           </NavLink>
         ))}
         <MenuButton items={items} render={({ ref, open, toggle }) => (
           <button ref={ref} type="button" aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={inDock(open || at === MAIN.length)}>
-            <span className="relative">
-              <Icon name="grid" size={21} />
-              <CountBadge badge={menuTotal(items)} className="absolute -top-1 left-6" />
-            </span>
+            <Icon name="grid" size={21} />
             <span>More</span>
+            <MoreBadge items={items} fresh="keel-new-dock" count="absolute left-[calc(50%+14px)] top-[9px]" />
           </button>
         )} />
       </div>

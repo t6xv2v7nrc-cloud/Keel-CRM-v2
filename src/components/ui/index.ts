@@ -1,7 +1,8 @@
 export { Button, Spinner } from './Button';
-export { IceBadge, NewBadge, StageBadge, StageWords } from './Badge';
+export { IceBadge, FreshWord, StageBadge, StageWords } from './Badge';
 export { Card, CardHeader } from './Card';
 export { CountBadge } from './CountBadge';
+export { NewBadge } from './NewBadge';
 export type { CardBadge } from './CountBadge';
 export { Menu, MenuButton } from './Menu';
 export type { MenuItem } from './Menu';

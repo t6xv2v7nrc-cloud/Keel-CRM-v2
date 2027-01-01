@@ -1,86 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useIsFetching, useQuery } from '@tanstack/react-query';
 import { Icon } from '../../components/ui';
 import type { IconName } from '../../components/ui';
-import { supabase } from '../../lib/supabase';
-import { useApplicants, useCalls, useClientTriage, useDeals, useOutlookMessages, usePeople, useReceivables, useTasks } from '../../lib/hooks';
-import { tasksDueFor } from '../../lib/tasks';
-import { callQueue, lastCallMap } from '../../lib/calls';
-import { noticesFor, unreadOf } from '../../lib/notifications';
 import type { Notice, NoticeKind } from '../../lib/notifications';
 import { timeAgo } from '../../lib/format';
-import type { Activity } from '../../lib/types';
-import type { InboxItem } from '../bin/useInbox';
+import { useNotices } from './useNotices';
 
 const ICON: Record<NoticeKind, IconName> = {
   bin: 'inbox', reply: 'mail', outcome: 'mail', record: 'clock', viewing: 'calendar', steps: 'flag', overdue: 'pound',
-  officer_email: 'mail', email: 'chat', ice: 'clock', hot: 'bolt', task: 'check',
+  officer_email: 'mail', email: 'chat', ice: 'clock', hot: 'bolt', task: 'check', paid: 'pound',
 };
-
-// read on this device, per person
-const readKey = (uid: string | null) => `keel.notices.read.${uid ?? 'me'}`;
-function loadRead(uid: string | null): Set<string> {
-  try { return new Set(JSON.parse(localStorage.getItem(readKey(uid)) ?? '[]') as string[]); } catch { return new Set(); }
-}
-function saveRead(uid: string | null, read: Set<string>, keep: Notice[]) {
-  // only ids still showing are kept, so the list never grows
-  const ids = new Set(keep.map((n) => n.id));
-  try { localStorage.setItem(readKey(uid), JSON.stringify([...read].filter((id) => ids.has(id)))); } catch { /* fine */ }
-}
-
-/** Everything the bell needs, refreshed every minute while Keel is open. `settled` once every part has been read: until
- *  then what turns up is the page filling in, not news. */
-function useNotices(): { notices: Notice[]; settled: boolean } {
-  const { data: applicants = [], isSuccess: haveClients } = useApplicants();
-  const { deals } = useDeals();
-  const { receivables } = useReceivables();
-  const { pending } = useOutlookMessages();
-  const { calls } = useCalls();
-  const inbox = useQuery({
-    queryKey: ['inbox'], refetchInterval: 60_000,
-    queryFn: async (): Promise<InboxItem[]> => {
-      const { data, error } = await supabase.from('inbox_items').select('*').order('created_at', { ascending: false });
-      if (error) throw error;
-      return data as InboxItem[];
-    },
-  });
-  const emails = useQuery({
-    queryKey: ['activities', 'emails'], refetchInterval: 120_000,
-    queryFn: async (): Promise<Activity[]> => {
-      const since = new Date(Date.now() - 3 * 86_400_000).toISOString();
-      const { data, error } = await supabase.from('activities').select('*').eq('kind', 'email').gte('created_at', since).order('created_at', { ascending: false }).limit(30);
-      if (error) return [];
-      return data as Activity[];
-    },
-  });
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
-  const stepsDue = useMemo(() => callQueue(applicants, lastCallMap(calls)).filter((q) => q.state.kind === 'due').length, [applicants, calls]);
-  const { rows: triage } = useClientTriage();
-  const { tasks } = useTasks();
-  const { meId } = usePeople();
-  const reading = useIsFetching({ predicate: (q) => q.state.data === undefined });
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    if (settled || reading > 0 || !haveClients || !inbox.isFetched || !emails.isFetched) return;
-    const t = setTimeout(() => setSettled(true), 1500);
-    return () => clearTimeout(t);
-  }, [settled, reading, haveClients, inbox.isFetched, emails.isFetched]);
-  const notices = useMemo(() => noticesFor({
-    applicants, deals, receivables, inbox: inbox.data ?? [], officerEmails: pending, emails: emails.data ?? [], stepsDue, triage, tasksDue: tasksDueFor(tasks, meId, now), now,
-  }), [applicants, deals, receivables, inbox.data, pending, emails.data, stepsDue, triage, tasks, meId, now]);
-  return { notices, settled };
-}
 
 /** The bell in the top bar: how many things need you, and the list. New ones pop up briefly while you work. */
 export function Notifications() {
   const navigate = useNavigate();
-  const { meId } = usePeople();
-  const { notices, settled } = useNotices();
-  const [read, setRead] = useState<Set<string>>(() => loadRead(meId));
-  useEffect(() => setRead(loadRead(meId)), [meId]);
-  const unread = unreadOf(notices, read);
+  const { notices, unread, read, settled, markRead } = useNotices();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -94,14 +28,14 @@ export function Notifications() {
   const [pops, setPops] = useState<Notice[]>([]);
   useEffect(() => {
     if (!settled) return;
-    if (seen.current === null) { seen.current = new Set(notices.map((n) => n.id)); return; }
-    const fresh = notices.filter((n) => !seen.current!.has(n.id) && !read.has(n.id));
-    fresh.forEach((n) => seen.current!.add(n.id));
-    if (fresh.length) setPops((p) => [...p, ...fresh].slice(-2));
+    if (seen.current === null) { seen.current = new Set(notices.flatMap((n) => n.of)); return; }
+    // by what each line stands for: taking one thing off a list is not news
+    const fresh = notices.filter((n) => !read.has(n.id) && n.of.some((k) => !seen.current!.has(k)));
+    fresh.forEach((n) => n.of.forEach((k) => seen.current!.add(k)));
+    if (fresh.length) setPops((p) => [...p.filter((x) => !fresh.some((n) => n.id === x.id)), ...fresh].slice(-2));
   }, [notices, read, settled]);
   const dropPop = useCallback((id: string) => setPops((p) => p.filter((x) => x.id !== id)), []);
 
-  const markRead = (ids: string[]) => setRead((r) => { const n = new Set(r); ids.forEach((id) => n.add(id)); saveRead(meId, n, notices); return n; });
   const go = (n: Notice) => { markRead([n.id]); setOpen(false); setPops((p) => p.filter((x) => x.id !== n.id)); navigate(n.href); };
 
   useEffect(() => {

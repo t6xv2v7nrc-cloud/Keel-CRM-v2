@@ -25,11 +25,11 @@ const score = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((
 const WORDS = ['text', 'quiet', 'action', 'new', 'good', 'late', 'danger'];
 const PAPER = ['page', 'card', 'soft', 'picked'];
 // words on a filled thing
-const ON: Array<[string, string]> = [['on-action', 'action'], ['on-action', 'action-hover'], ['page', 'text'], ['page', 'good'], ['page', 'late'], ['danger', 'danger-soft'],
+const ON: Array<[string, string]> = [['on-action', 'action'], ['on-action', 'action-hover'], ['page', 'text'], ['page', 'good'], ['page', 'late'], ['danger', 'danger-soft'], ['on-badge', 'badge'],
   ['chart-on-soft', 'chart-step-1'], ['chart-on-soft', 'chart-step-2'], ['chart-on-strong', 'chart-step-3'], ['chart-on-strong', 'chart-step-4'],
   ...[1, 2, 3, 4, 5].map((n): [string, string] => [`chart-on-cat-${n}`, `chart-cat-${n}`]), ['chart-on-none', 'chart-none']];
 // edges and bars need 3 to 1 to be seen
-const SEEN = ['edge', 'chart', 'chart-edge', 'chart-cat-1', 'chart-cat-2', 'chart-cat-3', 'chart-cat-4', 'chart-cat-5', 'focus-ring'];
+const SEEN = ['badge', 'edge', 'chart', 'chart-edge', 'chart-cat-1', 'chart-cat-2', 'chart-cat-3', 'chart-cat-4', 'chart-cat-5', 'focus-ring'];
 
 for (const [name, c] of [['light', light], ['dark', dark]] as const) {
   const faint: string[] = [];

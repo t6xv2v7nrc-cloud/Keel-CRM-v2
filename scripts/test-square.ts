@@ -32,6 +32,7 @@ const CIRCLES: Record<string, RegExp> = {
   'src/Shell.tsx': /h-\[34px\] w-\[34px\] .*font-semibold/, // your own initials
   'src/features/councils/parts.tsx': /width: size, height: size/, // a council's status dot
   'src/features/properties/ProviderTag.tsx': /keel-provider-dot/, // a provider's dot, like their pins
+  'src/components/ui/NewBadge.tsx': /className=\{`keel-new rounded-full/, // the red circle for something new (1 January 2027), the only round badge
 };
 const small = (s: string) => {
   const m = /\bh-(\[?[\d.]+(?:px\])?) w-(\[?[\d.]+(?:px\])?)/.exec(s);

@@ -358,6 +358,9 @@ export function describe(r: Pick<Receivable, 'kind' | 'payer' | 'amount' | 'due_
     r.sign_up_on === null ? ', due once they sign up' : waits ? ', due once the first month\'s rent is paid' : r.due_on ? `, due ${day(r.due_on)}` : ''}`;
 }
 
+/** What the timeline says when one is marked paid. moneyIn.ts looks for the same words. */
+export const paidLine = (r: Pick<Receivable, 'kind' | 'payer' | 'amount'>) => `${KIND_LABEL[r.kind]}${r.amount != null ? ` of ${moneyFee(r.amount)}` : ''} from ${r.payer} paid`;
+
 /** The WhatsApp message chasing a provider for a letting fee, from the team's wording. */
 export function feeChaseText(r: Receivable, provider: Pick<Provider, 'name' | 'contact_first_name'>, client: Pick<Applicant, 'full_name'>, myName: string | null,
   template = activeSettings().feeChaseMessage): string {

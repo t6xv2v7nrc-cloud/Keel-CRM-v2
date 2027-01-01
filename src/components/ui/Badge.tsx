@@ -31,7 +31,7 @@ export function StageWords({ stage }: { stage: ApplicantStage }) {
 }
 
 /** "New": a client who got in touch in the last 7 days. */
-export function NewBadge() {
+export function FreshWord() {
   return (
     <span title="Got in touch in the last 7 days"
       className="inline-flex items-center text-[13px] font-semibold text-[var(--new)]">

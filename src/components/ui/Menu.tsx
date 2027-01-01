@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { CountBadge } from './CountBadge';
+import { NewBadge } from './NewBadge';
 import { menuTotal } from '../../lib/places';
 import type { MenuItem } from '../../lib/places';
 
@@ -115,7 +116,7 @@ function Row({ item, onClose }: { item: MenuItem; onClose: () => void }) {
         {item.sub && <span className="mt-0.5 block text-[13px] leading-snug text-[var(--quiet)]">{item.sub}</span>}
       </span>
       {item.note && <span className="shrink-0 text-[13px] font-semibold text-[var(--new)]">{item.note}</span>}
-      <CountBadge badge={item.badge} />
+      {item.fresh ? <NewBadge n={item.fresh} where={item.label} /> : <CountBadge badge={item.badge} />}
     </>
   );
   const pick = () => { onClose(); item.onPick?.(); };

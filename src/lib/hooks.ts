@@ -20,7 +20,7 @@ import type {
 import { OUTREACH_WORDS } from './outreach';
 import { followUpFrom, PROVIDER_OFF, PROVIDER_ON, providerFor, providerNumber, REQUEST_LABEL, ruleRent, tagOf, withdrawnBySwitchOff } from './requests';
 import type { RuleRent } from './requests';
-import { basisWords, describe, KIND_LABEL, lettingFeeFor, rentOf, signingUpWith, signUpPatch, STATUS_LABEL, statusOnInvoice } from './money';
+import { basisWords, describe, KIND_LABEL, lettingFeeFor, paidLine, rentOf, signingUpWith, signUpPatch, STATUS_LABEL, statusOnInvoice } from './money';
 import { invoiceNumber, nextInvoiceAtLeast } from './invoice';
 import { CONTACT_KINDS, keptLastContacts, noteActivity } from './contacts';
 import { changedFields, changeWords } from './propertyEdit';
@@ -2343,7 +2343,7 @@ export function useSaveReceivable() {
       const how = basisWords(row);
       const body = !was ? `${describe(row)} added${how ? ` (${how})` : ''}`
         : was.status !== row.status
-          ? row.status === 'paid' ? `${KIND_LABEL[row.kind]}${sum} from ${payer} paid`
+          ? row.status === 'paid' ? paidLine(row)
             : row.status === 'chased' ? `Chased ${payer} for the ${what}${sum}`
             : row.status === 'submitted' ? `Incentive claim${sum} submitted to ${payer}`
             : row.status === 'declined' ? `${payer} declined the ${what}`

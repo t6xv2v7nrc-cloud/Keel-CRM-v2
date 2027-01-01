@@ -24,8 +24,8 @@ check('a client\'s page belongs to the Pipeline, an invoice to Finances', placeA
 // ── what a menu's button says ──
 const item = (label: string, count: number, late = false, counted = false) => ({ label, counted, badge: { count, late, what: 'to do' } });
 check('the button adds up what is inside', menuTotal([item('Finances', 7), item('Councils', 4), item('Nothing', 0), { label: 'Settings' }])?.count === 11);
-check('and is gold when any of it is late', menuTotal([item('Finances', 1, true), item('Councils', 4)])?.late === true && !menuTotal([item('Councils', 4)])?.late);
-check('something late with nothing to count does not turn it gold', !menuTotal([item('Finances', 0, true), item('Councils', 4)])?.late);
+check('and is red when any of it is late', menuTotal([item('Finances', 1, true), item('Councils', 4)])?.late === true && !menuTotal([item('Councils', 4)])?.late);
+check('something late with nothing to count does not turn it red', !menuTotal([item('Finances', 0, true), item('Councils', 4)])?.late);
 check('nothing inside, no number', menuTotal([item('Finances', 0), { label: 'Settings' }]) === undefined);
 check('the same thing is not counted twice', menuTotal([item('Owed', 3), item('Placements', 2, true, true)])?.count === 3 && menuTotal([item('Placements', 2, false, true)]) === undefined);
 
