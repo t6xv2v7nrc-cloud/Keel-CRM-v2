@@ -9,6 +9,8 @@ import type { OfficerRecord } from '../../lib/councils';
 import { councilOfEmail } from '../../lib/councilPlaces';
 import { NO_TYPE } from '../../lib/mailer';
 import type { Sendable } from '../../lib/mailer';
+import { areaDoubt } from '../../lib/lha';
+import { AreaChoices } from '../properties/Lha';
 import { mailAddress, mailRate } from '../../lib/mailerFormat';
 import { bedsOfType, TYPE_OPTIONS } from '../../lib/propertyEdit';
 import { useAddCouncilMailboxes, useSetOfficerStatus, useUpdateProperty } from '../../lib/hooks';
@@ -54,17 +56,18 @@ export function FoundMailboxes({ found }: { found: Unlisted[] }) {
 
 const propertyLink = (s: Sendable) => `/properties?q=${encodeURIComponent(s.property.address_line)}`;
 
-/** Homes that can go, but whose LHA area someone marked TBC: the rate printed is Keel's estimate from the postcode. */
+/** Homes that can go, but whose LHA area nobody is sure of: the rate printed is Keel's estimate until the right one is tapped. */
 export function CheckFirst({ list }: { list: Sendable[] }) {
   if (!list.length) return null;
   return (
     <Card fold="mailer.check" startsFolded>
-      <CardHeader title="LHA area to confirm" badge={{ count: list.length, what: 'to confirm' }} sub={`${plural(list.length, 'home')} marked TBC: the email prints Keel's estimate`} />
+      <CardHeader title="LHA area to confirm" badge={{ count: list.length, what: 'to confirm' }} sub={`${plural(list.length, 'home')} not certain: the email prints Keel's estimate`} />
       <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
         {list.map((s) => { const r = mailRate(s.property, s.checks); return (
-          <li key={s.property.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-3 text-[15px]">
+          <li key={s.property.id} className="flex flex-col items-start gap-1.5 py-3 text-[15px]">
             <Link to={propertyLink(s)} className="min-w-0 font-semibold text-[var(--action)] hover:underline">{mailAddress(s.property)}</Link>
-            <span className="text-[14px] text-[var(--quiet)]">Marked {s.property.lha_area}. Using {s.checks.lha?.area.brma}{r ? `, ${moneyExact(r.rate)}` : ''}</span>
+            <span className="text-[14px] text-[var(--quiet)]">{areaDoubt(s.property)?.why}{r ? ` The email prints ${moneyExact(r.rate)}.` : ''}</span>
+            <AreaChoices homes={[s.property]} options={areaDoubt(s.property)?.options ?? []} />
           </li>
         ); })}
       </ul>

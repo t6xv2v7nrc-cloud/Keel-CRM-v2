@@ -66,6 +66,8 @@ const PRIOR_WEIGHT = 10;
 const logit = (p: number) => Math.log(p / (1 - p));
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 const DAY = 86_400_000;
+/** The cap is known to apply, not only a question still to ask. */
+const CAPPED = /^The benefit cap applies/;
 
 /** What the chances rest on: Keel's own deals, each provider's record, and the incentives on Finances. */
 export function prospectContext(x: {
@@ -145,9 +147,9 @@ function prospectNow(m: RuledMatch, p: RuleProperty & Partial<Pick<Property, 'av
     else if (m.lha.gap <= -50) add(0.4, `${money(-m.lha.gap)} under their LHA`);
     else add(0.15, 'Within their LHA');
   } else add(-0.25, 'LHA not known');
-  const ambers = m.warnings.filter((w) => w.tone === 'amber' && !/benefit cap/i.test(w.words)).length;
-  if (ambers) add(-Math.min(0.6, 0.2 * ambers), ambers === 1 ? m.warnings.find((w) => w.tone === 'amber' && !/benefit cap/i.test(w.words))!.words : `${ambers} things to check`);
-  if (m.warnings.some((w) => /benefit cap/i.test(w.words))) add(-0.5, 'Benefit cap applies');
+  const ambers = m.warnings.filter((w) => w.tone === 'amber' && !CAPPED.test(w.words)).length;
+  if (ambers) add(-Math.min(0.6, 0.2 * ambers), ambers === 1 ? m.warnings.find((w) => w.tone === 'amber' && !CAPPED.test(w.words))!.words : `${ambers} things to check`);
+  if (m.warnings.some((w) => CAPPED.test(w.words))) add(-0.5, 'Benefit cap applies');
 
   // how far they have got with this very place
   const live = mine.filter((d) => isThis(d) && isLive(d)).sort((x, y) => (STEP_WEIGHT[y.status] ?? 0) - (STEP_WEIGHT[x.status] ?? 0))[0];

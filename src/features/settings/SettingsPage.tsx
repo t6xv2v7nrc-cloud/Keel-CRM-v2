@@ -255,6 +255,11 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           <div className="flex flex-wrap gap-2">
             <Toggle on={draft.ucOnlyCapFollowsLha} label="Follow their LHA where the property is" onChange={(v) => set('ucOnlyCapFollowsLha', v)} />
           </div>
+          <Row title="Limit for capped clients"
+            text="A client whose benefit cap is set to Capped is only offered homes up to this rent, or their LHA where that is lower, plus any top-up they said they can pay. PIP and LCWRA lift the cap. 0 turns the limit off.">
+            <NumberField label="Single, rent up to" prefix="£" value={draft.cappedRent.single} min={0} step={50} onChange={(v) => set('cappedRent', { ...draft.cappedRent, single: v })} />
+            <NumberField label="Couple or family, rent up to" prefix="£" value={draft.cappedRent.family} min={0} step={50} onChange={(v) => set('cappedRent', { ...draft.cappedRent, family: v })} />
+          </Row>
           <Row title="Budgets over the LHA"
             text="A client with PIP, LCWRA or work is offered homes over their LHA, up to the budget on their details, marked to check they can pay the rest. A top-up on their details counts instead when there is one. Off, only a top-up counts. Never for clients on UC alone.">
             <Switch on={draft.budgetOverLha} onChange={(v) => set('budgetOverLha', v)} label="Count their budget" />

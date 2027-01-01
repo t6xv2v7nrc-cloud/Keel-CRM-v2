@@ -111,7 +111,7 @@ check('only open tasks due by today count', load.find((r) => r.id === 'u1')?.tas
 const now = new Date();
 const good = (x: Partial<Applicant> = {}) => client({ phone: '07700900123', email: null, council: 'Harrow', household_type: 'single', adults: 1, children: 0, date_of_birth: '1980-01-01', age_band: null, on_uc: true, pip: null, lcwra: true, benefit_cap: 'not_capped', postcode_area: 'HA1',
   next_call_at: '2099-01-01', last_contact_at: ago(2), notes: null, requirements: null, ...x } as Partial<Applicant>);
-const fullHome = (x: Partial<Property> = {}) => home({ accommodation_type: 'self_contained', floor: 1, has_media: true, property_type: 'Studio', ...x });
+const fullHome = (x: Partial<Property> = {}) => home({ lha_area: 'North West London', accommodation_type: 'self_contained', floor: 1, has_media: true, property_type: 'Studio', ...x });
 const base = (x: Partial<HealthInput> = {}): HealthInput => ({
   applicants: [], deals: [], properties: [], providers: [provider], officers: [], placements: [], contactGaps: [], today, duplicateGroups: [], receivables: [], placementRows: [], contactAt: () => null,
   inbox: [{ id: 'w1', status: 'confirmed', created_at: ago(0.2), source_hint: 'website form' }], lastTick: ago(0.01), lha: { year: '2026 to 2027', rates: { Sample: [500.11, 900.22, 1100.33, 1300.44, 1500.55] }, source: { kind: 'database', url: 'https://www.gov.uk/x', effectiveFrom: '2026-04-01' } }, now, ...x });

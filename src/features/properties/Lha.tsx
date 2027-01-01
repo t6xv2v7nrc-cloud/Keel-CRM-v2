@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Icon, useToast } from '../../components/ui';
+import { Button, Icon, useToast } from '../../components/ui';
 import { useLhaDatabase, usePeople, useSaveSettings, useSetLhaArea, useSetPostcodeBrma, useSettings } from '../../lib/hooks';
 import { activeSettings } from '../../lib/settings';
 import {
-  areaSource, brmaGroups, districtFor, LHA_DIRECT_URL, lhaCheck, lhaSourceWords, lhaTable, lhaVerified, lhaWords, lookupPostcode, searchPlaces, sizeWords,
+  areaDoubt, areaSource, brmaGroups, districtFor, LHA_DIRECT_URL, lhaCheck, lhaSizeOf, lhaSourceWords, lhaTable, lhaVerified, lhaWords, lookupPostcode, overLha, rateFor, searchPlaces, sizeWords,
 } from '../../lib/lha';
 import type { LhaCheck, PostcodeLookup, PropertyForLha } from '../../lib/lha';
 import type { Property } from '../../lib/types';
-import { poundsAsGiven } from '../../lib/format';
+import { poundsAsGiven, poundsRounded } from '../../lib/format';
 
 const pounds = poundsAsGiven;
 
@@ -32,6 +32,49 @@ export function LhaChip({ property }: { property: PropertyForLha }) {
   );
 }
 
+/** The areas a home could be in, each with its LHA and what that makes the rent: tap the right one and it is settled. */
+export function AreaChoices({ homes, options }: { homes: Property[]; options: string[] }) {
+  const setLha = useSetLhaArea();
+  const { toast } = useToast();
+  const [p] = homes;
+  const size = lhaSizeOf(p);
+  const pick = (area: string) => setLha.mutate({ properties: homes, area }, {
+    onSuccess: () => toast(`${homes.length > 1 ? `${homes.length} homes` : p.address_line.split(',')[0]} set to ${area}`, 'success'),
+    onError: (e) => toast((e as Error).message, 'danger'),
+  });
+  const going = setLha.isPending ? setLha.variables?.area : null;
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`LHA area of ${p.address_line}`}>
+      {options.map((name) => {
+        const rate = size ? rateFor(name, size) : null;
+        const gap = rate !== null && p.rent_pcm != null ? p.rent_pcm - rate : null;
+        return (
+          <Button key={name} type="button" busy={going === name} disabled={setLha.isPending} onClick={() => pick(name)} className="min-h-0 max-w-full px-3 py-1.5 text-left text-[13px]">
+            <span>{name}{rate !== null && <span className="font-normal tabular-nums text-[var(--quiet)]">, {sizeWords(size!)} {pounds(rate)}{overLha(gap) ? `, rent ${poundsRounded(gap!)} over` : ''}</span>}</span>
+          </Button>
+        );
+      })}
+      <BrmaSelect value="" placeholder={options.length ? 'Another area…' : 'Pick its LHA area…'} label={`Another LHA area for ${p.address_line}`} onChange={(v) => { if (v) pick(v); }}
+        className="h-10 max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)] pointer-coarse:h-11" />
+      <a href={LHA_DIRECT_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-[36px] items-center gap-1 text-[13px] font-semibold text-[var(--action)] hover:underline">
+        Check {p.postcode?.trim() || 'it'} on LHA Direct <Icon name="arrowRight" size={12} className="-rotate-45" />
+      </a>
+    </div>
+  );
+}
+
+/** On a home whose LHA area nobody is sure of: why, and the areas it could be. Nothing once it is settled. */
+function AreaNotCertain({ property }: { property: Property }) {
+  const d = areaDoubt(property);
+  if (!d) return null;
+  return (
+    <div className="keel-note flex flex-col items-start gap-2 text-[14px]">
+      <span><strong className="font-semibold">LHA area not certain.</strong> {d.why}</span>
+      <AreaChoices homes={[property]} options={d.options} />
+    </div>
+  );
+}
+
 /** The LHA a home is measured against, with a way to correct its area. How far under or over is beside its rent (LhaChip). */
 export function LhaLine({ property }: { property: Property }) {
   const c = lhaCheck(property);
@@ -40,10 +83,13 @@ export function LhaLine({ property }: { property: Property }) {
 
   if (!c) {
     return (
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] text-[var(--quiet)]">
-        LHA: {property.postcode || property.borough ? 'size not known' : 'area not known (no postcode)'}
-        <button type="button" onClick={() => setEditing(true)} className="min-h-[28px] font-semibold text-[var(--action)] hover:underline">Set the LHA area</button>
-        {editing && <AreaEditor property={property} district={district} current={null} onClose={() => setEditing(false)} />}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] text-[var(--quiet)]">
+          LHA: {property.postcode || property.borough ? 'size not known' : 'area not known (no postcode)'}
+          <button type="button" onClick={() => setEditing(true)} className="min-h-[28px] font-semibold text-[var(--action)] hover:underline">Set the LHA area</button>
+          {editing && <AreaEditor property={property} district={district} current={null} onClose={() => setEditing(false)} />}
+        </div>
+        {!editing && <AreaNotCertain property={property} />}
       </div>
     );
   }
@@ -55,7 +101,7 @@ export function LhaLine({ property }: { property: Property }) {
         <span>{sizeWords(c.size)} LHA is <span className="font-medium tabular-nums text-[var(--text)]">{pounds(c.rate)}</span> in <span title={source}>{c.area.brma}</span>{c.area.how === 'estimated' ? ' (area estimated)' : ''}{!lhaVerified() && <span title={lhaSourceWords()}> (rate not checked)</span>}</span>
         {!editing && <button type="button" onClick={() => setEditing(true)} aria-label={`Change the LHA area, now ${c.area.brma}`} className="min-h-[28px] font-semibold text-[var(--action)] hover:underline">Change area</button>}
       </div>
-      {editing && <AreaEditor property={property} district={district} current={c.area.brma} onClose={() => setEditing(false)} />}
+      {editing ? <AreaEditor property={property} district={district} current={c.area.brma} onClose={() => setEditing(false)} /> : <AreaNotCertain property={property} />}
     </div>
   );
 }

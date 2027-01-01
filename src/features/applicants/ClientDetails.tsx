@@ -8,14 +8,15 @@ import type { HelpTopic } from '../../lib/help';
 import { useKeepEmail, useKeptEmails, usePeople, useProviders, useUpdateTriage } from '../../lib/hooks';
 import { activeSettings } from '../../lib/settings';
 import { computeTier, HOUSEHOLD_LABEL, tierLabel, tierNumbers, tierReason, tierStyle, URGENCY_LABEL, WORK_STATUS_LABEL } from '../../lib/tiering';
-import { benefitCapOf, effectiveTier } from '../../lib/search';
+import { benefitCapOf, effectiveTier, householdOf } from '../../lib/search';
+import { cappedRentFor } from '../../lib/propertyMatch';
 import { clientNeeds, selfContainedFrom, withSelfContained } from '../../lib/propertyMatch';
 import { householdCheck, rateOf, SAR_REASON_WORDS, sarSuggestion, tierNeeds } from '../../lib/clientProfile';
 import { bedsWords } from '../../lib/autoFill';
 import { sizeWords } from '../../lib/lha';
 import { useFold } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
-import { grouped, shortDate } from '../../lib/format';
+import { grouped, money, shortDate } from '../../lib/format';
 import { confidenceWord, readNotes } from '../../lib/readNotes';
 import { useStageChange } from './StageAsk';
 import { stageAgeWords } from '../../lib/stageRules';
@@ -229,8 +230,11 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
               {benefitCapOf(a).why ? (
                 <span className="text-[14px] text-[var(--text)]">Exempt: {benefitCapOf(a).why}</span>
               ) : (
-                <Choice value={a.benefit_cap ?? ''} options={[['', 'Not known'], ...Object.entries(CAP_WORDS)]}
-                  onChange={(v) => save({ benefit_cap: (v || null) as Applicant['benefit_cap'] }, `Benefit cap set to ${v ? CAP_WORDS[v].toLowerCase() : 'not known'}`)} />
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <Choice value={a.benefit_cap ?? ''} options={[['', 'Not known'], ...Object.entries(CAP_WORDS)]}
+                    onChange={(v) => save({ benefit_cap: (v || null) as Applicant['benefit_cap'] }, `Benefit cap set to ${v ? CAP_WORDS[v].toLowerCase() : 'not known'}`)} />
+                  {a.benefit_cap === 'capped' && cappedRentFor(householdOf(a)) !== null && <span className="text-[13px] text-[var(--quiet)]">Offered homes up to {money(cappedRentFor(householdOf(a))!)}</span>}
+                </span>
               )}
             </Row>
           )}

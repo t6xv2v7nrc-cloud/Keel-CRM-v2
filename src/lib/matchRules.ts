@@ -4,6 +4,9 @@
 //             rate, couples, 35 plus and SAR-exempt on the 1 bed rate, families by bedrooms. This wins for everyone,
 //             premium properties included; the rest are back-ups (and shown in red on Properties with "Show over LHA").
 //   UC alone  the limit for clients on UC alone (Team settings, £1,100), applied in propertyMatch.ts.
+//   the cap   a client the benefit cap applies to is held to the lower of their LHA and Team settings' limit for capped
+//             clients (£1,100 as standard), plus any top-up, whatever the switches say. Not recorded yet, a home over it
+//             is offered with an amber to ask first.
 //   kind      a shared kitchen or HMO room never goes to a couple or a family; for an under-35 on the shared rate the
 //             LHA rule keeps it within that rate. A property marked as suiting some clients goes only to those.
 //   size      a family is never offered fewer bedrooms than they asked for or, when they did not say, than their
@@ -44,11 +47,11 @@
 import type { Applicant, Deal, Property, Provider, Receivable } from './types';
 import type { CouncilScheme } from './councils';
 import { boroughOf } from './councils';
-import { accessOf, bestFew, brief, clientNeeds, floorOf, placeFacts, scoreAnyway, scoreMatch } from './propertyMatch';
+import { accessOf, bestFew, brief, cappedRentFor, clientNeeds, floorOf, placeFacts, scoreAnyway, scoreMatch } from './propertyMatch';
 import type { Match, PropertyLike, ScoreStop, Strength } from './propertyMatch';
 import { rateOf } from './clientProfile';
 import { accommodationOf, inGreaterLondon } from './propertyChecks';
-import { brmaOfDistrict, brmasOfBorough, lhaCheck, lhaSizeOf, lhaTable, lhaVersion, londonBrmas, overLha, rateFor, sizeWords } from './lha';
+import { areaDoubt, brmaOfDistrict, brmasOfBorough, lhaCheck, lhaSizeOf, lhaTable, lhaVersion, londonBrmas, overLha, rateFor, sizeWords } from './lha';
 import type { LhaSize, LhaTable, PropertyForLha } from './lha';
 import { feeFrom, fromHousingOfficer, rentOf, usualFee } from './money';
 import { providerFor } from './requests';
@@ -74,18 +77,18 @@ export type RuleProperty = PropertyLike & {
   | 'landlord_criteria' | 'bills_status' | 'bills' | 'bills_included' | 'not_ready_at' | 'not_ready_note'>>;
 
 export type Hidden = 'turned_down' | 'stairs' | 'wants_1bed' | 'one_room' | 'household' | 'size' | 'kind' | 'suits' | 'female_only' | 'landlord_criteria'
-  | 'outside_london' | 'too_far' | ScoreStop;
+  | 'outside_london' | 'too_far' | 'over_cap' | ScoreStop;
 export const HIDDEN_WORDS: Record<Hidden, string> = {
   turned_down: 'in a building they turned down', stairs: 'upstairs with no lift',
   wants_1bed: 'a studio or room, they asked for a bedroom', one_room: 'a studio or room, two or more adults',
   household: 'who is moving in not recorded', size: 'too small', too_big: 'bigger than they need', shared: 'shared, they want their own', kind: 'shared, not for their household',
   suits: 'marked for other clients', female_only: 'not women only', landlord_criteria: "outside the landlord's rules",
   area: 'outside the areas they want', outside_london: 'outside London', too_far: 'too far from who they must live near',
-  over_lha: 'over their LHA', over_budget: 'over their budget', unsure: 'not enough known to say',
+  over_lha: 'over their LHA', over_cap: 'over what the benefit cap leaves', over_budget: 'over their budget', unsure: 'not enough known to say',
 };
 /** Each rule as a button to let it go. */
 export const RULE_LABEL: Record<Hidden, string> = {
-  over_lha: 'Over their LHA', over_budget: 'Over their budget', area: 'Other areas', outside_london: 'Outside London', too_far: 'Too far away',
+  over_lha: 'Over their LHA', over_cap: 'Over the benefit cap', over_budget: 'Over their budget', area: 'Other areas', outside_london: 'Outside London', too_far: 'Too far away',
   size: 'Too small', too_big: 'Bigger than they need', wants_1bed: 'Smaller than they asked', one_room: 'One room for two adults', household: 'Household not recorded',
   shared: 'Shared kitchen or bathroom', kind: 'Shared, for a couple or family', stairs: 'Upstairs, no lift', suits: 'Marked for other clients',
   female_only: 'Not women only', landlord_criteria: "Landlord's rules", turned_down: 'Buildings they turned down', unsure: 'Not enough known',
@@ -314,22 +317,38 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
       warnings.push({ tone: 'amber', words: 'Age not known: ask it, it sets their LHA' });
     }
   }
-  if (benefitCapOf(a).status === 'capped') warnings.push({ tone: 'amber', words: 'The benefit cap applies: check the rent is covered' });
+
+  // the benefit cap: the limit in Team settings, however high the LHA is there. Never shown over it, whatever the switch
+  // says. Not recorded, it is a question to ask first, never a reason to hide a home
+  const cap = capFitOf(p, a, facts);
+  if (cap && cap.over > 0 && cap.known
+    && (out = hide('over_cap', `${money(cap.rent)}: the benefit cap applies, so up to ${money(cap.limit)}${cap.topUp > 0 ? ` and their ${money(cap.topUp)} top-up` : ''}`, lha))) return out;
+  if (cap?.known) warnings.push({ tone: 'amber', words: 'The benefit cap applies: check the rent is covered' });
+  else if (cap && cap.over > 0) warnings.push({ tone: 'amber', words: `Ask if the benefit cap applies: if it does, this is ${money(cap.over)} over their limit` });
 
   // held back by hand (0025, refinement item 6): still listed, so nobody is surprised, but never sent until marked ready
   if (p.not_ready_at) warnings.unshift({ tone: 'red', words: `Not ready to send${p.not_ready_note?.trim() ? `: ${p.not_ready_note.trim()}` : ''}` });
   // still free? a property not confirmed in the last 7 days is checked before it is offered (0031)
   const stale = staleAvailability(p, opts.today ?? todayIso());
   if (stale) warnings.unshift({ tone: 'red', words: stale });
+  // its LHA rests on which area it is in: say so while nobody is sure
+  if (areaUnsure(p)) warnings.push({ tone: 'amber', words: areaUnsure(p)! });
   // photos or a video to send with it (0032)
   if (!hasMedia(p) && ('has_media' in p || 'photo_urls' in p)) warnings.push({ tone: 'amber', words: 'No photos or video: get them before sending' });
   return { hidden: null, why: null, warnings, lha, travel, stops };
 }
 
-/** Whether a warning is about the home itself (not confirmed, no photos, held back) rather than this client: the home says
+/** "LHA area not certain: it could be Outer South London or Outer South West London", while nobody has settled it. */
+export function areaUnsure(p: PropertyForLha): string | null {
+  const d = areaDoubt(p);
+  if (!d || d.kind === 'missing') return null;
+  return d.kind === 'open' && d.options.length > 1 && /^It could be/.test(d.why) ? `LHA area not certain: it could be ${d.options.join(' or ')}` : `LHA area not certain: ${d.using} is Keel's estimate`;
+}
+
+/** Whether a warning is about the home itself (not confirmed, no photos, its LHA area, held back) rather than this client: the home says
  *  those once, so they are not repeated on every client under it. */
 export const aboutTheHome = (w: Warning, p: RuleProperty, today = todayIso()): boolean =>
-  w.words === staleAvailability(p, today) || w.words.startsWith('No photos or video') || w.words.startsWith('Not ready to send');
+  w.words === staleAvailability(p, today) || w.words.startsWith('No photos or video') || w.words.startsWith('LHA area not certain') || w.words.startsWith('Not ready to send');
 
 // ── Helpers for the rules ──────────────────────────────────────────
 
@@ -347,6 +366,33 @@ export function lhaFitOf(p: PropertyForLha, a: Applicant, facts = rateOf(a)): Lh
   const gap = round2(check.rent - rate);
   const withinTopUp = overLha(gap) && gap <= topUp;
   return { brma: check.area.brma, size, rate, rent: check.rent, gap, theirs: theirs !== null, topUp, withinTopUp, budget: withinTopUp ? reach : null };
+}
+
+export interface CapFit {
+  /** the cap is recorded as applying; false when it is not known for a client on UC alone */
+  known: boolean;
+  rent: number;
+  /** the most a capped client's rent can be (Team settings `cappedRent`) */
+  limit: number;
+  /** what they said they can add on top */
+  topUp: number;
+  /** the rent over the limit and that top-up; 0 when it is within them */
+  over: number;
+}
+
+/** A home's rent against the benefit cap. Null when the cap does not apply to them, there is no limit set, or the rent is
+ *  not known. */
+export function capFitOf(p: PropertyForLha, a: Applicant, facts = rateOf(a)): CapFit | null {
+  const status = benefitCapOf(a).status;
+  const known = status === 'capped';
+  // not recorded: only someone on UC alone could be capped, and only once the answer can be recorded (0023)
+  if (!known && (status !== null || !('benefit_cap' in a) || !benefitsOf(a).some((b) => b.key === 'uc') || isWorking(a))) return null;
+  const limit = cappedRentFor(facts.household.value);
+  const rent = lhaCheck(p)?.rent ?? p.rent_pcm ?? null;
+  if (limit === null || rent === null) return null;
+  const reach = clientNeeds(a).budgetReach;
+  const topUp = Math.max(0, a.max_top_up ?? (reach !== null ? round2(reach - limit) : 0));
+  return { known, rent, limit, topUp, over: Math.max(0, round2(rent - limit - topUp)) };
 }
 
 const daysBetween = (from: string, to: string) =>
@@ -521,6 +567,8 @@ function elsewhereRank(p: RuleProperty, a: Applicant): number {
 /** More than this over their LHA is a lot to find each month, whatever budget they gave: last among what they can pay, and
  *  never "comes close". */
 const STRETCH = 400;
+/** More than this over what the benefit cap leaves them never "comes close": a council seldom covers more. */
+const CAP_STRETCH = 250;
 
 /** Where a property sits on a client's list, compared key by key (refinement item 2, then B10): affordable first
  *  (within the LHA they are paid there, their top-up or their budget, a stretch after the rest); a known size, when they asked for one; for step-free clients, a
@@ -681,19 +729,22 @@ export function letGo<T>(items: T[], stopsOf: (t: T) => Stop[], off: ReadonlySet
 export interface CloseMatch<P extends RuleProperty> { property: P; match: RuledMatch; hidden: Hidden; ask: string }
 
 /** When nothing fits: the few homes with one thing in the way that a question could settle, each with what to ask. Who is
- *  moving in first, then the least over their LHA, then another area. Never one over the LHA of someone on UC alone. These
+ *  moving in first, then the least over their LHA, then a little over what the benefit cap leaves, then another area.
+ *  Never one over the LHA of someone on UC alone. These
  *  are not matches: they are never recommended, counted or sent in one go. */
 export function closeMatches<P extends RuleProperty>(a: Applicant, properties: P[], opts: RuleOptions = {}, most = 4): CloseMatch<P>[] {
   const need = clientNeeds(a);
-  const order: Hidden[] = ['household', 'over_lha', 'area'];
+  const order: Hidden[] = ['household', 'over_lha', 'over_cap', 'area'];
   const found: CloseMatch<P>[] = [];
   for (const { property, match } of backupsForApplicant(a, properties, opts)) {
     if (match.stops.length !== 1 || property.not_ready_at) continue;
     const hidden = match.stops[0].rule;
     if (!order.includes(hidden)) continue;
     if (hidden === 'over_lha' && (!match.lha || need.capFollowsLha || match.lha.gap > STRETCH)) continue;
+    const cap = hidden === 'over_cap' ? capFitOf(property, a) : null;
+    if (hidden === 'over_cap' && (!cap || cap.over > CAP_STRETCH)) continue;
     const rent = match.lha?.rent ?? property.rent_pcm ?? null;
-    const ask = hidden === 'household' ? `${placeFacts(property).beds ?? 2} bed: ask who is moving in`
+    const ask = cap ? `${money(cap.over)} over what the benefit cap leaves them: ask if the council can help with the rest` : hidden === 'household' ? `${placeFacts(property).beds ?? 2} bed: ask who is moving in`
       : hidden === 'over_lha' ? `${money(match.lha!.gap)} over ${match.lha!.theirs ? 'their' : 'the'} LHA${need.budget && rent !== null && rent <= need.budget
         ? `, within their ${money(need.budget)} budget: ask if they have PIP, LCWRA or work` : ': ask what they can add each month'}`
       : `In ${match.lha?.brma ?? 'another area'}: ask if they would live there`;

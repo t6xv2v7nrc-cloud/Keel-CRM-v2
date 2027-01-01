@@ -158,6 +158,13 @@ function ucOnlyCap(a: Applicant): number | null {
   return cap;
 }
 
+/** The most a client's rent can be once the benefit cap applies, by who is moving in (Team settings `cappedRent`); null
+ *  when no limit is set. `capFitOf` in matchRules holds homes to it. */
+export function cappedRentFor(household: HouseholdKey | null): number | null {
+  const c = activeSettings().cappedRent;
+  return (household === 'couple' || household === 'family' ? c.family : c.single) || null;
+}
+
 /** The rent a client can go up to over their LHA, from the budget they gave: only with money besides UC (PIP, LCWRA or
  *  work), only while no top-up is recorded (that is the exact answer), and only with the switch on in Team settings. */
 function budgetReach(a: Applicant): number | null {

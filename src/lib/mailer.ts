@@ -21,7 +21,7 @@ import type { MailingList, OfficerRecord, OfficerSend } from './councils';
 import { boroughOf, bulkSendsIn30, focusRank, mailingList, recordFor } from './councils';
 import { checksFor, floorWords, sendBlockers } from './propertyChecks';
 import type { Checks } from './propertyChecks';
-import { lhaAreaFor, lhaSizeOf, lhaVerified, overLha } from './lha';
+import { areaDoubt, lhaAreaFor, lhaSizeOf, lhaVerified, overLha } from './lha';
 import { activeSettings } from './settings';
 import { availabilityOf, daysSinceConfirmed } from './recheck';
 import { againstWords, mailAddress, mailBills, mailRate, mailType } from './mailerFormat';
@@ -47,7 +47,7 @@ export interface Sendable {
   place: string;
   /** the rent is at least £1 over the LHA for its size there (sent marked red) */
   over: boolean;
-  /** its LHA area is still marked TBC on the property, so the rate printed is Keel's estimate from its postcode */
+  /** nobody is sure of its LHA area (`areaDoubt`), so the rate printed is Keel's estimate from its postcode */
   lhaGuess: boolean;
 }
 
@@ -79,7 +79,7 @@ export function sendables(properties: Property[], today = todayIso()): Sendable[
     if (activeSettings().availability.holdBack && availabilityOf(property, today) === 'long') blockers.push(`Not confirmed as available for ${daysSinceConfirmed(property, today)} days: ask the supplier`);
     const borough = boroughOfProperty(property);
     const place = borough ?? (property.area && !/^london$/i.test(property.area) ? property.area : null) ?? canonicalBorough(property.borough) ?? checks.lha?.area.brma ?? 'Outside London';
-    return { property, checks, blockers, borough, place, over: overLha(mailRate(property, checks)?.gap ?? null), lhaGuess: /\bTBC\b/i.test(property.lha_area ?? '') };
+    return { property, checks, blockers, borough, place, over: overLha(mailRate(property, checks)?.gap ?? null), lhaGuess: areaDoubt(property) !== null };
   }).sort((x, y) => Number(x.over) - Number(y.over));
 }
 

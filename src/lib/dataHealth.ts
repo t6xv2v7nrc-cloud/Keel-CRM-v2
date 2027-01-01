@@ -23,12 +23,12 @@ import { emailsToFix } from './emailsToFix';
 import { gapsOf } from './prospects';
 import { gapWords } from './clientProfile';
 import { isActive, isHoused, isIced, receivedAt, stillToHouse } from './search';
-import { hasNumber, homesToFix, noFloor, noKitchen, noMedia, oddRents, PROPERTY_FIXES, sameAddress, statusClashes } from './propertyHealth';
+import { areasDisagree, hasNumber, homesToFix, noFloor, noKitchen, noMedia, oddRents, PROPERTY_FIXES, sameAddress, statusClashes } from './propertyHealth';
 import type { PropertyFix } from './propertyHealth';
 import { daysSinceConfirmed } from './recheck';
 import { isOpen, awaitingSignUp } from './money';
 import { quietOf } from './buckets';
-import { lhaLooksRounded, lhaSourceWords, lhaTable, lhaVerified } from './lha';
+import { areaDoubt, lhaAreaFor, lhaLooksRounded, lhaSourceWords, lhaTable, lhaVerified, sectorOf } from './lha';
 import type { LhaTable } from './lha';
 import { sensitiveIn, sensitiveWords } from './sensitive';
 import { okKey } from './healthOk';
@@ -226,7 +226,7 @@ export function keelFacts(x: Pick<HealthInput, 'inbox' | 'lastTick' | 'lha' | 'n
 // ── The checks ──────────────────────────────────────────────────────
 
 const STATUS_WORDS: Record<Property['status'], string> = { void: 'available', under_offer: 'under offer', let: 'let', withdrawn: 'withdrawn' };
-const HOME_LEVEL: Record<PropertyFix, HealthLevel> = { status: 'costing', long: 'costing', stale: 'slowing', provider: 'slowing', type: 'costing', rent: 'costing', area: 'costing' };
+const HOME_LEVEL: Record<PropertyFix, HealthLevel> = { status: 'costing', long: 'costing', stale: 'slowing', provider: 'slowing', type: 'costing', rent: 'costing', area: 'costing', doubt: 'costing' };
 
 /** Every check with what it found, the ones with nothing wrong too. */
 export function healthChecks(x: HealthInput): HealthCheck[] {
@@ -288,8 +288,10 @@ export function healthChecks(x: HealthInput): HealthCheck[] {
   const pounds = (n: number) => `${poundsRounded(n)} pcm`;
   const clash = new Map(statusClashes(x.properties, x.deals).map((k) => [k.property.id, k]));
   for (const f of PROPERTY_FIXES) add('Homes', `home_${f.key}`, HOME_LEVEL[f.key], f.label, f.why, homesToFix(f.key, x.properties, { providers: x.providers, deals: x.deals, today }).map((p) => ({ ...h(p,
-    f.key === 'status' ? clash.get(p.id)?.why ?? f.why : f.key === 'stale' || f.key === 'long' ? `Not confirmed for ${plural(daysSinceConfirmed(p, today), 'day')}` : f.key === 'rent' && p.rent_text ? `It says "${p.rent_text}"` : f.label),
+    f.key === 'status' ? clash.get(p.id)?.why ?? f.why : f.key === 'stale' || f.key === 'long' ? `Not confirmed for ${plural(daysSinceConfirmed(p, today), 'day')}` : f.key === 'rent' && p.rent_text ? `It says "${p.rent_text}"` : f.key === 'doubt' ? areaDoubt(p)!.why : f.label),
     ...(f.key === 'status' && clash.has(p.id) ? { suggest: { words: `Mark as ${STATUS_WORDS[clash.get(p.id)!.to]}`, patch: { status: clash.get(p.id)!.to } } } : {}) })));
+  add('Homes', 'home_area_two', 'slowing', 'Near each other, in different LHA areas', 'Both can be right, as an area can end in the middle of a postcode', areasDisagree(x.properties).map(({ property: p, options }) =>
+    h(p, `Set to ${lhaAreaFor(p)!.brma}. Another home in ${sectorOf(p.postcode ?? '') ?? sectorOf(p.address_line)} is set to ${options.filter((o) => o !== lhaAreaFor(p)?.brma).join(' and ')}`)), true);
   add('Homes', 'home_twice', 'slowing', 'The same address twice', 'Clients could be sent the same home as two', sameAddress(x.properties).map((g) => h(g[0], `On the list ${g.length === 2 ? 'twice' : `${g.length} times`}${hasNumber(g[0]) ? '' : ', with no door number: if they are two homes, add their numbers'}`, markOf(...g.map((p) => p.id).sort()), g.slice(1).map((p) => p.id))), true);
   add('Homes', 'home_odd_rent', 'costing', 'Rent far from others like it', 'Usually a typing mistake, and it hides the home from the right clients', oddRents(x.properties).map((r) => h(r.property, `${pounds(r.rent)}, others like it are about ${pounds(r.usual)}`, markOf(r.rent))), true);
   add('Homes', 'home_kitchen', 'slowing', 'Kind of kitchen not recorded', 'Own or shared decides who it suits', noKitchen(x.properties).map((p) => h(p, 'Own kitchen, shared kitchen or a room')));
@@ -430,6 +432,8 @@ const IN_WORDS: Record<string, [one: string, more: string]> = {
   home_type: ['home has no type', 'homes have no type'],
   home_rent: ['home has no rent', 'homes have no rent'],
   home_area: ['home has no LHA area', 'homes have no LHA area'],
+  home_doubt: ['home has an LHA area nobody is sure of', 'homes have an LHA area nobody is sure of'],
+  home_area_two: ['home is set to a different LHA area from one nearby', 'homes are set to different LHA areas from ones nearby'],
   home_twice: ['address is on the list twice', 'addresses are on the list twice'],
   home_odd_rent: ['rent is far from others like it', 'rents are far from others like them'],
   home_kitchen: ['home has no kitchen recorded', 'homes have no kitchen recorded'],

@@ -46,7 +46,8 @@ check('marked not ready by hand: held back, with why', of(held).blockers.some((b
 check('kind of home not known: held back, saying so', sendables([prop({ property_type: null, bedrooms: null })], today)[0].blockers.join() === NO_TYPE);
 check('notes that say the address is confidential: never sent', sendables([prop({ notes: 'DV placement, address confidential' })], today)[0].blockers.length === 1 && sendables([prop({ notes: 'Do not advertise' })], today)[0].blockers.length === 1
   && sendables([prop({ notes: 'Rent at LHA. Advertised with others' })], today)[0].blockers.length === 0);
-check('an LHA area still marked TBC is flagged', sendables([prop({ lha_area: 'TBC: one or the other' })], today)[0].lhaGuess && !of(good).lhaGuess);
+check('an LHA area nobody is sure of is flagged: marked TBC, or only estimated', sendables([prop({ lha_area: 'TBC: one or the other' })], today)[0].lhaGuess && sendables([prop({ lha_area: null })], today)[0].lhaGuess);
+check('one set by hand is not', !sendables([prop({ lha_area: 'North West London' })], today)[0].lhaGuess);
 check('no LHA area: held back, saying what to do', of(nowhere).blockers.some((b) => /LHA area not known/.test(b)));
 
 check('built-in LHA rates: the Mailer will not send', !mailerReady().ok && /gov\.uk/.test(mailerReady().why ?? ''));

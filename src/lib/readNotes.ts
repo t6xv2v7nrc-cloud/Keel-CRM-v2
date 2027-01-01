@@ -7,7 +7,8 @@
 import type { Applicant } from './types';
 import { areasIn, boroughOfArea, canonicalBorough } from './london';
 import { HOUSEHOLD_LABEL, URGENCY_LABEL, URGENCY_RANK, WORK_STATUS_LABEL } from './tiering';
-import { clientNeeds } from './propertyMatch';
+import { cappedRentFor, clientNeeds } from './propertyMatch';
+import { benefitCapOf } from './search';
 import { grouped, poundsRounded } from './format';
 
 export interface Evidence { before: string; match: string; after: string }
@@ -455,7 +456,9 @@ function readNotesNow(a: Applicant): NotesReading {
   }
   if (need.askNames.length) understood.push(`Wants ${need.askNames.slice(0, 3).join(', ')}`);
   if (need.flexible) understood.push('Open to any area');
-  if (need.rentCap !== null) understood.push(need.capFollowsLha ? 'Up to their LHA (on UC alone)' : `Up to £${grouped(need.rentCap)} (on UC alone)`);
+  const capped = benefitCapOf(a).status === 'capped' ? cappedRentFor(need.household) : null;
+  if (capped !== null) understood.push(`Up to £${grouped(capped)} (benefit cap)`);
+  else if (need.rentCap !== null) understood.push(need.capFollowsLha ? 'Up to their LHA (on UC alone)' : `Up to £${grouped(need.rentCap)} (on UC alone)`);
   if (need.selfContained) understood.push('Nothing shared (no rooms or en-suites)');
   if (need.needsStepFree) understood.push('Ground floor or step-free');
 

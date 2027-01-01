@@ -284,7 +284,7 @@ export function MailerView({ list, data }: { list: Sendable[]; data: CouncilData
             <div className="flex flex-col gap-3">
                 {over > 0 && !partner && <Note tone="danger"><strong className="font-semibold">{plural(over, 'home')} over the LHA</strong>: the email shows each rate and how far over.</Note>}
                 {outside > 0 && toLondon && <Note tone="note">{plural(outside, 'home')} outside Greater London going to London councils, by your choice.</Note>}
-                {guesses.length > 0 && <Note tone="note">{guesses.length === 1 ? '1 home has' : `${guesses.length} homes have`} an LHA area marked TBC, so the rate printed is Keel's estimate: {guesses.slice(0, 3).map((s) => mailAddress(s.property).split(',')[0]).join('; ')}{guesses.length > 3 ? ` and ${guesses.length - 3} more` : ''}.</Note>}
+                {guesses.length > 0 && <Note tone="note">{guesses.length === 1 ? '1 home has' : `${guesses.length} homes have`} an LHA area nobody has confirmed, so the rate printed is Keel's estimate: {guesses.slice(0, 3).map((s) => mailAddress(s.property).split(',')[0]).join('; ')}{guesses.length > 3 ? ` and ${guesses.length - 3} more` : ''}.</Note>}
                 {done ? (
                   <p className="keel-rise m-0 flex items-start gap-2 text-[16px] font-semibold text-[var(--good)]"><Icon name="check" size={20} strokeWidth={2.6} className="mt-0.5 shrink-0" />Sent and recorded at {clockTime(done.at)}, to {plural(done.n, 'address', 'addresses')}. Replies show under Past mailers.</p>
                 ) : (

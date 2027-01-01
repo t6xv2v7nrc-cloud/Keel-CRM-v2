@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
-import { useCouncilSchemes, useProperties, useUpdateTriage } from '../../lib/hooks';
+import { useCouncilSchemes, useMatchOptions, useProperties, useUpdateTriage } from '../../lib/hooks';
 import { openCard, useFold } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
 import { matchingGaps, profileOf, RATE_TYPE_WORDS, SAR_REASON_WORDS, sarSuggestion } from '../../lib/clientProfile';
@@ -19,10 +19,11 @@ const SOURCE_WORDS: Record<Source, string> = { recorded: 'recorded', read: 'read
 export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
   const { data: properties = [] } = useProperties();
   const { schemes } = useCouncilSchemes();
+  const rules = useMatchOptions();
   const triage = useUpdateTriage();
   const { toast } = useToast();
   const fold = useFold(clientFold('profile'), false);
-  const p = useMemo(() => profileOf(a, { properties, schemes }), [a, properties, schemes]);
+  const p = useMemo(() => profileOf(a, { properties, schemes, rules }), [a, properties, schemes, rules]);
   const gaps = useMemo(() => matchingGaps(a), [a]);
   const sar = useMemo(() => sarSuggestion(a), [a]);
   const toDetails = () => {
@@ -99,8 +100,8 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
               extra={p.rateType.value ? RATE_TYPE_WORDS[p.rateType.value] : p.size.why} />
             <Fact label="Benefits" known={{ value: 1, how: 'recorded' }} hideSource
               value={[p.benefits.uc ? 'UC' : p.benefits.uc === false ? 'Not on UC' : 'UC not known', p.benefits.pip ? 'PIP' : null, p.benefits.lcwra ? 'LCWRA' : null,
-                p.benefits.working ? 'working' : null, p.benefits.rentCap != null ? (p.benefits.capFollowsLha ? 'on UC alone, so up to their LHA' : `on UC alone, so up to ${money(p.benefits.rentCap)}`) : null,
-                p.benefits.cap === 'capped' ? 'benefit cap applies' : p.benefits.cap === 'exempt' ? `exempt from the benefit cap${p.benefits.capWhy ? ` (${p.benefits.capWhy})` : ''}` : p.benefits.cap === 'not_capped' ? 'not capped' : null].filter(Boolean).join(', ')} />
+                p.benefits.working ? 'working' : null, p.benefits.rentCap == null ? null : p.benefits.capLimit != null ? 'on UC alone' : p.benefits.capFollowsLha ? 'on UC alone, so up to their LHA' : `on UC alone, so up to ${money(p.benefits.rentCap)}`,
+                p.benefits.cap === 'capped' ? (p.benefits.capLimit != null ? `benefit cap applies, so rent up to ${money(p.benefits.capLimit)}, or their LHA where that is lower` : 'benefit cap applies') : p.benefits.cap === 'exempt' ? `exempt from the benefit cap${p.benefits.capWhy ? ` (${p.benefits.capWhy})` : ''}` : p.benefits.cap === 'not_capped' ? 'not capped' : null].filter(Boolean).join(', ')} />
             <Fact label="Wants" known={{ value: 1, how: 'read' }} hideSource
               value={[p.wants.beds, p.wants.areas.length ? p.wants.areas.slice(0, 4).join(', ') : p.wants.anywhere ? 'anywhere' : null,
                 p.wants.selfContained ? 'nothing shared' : null, p.wants.stepFree ? 'step-free' : null].filter(Boolean).join(', ') || null} />
@@ -123,11 +124,14 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
                 {p.places.map((x) => (
                   <li key={x.brma} className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
                     <span className="font-medium text-[var(--text)]">{x.focus ? '★ ' : ''}{x.brma}</span>
-                    {x.rate != null && <span className="tabular-nums text-[13px] text-[var(--quiet)]">LHA {money(x.rate)}</span>}
+                    {x.rate != null && (
+                      <span className="tabular-nums text-[13px] text-[var(--quiet)]">LHA {money(x.rate)}{p.benefits.capLimit !== null && x.rate > p.benefits.capLimit && `, capped at ${money(p.benefits.capLimit)}`}</span>
+                    )}
                     <span className={x.fits ? 'text-[var(--good)]' : 'text-[var(--quiet)]'}>
                       {x.fits ? `${x.fits} ${x.fits === 1 ? 'property fits' : 'properties fit'}` : 'nothing in stock fits yet'}
                     </span>
                     {x.best && <span className="min-w-0 text-[13px] text-[var(--quiet)]">cheapest {x.best.address.split(',')[0]} at {money(x.best.rent)}</span>}
+                    {x.unsure > 0 && <span className="keel-due text-[13px]">{x.unsure === x.fits ? (x.fits === 1 ? 'its LHA area is not certain' : 'their LHA areas are not certain') : `${x.unsure} with an LHA area not certain`}</span>}
                   </li>
                 ))}
               </ul>
