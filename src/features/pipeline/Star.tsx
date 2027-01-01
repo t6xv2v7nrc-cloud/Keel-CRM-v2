@@ -18,7 +18,7 @@ export function StarButton({ applicant, size = 18, className = '' }: { applicant
   return (
     <button type="button" onClick={flip} aria-pressed={on} aria-label={on ? `Unstar ${first}` : `Star ${first}`}
       title={on ? 'Starred: pinned to the top of your Pipeline. Tap to unstar.' : 'Star: pin to the top of your Pipeline'}
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition-colors hover:bg-[var(--surface-2)] ${on ? 'text-[var(--accent)]' : 'text-[var(--line-strong)] hover:text-[var(--ink-muted)]'} ${className}`}>
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-md transition-colors hover:bg-[var(--soft)] ${on ? 'text-[var(--action)]' : 'text-[var(--edge)] hover:text-[var(--quiet)]'} ${className}`}>
       <Icon name="star" size={size} filled={on} strokeWidth={on ? 1.6 : 1.9} className={popped && on ? 'keel-pop' : ''} />
     </button>
   );

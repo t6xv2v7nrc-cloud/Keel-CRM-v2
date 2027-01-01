@@ -36,17 +36,17 @@ export function Backups<T>({ load, stopsOf, idOf, what, sub, start = [], startOp
   return (
     <section>
       <button type="button" onClick={() => setOpened(!open)} aria-expanded={open} className="flex min-h-[44px] w-full items-center gap-2 py-2 text-left">
-        <Icon name="chevronDown" size={16} className={`shrink-0 text-[var(--ink-muted)] transition-transform ${open ? '' : '-rotate-90'}`} />
+        <Icon name="chevronDown" size={16} className={`shrink-0 text-[var(--quiet)] transition-transform ${open ? '' : '-rotate-90'}`} />
         <span className="min-w-0 flex-1 text-[14px]">
-          <span className="font-medium text-[var(--ink)]">{what === 'homes' ? 'Back-up homes' : 'Back-up clients'}</span>
-          {sub && <span className="text-[var(--ink-muted)]"> · {sub}</span>}
+          <span className="font-medium text-[var(--text)]">{what === 'homes' ? 'Back-up homes' : 'Back-up clients'}</span>
+          {sub && <span className="text-[var(--quiet)]"> · {sub}</span>}
         </span>
       </button>
       {open && (
         <div className="flex flex-col gap-3 pb-1">
-          {rules.length === 0 ? <p className="m-0 text-[13px] text-[var(--ink-muted)]">Nothing is being held back.</p> : (
+          {rules.length === 0 ? <p className="m-0 text-[13px] text-[var(--quiet)]">Nothing is being held back.</p> : (
             <>
-              <p className="m-0 text-[13px] text-[var(--ink-muted)]">Tap what you are happy to let go. The number is how many more {what} it brings in.</p>
+              <p className="m-0 text-[13px] text-[var(--quiet)]">Tap what you are happy to let go. The number is how many more {what} it brings in.</p>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Rules to let go">
                 {rules.map((r) => {
                   const on = off.has(r.rule);
@@ -54,14 +54,14 @@ export function Backups<T>({ load, stopsOf, idOf, what, sub, start = [], startOp
                     <button key={r.rule} type="button" aria-pressed={on} onClick={() => flip(r.rule)}
                       title={`${r.n} ${r.n === 1 ? what.slice(0, -1) : what} held back by this${!on && !r.adds ? ', every one by something else too' : ''}`}
                       className={`inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium transition-colors ${
-                        on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : `bg-[var(--surface)] hover:border-[var(--accent)] ${r.adds ? 'border-[var(--line-strong)] text-[var(--ink)]' : 'border-[var(--line)] text-[var(--ink-muted)]'}`}`}>
+                        on ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : `bg-[var(--card)] hover:border-[var(--action)] ${r.adds ? 'border-[var(--edge)] text-[var(--text)]' : 'border-[var(--line)] text-[var(--quiet)]'}`}`}>
                       {on && <Icon name="check" size={13} strokeWidth={2.6} />}
                       {RULE_LABEL[r.rule]}
-                      {!on && r.adds > 0 && <span className="tabular-nums text-[var(--ink-muted)]">+{r.adds}</span>}
+                      {!on && r.adds > 0 && <span className="tabular-nums text-[var(--quiet)]">+{r.adds}</span>}
                     </button>
                   );
                 })}
-                <button type="button" onClick={() => change(every ? new Set() : new Set(rules.map((r) => r.rule)))} className="min-h-[36px] px-1 text-[13px] font-medium text-[var(--link)] hover:underline">
+                <button type="button" onClick={() => change(every ? new Set() : new Set(rules.map((r) => r.rule)))} className="min-h-[36px] px-1 text-[13px] font-medium text-[var(--action)] hover:underline">
                   {every ? 'Put them all back' : `Show all ${items.length}`}
                 </button>
               </div>
@@ -73,9 +73,9 @@ export function Backups<T>({ load, stopsOf, idOf, what, sub, start = [], startOp
             </ul>
           )}
           {shown.length > most && (
-            <button type="button" onClick={() => setMost((n) => n + 20)} className="min-h-[36px] self-start text-[13px] font-medium text-[var(--link)] hover:underline">Show {Math.min(20, shown.length - most)} more</button>
+            <button type="button" onClick={() => setMost((n) => n + 20)} className="min-h-[36px] self-start text-[13px] font-medium text-[var(--action)] hover:underline">Show {Math.min(20, shown.length - most)} more</button>
           )}
-          {still > 0 && <p className="m-0 text-[13px] text-[var(--ink-muted)]">{shown.length ? `${still} more ${still === 1 ? 'has' : 'have'} something else in the way too.` : `${still === 1 ? 'The one' : `All ${still}`} held back by that ${still === 1 ? 'has' : 'have'} something else in the way too. Tap another, or Show all.`}</p>}
+          {still > 0 && <p className="m-0 text-[13px] text-[var(--quiet)]">{shown.length ? `${still} more ${still === 1 ? 'has' : 'have'} something else in the way too.` : `${still === 1 ? 'The one' : `All ${still}`} held back by that ${still === 1 ? 'has' : 'have'} something else in the way too. Tap another, or Show all.`}</p>}
         </div>
       )}
     </section>

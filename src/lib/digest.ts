@@ -64,7 +64,7 @@ export function morningDigest({ applicants, deals, receivables, requests, provid
   if (due.length) {
     const overdue = due.filter((a) => a.next_call_at! < today).length;
     const who = due.map((a) => (a.next_step ? `${firstNameOf(a)} (${brief(a.next_step)})` : firstNameOf(a)));
-    lines.push({ key: 'steps', to: '/pipeline?calls=due', text: `${plural(due.length, 'next step')} due${overdue ? `, ${overdue} overdue` : ''}: ${list(who)}` });
+    lines.push({ key: 'steps', to: '/pipeline?calls=due', text: `${plural(due.length, 'next step')} due${overdue ? `, ${overdue} late` : ''}: ${list(who)}` });
   }
 
   // Providers who owe an answer
@@ -78,7 +78,7 @@ export function morningDigest({ applicants, deals, receivables, requests, provid
   // Money
   const t = totals(receivables, today);
   const money_ = [
-    t.overdueCount ? `${money(t.overdue)} overdue (${t.overdueCount})` : null,
+    t.overdueCount ? `${money(t.overdue)} late (${t.overdueCount})` : null,
     t.soonCount ? `${money(t.soon)} due this week (${t.soonCount})` : null,
     t.checkRent ? `${plural(t.checkRent, 'first rent')} to check` : null,
   ].filter(Boolean);

@@ -113,7 +113,7 @@ export function SpokenFix({ a, onDone }: { a: Applicant; onDone?: () => void }) 
 }
 
 const Tap = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: string }) => (
-  <button type="button" aria-pressed={on} onClick={onClick} className={`min-h-[36px] rounded border px-3 text-[13px] font-medium pointer-coarse:min-h-[44px] ${on ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]'}`}>{children}</button>
+  <button type="button" aria-pressed={on} onClick={onClick} className={`min-h-[36px] rounded border px-3 text-[13px] font-medium pointer-coarse:min-h-[44px] ${on ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--text)] hover:border-[var(--action)]'}`}>{children}</button>
 );
 
 const SOON: Array<[number, string]> = [[1, 'Tomorrow'], [3, 'In 3 days'], [7, 'In a week']];
@@ -179,4 +179,4 @@ export function BinFix({ i }: { i: InboxItem }) {
 }
 
 /** Words for their page, on every row. */
-export const PageLink = ({ to, children }: { to: string; children: string }) => <Link to={to} className="font-medium text-[var(--ink)] underline-offset-2 hover:underline">{children}</Link>;
+export const PageLink = ({ to, children }: { to: string; children: string }) => <Link to={to} className="font-medium text-[var(--text)] underline-offset-2 hover:underline">{children}</Link>;

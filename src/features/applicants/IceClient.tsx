@@ -7,7 +7,7 @@ import type { Applicant } from '../../lib/types';
 
 const QUICK: Array<[string, number]> = [['2 weeks', 14], ['1 month', 30], ['3 months', 91]];
 const chip = (on: boolean) => `inline-flex min-h-[36px] pointer-coarse:min-h-[44px] items-center rounded border px-3 text-[13px] font-medium ${on
-  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
+  ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--quiet)] hover:text-[var(--text)]'}`;
 
 /** Put a client on ice: paused until they are ready, or until a date when they come back by themselves. */
 export function IcePanel({ applicant, onClose, plain = false }: { applicant: Applicant; onClose: () => void; /** already inside a card: no box of its own */ plain?: boolean }) {
@@ -26,30 +26,30 @@ export function IcePanel({ applicant, onClose, plain = false }: { applicant: App
   return (
     <div className={`flex flex-col gap-3 ${plain ? '' : 'mt-6'}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[15px] font-semibold text-[var(--ink)]">Put {first} on ice</span>
+        <span className="text-[15px] font-semibold text-[var(--text)]">Put {first} on ice</span>
         <Help topic="ice" />
-        <button type="button" onClick={onClose} aria-label="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-md pointer-coarse:h-11 pointer-coarse:w-11 text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]">
+        <button type="button" onClick={onClose} aria-label="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-md pointer-coarse:h-11 pointer-coarse:w-11 text-[var(--quiet)] hover:bg-[var(--card)] hover:text-[var(--text)]">
           <Icon name="x" size={16} />
         </button>
       </div>
       {missing && <UpdateNote title="Putting clients on ice needs a one-off database update." file="0017_on_ice.sql" />}
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-[var(--ink-muted)]">Bring them back</span>
+        <span className="text-[13px] font-medium text-[var(--quiet)]">Bring them back</span>
         <div className="flex flex-wrap items-center gap-1.5">
           {QUICK.map(([label, days]) => (
             <button key={label} type="button" className={chip(until === addDays(days))} onClick={() => setUntil(addDays(days))}>In {label}</button>
           ))}
           <button type="button" className={chip(!until)} onClick={() => setUntil('')}>When I take them off</button>
           <input type="date" value={until} min={addDays(1)} onChange={(e) => setUntil(e.target.value)} aria-label="Return date"
-            className="h-9 rounded-md border pointer-coarse:h-11 border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
+            className="h-9 rounded-md border pointer-coarse:h-11 border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]" />
         </div>
       </div>
       <label className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-[var(--ink-muted)]">Why (optional)</span>
+        <span className="text-[13px] font-medium text-[var(--quiet)]">Why (optional)</span>
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. wants to think about it, waiting on a job offer"
-          className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+          className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
       </label>
-      <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+      <p className="m-0 text-[13px] text-[var(--quiet)]">
         While on ice, {first} is not matched to properties, not flagged as stuck or gone cold, and is left out of the Pipeline's main list.
         {until ? ` On ${shortDate(until)} they come back with a next step to check in.` : ' They stay on ice until someone takes them off.'}
       </p>
@@ -69,7 +69,7 @@ export function IceBand({ applicant }: { applicant: Applicant }) {
   const { toast } = useToast();
   const first = applicant.full_name.split(' ')[0];
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--ink)]">
+    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--text)]">
       <Icon name="clock" size={16} />
       <span className="min-w-0 flex-1 basis-[220px]">
         <strong>On ice</strong>{applicant.iced_until ? ` until ${shortDate(applicant.iced_until)}` : ' until someone takes them off'}

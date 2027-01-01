@@ -1,5 +1,5 @@
 // The pictures on the Buckets Pipeline (pipelineCharts.ts): the bar of where everyone is, the bubble map, and the charts
-// under Numbers. Drawn by hand on the --viz-* tokens; every number is also in the Figures view, and a tap shows the people.
+// under Numbers. Drawn by hand on the --chart-* tokens; every number is also in the Figures view, and a tap shows the people.
 // The dots never move by themselves: the same people always land in the same places.
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -23,10 +23,10 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function Pills<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: ReadonlyArray<readonly [T, string]>; onPick: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex max-w-full rounded border border-[var(--line-strong)] bg-[var(--surface)] p-0.5">
+    <div role="group" aria-label={label} className="flex max-w-full rounded border border-[var(--edge)] bg-[var(--card)] p-0.5">
       {options.map(([v, words]) => (
         <button key={v} type="button" aria-pressed={value === v} onClick={() => onPick(v)}
-          className={`rounded px-2.5 py-1 text-[13px] font-medium sm:px-3 pointer-coarse:min-h-[44px] ${value === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>{words}</button>
+          className={`rounded px-2.5 py-1 text-[13px] font-medium sm:px-3 pointer-coarse:min-h-[44px] ${value === v ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>{words}</button>
       ))}
     </div>
   );
@@ -36,13 +36,13 @@ export const FiguresSwitch = ({ figures, onFigures }: { figures: boolean; onFigu
 
 function Table({ head, rows }: { head: ReactNode[]; rows: Array<{ key: string; name: string; onOpen?: () => void; cells: ReactNode[] }> }) {
   return (
-    <table className="w-full border-collapse text-[14px] text-[var(--ink)]">
-      <thead><tr className="border-b border-[var(--line)] text-[13px] text-[var(--ink-muted)]">{head.map((h, i) => <th key={i} scope="col" className={`py-2 pl-2 align-bottom font-medium first:pl-0 ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+    <table className="w-full border-collapse text-[14px] text-[var(--text)]">
+      <thead><tr className="border-b border-[var(--line)] text-[13px] text-[var(--quiet)]">{head.map((h, i) => <th key={i} scope="col" className={`py-2 pl-2 align-bottom font-medium first:pl-0 ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
       <tbody>
         {rows.map((r) => (
           <tr key={r.key} className="border-b border-[var(--line)] last:border-0">
             <th scope="row" className="py-0 text-left font-normal">
-              {r.onOpen ? <button type="button" onClick={r.onOpen} className="min-h-[36px] py-1 text-left text-[var(--link)] hover:underline pointer-coarse:min-h-[44px]">{r.name}</button> : <span className="block py-2">{r.name}</span>}
+              {r.onOpen ? <button type="button" onClick={r.onOpen} className="min-h-[36px] py-1 text-left text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">{r.name}</button> : <span className="block py-2">{r.name}</span>}
             </th>
             {r.cells.map((c, i) => <td key={i} className="py-1 pl-2 text-right tabular-nums">{c}</td>)}
           </tr>
@@ -51,7 +51,7 @@ function Table({ head, rows }: { head: ReactNode[]; rows: Array<{ key: string; n
     </table>
   );
 }
-const dash = (n: number) => (n ? grouped(n) : <span className="text-[var(--ink-muted)]">0</span>);
+const dash = (n: number) => (n ? grouped(n) : <span className="text-[var(--quiet)]">0</span>);
 
 // ── Where everyone is ───────────────────────────────────────────────
 
@@ -76,7 +76,7 @@ export function WhereBar({ placed, open, onOpen, figures }: { placed: Placed[]; 
         return (
           <button key={b.key} type="button" onClick={() => onOpen(b.key)} aria-label={words} aria-pressed={open === b.key} title={words}
             className="relative flex min-w-[6px] items-center justify-center overflow-hidden rounded text-[13px] font-semibold tabular-nums outline-offset-2 hover:brightness-110"
-            style={{ flex: `${b.list.length} 1 0`, background: bucketMark(b.key).fill, color: bucketMark(b.key).ink, border: bucketMark(b.key).edge ? '1px solid var(--viz-axis)' : undefined }}>
+            style={{ flex: `${b.list.length} 1 0`, background: bucketMark(b.key).fill, color: bucketMark(b.key).ink, border: bucketMark(b.key).edge ? '1px solid var(--chart-axis)' : undefined }}>
             {share >= 0.09 && grouped(b.list.length)}
           </button>
         );
@@ -121,8 +121,8 @@ export function BubbleMapCard({ placed, by, onBy, figures, onFigures, onTap, on 
     <Card className="flex flex-col gap-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-[220px]">
-          <h2 className="m-0 text-[17px] font-semibold text-[var(--ink)]">Everyone, by {by === 'lha' ? 'LHA area' : label.toLowerCase()}</h2>
-          <p className="m-0 text-[13px] text-[var(--ink-muted)]">{near ? 'One dot is one client. Tap a group to see who is in it' : 'One dot is one client. Click one to open them, or a name to see the group'}</p>
+          <h2 className="m-0 text-[17px] font-semibold text-[var(--text)]">Everyone, by {by === 'lha' ? 'LHA area' : label.toLowerCase()}</h2>
+          <p className="m-0 text-[13px] text-[var(--quiet)]">{near ? 'One dot is one client. Tap a group to see who is in it' : 'One dot is one client. Click one to open them, or a name to see the group'}</p>
         </div>
         <Pills label="Group by" value={by} options={GROUPINGS.map((g) => [g.key, g.label] as const)} onPick={onBy} />
         <FiguresSwitch figures={figures} onFigures={onFigures} />
@@ -148,22 +148,22 @@ export function BubbleMapCard({ placed, by, onBy, figures, onFigures, onTap, on 
                     const t = effectiveTier(d.p.applicant);
                     return (
                       <g key={d.p.applicant.id}>
-                        {d.ring !== null && <circle cx={d.x} cy={d.y} r={d.ring} fill="none" stroke="var(--gold)" strokeWidth={1.75 * (d.r / (d.r > 5 ? 7 : 4.5) || 1)} />}
-                        <circle data-id={d.p.applicant.id} cx={d.x} cy={d.y} r={d.r} fill={tierMark(t)} stroke={tierMark(t) === 'var(--viz-none)' ? 'var(--viz-edge)' : 'none'} strokeWidth={0.75} className={near ? '' : 'cursor-pointer'} />
+                        {d.ring !== null && <circle cx={d.x} cy={d.y} r={d.ring} fill="none" stroke="var(--late)" strokeWidth={1.75 * (d.r / (d.r > 5 ? 7 : 4.5) || 1)} />}
+                        <circle data-id={d.p.applicant.id} cx={d.x} cy={d.y} r={d.r} fill={tierMark(t)} stroke={tierMark(t) === 'var(--chart-none)' ? 'var(--chart-edge)' : 'none'} strokeWidth={0.75} className={near ? '' : 'cursor-pointer'} />
                       </g>
                     );
                   })}
                 </g>
               ))}
-              {tip && <circle cx={tip.x} cy={tip.y} r={(tip.ring ?? tip.r) + 2.5} fill="none" stroke="var(--ink)" strokeWidth={1.5} pointerEvents="none" />}
+              {tip && <circle cx={tip.x} cy={tip.y} r={(tip.ring ?? tip.r) + 2.5} fill="none" stroke="var(--text)" strokeWidth={1.5} pointerEvents="none" />}
             </svg>
             {/* each name is the button for its group; on a phone it reaches up over the dots, which are too small to tap */}
             {map.bubbles.map((b) => (
               <button key={b.group.key} type="button" onClick={() => open(b.group.key)} aria-pressed={on === b.group.key}
                 aria-label={`${b.group.label}: ${grouped(b.group.people.length)} ${b.group.people.length === 1 ? 'client' : 'clients'}${b.group.late ? `, ${b.group.late} late` : ''}`}
-                className="absolute flex flex-col items-center justify-end rounded px-0.5 text-center text-[13px] leading-tight text-[var(--ink)] hover:underline"
+                className="absolute flex flex-col items-center justify-end rounded px-0.5 text-center text-[13px] leading-tight text-[var(--text)] hover:underline"
                 style={{ left: b.left, width: b.width, top: near ? b.top : b.foot, height: (near ? b.foot - b.top : 0) + LABEL_HEIGHT }}>
-                <span className={`flex w-full flex-col items-center justify-start overflow-hidden pt-1 ${on === b.group.key ? 'text-[var(--accent-ink)]' : ''}`} style={{ height: LABEL_HEIGHT }}>
+                <span className={`flex w-full flex-col items-center justify-start overflow-hidden pt-1 ${on === b.group.key ? 'text-[var(--text)]' : ''}`} style={{ height: LABEL_HEIGHT }}>
                   <span className="line-clamp-2 max-w-full"><strong className="font-semibold tabular-nums">{grouped(b.group.people.length)}</strong> {b.group.label}</span>
                 </span>
               </button>
@@ -173,13 +173,13 @@ export function BubbleMapCard({ placed, by, onBy, figures, onFigures, onTap, on 
         )}
       </div>
       {!figures && placed.length > 0 && (
-        <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-[13px] text-[var(--ink-muted)]" aria-label="Key">
-          {tierSplit(placed).map(({ tier }) => <Key key={tier} words={shortTier(tier)}><circle cx={7} cy={7} r={4.5} fill={tierMark(tier)} stroke={tierMark(tier) === 'var(--viz-none)' ? 'var(--viz-edge)' : 'none'} strokeWidth={0.75} /></Key>)}
-          <Key words="Ring: something is late"><circle cx={7} cy={7} r={5.5} fill="none" stroke="var(--gold)" strokeWidth={2} /></Key>
-          <Key words="Bigger: a housing officer referred them"><circle cx={7} cy={7} r={6.5} fill="none" stroke="var(--ink-muted)" strokeWidth={1.25} /></Key>
+        <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-[13px] text-[var(--quiet)]" aria-label="Key">
+          {tierSplit(placed).map(({ tier }) => <Key key={tier} words={shortTier(tier)}><circle cx={7} cy={7} r={4.5} fill={tierMark(tier)} stroke={tierMark(tier) === 'var(--chart-none)' ? 'var(--chart-edge)' : 'none'} strokeWidth={0.75} /></Key>)}
+          <Key words="Ring: something is late"><circle cx={7} cy={7} r={5.5} fill="none" stroke="var(--late)" strokeWidth={2} /></Key>
+          <Key words="Bigger: a housing officer referred them"><circle cx={7} cy={7} r={6.5} fill="none" stroke="var(--quiet)" strokeWidth={1.25} /></Key>
         </ul>
       )}
-      {placed.length === 0 && <p className="m-0 text-[14px] text-[var(--ink-muted)]">Nobody matches the search and filters.</p>}
+      {placed.length === 0 && <p className="m-0 text-[14px] text-[var(--quiet)]">Nobody matches the search and filters.</p>}
     </Card>
   );
 }
@@ -191,10 +191,10 @@ const Key = ({ words, children }: { words: string; children: ReactNode }) =>
 function DotTip({ dot, width }: { dot: Dot; width: number }) {
   const a = dot.p.applicant, under = dot.y < 60;
   return (
-    <div aria-hidden className="pointer-events-none absolute z-10 w-max max-w-[220px] -translate-x-1/2 rounded border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[13px] text-[var(--ink)] shadow-[var(--shadow-pop)]"
+    <div aria-hidden className="pointer-events-none absolute z-10 w-max max-w-[220px] -translate-x-1/2 rounded border border-[var(--edge)] bg-[var(--card)] px-3 py-1.5 text-[13px] text-[var(--text)] shadow-[var(--shadow-pop)]"
       style={{ left: Math.min(Math.max(dot.x, 112), Math.max(112, width - 112)), top: under ? dot.y + 14 : dot.y - 14, transform: `translate(-50%, ${under ? '0' : '-100%'})` }}>
       <strong className="block font-semibold">{a.full_name.trim().split(/\s+/)[0] || 'No name'}</strong>
-      <span className="text-[var(--ink-muted)]">{[shortTier(effectiveTier(a)), dot.p.quiet.words, dot.p.late ? 'something is late' : null].filter(Boolean).join(' · ')}</span>
+      <span className="text-[var(--quiet)]">{[shortTier(effectiveTier(a)), dot.p.quiet.words, dot.p.late ? 'something is late' : null].filter(Boolean).join(' · ')}</span>
     </div>
   );
 }
@@ -239,14 +239,14 @@ export function NumbersCard({ placed, weeks, warm, figures, onPick, on, onAsk }:
 }
 const AskThem = ({ gap, onAsk }: { gap: string; onAsk: (gap: string) => void }) =>
   <Button className={`${small} shrink-0 pointer-coarse:min-h-[44px]`} aria-label={`Ask them one at a time: ${gap}`} onClick={() => onAsk(gap)}>Ask them</Button>;
-const Quiet = ({ children }: { children: ReactNode }) => <p className="m-0 text-[13px] text-[var(--ink-muted)]">{children}</p>;
+const Quiet = ({ children }: { children: ReactNode }) => <p className="m-0 text-[13px] text-[var(--quiet)]">{children}</p>;
 
 function Section({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <div>
-        <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{title}</h3>
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]">{sub}</p>
+        <h3 className="m-0 text-[15px] font-semibold text-[var(--text)]">{title}</h3>
+        <p className="m-0 text-[13px] text-[var(--quiet)]">{sub}</p>
       </div>
       {children}
     </section>
@@ -257,16 +257,16 @@ function Section({ title, sub, children }: { title: string; sub: string; childre
 function Row({ label, n, share, on, onClick }: { label: string; n: number; share: number; on: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} disabled={n === 0}
-      className={`flex min-h-[46px] w-full flex-col justify-center gap-1.5 rounded px-2 py-1.5 text-left enabled:hover:bg-[var(--surface-2)] ${on ? 'bg-[var(--accent-soft)]' : ''}`}>
-      <span className="flex w-full items-baseline gap-2 text-[14px] text-[var(--ink)]"><span className="min-w-0 flex-1 truncate">{label}</span><strong className="font-semibold tabular-nums">{grouped(n)}</strong></span>
-      <span aria-hidden className="block h-2 w-full bg-[var(--viz-grid)]"><span className="block h-full bg-[var(--viz-in)]" style={{ width: n ? `${Math.max(1, share * 100)}%` : 0 }} /></span>
+      className={`flex min-h-[46px] w-full flex-col justify-center gap-1.5 rounded px-2 py-1.5 text-left enabled:hover:bg-[var(--soft)] ${on ? 'bg-[var(--picked)]' : ''}`}>
+      <span className="flex w-full items-baseline gap-2 text-[14px] text-[var(--text)]"><span className="min-w-0 flex-1 truncate">{label}</span><strong className="font-semibold tabular-nums">{grouped(n)}</strong></span>
+      <span aria-hidden className="block h-2 w-full bg-[var(--chart-grid)]"><span className="block h-full bg-[var(--chart-in)]" style={{ width: n ? `${Math.max(1, share * 100)}%` : 0 }} /></span>
     </button>
   );
 }
 
 // came in goes up from the line, housed and closed go down from it, so the side says which it is as well as the colour
-const FLOW_FILL: Record<Flow, string> = { came: 'var(--viz-in)', housed: 'var(--ink)', closed: 'var(--viz-edge)' };
-const STRIPES = 'repeating-linear-gradient(135deg, var(--viz-edge) 0 2px, transparent 2px 6px)';
+const FLOW_FILL: Record<Flow, string> = { came: 'var(--chart-in)', housed: 'var(--text)', closed: 'var(--chart-edge)' };
+const STRIPES = 'repeating-linear-gradient(135deg, var(--chart-edge) 0 2px, transparent 2px 6px)';
 const UP = 96, DOWN = 72, ONE_GO = 22;
 
 function WeekColumns({ weeks, onPick, on }: { weeks: Week[]; onPick: (pick: string) => void; on: string | null }) {
@@ -281,22 +281,22 @@ function WeekColumns({ weeks, onPick, on }: { weeks: Week[]; onPick: (pick: stri
     if (!w.who[f].length) return null;
     return (
       <button type="button" aria-label={words(w, f)} title={words(w, f)} aria-pressed={on === pick} onClick={() => onPick(pick)}
-        className={`flex w-full flex-col items-center gap-0.5 rounded px-0.5 py-0.5 text-[12px] leading-none tabular-nums text-[var(--ink)] hover:bg-[var(--surface-2)] pointer-coarse:min-h-[44px] ${f === 'came' ? 'justify-end' : 'flex-col-reverse justify-end'} ${on === pick ? 'bg-[var(--accent-soft)]' : ''}`}>
+        className={`flex w-full flex-col items-center gap-0.5 rounded px-0.5 py-0.5 text-[12px] leading-none tabular-nums text-[var(--text)] hover:bg-[var(--soft)] pointer-coarse:min-h-[44px] ${f === 'came' ? 'justify-end' : 'flex-col-reverse justify-end'} ${on === pick ? 'bg-[var(--picked)]' : ''}`}>
         <span>{grouped(w.who[f].length)}</span>
-        {w.bulk[f] > 0 && <span aria-hidden className="block w-full max-w-[34px] border border-[var(--viz-edge)]" style={{ height: ONE_GO, background: STRIPES }} />}
+        {w.bulk[f] > 0 && <span aria-hidden className="block w-full max-w-[34px] border border-[var(--chart-edge)]" style={{ height: ONE_GO, background: STRIPES }} />}
         {n > 0 && <span aria-hidden className="block w-full max-w-[34px]" style={{ height: Math.max(3, n * scale), background: FLOW_FILL[f] }} />}
       </button>
     );
   };
   return (
     <div className="flex flex-col gap-3">
-      <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-[13px] text-[var(--ink-muted)]" aria-label="Key">
+      <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-[13px] text-[var(--quiet)]" aria-label="Key">
         {FLOWS.map((f) => <li key={f.key} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5" style={{ background: FLOW_FILL[f.key] }} />{f.label}{f.key === 'came' ? ' (up)' : ' (down)'}</li>)}
-        {anyBulk && <li className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-4 border border-[var(--viz-edge)]" style={{ background: STRIPES }} />Striped: many in one go, not a real week</li>}
+        {anyBulk && <li className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-4 border border-[var(--chart-edge)]" style={{ background: STRIPES }} />Striped: many in one go, not a real week</li>}
       </ul>
       <div className="grid" style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
         {weeks.map((w) => <div key={`up${w.from}`} className="flex flex-col justify-end px-[1px] sm:px-1" style={{ minHeight: UP + 18 }}><Part w={w} f="came" /></div>)}
-        {weeks.map((w) => <div key={`on${w.from}`} className={`border-y border-[var(--viz-axis)] py-1 text-center text-[12px] leading-tight ${w.current ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>
+        {weeks.map((w) => <div key={`on${w.from}`} className={`border-y border-[var(--chart-axis)] py-1 text-center text-[12px] leading-tight ${w.current ? 'font-semibold text-[var(--text)]' : 'text-[var(--quiet)]'}`}>
           {w.current && <span className="hidden sm:inline">This week</span>}
           <span className={w.current ? 'sm:hidden' : ''}>{w.label.split(' ').map((x) => <span key={x} className="block sm:inline">{x} </span>)}</span>
         </div>)}
@@ -314,7 +314,7 @@ function bulkWords(weeks: Week[]): string {
 
 function WeekTable({ weeks, onPick }: { weeks: Week[]; onPick: (pick: string) => void }) {
   const cell = (w: Week, f: Flow) => (w.who[f].length
-    ? <button key={f} type="button" onClick={() => onPick(`${f}:${w.from}`)} className="min-h-[36px] min-w-[36px] text-right text-[var(--link)] hover:underline pointer-coarse:min-h-[44px] pointer-coarse:min-w-[44px]">{grouped(w.who[f].length)}</button> : dash(0));
+    ? <button key={f} type="button" onClick={() => onPick(`${f}:${w.from}`)} className="min-h-[36px] min-w-[36px] text-right text-[var(--action)] hover:underline pointer-coarse:min-h-[44px] pointer-coarse:min-w-[44px]">{grouped(w.who[f].length)}</button> : dash(0));
   return (
     <>
       <Table head={['Week of', ...FLOWS.map((f) => f.label)]} rows={[...weeks].reverse().map((w) => ({ key: w.from, name: w.current ? `${w.label} (this week)` : w.label, cells: FLOWS.map((f) => cell(w, f.key)) }))} />

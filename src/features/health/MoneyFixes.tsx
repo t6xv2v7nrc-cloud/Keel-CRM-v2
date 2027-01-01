@@ -116,9 +116,9 @@ export function TwoPlacementsFix({ a, h }: { a: Applicant; h: HealthData }) {
   return (
     <ul className="m-0 grid list-none gap-x-6 gap-y-4 p-0 sm:grid-cols-2">
       {rows.map((p, r) => (
-        <li key={p.id} className="flex min-w-0 flex-col gap-2 border-l-2 border-[var(--line-strong)] pl-3">
+        <li key={p.id} className="flex min-w-0 flex-col gap-2 border-l-2 border-[var(--edge)] pl-3">
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]">
-            {shown[r].map(([k, v], i) => <div key={k} className="contents"><dt className="text-[var(--ink-muted)]">{k}</dt><dd className={`m-0 min-w-0 break-words text-[var(--ink)] ${differs(i) ? 'font-semibold' : ''}`}>{v}</dd></div>)}
+            {shown[r].map(([k, v], i) => <div key={k} className="contents"><dt className="text-[var(--quiet)]">{k}</dt><dd className={`m-0 min-w-0 break-words text-[var(--text)] ${differs(i) ? 'font-semibold' : ''}`}>{v}</dd></div>)}
           </dl>
           <Line><Button type="button" className={small} disabled={save.isPending} onClick={() => keep(p)}>Keep this one</Button></Line>
         </li>

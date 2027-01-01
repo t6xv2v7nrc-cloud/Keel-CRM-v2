@@ -8,7 +8,7 @@ export const Line = ({ children, onSubmit }: { children: ReactNode; onSubmit?: (
   ? <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>{children}</form>
   : <div className="flex flex-wrap items-center gap-2">{children}</div>);
 
-export const Quiet = ({ children }: { children: ReactNode }) => <span className="text-[13px] text-[var(--ink-muted)]">{children}</span>;
+export const Quiet = ({ children }: { children: ReactNode }) => <span className="text-[13px] text-[var(--quiet)]">{children}</span>;
 
 /** A list to pick from, saved as soon as one is picked. */
 export function Pick({ label, first, options, onPick, busy, value = '' }: {

@@ -10,7 +10,7 @@ import type { Applicant } from '../../lib/types';
 import { OutlookSendButton } from '../outlook/Outlook';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-const linkButton = 'inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[15px] font-medium hover:border-[var(--accent)]';
+const linkButton = 'inline-flex items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 py-1.5 text-[15px] font-medium hover:border-[var(--action)]';
 const officerOf = (a: Applicant) => a.officer_name?.trim() || 'the officer';
 const firstOf = (name: string) => name.split(/\s+/)[0];
 
@@ -27,14 +27,14 @@ export function WaitingOnUs({ applicants }: { applicants: Applicant[] }) {
 
   return (
     <Card fold="home.v2.waiting" startsFolded>
-      <CardHeader icon="clock" title="Waiting on us" sub={`${shown.length} due${overdue ? ` · ${overdue} overdue` : ''}`} help="responses"
-        badge={{ count: shown.length, late: overdue > 0, what: overdue ? `due, ${overdue} overdue` : 'due' }} />
-      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-1 sm:px-5">
+      <CardHeader title="Waiting on us" late={overdue ? `${overdue} late` : undefined} sub={`${shown.length} due`} help="responses"
+        badge={{ count: shown.length, late: overdue > 0, what: overdue ? `due, ${overdue} late` : 'due' }} />
+      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0 pb-4">
         {list.map((i) => <Row key={`${i.kind}-${i.kind === 'reply' ? i.applicant.id : i.deal.id}`} item={i} />)}
       </ul>
       {shown.length > 6 && (
-        <div className="px-4 pb-3 text-[13px] sm:px-5">
-          <button type="button" onClick={() => setAll((v) => !v)} className="text-[var(--link)] hover:underline">{all ? 'Show fewer' : `Show all ${shown.length}`}</button>
+        <div className="pb-4 text-[13px]">
+          <button type="button" onClick={() => setAll((v) => !v)} className="text-[var(--action)] hover:underline">{all ? 'Show fewer' : `Show all ${shown.length}`}</button>
         </div>
       )}
     </Card>
@@ -49,7 +49,7 @@ function Row({ item }: { item: DueItem }) {
   const { toast } = useToast();
   const a = item.applicant;
   const officer = officerOf(a);
-  const due = item.overdue ? `was due ${item.kind === 'reply' ? dueWords(item.due).replace(/^by /, '') : shortDay(item.due)}` : `due ${dueWords(item.due)}`;
+  const due = item.overdue ? `late: it was due ${item.kind === 'reply' ? dueWords(item.due).replace(/^by /, '') : shortDay(item.due)}` : `due ${dueWords(item.due)}`;
   const fail = (e: unknown) => toast((e as Error).message, 'danger');
 
   const what = item.kind === 'reply' ? `Reply to ${officer} about the nomination`
@@ -67,7 +67,7 @@ function Row({ item }: { item: DueItem }) {
       </Button>
     );
   } else if (item.kind === 'record') {
-    action = <Link to={`/applicants/${a.id}`} className={`${linkButton} text-[var(--ink)]`}>Record it</Link>;
+    action = <Link to={`/applicants/${a.id}`} className={`${linkButton} text-[var(--text)]`}>Record it</Link>;
   } else {
     const deal = item.deal;
     const to = caseworkAddress(a, officers);
@@ -79,7 +79,7 @@ function Row({ item }: { item: DueItem }) {
       <span className="flex flex-wrap gap-1.5">
         {to.address && (
           <a href={mailtoLink(to.address, mail)} onClick={() => mark('email')} title={to.note ?? undefined}
-            className={`${linkButton} text-[var(--accent-ink)]`}>
+            className={`${linkButton} text-[var(--action)]`}>
             <Icon name="mail" size={14} />Email {firstOf(officer)}
           </a>
         )}
@@ -92,9 +92,9 @@ function Row({ item }: { item: DueItem }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       <div className="min-w-0 flex-1 basis-[200px]">
-        <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-medium text-[var(--ink)] hover:underline">{a.full_name}</Link>
-        <div className={`text-[13px] ${item.overdue ? 'keel-due' : 'text-[var(--ink-muted)]'}`}>
-          {what} · <span className={item.overdue ? 'font-semibold' : ''}>{due}</span>
+        <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-medium text-[var(--text)] hover:underline">{a.full_name}</Link>
+        <div className="text-[13px] text-[var(--quiet)]">
+          {what} · <span className={item.overdue ? 'keel-late' : ''}>{due}</span>
         </div>
       </div>
       {action}

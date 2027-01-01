@@ -11,16 +11,15 @@ const STAGE_LABELS: Record<ApplicantStage, string> = {
   lost: 'Lost',
 };
 
-/** Stage badge — tinted background + dark text per token table (§7.1). */
+// green ink once it is going well, quiet once it is over, black before that; the word always says which
+const STAGE_INK: Record<ApplicantStage, string> = {
+  lead: 'text', referred: 'text', viewing: 'good', offer: 'good', placed: 'good', fee_invoiced: 'good', fee_paid: 'good', lost: 'quiet',
+};
+
+/** Where a client has got to, as a small plain tag. */
 export function StageBadge({ stage }: { stage: ApplicantStage }) {
   return (
-    <span
-      className="inline-flex items-center rounded px-2 py-0.5 text-[13px] font-medium"
-      style={{
-        background: `var(--stage-${stage}-bg)`,
-        color: `var(--stage-${stage}-fg)`,
-      }}
-    >
+    <span className="inline-flex items-center rounded bg-[var(--soft)] px-2 py-0.5 text-[13px] font-medium" style={{ color: `var(--${STAGE_INK[stage]})` }}>
       {STAGE_LABELS[stage]}
     </span>
   );
@@ -30,7 +29,7 @@ export function StageBadge({ stage }: { stage: ApplicantStage }) {
 export function NewBadge() {
   return (
     <span title="Got in touch in the last 7 days"
-      className="inline-flex items-center rounded bg-[var(--accent)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--on-accent)]">
+      className="inline-flex items-center text-[13px] font-semibold text-[var(--new)]">
       New
     </span>
   );
@@ -41,7 +40,7 @@ export function IceBadge({ until }: { until?: string | null }) {
   return (
     <span title="Paused until they are ready: not matched, not flagged as stuck"
       className="inline-flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[12px] font-semibold"
-      style={{ background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
+      style={{ background: 'var(--soft)', color: 'var(--text)' }}>
       On ice{until ? ` until ${until}` : ''}
     </span>
   );

@@ -35,7 +35,7 @@ import { hasMessage, RejectForm, StepFoot, StepsHead, useReject } from './BinSte
 
 function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded bg-[var(--chip-bg)] px-2.5 py-0.5 text-[13px] text-[var(--chip-fg)]">
+    <span className="rounded bg-[var(--soft)] px-2.5 py-0.5 text-[13px] text-[var(--text)]">
       {children}
     </span>
   );
@@ -45,7 +45,7 @@ function Chip({ children }: { children: ReactNode }) {
 function Part({ title, help, children }: { title: string; help?: ReactNode; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-muted)]">{title}{help}</h3>
+      <h3 className="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--quiet)]">{title}{help}</h3>
       {children}
     </section>
   );
@@ -173,20 +173,20 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
     <div className="flex flex-col gap-3">
       {imgUrl ? (
         <a href={imgUrl} target="_blank" rel="noreferrer" title="Open the screenshot full size">
-          <img src={imgUrl} alt="The screenshot" className="max-h-[70vh] w-full rounded-md border border-[var(--line)] bg-[var(--surface)] object-contain" />
+          <img src={imgUrl} alt="The screenshot" className="max-h-[70vh] w-full rounded-md border border-[var(--line)] bg-[var(--card)] object-contain" />
         </a>
       ) : (
         <div className="keel-skeleton h-48 rounded-md" aria-label="Loading the screenshot" />
       )}
       <details>
-        <summary className="cursor-pointer text-[13px] font-medium text-[var(--ink-muted)]">The words Keel read</summary>
-        <p className="m-0 mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--surface)] p-3 text-[14px] text-[var(--ink-muted)]">
+        <summary className="cursor-pointer text-[13px] font-medium text-[var(--quiet)]">The words Keel read</summary>
+        <p className="m-0 mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--card)] p-3 text-[14px] text-[var(--quiet)]">
           {words || 'No words found.'}
         </p>
       </details>
     </div>
   ) : (
-    <p className="m-0 max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--line)] bg-[var(--surface)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">
+    <p className="m-0 max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--line)] bg-[var(--card)] p-3 text-[14px] leading-relaxed text-[var(--text)]">
       {words || 'No words.'}
     </p>
   );
@@ -203,7 +203,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
     <>
       {whoFirst || asNote ? (
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 flex items-center gap-1.5 p-0 text-[13px] font-semibold text-[var(--ink-muted)]">Who is it? <Help topic="binChoice" /></legend>
+          <legend className="mb-2 flex items-center gap-1.5 p-0 text-[13px] font-semibold text-[var(--quiet)]">Who is it? <Help topic="binChoice" /></legend>
           {matches?.applicant.map((m) => (
             <Choice key={m.id} name={`app-${itemId}`} checked={applicantTarget === m.id} onChange={() => setApplicantTarget(m.id)} icon="user"
               title={<>Add to <strong>{m.label}</strong></>}
@@ -219,7 +219,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
       ) : null}
       {!asNote && (
         <details className="group rounded-md border border-[var(--line)]">
-          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3 text-[14px] text-[var(--ink-muted)] [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3 text-[14px] text-[var(--quiet)] [&::-webkit-details-marker]:hidden">
             <Icon name="chevronRight" size={15} className="shrink-0 transition-transform group-open:rotate-90" />
             <span className="min-w-0 truncate">{creating ? `In touch ${shortDate(firstContactOn)}, from ${(SOURCES.find((x) => x.key === from)?.label ?? 'elsewhere').toLowerCase()}, starts at ${advanceStage || 'referred'}` : advanceStage ? `Moves on to ${advanceStage}` : 'Stays at the stage they are at'}</span>
           </summary>
@@ -227,27 +227,27 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
             {/* When a new client first got in touch: they are dated from this, not from today */}
             {creating && (
               <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
-                <span className="min-w-[128px] text-[var(--ink-muted)]">First got in touch</span>
+                <span className="min-w-[128px] text-[var(--quiet)]">First got in touch</span>
                 <input type="date" value={firstContactOn} max={todayIso()} onChange={(e) => setFirstContactOn(e.target.value || isoDay(new Date(receivedAt)))}
-                  className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
-                <span className="text-[13px] text-[var(--ink-muted)]">
+                  className="min-h-[40px] max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]" />
+                <span className="text-[13px] text-[var(--quiet)]">
                   {firstContactOn === isoDay(new Date(receivedAt)) ? `when the Bin received it, ${timeAgo(receivedAt)}` : 'changed by hand'}
                 </span>
               </label>
             )}
             {creating && (
               <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
-                <span className="min-w-[128px] text-[var(--ink-muted)]">Came from</span>
+                <span className="min-w-[128px] text-[var(--quiet)]">Came from</span>
                 <select value={from} onChange={(e) => setSourceSet(e.target.value as SourceKey)}
-                  className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+                  className="min-h-[40px] max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
                   {SOURCES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
                 </select>
               </label>
             )}
             <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
-              <span className="min-w-[128px] text-[var(--ink-muted)]">{creating ? 'Start them at' : 'Move them on to'}</span>
+              <span className="min-w-[128px] text-[var(--quiet)]">{creating ? 'Start them at' : 'Move them on to'}</span>
               <select value={advanceStage} onChange={(e) => setAdvanceStage(e.target.value as ApplicantStage | '')}
-                className="min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+                className="min-h-[40px] max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
                 <option value="">{creating ? 'Referred (as standard)' : 'Leave where they are'}</option>
                 {STAGES.filter(([x]) => !(creating && x === 'referred')).map(([x, label]) => (
                   <option key={x} value={x}>{label}</option>
@@ -255,7 +255,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
               </select>
             </label>
             {creating && !whoFirst && (
-              <button type="button" onClick={() => setApplicantTarget('note_only')} className="min-h-[36px] self-start text-[13px] text-[var(--link)] hover:underline">Not a client? Keep it as a note instead</button>
+              <button type="button" onClick={() => setApplicantTarget('note_only')} className="min-h-[36px] self-start text-[13px] text-[var(--action)] hover:underline">Not a client? Keep it as a note instead</button>
             )}
           </div>
         </details>
@@ -281,15 +281,15 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
 
       <div className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         {/* What was read: beside the details on a wide screen, folded on a phone */}
-        <aside className="hidden border-r border-[var(--line)] bg-[var(--surface-2)] p-4 md:block">
+        <aside className="hidden border-r border-[var(--line)] bg-[var(--soft)] p-4 md:block">
           <div className="sticky top-[76px] lg:top-[88px]">
-            <div className="mb-2 text-[13px] font-semibold text-[var(--ink-muted)]">{imagePath ? 'The screenshot' : 'What came in'}</div>
+            <div className="mb-2 text-[13px] font-semibold text-[var(--quiet)]">{imagePath ? 'The screenshot' : 'What came in'}</div>
             {source}
           </div>
         </aside>
-        <details className="border-b border-[var(--line)] bg-[var(--surface-2)] md:hidden">
-          <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 px-4 text-[14px] font-medium text-[var(--ink)]">
-            <Icon name={imagePath ? 'file' : 'chat'} size={16} className="text-[var(--accent)]" />
+        <details className="border-b border-[var(--line)] bg-[var(--soft)] md:hidden">
+          <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 px-4 text-[14px] font-medium text-[var(--text)]">
+            <Icon name={imagePath ? 'file' : 'chat'} size={16} className="text-[var(--quiet)]" />
             {imagePath ? 'See the screenshot' : 'See what came in'}
           </summary>
           <div className="px-4 pb-4">{source}</div>
@@ -309,13 +309,13 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
 
             {/* The client's own message, saved to their notes so it can be searched */}
             <label className="flex flex-col gap-1">
-              <span className="text-[13px] font-medium text-[var(--ink-muted)]">{notClient ? 'What they said' : 'Notes: what they are looking for'}</span>
+              <span className="text-[13px] font-medium text-[var(--quiet)]">{notClient ? 'What they said' : 'Notes: what they are looking for'}</span>
               <textarea
                 value={a.notes ?? ''}
                 onChange={(e) => setA('notes', e.target.value)}
                 rows={3}
                 placeholder="Area, bedrooms, move-in date, anything they mentioned"
-                className="rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-2.5 text-[15px] text-[var(--ink)] outline-none transition-colors focus:border-[var(--accent)]"
+                className="rounded-md border border-[var(--edge)] bg-[var(--card)] p-2.5 text-[15px] text-[var(--text)] outline-none transition-colors focus:border-[var(--action)]"
               />
             </label>
           </Part>
@@ -340,9 +340,9 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
                 {a.wants_outdoor && <Chip>Garden or balcony</Chip>}
               </div>
               {a.officer_name && (
-                <div className="flex flex-wrap items-center gap-x-1.5 text-[14px] text-[var(--ink-muted)]">
+                <div className="flex flex-wrap items-center gap-x-1.5 text-[14px] text-[var(--quiet)]">
                   <Icon name="building" size={14} />
-                  Officer: <span className="text-[var(--ink)]">{a.officer_name}</span>
+                  Officer: <span className="text-[var(--text)]">{a.officer_name}</span>
                   {(a.officer_email || a.officer_phone) && <span className="min-w-0 break-all">· {[a.officer_email, a.officer_phone].filter(Boolean).join(' / ')}</span>}
                 </div>
               )}
@@ -386,8 +386,8 @@ function TwinBand({ twin, busy, onDiscard }: { twin: BinTwin; busy: boolean; onD
   const how = twin.why === 'phone' ? 'the same phone number' : twin.why === 'email' ? 'the same email' : 'the same name';
   if (!twin.repeat) {
     return (
-      <p className="m-0 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--surface-2)] px-4 py-2 text-[14px] text-[var(--ink-muted)] sm:px-5">
-        <Icon name="layers" size={15} className="shrink-0 text-[var(--accent)]" />They sent {twin.same ? 'the same thing again' : 'another message'} {at}. It waits here too.
+      <p className="m-0 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--soft)] px-4 py-2 text-[14px] text-[var(--quiet)] sm:px-5">
+        <Icon name="layers" size={15} className="shrink-0 text-[var(--quiet)]" />They sent {twin.same ? 'the same thing again' : 'another message'} {at}. It waits here too.
       </p>
     );
   }
@@ -408,16 +408,16 @@ function Choice({ name, checked, onChange, icon, title, sub }: {
   return (
     <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 transition-colors"
       style={{
-        borderColor: checked ? 'var(--accent)' : 'var(--line)',
-        background: checked ? 'color-mix(in srgb, var(--accent-soft) 70%, var(--surface))' : 'var(--surface)',
+        borderColor: checked ? 'var(--text)' : 'var(--line)',
+        background: checked ? 'color-mix(in srgb, var(--picked) 70%, var(--card))' : 'var(--card)',
       }}>
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]" />
+      <input type="radio" name={name} checked={checked} onChange={onChange} className="mt-1 h-4 w-4 shrink-0 accent-[var(--action)]" />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-[15px] text-[var(--ink)]">
-          <Icon name={icon} size={15} className="shrink-0 text-[var(--accent)]" />
+        <span className="flex items-center gap-1.5 text-[15px] text-[var(--text)]">
+          <Icon name={icon} size={15} className="shrink-0 text-[var(--quiet)]" />
           <span className="min-w-0 break-words">{title}</span>
         </span>
-        {sub && <span className="mt-0.5 block text-[13px] text-[var(--ink-muted)]">{sub}</span>}
+        {sub && <span className="mt-0.5 block text-[13px] text-[var(--quiet)]">{sub}</span>}
       </span>
     </label>
   );
@@ -429,8 +429,8 @@ function LiveFit({ person }: { person: Applicant }) {
   const t = useMemo(() => triageOf(person, { ...x, deals: [] }), [person, x.properties, x.opts, x.ctx, x.myName]); // eslint-disable-line react-hooks/exhaustive-deps
   const n = t.matches.ready;
   return (
-    <span aria-live="polite" className="min-w-0 text-center text-[13px] text-[var(--ink-muted)] sm:text-right" title={t.matches.best.map((b) => shortAddress(b.address)).join('\n') || undefined}>
-      {n ? <><strong className="font-semibold text-[var(--ink)]">{n} {n === 1 ? 'home' : 'homes'}</strong> {n === 1 ? 'fits' : 'fit'} so far</> : 'No home fits so far'}
+    <span aria-live="polite" className="min-w-0 text-center text-[13px] text-[var(--quiet)] sm:text-right" title={t.matches.best.map((b) => shortAddress(b.address)).join('\n') || undefined}>
+      {n ? <><strong className="font-semibold text-[var(--text)]">{n} {n === 1 ? 'home' : 'homes'}</strong> {n === 1 ? 'fits' : 'fit'} so far</> : 'No home fits so far'}
     </span>
   );
 }

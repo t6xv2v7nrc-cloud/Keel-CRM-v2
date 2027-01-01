@@ -48,11 +48,11 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
 
   return (
     <Card>
-      <CardHeader icon="user" title="Profile" sub={sub || undefined} help="profile" open={fold.open} onToggle={fold.toggle}
+      <CardHeader title="Profile" sub={sub || undefined} help="profile" open={fold.open} onToggle={fold.toggle}
         badge={{ count: (gaps.length || p.toAsk.length) + (p.householdCheck ? 1 : 0) + (sar ? 1 : 0), what: 'to ask or check' }} />
       {fold.open && (
         <div className="flex flex-col gap-4 px-4 pb-4 pt-2 sm:px-5">
-          <p className="m-0 text-[15px] leading-relaxed text-[var(--ink)]">{p.summary}</p>
+          <p className="m-0 text-[15px] leading-relaxed text-[var(--text)]">{p.summary}</p>
 
           {sar && (
             <div className="keel-note flex flex-wrap items-center gap-2 text-[14px]">
@@ -84,7 +84,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
           )}
 
           {p.sureAnswers.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--ink)]">
+            <div className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--text)]">
               <Icon name="file" size={15} />
               <span className="min-w-0 flex-1 basis-[220px]">Read from their notes, please check: {p.sureAnswers.map((s) => `${s.field.toLowerCase()} ${s.value.toLowerCase()}`).join(', ')}.</span>
               <Button busy={triage.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={triage.isPending} onClick={fillIn}>Fill {p.sureAnswers.length === 1 ? 'it' : 'them'} in</Button>
@@ -117,17 +117,17 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
 
           <Block title="Where to place them">
             {p.places.length === 0 ? (
-              <p className="m-0 text-[14px] text-[var(--ink-muted)]">No LHA area to suggest yet: add where they can live, or properties in their areas.</p>
+              <p className="m-0 text-[14px] text-[var(--quiet)]">No LHA area to suggest yet: add where they can live, or properties in their areas.</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
                 {p.places.map((x) => (
                   <li key={x.brma} className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
-                    <span className="font-medium text-[var(--ink)]">{x.focus ? '★ ' : ''}{x.brma}</span>
-                    {x.rate != null && <span className="tabular-nums text-[13px] text-[var(--ink-muted)]">LHA {money(x.rate)}</span>}
-                    <span className={x.fits ? 'text-[var(--accent-ink)]' : 'text-[var(--ink-muted)]'}>
+                    <span className="font-medium text-[var(--text)]">{x.focus ? '★ ' : ''}{x.brma}</span>
+                    {x.rate != null && <span className="tabular-nums text-[13px] text-[var(--quiet)]">LHA {money(x.rate)}</span>}
+                    <span className={x.fits ? 'text-[var(--good)]' : 'text-[var(--quiet)]'}>
                       {x.fits ? `${x.fits} ${x.fits === 1 ? 'property fits' : 'properties fit'}` : 'nothing in stock fits yet'}
                     </span>
-                    {x.best && <span className="min-w-0 text-[13px] text-[var(--ink-muted)]">cheapest {x.best.address.split(',')[0]} at {money(x.best.rent)}</span>}
+                    {x.best && <span className="min-w-0 text-[13px] text-[var(--quiet)]">cheapest {x.best.address.split(',')[0]} at {money(x.best.rent)}</span>}
                   </li>
                 ))}
               </ul>
@@ -138,8 +138,8 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
             <Block title="Ask next">
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {p.toAsk.map((q) => (
-                  <li key={q.what} className="text-[14px] text-[var(--ink)]">
-                    <Icon name="chat" size={13} className="mr-1.5 inline text-[var(--ink-muted)]" />{q.what}<span className="text-[var(--ink-muted)]">: {q.why}</span>
+                  <li key={q.what} className="text-[14px] text-[var(--text)]">
+                    <Icon name="chat" size={13} className="mr-1.5 inline text-[var(--quiet)]" />{q.what}<span className="text-[var(--quiet)]">: {q.why}</span>
                   </li>
                 ))}
               </ul>
@@ -155,12 +155,12 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
 function Fact<T>({ label, known, value, extra, hideSource = false }: { label: string; known: Known<T>; value: string | null; extra?: string; hideSource?: boolean }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <dt className="text-[12px] font-semibold text-[var(--ink-muted)]">{label}</dt>
-      <dd className="m-0 text-[15px] text-[var(--ink)]">
-        {value ?? <span className="text-[var(--ink-muted)]">Not known</span>}
-        {extra && <span className="text-[13px] text-[var(--ink-muted)]"> · {extra}</span>}
+      <dt className="text-[12px] font-semibold text-[var(--quiet)]">{label}</dt>
+      <dd className="m-0 text-[15px] text-[var(--text)]">
+        {value ?? <span className="text-[var(--quiet)]">Not known</span>}
+        {extra && <span className="text-[13px] text-[var(--quiet)]"> · {extra}</span>}
         {!hideSource && value && known.how !== 'recorded' && (
-          <span className="text-[12px] text-[var(--ink-muted)]" title={known.why}> ({SOURCE_WORDS[known.how]}{known.why ? `: ${known.why}` : ''})</span>
+          <span className="text-[12px] text-[var(--quiet)]" title={known.why}> ({SOURCE_WORDS[known.how]}{known.why ? `: ${known.why}` : ''})</span>
         )}
       </dd>
     </div>
@@ -170,7 +170,7 @@ function Fact<T>({ label, known, value, extra, hideSource = false }: { label: st
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-1.5">
-      <div className="text-[13px] font-semibold text-[var(--ink-muted)]">{title}</div>
+      <div className="text-[13px] font-semibold text-[var(--quiet)]">{title}</div>
       {children}
     </div>
   );

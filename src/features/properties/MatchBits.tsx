@@ -42,7 +42,7 @@ export function IncomeTag({ income, prospect = null }: { income: Income; prospec
   const strong = income.incentive !== null || income.likely;
   const label = prospect?.worthWords ?? income.words;
   return (
-    <span title="What Keel could expect" className={`text-[13px] ${strong ? 'text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>{label}</span>
+    <span title="What Keel could expect" className={`text-[13px] ${strong ? 'text-[var(--text)]' : 'text-[var(--quiet)]'}`}>{label}</span>
   );
 }
 
@@ -55,12 +55,12 @@ export function AskChip({ ask }: { ask: string }) {
 export function CloseList<P extends RuleProperty>({ items }: { items: CloseMatch<P>[] }) {
   return (
     <section className="flex flex-col gap-2">
-      <h5 className="m-0 text-[14px] font-medium text-[var(--ink)]">{items.length === 1 ? 'One comes close' : 'These come close'}</h5>
+      <h5 className="m-0 text-[14px] font-medium text-[var(--text)]">{items.length === 1 ? 'One comes close' : 'These come close'}</h5>
       <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
         {items.map(({ property: p, ask }) => (
           <li key={p.id} className="py-2.5">
-            <span className="block text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
-            <span className="mb-1.5 mt-0.5 block text-[14px] text-[var(--ink-muted)]">{[p.property_type, rentShown(p)].filter(Boolean).join(' · ')}</span>
+            <span className="block text-[15px] font-medium text-[var(--text)]">{p.address_line}</span>
+            <span className="mb-1.5 mt-0.5 block text-[14px] text-[var(--quiet)]">{[p.property_type, rentShown(p)].filter(Boolean).join(' · ')}</span>
             <AskChip ask={ask} />
           </li>
         ))}
@@ -70,9 +70,9 @@ export function CloseList<P extends RuleProperty>({ items }: { items: CloseMatch
 }
 
 const STRENGTH_STYLE: Record<Strength, { label: string; fg: string }> = {
-  strong: { label: 'Strong', fg: 'var(--accent-ink)' },
-  good: { label: 'Good', fg: 'var(--ink)' },
-  possible: { label: 'Possible', fg: 'var(--ink-muted)' },
+  strong: { label: 'Strong', fg: 'var(--good)' },
+  good: { label: 'Good', fg: 'var(--text)' },
+  possible: { label: 'Possible', fg: 'var(--quiet)' },
 };
 
 /** "Strong 86": how well they fit, as a word and a score out of 100. */
@@ -90,7 +90,7 @@ export function ProspectTag({ prospect, open, onToggle }: { prospect: Prospect; 
   const words = prospect.label ? `${prospect.label} · ${chanceWords(prospect)}` : `${chanceWords(prospect)} to place`;
   return (
     <button type="button" onClick={onToggle} aria-expanded={open} title="Chance this ends in a placement: tap for why"
-      className={`keel-ask relative text-left text-[13px] text-[var(--link)] hover:underline ${prospect.ease === 'easy' ? 'font-semibold' : 'font-medium'}`}>
+      className={`keel-ask relative text-left text-[13px] text-[var(--action)] hover:underline ${prospect.ease === 'easy' ? 'font-semibold' : 'font-medium'}`}>
       {words}
       {prospect.expected !== null && prospect.expected > 0 && <span className="font-normal"> · ≈{money(prospect.expected)}{prospect.estimated ? ' estimated' : prospect.brings === 'incentive' ? ' with incentive' : ' fee only'}</span>}
     </button>
@@ -110,5 +110,5 @@ export function GapsNote({ gaps, id }: { gaps: string[]; id: string }) {
 
 /** Why the chance is what it is, under a match. */
 export function ProspectWhy({ prospect, ctx }: { prospect: Prospect; ctx: Pick<ProspectContext, 'base' | 'closed'> }) {
-  return <p className="keel-rise m-0 mt-1 text-[13px] leading-snug text-[var(--ink-muted)]">{whyWords(prospect, ctx)}</p>;
+  return <p className="keel-rise m-0 mt-1 text-[13px] leading-snug text-[var(--quiet)]">{whyWords(prospect, ctx)}</p>;
 }

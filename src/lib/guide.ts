@@ -119,16 +119,20 @@ export const WHATS_NEW: NewThing[] = [
   { id: '2026-10-19-whatsapp', date: '2026-10-19', title: 'More on WhatsApp', body: 'Send a client\'s matches to their officer, a Mailer alert or digest, a client to a landlord, or ask a housed client to recommend Keel.' },
 ];
 
-/** The one-time tip on each page: what to know first. */
+/** The first line behind each page's "?": one short sentence. */
 export const TIPS = {
-  properties: 'Each client shows a fit score, the chance it ends in a placement and what it is worth: tap the chance for why. The list puts the most money likely first; the order, the types and folded cards are under Filters.',
-  mailer: 'Pick what goes and who gets it: the email shown is the real one, changing as you tick. Tap a council on the small map to leave it out. With Outlook connected, Send from Outlook sends it with your logo and signature.',
-  bin: 'Press Start on anyone waiting: check their details, pick the homes to send or say why not, and Keel writes the message. To add someone, paste a screenshot (Ctrl or Cmd and V) or the words of their message.',
-  pipeline: 'Star a client to pin them to the top, or tap their initials to give them a colour of your own. Sort by Recently received for the newest referrals, or Recently contacted to see who has gone quiet.',
-  buckets: 'Everyone still being housed is in one bucket, so the numbers add up. Tap one to see who is in it and the one thing to do for each. Classic, at the top, is the list as it was.',
-  client: 'Every card starts folded: the number by a title is what wants you there, gold when it is late. Arrange, at the top, puts the cards in your own order. Share sends their details to a landlord once they have agreed.',
-  councilMap: 'Gold means they wrote last and are waiting for you. Tap a council for its emails, contacts, homes and the next thing to do. Connect your Outlook to keep it up to date.',
-  councils: 'Paste officers adds a whole list at once, from a spreadsheet, an email or signatures. One click marks an officer opted out or left, and every email list keeps to it.',
-  finances: 'Do next lists what needs you. Each row leads with its next step; an incentive split with a partner says what Keel keeps.',
+  home: 'The top line is always the next thing to do.',
+  bin: 'Press Start on whoever has waited longest.',
+  pipeline: 'Tap a star to keep someone at the top.',
+  buckets: 'Tap a bucket to see who is in it.',
+  client: 'Everything you can do to a client is under More.',
+  properties: 'Tap the chance beside a client to see why.',
+  mailer: 'The email you see is the one that goes.',
+  councilMap: 'Start with the council that has waited longest.',
+  councils: 'Paste officers adds a whole list at once.',
+  finances: 'Start at the top: that money is late.',
+  dataHealth: 'Start at the top: those are costing you.',
+  numbers: 'Pick the dates at the top.',
+  settings: 'Team changes apply to everyone.',
 } as const;
 export type TipId = keyof typeof TIPS;

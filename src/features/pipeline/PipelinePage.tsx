@@ -29,7 +29,6 @@ import { realContacts, triesOf } from '../../lib/warmUp';
 import { bucketsCanShow, viewOf, visitView, withView } from '../../lib/pipelineView';
 import { inAndOut, isPick, pickNeedsLost, warmResults } from '../../lib/pipelineCharts';
 import type { PipelineView } from '../../lib/pipelineView';
-import { Tip } from '../guide/Guide';
 import { useTriageInputs } from '../triage/useTriage';
 import { triageOf } from '../../lib/triage';
 import type { Triage } from '../../lib/triage';
@@ -320,8 +319,8 @@ export function PipelinePage() {
   if (isLoading || settingsLoading) return <PageSkeleton />;
 
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-4 pb-24 sm:p-6 sm:pb-24">
-      <PageHeader icon="list" title="Pipeline" help={view === 'buckets' ? 'buckets' : 'pipeline'} sub={<>{countWords(counts)} <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span></>}>
+    <div className="keel-wide flex flex-col gap-4">
+      <PageHeader title="Pipeline" help={view === 'buckets' ? 'buckets' : 'pipeline'} tip={view === 'buckets' ? 'buckets' : 'pipeline'} sub={<>{countWords(counts)} <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span></>}>
         <ViewSwitch view={view} onPick={show} />
         <Menu label="Tools" name="Pipeline" icon="cog" items={[
           { key: 'duplicates', label: 'Duplicates', icon: 'layers', onPick: () => setBox('duplicates'), on: box === 'duplicates',
@@ -334,7 +333,6 @@ export function PipelinePage() {
           ...(applicants.some(hasOutreach) ? [{ key: 'outreach', label: 'Paste outreach results', icon: 'chat', onPick: () => setBox('outreach'), on: box === 'outreach', sub: 'Mark who replied on WhatsApp' }] : []),
         ]} />
       </PageHeader>
-      {!warming && <Tip key={view} id={view === 'buckets' ? 'buckets' : 'pipeline'} />}
 
       {box && <div id="pipeline-box" className="-mb-4 scroll-mt-[var(--land)]" />}
       {box === 'duplicates' && <DuplicatesBox groups={dupes} applicants={applicants} onClose={() => setBox(null)} />}
@@ -349,19 +347,19 @@ export function PipelinePage() {
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-0 flex-1 basis-[200px]">
             <span className="sr-only">Search</span>
-            <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-[13px] text-[var(--ink-muted)]" />
+            <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-[13px] text-[var(--quiet)]" />
             <input
               type="search"
               value={filters.q}
               onChange={(e) => update({ q: e.target.value })}
               placeholder='Search name, phone, area or notes. Quotes for a phrase: "north finchley"'
-              className="min-h-[44px] w-full rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] pl-10 pr-3 text-[15px] text-[var(--ink)] shadow-[var(--shadow-card)] outline-none transition-colors focus:border-[var(--accent)]"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--edge)] bg-[var(--card)] pl-10 pr-3 text-[15px] text-[var(--text)] outline-none transition-colors focus:border-[var(--action)]"
             />
           </label>
-          <Button aria-expanded={showMore} onClick={() => setMoreOpen((v) => !v)} className={showMore ? 'border-[var(--accent)]' : ''}>
+          <Button aria-expanded={showMore} onClick={() => setMoreOpen((v) => !v)} className={showMore ? 'border-[var(--text)]' : ''}>
             <Icon name="sliders" size={16} />Filters
             {panelInUse > 0 && (
-              <span className="grid h-5 min-w-5 place-items-center rounded bg-[var(--accent)] px-1.5 text-[11px] font-bold text-[var(--on-accent)]">{panelInUse}</span>
+              <span className="grid h-5 min-w-5 place-items-center rounded bg-[var(--action)] px-1.5 text-[11px] font-bold text-[var(--on-action)]">{panelInUse}</span>
             )}
           </Button>
         </div>
@@ -374,26 +372,26 @@ export function PipelinePage() {
               <button key={key} type="button" aria-pressed={on} onClick={() => update({ stage: key })}
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[14px] font-medium transition-colors"
                 style={{
-                  borderColor: on ? 'var(--accent)' : 'var(--line)',
-                  background: on ? 'var(--accent)' : 'var(--surface)',
-                  color: on ? 'var(--on-accent)' : 'var(--ink)',
+                  borderColor: on ? 'var(--text)' : 'var(--line)',
+                  background: on ? 'var(--picked)' : 'var(--card)',
+                  color: on ? 'var(--text)' : 'var(--text)',
                 }}>
                 {key === 'all' ? 'All' : stageWords(key)}
-                <span className="text-[12px] font-semibold" style={{ color: on ? 'var(--on-accent)' : 'var(--ink-muted)', opacity: on ? 0.85 : 1 }}>{countOf(key)}</span>
+                <span className="text-[12px] font-semibold" style={{ color: on ? 'var(--text)' : 'var(--quiet)', opacity: on ? 0.85 : 1 }}>{countOf(key)}</span>
               </button>
             );
           })}
         </div>
         {housedChips.length > 1 && (
-          <div role="group" aria-label="Housed" className="keel-rise flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+          <div role="group" aria-label="Housed" className="keel-rise flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--quiet)]">
             Housed is made up of
             {housedChips.map((key) => {
               const on = filters.stage === key;
               return (
                 <button key={key} type="button" aria-pressed={on} onClick={() => update({ stage: on ? 'housed' : key })}
                   className="inline-flex min-h-[32px] items-center gap-1.5 rounded border px-2.5 text-[13px] font-medium"
-                  style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
-                  {STAGE_LABEL[key]}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{countOf(key)}</span>
+                  style={{ borderColor: on ? 'var(--text)' : 'var(--line)', background: on ? 'var(--picked)' : 'var(--card)', color: on ? 'var(--text)' : 'var(--text)' }}>
+                  {STAGE_LABEL[key]}<span className="text-[12px] font-semibold text-[var(--quiet)]">{countOf(key)}</span>
                 </button>
               );
             })}
@@ -401,7 +399,7 @@ export function PipelinePage() {
         )}
 
         {filters.stage === 'lost' && lostWhy.size > 0 && (
-          <div role="group" aria-label="Why they were lost" className="keel-rise flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+          <div role="group" aria-label="Why they were lost" className="keel-rise flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--quiet)]">
             Why <Help topic="lostReasons" />
             {lostCounts(lostWhy.values()).map((g) => (
               <SmallChip key={g.key} on={filters.lost === g.key} n={g.n} onClick={() => update({ lost: filters.lost === g.key ? 'any' : g.key })}>{g.label}</SmallChip>
@@ -409,7 +407,7 @@ export function PipelinePage() {
           </div>
         )}
         {filters.stage === 'iced' && (iceReview.size > 0 || filters.ice === 'review') && (
-          <div className="keel-rise flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+          <div className="keel-rise flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--quiet)]">
             <SmallChip on={filters.ice === 'review'} n={iceReview.size} onClick={() => update({ ice: filters.ice === 'review' ? 'any' : 'review' })}>No return date for {settings.iceReviewDays} days</SmallChip>
             Set a date on their page, or close them.
           </div>
@@ -453,7 +451,7 @@ export function PipelinePage() {
                   ['at_risk_56', 'At risk within 56 days'], ['temp_accommodation', 'Temporary accommodation'], ['overcrowding', 'Overcrowded or unsafe'],
                 ]} />
               <div className="col-span-2 flex flex-col gap-1">
-                <span className="text-[13px] font-medium text-[var(--ink-muted)]">Receives</span>
+                <span className="text-[13px] font-medium text-[var(--quiet)]">Receives</span>
                 <div className="flex flex-wrap gap-1.5">
                   {BENEFITS.map((b) => {
                     const on = filters.benefits.includes(b.key);
@@ -464,9 +462,9 @@ export function PipelinePage() {
                         aria-pressed={on}
                         className="min-h-[40px] rounded-md border px-3 text-[13px] font-medium transition-colors"
                         style={{
-                          borderColor: on ? 'var(--accent)' : 'var(--line-strong)',
-                          background: on ? 'var(--accent)' : 'var(--surface)',
-                          color: on ? 'var(--on-accent)' : 'var(--ink-muted)',
+                          borderColor: on ? 'var(--text)' : 'var(--edge)',
+                          background: on ? 'var(--picked)' : 'var(--card)',
+                          color: on ? 'var(--text)' : 'var(--quiet)',
                         }}
                       >
                         {b.label}
@@ -502,10 +500,10 @@ export function PipelinePage() {
 /** Buckets or Classic, for this person. */
 function ViewSwitch({ view, onPick }: { view: PipelineView; onPick: (v: PipelineView) => void }) {
   return (
-    <div role="group" aria-label="See the Pipeline as" className="flex rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-0.5">
+    <div role="group" aria-label="See the Pipeline as" className="flex rounded-md border border-[var(--edge)] bg-[var(--card)] p-0.5">
       {([['buckets', 'Buckets'], ['classic', 'Classic']] as const).map(([v, label]) => (
         <button key={v} type="button" aria-pressed={view === v} onClick={() => onPick(v)}
-          className={`min-h-[38px] rounded px-3.5 text-[14px] font-medium transition-colors pointer-coarse:min-h-[44px] ${view === v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>{label}</button>
+          className={`min-h-[38px] rounded px-3.5 text-[14px] font-medium transition-colors pointer-coarse:min-h-[44px] ${view === v ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>{label}</button>
       ))}
     </div>
   );
@@ -517,12 +515,12 @@ function FilterSelect({ label, value, onChange, options }: {
   const changed = value !== options[0][0];
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="min-h-[40px] w-full min-w-0 rounded-md border bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]"
-        style={{ borderColor: changed ? 'var(--accent)' : 'var(--line-strong)', boxShadow: changed ? '0 0 0 3px var(--accent-soft)' : undefined }}
+        className="min-h-[40px] w-full min-w-0 rounded-md border bg-[var(--card)] px-2 text-[15px] text-[var(--text)]"
+        style={{ borderColor: changed ? 'var(--text)' : 'var(--edge)', boxShadow: changed ? '0 0 0 3px var(--soft)' : undefined }}
       >
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
@@ -533,8 +531,8 @@ function FilterSelect({ label, value, onChange, options }: {
 function SmallChip({ on, n, onClick, children }: { on: boolean; n: number; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick} className="inline-flex min-h-[32px] items-center gap-1.5 rounded border px-2.5 text-[13px] font-medium"
-      style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'var(--accent-soft)' : 'var(--surface)', color: on ? 'var(--accent-ink)' : 'var(--ink)' }}>
-      {children}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{n}</span>
+      style={{ borderColor: on ? 'var(--text)' : 'var(--line)', background: on ? 'var(--picked)' : 'var(--card)', color: on ? 'var(--text)' : 'var(--text)' }}>
+      {children}<span className="text-[12px] font-semibold text-[var(--quiet)]">{n}</span>
     </button>
   );
 }

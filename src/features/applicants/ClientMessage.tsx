@@ -36,12 +36,12 @@ export function ClientMessage({ applicant, draft, subject, what, onSent, sticky 
   const number = waNumber(applicant.phone);
   const email = applicant.email && isEmail(applicant.email) ? applicant.email.trim() : null;
   const mark = (by: SentBy) => { if (sent.includes(by)) return; setSent((s) => [...s, by]); setCopied(false); onSent(by); };
-  const primary = 'bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-strong)]', plain = 'border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]';
+  const primary = 'bg-[var(--action)] text-[var(--on-action)] hover:bg-[var(--action-hover)]', plain = 'border border-[var(--edge)] bg-[var(--card)] text-[var(--text)] hover:border-[var(--action)]';
   return (
     <div className="flex flex-col gap-3">
       <textarea ref={box} value={text} onChange={(e) => setTyped(e.target.value)} aria-label={`Message to ${first}`} rows={6}
-        className="w-full resize-y rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
-      <div className={`flex flex-wrap items-center gap-2${sticky ? ' sticky bottom-0 z-10 -mx-2 rounded-xl bg-[var(--surface)] p-2 shadow-[var(--shadow-card)]' : ''}`}>
+        className="w-full resize-y rounded-lg border border-[var(--edge)] bg-[var(--card)] p-3 text-[15px] leading-relaxed text-[var(--text)] outline-none focus:border-[var(--action)]" />
+      <div className={`flex flex-wrap items-center gap-2${sticky ? ' sticky bottom-0 z-10 -mx-2 rounded-xl bg-[var(--card)] p-2' : ''}`}>
         {(number || !email) && (
           <a href={waLink(number, text)} target="_blank" rel="noreferrer" onClick={() => mark('whatsapp')} className={`${main} ${sent.length ? plain : primary} grow sm:grow-0`}
             title={number ? undefined : `No mobile number saved for ${first}: WhatsApp will ask who to send it to`}>
@@ -57,15 +57,15 @@ export function ClientMessage({ applicant, draft, subject, what, onSent, sticky 
         <button type="button" className={`${main} ${plain}`} onClick={async () => { if (await copyText(withoutStars(text))) { toast('Message copied', 'success'); setCopied(true); } }}>
           <Icon name="file" size={17} />Copy
         </button>
-        {typed !== null && typed !== draft && <button type="button" onClick={() => setTyped(null)} className="text-[13px] text-[var(--link)] hover:underline">Put the wording back</button>}
+        {typed !== null && typed !== draft && <button type="button" onClick={() => setTyped(null)} className="text-[13px] text-[var(--action)] hover:underline">Put the wording back</button>}
       </div>
       {copied && !sent.length && (
-        <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-muted)]">Sent it another way? <Button className={small} onClick={() => mark('text')}>Mark it as sent</Button></span>
+        <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--quiet)]">Sent it another way? <Button className={small} onClick={() => mark('text')}>Mark it as sent</Button></span>
       )}
       {sent.length > 0 && (
-        <span className="keel-rise inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent-ink)]"><Icon name="check" size={14} strokeWidth={2.6} />Noted on {first}&apos;s timeline: sent {sent.map((s) => SENT_WORDS[s]).join(' and ')}</span>
+        <span className="keel-rise inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--good)]"><Icon name="check" size={14} strokeWidth={2.6} />Noted on {first}&apos;s timeline: sent {sent.map((s) => SENT_WORDS[s]).join(' and ')}</span>
       )}
-      {!number && !email && <span className="text-[13px] text-[var(--ink-muted)]">No mobile number or email saved for {first}: WhatsApp will ask who to send it to.</span>}
+      {!number && !email && <span className="text-[13px] text-[var(--quiet)]">No mobile number or email saved for {first}: WhatsApp will ask who to send it to.</span>}
     </div>
   );
 }

@@ -49,7 +49,6 @@ import { isDue, isLate } from '../../lib/tasks';
 import { CLIENT_CARDS, cardOrder, clientFold, isStandardOrder, moveCard } from '../../lib/clientLayout';
 import type { ClientCard } from '../../lib/clientLayout';
 import { anchorKey, clientAreas, placeKey } from '../../lib/geo';
-import { Tip } from '../guide/Guide';
 import { TriageCard } from '../triage/Triage';
 import { ProgressBar } from '../triage/ProgressBar';
 import { useTriage } from '../triage/useTriage';
@@ -79,7 +78,7 @@ export function ApplicantPage() {
   }, [loaded, hash]);
 
   if (isLoading) return <PageSkeleton />;
-  if (!applicant) return <div className="grid min-h-[50vh] place-items-center text-[var(--ink-muted)]">Client not found.</div>;
+  if (!applicant) return <div className="grid min-h-[50vh] place-items-center text-[var(--quiet)]">Client not found.</div>;
 
   const mine = calls.filter((c) => c.applicant_id === applicant.id);
   const cards = order ?? cardOrder(settings.clientPageOrder);
@@ -110,9 +109,9 @@ export function ApplicantPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-[1060px] flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24">
+    <div className="keel-wide flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button onClick={() => navigate('/pipeline')} className="inline-flex items-center gap-1.5 text-[15px] text-[var(--link)] hover:underline">
+        <button onClick={() => navigate('/pipeline')} className="inline-flex items-center gap-1.5 text-[15px] text-[var(--action)] hover:underline">
           <Icon name="arrowRight" size={16} className="rotate-180" /> Pipeline
         </button>
         <div className="flex flex-wrap items-center gap-2">
@@ -125,7 +124,6 @@ export function ApplicantPage() {
         </div>
       </div>
 
-      <Tip id="client" />
       {arranging && <ArrangePanel order={cards} onChange={arrange} onDone={() => setArranging(false)} />}
 
       <HeroCard applicant={applicant} activities={activities} />
@@ -143,17 +141,17 @@ export function ApplicantPage() {
 /** Move the client page's cards up and down; the order is this person's own and follows them between devices. */
 function ArrangePanel({ order, onChange, onDone }: { order: ClientCard[]; onChange: (next: ClientCard[]) => void; onDone: () => void }) {
   const label = (k: ClientCard) => CLIENT_CARDS.find((c) => c.key === k)?.label ?? k;
-  const arrow = 'grid h-9 w-9 place-items-center rounded-md border border-[var(--line-strong)] text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-30';
+  const arrow = 'grid h-9 w-9 place-items-center rounded-md border border-[var(--edge)] text-[var(--text)] hover:border-[var(--action)] disabled:opacity-30';
   return (
     <Card>
-      <CardHeader icon="layers" title="Arrange this page" help="arrange">
+      <CardHeader title="Arrange this page" help="arrange">
         <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={onDone}>Done</Button>
       </CardHeader>
       <ol className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-1 sm:px-5">
         {order.map((k, i) => (
           <li key={k} className="flex items-center gap-2 py-1.5">
-            <span className="w-5 text-right tabular-nums text-[13px] text-[var(--ink-muted)]">{i + 1}</span>
-            <span className="min-w-0 flex-1 text-[15px] text-[var(--ink)]">{label(k)}</span>
+            <span className="w-5 text-right tabular-nums text-[13px] text-[var(--quiet)]">{i + 1}</span>
+            <span className="min-w-0 flex-1 text-[15px] text-[var(--text)]">{label(k)}</span>
             <button type="button" className={arrow} disabled={i === 0} onClick={() => onChange(moveCard(order, k, -1))} aria-label={`Move ${label(k)} up`}>
               <Icon name="chevronDown" size={16} className="rotate-180" />
             </button>
@@ -165,7 +163,7 @@ function ArrangePanel({ order, onChange, onDone }: { order: ClientCard[]; onChan
       </ol>
       {!isStandardOrder(order) && (
         <div className="px-4 pb-4">
-          <button type="button" onClick={() => onChange(cardOrder([]))} className="text-[13px] text-[var(--link)] hover:underline">Use the standard order</button>
+          <button type="button" onClick={() => onChange(cardOrder([]))} className="text-[13px] text-[var(--action)] hover:underline">Use the standard order</button>
         </div>
       )}
     </Card>
@@ -177,14 +175,14 @@ function TimelineCard({ activities }: { activities: Activity[] }) {
   const fold = useFold(clientFold('timeline'), false);
   return (
     <Card>
-      <CardHeader icon="clock" title="Timeline" sub={`${activities.length} events`} help="timeline" open={fold.open} onToggle={fold.toggle} />
+      <CardHeader title="Timeline" sub={`${activities.length} events`} help="timeline" open={fold.open} onToggle={fold.toggle} />
       {fold.open && (
         <div className="p-4 sm:p-5">
           {activities.length === 0 ? (
-            <p className="m-0 text-[15px] text-[var(--ink-muted)]">Nothing on their timeline yet. Save a note and it shows here.</p>
+            <p className="m-0 text-[15px] text-[var(--quiet)]">Nothing on their timeline yet. Save a note and it shows here.</p>
           ) : (
             <ul className="relative m-0 flex list-none flex-col gap-4 p-0">
-              <span aria-hidden className="absolute bottom-1 left-[4px] top-1 w-px bg-[var(--line-strong)]" />
+              <span aria-hidden className="absolute bottom-1 left-[4px] top-1 w-px bg-[var(--edge)]" />
               {activities.map((act) => <TimelineRow key={act.id} act={act} />)}
             </ul>
           )}
@@ -204,17 +202,17 @@ function TimelineRow({ act }: { act: Activity }) {
   const note = act.kind === 'contact' || act.kind === 'note' ? readNote(act) : null;
   return (
     <li className="relative flex gap-3 pl-5">
-      <span aria-hidden className="absolute left-0 top-1.5 h-[9px] w-[9px] rounded-full ring-2 ring-[var(--surface)]"
-        style={{ background: isCall || isWhatsApp || isProgress || note ? 'var(--accent)' : fromScreenshot ? 'var(--ink-muted)' : 'var(--line-strong)' }} />
+      <span aria-hidden className="absolute left-0 top-1.5 h-[9px] w-[9px] rounded-full ring-2 ring-[var(--card)]"
+        style={{ background: isCall || isWhatsApp || isProgress || note ? 'var(--chart)' : fromScreenshot ? 'var(--quiet)' : 'var(--edge)' }} />
       <div className="min-w-0 flex-1">
         <LongText text={note ? note.text : act.kind === OK_KIND ? okWords(act.body) : act.body} />
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--ink-muted)]">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--quiet)]">
           {note && <Icon name={CHANNEL_ICON[note.channel]} size={12} />}
           <span>{note ? (note.channel === 'note' ? 'Note' : CHANNEL_LABEL[note.channel]) : isCall ? 'Call' : isWhatsApp ? 'WhatsApp' : act.kind === 'request' ? 'Request' : act.kind === 'shared' ? 'Shared' : act.kind === 'money' ? 'Finances' : isProgress ? 'Progress' : act.kind === OK_KIND ? 'Checked' : act.kind.replace('_', ' ')}</span>
           <span>·</span>
           <span>{timeAgo(act.created_at)}</span>
           {who && <><span>·</span><span>by {who}</span></>}
-          {fromScreenshot && <span className="rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[12px] text-[var(--chip-fg)]">from the Bin</span>}
+          {fromScreenshot && <span className="rounded bg-[var(--soft)] px-1.5 py-0.5 text-[12px] text-[var(--text)]">from the Bin</span>}
         </div>
       </div>
     </li>
@@ -226,10 +224,10 @@ function LongText({ text, max = 220 }: { text: string; max?: number }) {
   const [all, setAll] = useState(false);
   const long = text.length > max;
   return (
-    <div className="whitespace-pre-wrap break-words text-[15px] text-[var(--ink)]">
+    <div className="whitespace-pre-wrap break-words text-[15px] text-[var(--text)]">
       {long && !all ? `${text.slice(0, max).replace(/\s+\S*$/, '')}…` : text}
       {long && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="ml-1.5 whitespace-nowrap text-[13px] text-[var(--link)] hover:underline">
+        <button type="button" onClick={() => setAll((v) => !v)} className="ml-1.5 whitespace-nowrap text-[13px] text-[var(--action)] hover:underline">
           {all ? 'Show less' : 'Show more'}
         </button>
       )}
@@ -246,7 +244,7 @@ function DuplicateNote({ applicant }: { applicant: Applicant }) {
   if (!group) return null;
   const others = group.clients.filter((c) => c.id !== applicant.id);
   return (
-    <div role="note" className="keel-note flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--line-strong)] px-4 py-3 text-[14px]">
+    <div role="note" className="keel-note flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--edge)] px-4 py-3 text-[14px]">
       <Icon name="layers" size={16} className="shrink-0" />
       <span className="min-w-0 flex-1 basis-[220px]">
         {group.sure ? 'Looks like the same person as ' : 'May be the same person as '}
@@ -275,7 +273,7 @@ function NextStepCard({ applicant, ready }: { applicant: Applicant; ready: boole
   const summary = !fold.open ? [next ? `${applicant.next_step ? `${applicant.next_step}, ` : ''}${dayWord(next)}` : 'Not set', theirs.length ? `${theirs.length} ${theirs.length === 1 ? 'task' : 'tasks'}` : null].filter(Boolean).join(' · ') : undefined;
   return (
     <Card>
-      <CardHeader icon="calendar" title="Next step and tasks" sub={summary} help="nextCall" open={fold.open} onToggle={fold.toggle}
+      <CardHeader title="Next step and tasks" sub={summary} help="nextCall" open={fold.open} onToggle={fold.toggle}
         badge={{ count: n, late, what: late ? 'due, some of it late' : 'due today' }} />
       {fold.open && (
         <div className="flex flex-col gap-4 p-4 sm:p-5">
@@ -346,12 +344,12 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
   const unsent = isActive(applicant) ? best.filter((x) => !sent.get(sentKey(applicant.id, x.property.address_line))).length : 0;
   return (
     <Card>
-      <CardHeader icon="building" title="Suitable properties" sub={available.length ? `${all.length} of ${available.length} available` : undefined} help="suitable"
+      <CardHeader title="Suitable properties" sub={available.length ? `${all.length} of ${available.length} available` : undefined} help="suitable"
         open={fold.open} onToggle={fold.toggle} badge={{ count: unsent, what: unsent === 1 ? 'best match not sent yet' : 'best matches not sent yet' }}>
         {available.length > 0 && (
           <button type="button" onClick={() => { setMapOpen((v) => !v); setPinned(null); }} aria-pressed={mapOpen}
             className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md border px-3 text-[13px] font-medium transition-colors ${
-              mapOpen ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] text-[var(--ink)] hover:border-[var(--accent)]'}`}>
+              mapOpen ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] text-[var(--text)] hover:border-[var(--action)]'}`}>
             <Icon name="pin" size={15} />{mapOpen ? 'Hide the map' : 'Map'}
           </button>
         )}
@@ -365,28 +363,28 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
       {mapOpen && available.length > 0 && (
         <div className="flex flex-col gap-2 px-4 pt-4 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-            <span className="text-[var(--accent-ink)]">{clientAreas(applicant).label}</span>
+            <span className="text-[var(--text)]">{clientAreas(applicant).label}</span>
             <AreaKey />
           </div>
           <LazyMap properties={onMap} focus={applicant} selected={pinned} onSelect={setPinned} height={380} look={look} />
           {whose.length > 0 && <ProviderKey shares={whose} />}
           {pinned && matches.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--ink-muted)]">
+            <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--quiet)]">
               <span>{matches.map((x) => x.property.address_line).join(' · ')}</span>
-              <button type="button" onClick={() => setPinned(null)} className="text-[var(--link)] hover:underline">Show the list again</button>
+              <button type="button" onClick={() => setPinned(null)} className="text-[var(--action)] hover:underline">Show the list again</button>
             </div>
           )}
         </div>
       )}
       {available.length === 0 ? (
-        <Empty icon="building" title="No properties saved yet" action={<Link to="/properties" className="inline-flex min-h-[40px] items-center gap-2 rounded-md bg-[var(--accent)] px-4 text-[15px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)]"><Icon name="plus" size={16} />Paste a property list</Link>}>
+        <Empty title="No properties saved yet" action={<Link to="/properties" className="inline-flex min-h-[40px] items-center gap-2 rounded-md bg-[var(--action)] px-4 text-[15px] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)]"><Icon name="plus" size={16} />Paste a property list</Link>}>
           Paste a supplier's list on Properties and Keel shows here which ones suit this client, best first.
         </Empty>
       ) : pinned && matches.length === 0 ? (
         <div className="pb-2" />
       ) : matches.length === 0 ? (
         <>
-          <Empty icon="search" title={isIced(applicant) ? `${first} is on ice` : housing ? 'Nothing fits yet' : 'Not matched'}>
+          <Empty title={isIced(applicant) ? `${first} is on ice` : housing ? 'Nothing fits yet' : 'Not matched'}>
             {isIced(applicant) ? 'Homes are matched again when they are back.'
               : !housing ? 'Homes are matched while a client is still being housed.'
               : `${available.length} available, and nothing fits ${first} as things stand.${close.length ? ` ${close.length === 1 ? 'This one comes' : 'These come'} close: ask, fill in the answer, and Keel looks again.` : ''}`}
@@ -406,7 +404,7 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
       ) : (
         <div className="px-4 pb-3 pt-1 sm:px-5">
           {gapsOf(applicant).length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 pt-2 text-[13px] text-[var(--ink-muted)]"><GapsNote gaps={gapsOf(applicant)} id={applicant.id} />These are a best guess until {first}&apos;s answers are filled in.</div>
+            <div className="flex flex-wrap items-center gap-2 pt-2 text-[13px] text-[var(--quiet)]"><GapsNote gaps={gapsOf(applicant)} id={applicant.id} />These are a best guess until {first}&apos;s answers are filled in.</div>
           )}
           <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
             {matches.map((x) => (
@@ -416,7 +414,7 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
             ))}
           </ul>
           {!pinned && best.length > 0 && all.length > best.length && (
-            <button onClick={() => setShowAll((v) => !v)} className="mt-1 text-[13px] text-[var(--link)] hover:underline">
+            <button onClick={() => setShowAll((v) => !v)} className="mt-1 text-[13px] text-[var(--action)] hover:underline">
               {showAll ? 'Show only the best' : `Show all ${all.length} that fit`}
             </button>
           )}
@@ -445,7 +443,7 @@ function SuitableRow({ x, applicant, prospect, ctx, sent, ask, backup = false }:
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       {!ask && !backup && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
       <div className="min-w-0 flex-1 basis-[260px]" title={[m.line, ...m.warnings.map((w) => w.words), ...m.cautions.map((c) => `Check: ${c}`), m.income.words ? `Keel could expect: ${m.income.words}` : null].filter(Boolean).join('\n')}>
-        <span className="block text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
+        <span className="block text-[15px] font-medium text-[var(--text)]">{p.address_line}</span>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           {!ask && !backup && <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
           {/* the line under it, or what to ask, already says how far over */}
@@ -454,9 +452,9 @@ function SuitableRow({ x, applicant, prospect, ctx, sent, ask, backup = false }:
           {prospect && <ProspectTag prospect={prospect} open={why} onToggle={() => setWhy((v) => !v)} />}
           <SentTag sent={sent} />
         </div>
-        <div className="text-[13px] text-[var(--ink-muted)] sm:truncate">
+        <div className="text-[13px] text-[var(--quiet)] sm:truncate">
           {[p.property_type, rentShown(p), billsWords(p)].filter(Boolean).join(' · ')}
-          {m.line && <> · <span className="text-[var(--ink)]">{m.line}</span></>}
+          {m.line && <> · <span className="text-[var(--text)]">{m.line}</span></>}
           {backup && sizeNote(m) && <> · <span className="keel-due">{brief(sizeNote(m)!)}</span></>}
           {!m.warnings.length && !backup && m.cautions[0] && <> · <span className="keel-due">{brief(m.cautions[0])}</span></>}
         </div>
@@ -501,7 +499,7 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
             <ColourAvatar applicant={applicant} size={60} accent={tier === 1} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="m-0 text-[28px] font-bold leading-tight text-[var(--ink)]">{applicant.full_name}</h1>
+                <h1 className="m-0 text-[28px] font-bold leading-tight text-[var(--text)]">{applicant.full_name}</h1>
                 <StarButton applicant={applicant} size={20} className="-ml-1" />
                 <NeedsBadge applicant={applicant} contact={lastContact} />
                 {isUrgent(applicant) && <UrgentChip reason={URGENCY_LABEL[applicant.urgency ?? '']} showReason />}
@@ -511,9 +509,9 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
                 {stuck !== null && <StuckChip days={stuck} />}
                 {latestRequest && <RequestChip request={latestRequest} providers={providers} />}
               </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-[var(--ink-muted)] pointer-coarse:mt-3.5">
-                {applicant.phone && <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 tabular-nums hover:text-[var(--link)]"><Icon name="phone" size={15} />{applicant.phone}</a>}
-                {applicant.email && <a href={`mailto:${applicant.email}`} className="inline-flex items-center gap-1.5 hover:text-[var(--link)]"><Icon name="inbox" size={15} />{applicant.email}</a>}
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-[var(--quiet)] pointer-coarse:mt-3.5">
+                {applicant.phone && <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 tabular-nums hover:text-[var(--action)]"><Icon name="phone" size={15} />{applicant.phone}</a>}
+                {applicant.email && <a href={`mailto:${applicant.email}`} className="inline-flex items-center gap-1.5 hover:text-[var(--action)]"><Icon name="inbox" size={15} />{applicant.email}</a>}
                 {(applicant.council || applicant.referring_borough) && <span className="inline-flex items-center gap-1.5"><Icon name="pin" size={15} />{applicant.council || applicant.referring_borough}</span>}
                 <span className="inline-flex items-center gap-1.5"><Icon name="clock" size={15} />{receivedWords(applicant)}</span>
               </div>
@@ -556,10 +554,10 @@ function HeroCard({ applicant, activities }: { applicant: Applicant; activities:
 function Meta({ icon, label, value, figures, strong, wide }: { icon: Parameters<typeof Icon>[0]['name']; label: string; value: string; figures?: boolean; strong?: boolean; wide?: boolean }) {
   return (
     <div className={`flex min-w-0 items-start gap-2.5 ${wide ? 'col-span-2 sm:col-span-1' : ''}`}>
-      <Icon name={icon} size={16} className="mt-0.5 text-[var(--ink-muted)]" />
+      <Icon name={icon} size={16} className="mt-0.5 text-[var(--quiet)]" />
       <div className="min-w-0">
-        <dt className="text-[12px] text-[var(--ink-muted)]">{label}</dt>
-        <dd className={`m-0 truncate text-[15px] ${strong ? 'font-semibold text-[var(--accent-ink)]' : 'text-[var(--ink)]'} ${figures ? 'tabular-nums' : ''}`}>{value}</dd>
+        <dt className="text-[12px] text-[var(--quiet)]">{label}</dt>
+        <dd className={`m-0 truncate text-[15px] ${strong ? 'font-semibold text-[var(--text)]' : 'text-[var(--text)]'} ${figures ? 'tabular-nums' : ''}`}>{value}</dd>
       </div>
     </div>
   );
@@ -579,10 +577,10 @@ function AssignPicker({ applicant }: { applicant: Applicant }) {
     });
   };
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] py-1 pl-2.5 pr-1.5">
-      <Icon name="user" size={14} className="text-[var(--ink-muted)]" />
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] py-1 pl-2.5 pr-1.5">
+      <Icon name="user" size={14} className="text-[var(--quiet)]" />
       <select value={applicant.assigned_to ?? ''} onChange={(e) => change(e.target.value || null)} disabled={assign.isPending}
-        aria-label="Assigned to" className="bg-transparent text-[13px] text-[var(--ink)] outline-none">
+        aria-label="Assigned to" className="bg-transparent text-[13px] text-[var(--text)] outline-none">
         <option value="">Not assigned</option>
         {people.members.map((m) => (
           <option key={m.id} value={m.id}>{people.nameOf(m.id)}{m.id === people.meId ? ' (you)' : ''}</option>

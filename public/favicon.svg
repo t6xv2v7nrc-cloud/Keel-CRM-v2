@@ -1,25 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Keel Lettings: the tall tower with its gold cap and the block beside it, from the logo -->
-  <rect width="64" height="64" rx="14" fill="#0A2342"/>
-  <g transform="translate(0 2.5)">
-    <polygon points="12,30 15,28 29,28 26,30" fill="#CEE3FA"/>
-    <rect x="26" y="28" width="3" height="24" fill="#8EBEF4"/>
-    <rect x="12" y="30" width="14" height="22" rx="1.5" fill="#FFFFFF"/>
-    <g fill="#0A2342">
-      <rect x="14.5" y="33.5" width="2.6" height="2.4" rx="0.8"/><rect x="18.7" y="33.5" width="2.6" height="2.4" rx="0.8" fill="#E3B23C"/><rect x="22.1" y="33.5" width="2.2" height="2.4" rx="0.8"/>
-      <rect x="14.5" y="38.5" width="2.6" height="2.4" rx="0.8"/><rect x="18.7" y="38.5" width="2.6" height="2.4" rx="0.8"/><rect x="22.1" y="38.5" width="2.2" height="2.4" rx="0.8" fill="#E3B23C"/>
-      <rect x="14.5" y="43.5" width="2.6" height="2.4" rx="0.8" fill="#E3B23C"/><rect x="18.7" y="43.5" width="2.6" height="2.4" rx="0.8"/><rect x="22.1" y="43.5" width="2.2" height="2.4" rx="0.8"/>
-    </g>
-    <polygon points="30,14 33,12 45,12 42,14" fill="#CEE3FA"/>
-    <rect x="42" y="12" width="3" height="40" fill="#8EBEF4"/>
-    <rect x="30" y="14" width="12" height="38" rx="1.5" fill="#FFFFFF"/>
-    <g fill="#0A2342">
-      <rect x="32" y="17.5" width="8" height="1.8" rx="0.9"/><rect x="32" y="21.5" width="8" height="1.8" rx="0.9"/>
-      <rect x="32" y="25.5" width="8" height="1.8" rx="0.9" fill="#E3B23C"/><rect x="32" y="29.5" width="8" height="1.8" rx="0.9"/>
-      <rect x="32" y="33.5" width="8" height="1.8" rx="0.9"/><rect x="32" y="37.5" width="8" height="1.8" rx="0.9" fill="#E3B23C"/>
-      <rect x="32" y="41.5" width="8" height="1.8" rx="0.9"/><rect x="32" y="45.5" width="8" height="1.8" rx="0.9"/>
-    </g>
-    <rect x="46" y="12" width="4.5" height="40" rx="1" fill="#FFFFFF"/>
-    <rect x="44.5" y="6.5" width="7.5" height="5" rx="1.6" fill="#E3B23C"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Keel: a house on a boat, from Ridwan's ballpoint drawing. Plain, so it reads at the size of a thumb -->
+  <rect width="100" height="100" rx="22" fill="#0A2342"/>
+  <path d="M50 13 80 40l-6 5-24-21-24 21-6-5z" fill="#FFFFFF"/>
+  <path d="M27 41 50 21l23 20v18H27z" fill="#FFFFFF"/>
+  <path d="M44 41h12v18H44z" fill="#E3B23C"/>
+  <path d="M10 62h80q-6 19-20 21H30Q16 81 10 62z" fill="#8EBEF4"/>
 </svg>

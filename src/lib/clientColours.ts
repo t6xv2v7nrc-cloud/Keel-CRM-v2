@@ -60,7 +60,7 @@ export function coloursInUse(colours: Record<string, string>, ids: Iterable<stri
 }
 
 /** The colour behind a client's initials: a soft tint of their colour. */
-export const tintOf = (hex: string, pct = 22) => `color-mix(in srgb, ${hex} ${pct}%, var(--surface))`;
+export const tintOf = (hex: string, pct = 22) => `color-mix(in srgb, ${hex} ${pct}%, var(--card))`;
 
 // ── Shading ─────────────────────────────────────────────────────────
 
@@ -106,7 +106,7 @@ export function shadeFor(mode: Shading, w: ShadeInput): Shade | null {
 /** The mark's colour, one solid value, or undefined for none. */
 export function shadeColour(w: Shade | null): string | undefined {
   if (!w) return undefined;
-  if (w.token === 'hot') return 'var(--gold)';
-  if (w.token === 'old') return 'var(--viz-none)';
-  return w.strength >= 100 ? 'var(--accent)' : `color-mix(in srgb, var(--accent) ${w.strength}%, var(--surface))`;
+  if (w.token === 'hot') return 'var(--text)';
+  if (w.token === 'old') return 'var(--chart-none)';
+  return w.strength >= 100 ? 'var(--chart)' : `color-mix(in srgb, var(--chart) ${w.strength}%, var(--card))`;
 }

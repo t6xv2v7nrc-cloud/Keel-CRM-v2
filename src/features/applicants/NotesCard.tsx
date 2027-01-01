@@ -49,7 +49,7 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
   const shown = all ? notes : notes.slice(0, SHOWN);
   return (
     <Card>
-      <CardHeader icon="pencil" title="Notes and contact" help="notes" open={fold.open} onToggle={fold.toggle}
+      <CardHeader title="Notes and contact" help="notes" open={fold.open} onToggle={fold.toggle}
         sub={[waiting ? waitWords(waiting) : null, last ? `Last contact ${timeAgo(last.at)} (${CHANNEL_LABEL[last.channel]})` : 'Not contacted yet'].filter(Boolean).join(' · ')}
         badge={{ count: waiting ? 1 : 0, late: waiting?.late, what: waiting?.late ? 'message waiting over a day for a reply' : 'message waiting for a reply' }} />
       {fold.open && <div className="flex flex-col gap-4 p-4 sm:p-5">
@@ -61,8 +61,8 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
               return (
                 <button key={c.key} type="button" role="radio" aria-checked={on} onClick={() => setChannel(c.key)}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium ${on
-                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
-                    : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                    ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]'
+                    : 'border-[var(--edge)] bg-[var(--card)] text-[var(--quiet)] hover:text-[var(--text)]'}`}>
                   <Icon name={CHANNEL_ICON[c.key]} size={13} />{c.label}
                 </button>
               );
@@ -72,12 +72,12 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save(); }}
             placeholder={channel === 'note' ? `A note about ${first}` : `What did you talk about with ${first}?`}
             aria-label="Note"
-            className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+            className="w-full rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
           <div className="flex flex-wrap items-center gap-2">
             <Button busy={add.isPending} variant="primary" className="min-h-0 px-4 py-2 text-[14px]" disabled={!text.trim() || add.isPending} onClick={save}>
               {add.isPending ? 'Saving…' : channel === 'note' ? 'Save note' : `Save ${CHANNEL_LABEL[channel].toLowerCase()} note`}
             </Button>
-            <span className="text-[12px] text-[var(--ink-muted)]">Saved with the date and your name. Everyone on the team can see it.</span>
+            <span className="text-[12px] text-[var(--quiet)]">Saved with the date and your name. Everyone on the team can see it.</span>
           </div>
         </div>
 
@@ -89,10 +89,10 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
               const who = whoOf(a.actor);
               return (
                 <li key={a.id} className="flex gap-3 py-3">
-                  <Icon name={CHANNEL_ICON[n.channel]} size={16} className="mt-1 text-[var(--ink-muted)]" />
+                  <Icon name={CHANNEL_ICON[n.channel]} size={16} className="mt-1 text-[var(--quiet)]" />
                   <div className="min-w-0 flex-1">
-                    <div className="whitespace-pre-wrap break-words text-[15px] text-[var(--ink)]">{n.text}</div>
-                    <div className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
+                    <div className="whitespace-pre-wrap break-words text-[15px] text-[var(--text)]">{n.text}</div>
+                    <div className="mt-0.5 text-[13px] text-[var(--quiet)]">
                       {[n.channel === 'note' ? 'Note' : CHANNEL_LABEL[n.channel], `${shortDay(a.created_at)}, ${clockTime(a.created_at)}`, who ? `by ${who}` : null].filter(Boolean).join(' · ')}
                     </div>
                   </div>
@@ -102,7 +102,7 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
           </ul>
         )}
         {notes.length > SHOWN && (
-          <button type="button" onClick={() => setAll((v) => !v)} className="self-start text-[13px] text-[var(--link)] hover:underline">
+          <button type="button" onClick={() => setAll((v) => !v)} className="self-start text-[13px] text-[var(--action)] hover:underline">
             {all ? 'Show fewer' : `Show all ${notes.length} notes`}
           </button>
         )}

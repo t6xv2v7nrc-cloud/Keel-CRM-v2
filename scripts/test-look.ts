@@ -1,5 +1,5 @@
 // Checks that Keel never goes back to looking machine-made (31 December 2026, his look brief): solid surfaces, a flat page, no
-// cream, no sparkles, nothing pulsing, one typeface, sentence case, one box deep, pills only for what decides, plain words.
+// cream, no gold but the logo's (1 January 2027), no sparkles, nothing pulsing, one typeface, sentence case, one box deep, pills only for what decides, plain words.
 // Every exception is named here with its reason. Run with: npx tsx scripts/test-look.ts
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,7 +37,7 @@ none('no glow and no gradient behind anything', /--glow|(?:linear|radial|conic)-
 });
 
 // 3. Cream: no pale yellow, and no brown version of it in the dark
-none('no cream by name', /--gold-soft|--gold-ink|--note-(?:bg|fg|border)|--wash-|keel-flat/);
+none('no cream by name, and no gold: that is the logo\'s alone', /--gold\b|--gold-|--brass|--note-(?:bg|fg|border)|--wash-|keel-flat/);
 const OWN_COLOURS: Record<string, string> = {
   'src/lib/mailerFormat.ts': 'emails keep their own look',
   'src/lib/clientColours.ts': 'colours each person picks for their own clients',

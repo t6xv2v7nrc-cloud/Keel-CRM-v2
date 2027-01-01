@@ -33,14 +33,14 @@ export function Taps<T extends string | number | boolean>({ label, options, valu
         return (
           <button key={String(k)} type="button" aria-pressed={on || maybe} disabled={busy} onClick={() => onPick(on ? null : k)}
             className={`inline-flex min-h-[40px] items-center gap-1 rounded border px-3.5 text-[14px] font-medium disabled:opacity-60 ${on
-              ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]'
-              : maybe ? 'border-dashed border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
-              : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]'}`}>
+              ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]'
+              : maybe ? 'border-dashed border-[var(--text)] bg-[var(--soft)] text-[var(--text)]'
+              : 'border-[var(--edge)] bg-[var(--card)] text-[var(--text)] hover:border-[var(--action)]'}`}>
             {text}
           </button>
         );
       })}
-      {value == null && read != null && <span className="text-[12px] text-[var(--ink-muted)]">from their words</span>}
+      {value == null && read != null && <span className="text-[12px] text-[var(--quiet)]">from their words</span>}
     </span>
   );
 }
@@ -50,27 +50,27 @@ function Count({ label, value, live, onSave }: { label: string; value: number | 
   const [typed, setTyped] = useState<string | null>(null);
   const save = (v: string) => onSave(v.trim() === '' ? null : Math.max(0, Math.min(12, Math.round(Number(v)) || 0)));
   return (
-    <label className="inline-flex items-center gap-2 text-[14px] text-[var(--ink-muted)]">
+    <label className="inline-flex items-center gap-2 text-[14px] text-[var(--quiet)]">
       {label}
       <input inputMode="numeric" value={typed ?? (value != null ? String(value) : '')} maxLength={2} placeholder="0"
         onChange={(e) => { const v = e.target.value.replace(/\D/g, ''); setTyped(v); if (live) save(v); }}
         onBlur={() => { if (!live && typed !== null && typed !== (value != null ? String(value) : '')) save(typed); setTyped(null); }}
-        className="h-10 w-14 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-center text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+        className="h-10 w-14 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-center text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
     </label>
   );
 }
 
-/** `needed`: still to ask (a gold ring); answered: a tick; neither: nice to know. */
+/** `needed`: still to ask (a black ring); answered: a tick; neither: nice to know. */
 function Row({ ask, why, needed, answered = !needed, children }: { ask: string; why?: string; needed: boolean; answered?: boolean; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2 border-t border-[var(--line)] py-3 first:border-t-0 sm:flex-row sm:items-start sm:gap-4">
       <div className="flex min-w-0 items-start gap-2 sm:w-[200px] sm:shrink-0 sm:pt-2">
         <span aria-hidden className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded"
-          style={!answered ? { boxShadow: `inset 0 0 0 1.5px var(${needed ? '--gold' : '--line-strong'})` } : { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+          style={!answered ? { boxShadow: `inset 0 0 0 1.5px var(${needed ? '--text' : '--edge'})` } : { background: 'var(--soft)', color: 'var(--text)' }}>
           {answered && <Icon name="check" size={11} strokeWidth={3} />}
         </span>
-        <span className="min-w-0 text-[14px] font-medium leading-snug text-[var(--ink)]">
-          {ask}{needed && why && <span className="block text-[12px] font-normal text-[var(--ink-muted)]">{why}</span>}
+        <span className="min-w-0 text-[14px] font-medium leading-snug text-[var(--text)]">
+          {ask}{needed && why && <span className="block text-[12px] font-normal text-[var(--quiet)]">{why}</span>}
         </span>
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2 pl-[26px] sm:pl-0">{children}</div>
@@ -121,9 +121,9 @@ export function Questions({ client: a, onAnswer, ageNotGiven = false, onAgeNotGi
           <input value={area ?? a.postcode_area ?? ''} placeholder="Postcode areas, such as HA1, UB" aria-label={where.ask} disabled={busy}
             onChange={(e) => { setArea(e.target.value); if (live) saveArea(e.target.value); }}
             onBlur={() => { if (!live && area !== null) saveArea(area); setArea(null); }}
-            className="h-10 w-full max-w-[320px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+            className="h-10 w-full max-w-[320px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
           {!a.postcode_area?.trim() && (areaWords || council) && (
-            <span className="text-[12px] text-[var(--ink-muted)]">{areaWords ? `From their words: ${areaWords}` : `Left empty, Keel looks in and around ${council}`}</span>
+            <span className="text-[12px] text-[var(--quiet)]">{areaWords ? `From their words: ${areaWords}` : `Left empty, Keel looks in and around ${council}`}</span>
           )}
         </Row>
       )}
@@ -132,15 +132,15 @@ export function Questions({ client: a, onAnswer, ageNotGiven = false, onAgeNotGi
           <Taps label={age.ask} busy={busy} read={!a.age_band && facts.ageBand.value ? facts.ageBand.value : null}
             options={[['under_35', 'Under 35'], ['35_plus', '35 or over']]} value={a.age_band}
             onPick={(v) => { onAgeNotGiven?.(false); onAnswer({ age_band: v }, `Age band set to ${v === 'under_35' ? 'under 35' : v ? '35 or over' : 'not known'}`); }} />
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-[var(--ink-muted)]">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-[var(--quiet)]">
             <label className="inline-flex max-w-full flex-wrap items-center gap-2">or date of birth
               <input type="date" value={a.date_of_birth ?? ''} max={todayIso()} disabled={busy}
                 onChange={(e) => { onAgeNotGiven?.(false); onAnswer({ date_of_birth: e.target.value || null }, e.target.value ? 'Date of birth set' : 'Date of birth cleared'); }}
-                className="h-10 max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
+                className="h-10 max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]" />
             </label>
             {onAgeNotGiven && !age.answered && (
               <label className="inline-flex min-h-[40px] items-center gap-2">
-                <input type="checkbox" checked={ageNotGiven} onChange={(e) => onAgeNotGiven(e.target.checked)} className="h-[18px] w-[18px] accent-[var(--accent)]" />Not given yet
+                <input type="checkbox" checked={ageNotGiven} onChange={(e) => onAgeNotGiven(e.target.checked)} className="h-[18px] w-[18px] accent-[var(--action)]" />Not given yet
               </label>
             )}
           </span>
@@ -155,7 +155,7 @@ export function Questions({ client: a, onAnswer, ageNotGiven = false, onAgeNotGi
       {health && (
         <Row ask={health.ask} why={health.why} needed={!health.answered}>
           {([['pip', 'PIP'], ['lcwra', 'LCWRA']] as const).map(([k, label]) => (
-            <span key={k} className="flex flex-wrap items-center gap-2"><span className="w-[54px] text-[13px] text-[var(--ink-muted)]">{label}</span>
+            <span key={k} className="flex flex-wrap items-center gap-2"><span className="w-[54px] text-[13px] text-[var(--quiet)]">{label}</span>
               <Taps label={label} options={YES_NO} value={a[k]} busy={busy} onPick={(v) => onAnswer({ [k]: v }, `${label} set to ${v === null ? 'not known' : v ? 'yes' : 'no'}`)} />
             </span>
           ))}

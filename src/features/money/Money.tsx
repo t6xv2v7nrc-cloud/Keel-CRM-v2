@@ -24,7 +24,7 @@ import { PlacementPanel } from './Placement';
 import { useKeelParts } from './useFinanceTasks';
 import type { Applicant, DueFrom, FeeBasis, Provider, Receivable, ReceivableStatus } from '../../lib/types';
 
-const input = 'h-10 w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
+const input = 'h-10 w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 
 export function MoneyNeedsUpdate() {
@@ -40,13 +40,13 @@ export function FinancesNeedsUpdate() {
   );
 }
 
-/** "Overdue 5 days" in amber, "Waiting for first rent", or the due date. */
+/** "Late by 5 days" in red, "Waiting for first rent", or the due date. */
 function DueChip({ r }: { r: Receivable }) {
   const late = overdueDays(r) !== null || firstRentLate(r) !== null;
   const paid = r.status === 'paid';
   return (
-    <span className={late ? 'keel-flag inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold' : `text-[13px] ${paid ? 'font-medium text-[var(--accent-ink)]' : 'text-[var(--ink)]'}`}>
-      {late && <Icon name="alert" size={11} strokeWidth={2.2} />}
+    <span className={late ? 'keel-late inline-flex items-center gap-1 text-[13px]' : `text-[13px] ${paid ? 'font-medium text-[var(--good)]' : 'text-[var(--text)]'}`}>
+      {late && <Icon name="alert" size={13} strokeWidth={2} />}
       {paid ? `Paid${r.paid_on ? ` ${shortDate(r.paid_on)}` : ''}` : r.status === 'declined' ? 'Declined' : dueWords(r)}
     </span>
   );
@@ -92,21 +92,21 @@ export function useMoneyActions(r: Receivable, provider: Provider | null, client
 }
 type MoneyActions = ReturnType<typeof useMoneyActions>;
 
-const linkPrimary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] pointer-coarse:min-h-[44px]';
-const linkSecondary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)] pointer-coarse:min-h-[44px]';
+const linkPrimary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--action)] bg-[var(--action)] px-3 py-1.5 text-[13px] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] pointer-coarse:min-h-[44px]';
+const linkSecondary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 py-1.5 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)] pointer-coarse:min-h-[44px]';
 
 /** The button for the one thing to do next (`moneyStep`); nothing when only Paid is left. */
 export function StepAction({ step, r, a }: { step: MoneyStep; r: Receivable; a: MoneyActions }) {
-  if (step === 'sign_up') return <Button busy={a.busy} variant="primary" className={small} onClick={a.signedUp} title="They signed up today, so this falls due">Mark signed up</Button>;
-  if (step === 'first_rent') return <Button busy={a.busy} variant="primary" className={small} onClick={a.rentIn} title="Their first month's rent is in, so the fee falls due">First rent paid</Button>;
-  if (step === 'claim') return <Button busy={a.busy} variant="primary" className={small} onClick={() => a.set('submitted', { claim_submitted_on: todayIso() }, 'claim submitted')}>Mark claim submitted</Button>;
+  if (step === 'sign_up') return <Button busy={a.busy} className={small} onClick={a.signedUp} title="They signed up today, so this falls due">Mark signed up</Button>;
+  if (step === 'first_rent') return <Button busy={a.busy} className={small} onClick={a.rentIn} title="Their first month's rent is in, so the fee falls due">First rent paid</Button>;
+  if (step === 'claim') return <Button busy={a.busy} className={small} onClick={() => a.set('submitted', { claim_submitted_on: todayIso() }, 'claim submitted')}>Mark claim submitted</Button>;
   if (step === 'invoice') return <Link to={`/finances/invoice/${r.id}`} className={linkPrimary}><Icon name="file" size={14} />Raise invoice</Link>;
   if (step === 'chase') {
     return a.chaseLink ? (
       <a href={a.chaseLink} target="_blank" rel="noreferrer" onClick={() => a.set('chased')} title={`Chase ${r.payer} on WhatsApp`} className={linkPrimary}>
         <Icon name="chat" size={14} />Chase on WhatsApp
       </a>
-    ) : <Button busy={a.busy} variant="primary" className={small} onClick={() => a.set('chased')} title={`You chased ${r.payer}`}>Mark chased</Button>;
+    ) : <Button busy={a.busy} className={small} onClick={() => a.set('chased')} title={`You chased ${r.payer}`}>Mark chased</Button>;
   }
   return null;
 }
@@ -132,29 +132,29 @@ export function MoneyRow({ r, client, provider, showClient = true }: { r: Receiv
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 text-[15px] leading-snug">
-            {showClient && client && <Link to={`/applicants/${client.id}`} className="font-semibold text-[var(--ink)] hover:underline">{client.full_name}</Link>}
-            <span className={showClient && client ? 'text-[var(--ink-muted)]' : 'font-semibold text-[var(--ink)]'}>{KIND_LABEL[r.kind]} from {r.payer}</span>
+            {showClient && client && <Link to={`/applicants/${client.id}`} className="font-semibold text-[var(--text)] hover:underline">{client.full_name}</Link>}
+            <span className={showClient && client ? 'text-[var(--quiet)]' : 'font-semibold text-[var(--text)]'}>{KIND_LABEL[r.kind]} from {r.payer}</span>
           </div>
-          <div className="text-[13px] text-[var(--ink-muted)]">
+          <div className="text-[13px] text-[var(--quiet)]">
             {[r.property_address ? shortAddress(r.property_address) : 'No property set', r.sign_up_on && !awaitingSignUp(r) ? `signed up ${shortDate(r.sign_up_on)}` : null,
               how, viaPartner ? 'the partner invoices' : null].filter(Boolean).join(' · ')}
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="tabular-nums text-[17px] font-semibold text-[var(--ink)]">{amountWords(r)}</div>
+          <div className="tabular-nums text-[17px] font-semibold text-[var(--text)]">{amountWords(r)}</div>
         </div>
       </div>
-      {part && <div className="text-[13px] font-medium text-[var(--accent-ink)]">{part}</div>}
-      {r.notes?.trim() && <div className="line-clamp-2 text-[13px] text-[var(--ink-muted)]">{r.notes.replace(/^\s*\|\s*/, '')}</div>}
+      {part && <div className="text-[13px] font-medium text-[var(--text)]">{part}</div>}
+      {r.notes?.trim() && <div className="line-clamp-2 text-[13px] text-[var(--quiet)]">{r.notes.replace(/^\s*\|\s*/, '')}</div>}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <DueChip r={r} />
-          {status && <span className="text-[13px] text-[var(--ink-muted)]">· {status}</span>}
+          {status && <span className="text-[13px] text-[var(--quiet)]">· {status}</span>}
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <StepAction step={step} r={r} a={a} />
           {isOpen(r) && step !== 'sign_up' && (
-            <Button busy={a.busy} variant={step === 'wait' ? 'primary' : 'secondary'} className={small} onClick={() => a.set('paid', { paid_on: todayIso() })}>
+            <Button busy={a.busy} variant="secondary" className={small} onClick={() => a.set('paid', { paid_on: todayIso() })}>
               <Icon name="check" size={14} />Mark paid
             </Button>
           )}
@@ -164,7 +164,7 @@ export function MoneyRow({ r, client, provider, showClient = true }: { r: Receiv
             </Link>
           )}
           <button type="button" onClick={() => setEditing(true)} aria-label={`Edit this ${KIND_LABEL[r.kind].toLowerCase()}`} title="Edit"
-            className="grid h-9 w-9 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="pencil" size={15} /></button>
+            className="grid h-9 w-9 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]"><Icon name="pencil" size={15} /></button>
         </div>
       </div>
     </li>
@@ -176,9 +176,9 @@ export function MoneyRow({ r, client, provider, showClient = true }: { r: Receiv
 function Field({ label, hint, className = '', children }: { label: string; hint?: string; className?: string; children: ReactNode }) {
   return (
     <label className={`flex flex-col gap-1.5 ${className}`}>
-      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
       {children}
-      {hint && <span className="text-[12px] text-[var(--ink-muted)]">{hint}</span>}
+      {hint && <span className="text-[12px] text-[var(--quiet)]">{hint}</span>}
     </label>
   );
 }
@@ -188,11 +188,11 @@ function Pounds({ value, onChange, placeholder, label, className = '' }: {
   value: number | null | undefined; onChange: (v: number | null) => void; placeholder?: string; label: string; className?: string;
 }) {
   return (
-    <span className={`flex items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] focus-within:border-[var(--accent)] ${className}`}>
-      <span className="pl-3 tabular-nums text-[15px] text-[var(--ink-muted)]">£</span>
+    <span className={`flex items-center rounded-md border border-[var(--edge)] bg-[var(--card)] focus-within:border-[var(--action)] ${className}`}>
+      <span className="pl-3 tabular-nums text-[15px] text-[var(--quiet)]">£</span>
       <input type="number" min={0} step="any" inputMode="decimal" value={value ?? ''} placeholder={placeholder} aria-label={label}
         onChange={(e) => onChange(e.target.value === '' ? null : Math.max(0, Number(e.target.value)))}
-        className="h-10 w-full min-w-0 bg-transparent px-2 tabular-nums text-[15px] text-[var(--ink)] outline-none" />
+        className="h-10 w-full min-w-0 bg-transparent px-2 tabular-nums text-[15px] text-[var(--text)] outline-none" />
     </span>
   );
 }
@@ -212,11 +212,11 @@ function FeeAmount({ d, patch, rentFromListing }: { d: ReceivableDraft; patch: (
   const worked = basis !== 'fixed';
   return (
     <div className="flex flex-col gap-2 sm:col-span-2 lg:col-span-3">
-      <span className="text-[13px] font-medium text-[var(--ink-muted)]">Amount</span>
-      <div role="group" aria-label="How the amount is worked out" className="grid w-full grid-cols-3 rounded-md border border-[var(--line-strong)] bg-[var(--surface-2)] p-0.5 sm:flex sm:w-fit">
+      <span className="text-[13px] font-medium text-[var(--quiet)]">Amount</span>
+      <div role="group" aria-label="How the amount is worked out" className="grid w-full grid-cols-3 rounded-md border border-[var(--edge)] bg-[var(--soft)] p-0.5 sm:flex sm:w-fit">
         {BASES.map((b) => (
           <button key={b} type="button" aria-pressed={basis === b} onClick={() => pick(b)}
-            className={`rounded px-3 py-1.5 text-[13px] font-medium ${basis === b ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+            className={`rounded px-3 py-1.5 text-[13px] font-medium ${basis === b ? 'bg-[var(--card)] text-[var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>
             {BASIS_LABEL[b]}
           </button>
         ))}
@@ -224,10 +224,10 @@ function FeeAmount({ d, patch, rentFromListing }: { d: ReceivableDraft; patch: (
       {!worked ? (
         <Pounds value={d.amount} onChange={(v) => patch({ amount: v })} placeholder="Not known yet" label="Amount" className="max-w-[260px]" />
       ) : (
-        <div className="flex flex-wrap items-center gap-2 text-[15px] text-[var(--ink)]">
+        <div className="flex flex-wrap items-center gap-2 text-[15px] text-[var(--text)]">
           <input type="number" min={0} step={basis === 'weeks' ? 0.5 : 5} inputMode="decimal" value={d.fee_rate ?? ''} aria-label={basis === 'weeks' ? 'Weeks of rent' : 'Percentage of a month\'s rent'}
             onChange={(e) => setRate(e.target.value === '' ? null : Math.max(0, Number(e.target.value)))}
-            className="h-10 w-20 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 tabular-nums text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+            className="h-10 w-20 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 tabular-nums text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
           <span>{basis === 'percent' ? '% of' : d.fee_rate === 1 ? 'week of' : 'weeks of'}</span>
           <Pounds value={d.rent_pcm} onChange={setRent} placeholder="Rent" label="Monthly rent" className="w-36" />
           <span>pcm</span>
@@ -235,7 +235,7 @@ function FeeAmount({ d, patch, rentFromListing }: { d: ReceivableDraft; patch: (
         </div>
       )}
       {worked && (
-        <span className="text-[12px] text-[var(--ink-muted)]">
+        <span className="text-[12px] text-[var(--quiet)]">
           {d.rent_pcm == null ? 'Add the monthly rent to work it out.' : rentFromListing ? 'Rent from the property listing; change it if the rent agreed was different.' : 'Monthly rent as agreed.'}
           {basis === 'weeks' && ' A week\'s rent is the monthly rent × 12 ÷ 52.'}
         </span>
@@ -296,9 +296,9 @@ export function ReceivableForm({ initial, was = null, council, onDone }: { initi
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="text-[15px] font-semibold text-[var(--ink)]">{was ? 'Edit' : 'Add'} {KIND_LABEL[d.kind].toLowerCase()}{d.property_address ? ` · ${shortAddress(d.property_address)}` : ''}</div>
+      <div className="text-[15px] font-semibold text-[var(--text)]">{was ? 'Edit' : 'Add'} {KIND_LABEL[d.kind].toLowerCase()}{d.property_address ? ` · ${shortAddress(d.property_address)}` : ''}</div>
       {was?.invoice_number && (
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]">Invoiced as {was.invoice_number}{was.invoiced_on ? ` on ${shortDate(was.invoiced_on)}` : ''}. If the amount changes, print the invoice again.</p>
+        <p className="m-0 text-[13px] text-[var(--quiet)]">Invoiced as {was.invoice_number}{was.invoiced_on ? ` on ${shortDate(was.invoiced_on)}` : ''}. If the amount changes, print the invoice again.</p>
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {fee ? (
@@ -434,8 +434,8 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
 
   return (
     <Card>
-      <CardHeader icon="pound" title="Finances" sub={summary} help="money" open={fold.open} onToggle={fold.toggle}
-        badge={{ count: t.overdueCount + (askIncentive ? 1 : 0) + (splitMissing ? 1 : 0), late: t.overdueCount > 0, what: t.overdueCount ? 'to do, overdue money' : 'to do' }}>
+      <CardHeader title="Finances" sub={summary} help="money" open={fold.open} onToggle={fold.toggle}
+        badge={{ count: t.overdueCount + (askIncentive ? 1 : 0) + (splitMissing ? 1 : 0), late: t.overdueCount > 0, what: t.overdueCount ? 'to do, money late' : 'to do' }}>
         <Button className={small} onClick={() => setAdding(lettingFeeFor({ ...base, provider, rentPcm }))}><Icon name="plus" size={14} />Letting fee</Button>
         <Button className={small} onClick={addIncentive}><Icon name="plus" size={14} />Incentive</Button>
       </CardHeader>
@@ -448,10 +448,10 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
             startOpen={movedInLately(v.deal.move_in_on)} />
         ))}
         {potential && (
-          <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-[14px] text-[var(--ink)]">
-            <Icon name="trend" size={15} className="text-[var(--accent)]" />
+          <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-[14px] text-[var(--text)]">
+            <Icon name="trend" size={15} className="text-[var(--quiet)]" />
             <span>Potential <strong className="tabular-nums">{potential.amount != null ? moneyFee(potential.amount) : 'fee not known'}</strong> from {potential.payer} if {shortAddress(potential.deal.address)} goes ahead</span>
-            <span className="text-[var(--ink-muted)]">({DEAL_LABEL[potential.deal.status].toLowerCase()})</span>
+            <span className="text-[var(--quiet)]">({DEAL_LABEL[potential.deal.status].toLowerCase()})</span>
           </p>
         )}
         {askIncentive && (
@@ -462,7 +462,7 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
           </div>
         )}
         {mine.length === 0 && !adding && placed && !askIncentive && (
-          <p className="m-0 py-1 text-[14px] text-[var(--ink-muted)]">Nothing recorded yet. A letting fee is added here by itself when they move in; add an incentive if the council pays one.</p>
+          <p className="m-0 py-1 text-[14px] text-[var(--quiet)]">Nothing recorded yet. A letting fee is added here by itself when they move in; add an incentive if the council pays one.</p>
         )}
         <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
           {[...open, ...mine.filter((r) => !isOpen(r))].map((r) => (
@@ -489,9 +489,9 @@ export function MoneyOwedSummary({ applicants }: { applicants: Applicant[] }) {
   const byId = new Map(applicants.map((a) => [a.id, a]));
   return (
     <Card fold="home.v2.finances" startsFolded>
-      <CardHeader icon="pound" title="Finances" help="money" badge={{ count: t.overdueCount, late: true, what: 'overdue' }}
-        sub={`${money(t.owed)} owed${t.overdueCount ? ` · ${money(t.overdue)} overdue` : ''}${pt.total + t.signing ? ` · ${money(pt.total + t.signing)} potential` : ''}`}>
-        <Link to="/finances" className="text-[13px] text-[var(--link)] hover:underline">See all {list.length}</Link>
+      <CardHeader title="Finances" help="money" badge={{ count: t.overdueCount, late: true, what: 'late' }}
+        late={t.overdueCount ? `${money(t.overdue)} late` : undefined} sub={`${money(t.owed)} owed${pt.total + t.signing ? `, ${money(pt.total + t.signing)} more could come` : ''}`}>
+        <Link to="/finances" className="text-[13px] text-[var(--action)] hover:underline">See all {list.length}</Link>
       </CardHeader>
       <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-0 sm:px-5">
         {list.slice(0, 4).map((r) => <MoneyRow key={r.id} r={r} client={byId.get(r.applicant_id) ?? null} provider={providers.find((p) => p.id === r.provider_id) ?? null} />)}

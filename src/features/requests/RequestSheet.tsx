@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Help, Icon, useToast } from '../../components/ui';
+import { Button, PageHelp, Icon, useToast } from '../../components/ui';
 import { useApplicants, useCreateRequest, useDeals, usePeople, useProviders, useRequests } from '../../lib/hooks';
 import { matchesForProperty } from '../../lib/matchRules';
 import type { Strength } from '../../lib/propertyMatch';
@@ -41,7 +41,7 @@ export function RequestButton({ property, client, compact = false }: { property:
   const title = client ? `Request for ${firstNameOf(client)}: availability, a viewing or their details` : 'Ask the provider: availability, a viewing or client details';
   return (
     <button type="button" onClick={() => openRequest({ property, clientIds: client ? [client.id] : undefined })} title={title} aria-label={title}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--line-strong)] text-[13px] font-medium text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] ${
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--edge)] text-[13px] font-medium text-[var(--text)] transition-colors hover:border-[var(--action)] hover:bg-[var(--soft)] ${
         compact ? 'h-8 px-2' : 'min-h-[36px] px-3'}`}>
       <Icon name="send" size={15} />
       <span className={compact ? 'hidden sm:inline' : ''}>{client && !compact ? `Request for ${firstNameOf(client)}` : 'Request'}</span>
@@ -54,8 +54,8 @@ export function RequestChip({ request, providers }: { request: ProviderRequest; 
   const tag = providers.find((p) => p.id === request.provider_id)?.tag ?? 'provider';
   const due = request.follow_up_at && new Date(request.follow_up_at) <= new Date();
   return (
-    <span className={`text-[13px] ${due ? 'keel-due font-medium' : 'text-[var(--ink-muted)]'}`} title={`${request.property_address}${due ? '. Chase due' : ''}`}>
-      {REQUEST_LABEL[request.type].done} · {tag} · {timeAgo(request.sent_at)}{due ? ', chase due' : ''}
+    <span className={`text-[13px] ${due ? 'keel-late' : 'text-[var(--quiet)]'}`} title={`${request.property_address}${due ? '. Late to chase' : ''}`}>
+      {REQUEST_LABEL[request.type].done} · {tag} · {timeAgo(request.sent_at)}{due ? ', late to chase' : ''}
     </span>
   );
 }
@@ -141,15 +141,15 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
         {/* Header */}
         <div className="flex items-start gap-3 border-b border-[var(--line)] px-5 py-4">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[18px] font-semibold text-[var(--ink)]">Request <Help topic="requests" /></div>
-            <div className="truncate text-[14px] text-[var(--ink-muted)]">{property.address_line}</div>
+            <div className="flex items-center gap-2 text-[18px] font-semibold text-[var(--text)]">Request <PageHelp topic="requests" alone /></div>
+            <div className="truncate text-[14px] text-[var(--quiet)]">{property.address_line}</div>
             {provider && (
-              <div className="mt-1 text-[13px] text-[var(--ink)]">
+              <div className="mt-1 text-[13px] text-[var(--text)]">
                 To <strong>{provider.tag}</strong>{provider.contact_first_name ? ` · ${provider.contact_first_name}` : ''}{provider.name !== provider.tag ? ` (${provider.name})` : ''}
               </div>
             )}
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]">
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)]">
             <Icon name="x" size={18} />
           </button>
         </div>
@@ -163,17 +163,17 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
             </Note>
           )}
           {open.length > 0 && (
-            <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+            <p className="m-0 text-[13px] text-[var(--quiet)]">
               Already waiting on {open.length} {open.length === 1 ? 'request' : 'requests'} for this property ({open.map((r) => `${REQUEST_LABEL[r.type].done.toLowerCase()} ${timeAgo(r.sent_at)}`).join(', ')}).
             </p>
           )}
 
           {/* Type */}
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-[var(--paper-2)] p-1" role="radiogroup" aria-label="Request type">
+          <div className="grid grid-cols-3 gap-1 rounded-lg bg-[var(--soft)] p-1" role="radiogroup" aria-label="Request type">
             {REQUEST_TYPES.map((t) => (
               <button key={t.key} type="button" role="radio" aria-checked={type === t.key} onClick={() => setType(t.key)}
                 className={`rounded-md px-2 py-2 text-[13px] font-medium leading-tight transition-colors ${
-                  type === t.key ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                  type === t.key ? 'bg-[var(--card)] text-[var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>
                 {t.label}
               </button>
             ))}
@@ -181,30 +181,30 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
 
           {/* Clients */}
           <section className="flex flex-col gap-2">
-            <div className="text-[13px] font-medium text-[var(--ink-muted)]">
+            <div className="text-[13px] font-medium text-[var(--quiet)]">
               {type === 'availability' ? 'Clients (optional: only their household and benefits are shared)' : 'Clients'}
             </div>
             {clients.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {clients.map((c) => (
-                  <span key={c.id} className="inline-flex items-center gap-1 rounded bg-[var(--accent-soft)] py-1 pl-3 pr-1 text-[14px] text-[var(--accent-ink)]">
+                  <span key={c.id} className="inline-flex items-center gap-1 rounded bg-[var(--soft)] py-1 pl-3 pr-1 text-[14px] text-[var(--text)]">
                     {c.full_name}
                     <button type="button" onClick={() => setPicked((ps) => ps.filter((x) => x !== c.id))} aria-label={`Remove ${c.full_name}`}
-                      className="grid h-6 w-6 place-items-center rounded hover:bg-[var(--surface)]"><Icon name="x" size={12} /></button>
+                      className="grid h-6 w-6 place-items-center rounded hover:bg-[var(--card)]"><Icon name="x" size={12} /></button>
                   </span>
                 ))}
               </div>
             )}
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Add a client: type a name" aria-label="Add a client"
-              className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+              className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
             <ul className="m-0 flex list-none flex-col p-0">
               {suggestions.map(({ a, strength }) => (
                 <li key={a.id}>
                   <button type="button" onClick={() => { setPicked((ps) => [...ps, a.id]); setSearch(''); }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[14px] hover:bg-[var(--surface-2)]">
-                    <Icon name="plus" size={14} className="text-[var(--accent)]" />
-                    <span className="flex-1 text-[var(--ink)]">{a.full_name}</span>
-                    {strength && <span className="text-[12px] text-[var(--ink-muted)]">{STRENGTH_WORD[strength]} match</span>}
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-[14px] hover:bg-[var(--soft)]">
+                    <Icon name="plus" size={14} className="text-[var(--quiet)]" />
+                    <span className="flex-1 text-[var(--text)]">{a.full_name}</span>
+                    {strength && <span className="text-[12px] text-[var(--quiet)]">{STRENGTH_WORD[strength]} match</span>}
                   </button>
                 </li>
               ))}
@@ -213,15 +213,15 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
 
           {/* Rules and consent */}
           {warnings.length > 0 && (
-            <section className="flex flex-col gap-2 text-[14px] text-[var(--ink)]">
+            <section className="flex flex-col gap-2 text-[14px] text-[var(--text)]">
               {warnings.map((w) => <div key={w} className="flex gap-2"><Icon name="alert" size={14} className="keel-mark mt-0.5" />{w}</div>)}
-              <label className="mt-1 flex items-center gap-2 text-[var(--ink)]">
-                <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+              <label className="mt-1 flex items-center gap-2 text-[var(--text)]">
+                <input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} className="h-4 w-4 accent-[var(--action)]" />
                 Send anyway
               </label>
               {override && (
                 <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why? e.g. the provider said they would consider UC" aria-label="Reason for sending anyway"
-                  className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+                  className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[14px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
               )}
             </section>
           )}
@@ -238,18 +238,18 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
           {/* Viewing times */}
           {type === 'viewing' && (
             <section className="flex flex-col gap-2">
-              <div className="text-[13px] font-medium text-[var(--ink-muted)]">Times you can offer (up to 3)</div>
+              <div className="text-[13px] font-medium text-[var(--quiet)]">Times you can offer (up to 3)</div>
               {slots.map((s, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <input type="datetime-local" value={s} onChange={(e) => setSlots((xs) => xs.map((x, j) => (j === i ? e.target.value : x)))}
                     aria-label={`Time ${i + 1}`}
-                    className="h-10 min-w-0 flex-1 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
+                    className="h-10 min-w-0 flex-1 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]" />
                   <button type="button" onClick={() => setSlots((xs) => xs.filter((_, j) => j !== i))} aria-label={`Remove time ${i + 1}`}
-                    className="grid h-10 w-10 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]"><Icon name="x" size={16} /></button>
+                    className="grid h-10 w-10 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)]"><Icon name="x" size={16} /></button>
                 </div>
               ))}
               {slots.length < 3 && (
-                <button type="button" onClick={() => setSlots((xs) => [...xs, slotAt(xs.length + 1, 14)])} className="self-start text-[14px] text-[var(--link)] hover:underline">
+                <button type="button" onClick={() => setSlots((xs) => [...xs, slotAt(xs.length + 1, 14)])} className="self-start text-[14px] text-[var(--action)] hover:underline">
                   Add {slots.length ? 'another' : 'a'} time
                 </button>
               )}
@@ -259,9 +259,9 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
           {/* Preview */}
           {provider && (
             <section className="flex flex-col gap-2">
-              <div className="text-[13px] font-medium text-[var(--ink-muted)]">Message</div>
-              <div className="whitespace-pre-wrap rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">{message}</div>
-              <p className="m-0 text-[12px] text-[var(--ink-muted)]">First names, household and benefits only. The wording is in Team settings.</p>
+              <div className="text-[13px] font-medium text-[var(--quiet)]">Message</div>
+              <div className="whitespace-pre-wrap rounded-lg bg-[var(--soft)] p-3 text-[14px] leading-relaxed text-[var(--text)]">{message}</div>
+              <p className="m-0 text-[12px] text-[var(--quiet)]">First names, household and benefits only. The wording is in Team settings.</p>
             </section>
           )}
         </div>
@@ -274,7 +274,7 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
             <Button variant="primary" disabled title={blocked ?? ''}><Icon name="chat" size={16} />Open in WhatsApp</Button>
           ) : (
             <a href={waLink(provider.whatsapp, message)} target="_blank" rel="noreferrer" onClick={send}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[var(--accent)] px-4 text-[15px] font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-strong)]">
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[var(--action)] px-4 text-[15px] font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)]">
               <Icon name="chat" size={16} />Open in WhatsApp
             </a>
           )}

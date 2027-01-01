@@ -21,7 +21,6 @@ import { ageUnanswered, defaultChoice, prepared } from './defaults';
 import type { CardState } from './defaults';
 import { supabase } from '../../lib/supabase';
 import { OutlookInbox } from '../outlook/Outlook';
-import { Tip } from '../guide/Guide';
 import { useNavigate } from 'react-router-dom';
 import { looksLikeOfficers, PASTE_HANDOFF } from '../../lib/officerPaste';
 
@@ -261,16 +260,15 @@ export function BinPage() {
   const busyBin = n > 0 || !!openClient;
 
   return (
-    <div className="mx-auto flex max-w-[1000px] flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24">
-      <PageHeader icon="inbox" title="The Bin" help="bin" sub="Everyone new lands here. Start one, check their details, then send their homes or say why not.">
+    <div className="keel-wide keel-narrow flex flex-col gap-6">
+      <PageHeader title="The Bin" help="bin" tip="bin" sub="Everyone new lands here. Start one, check their details, then send their homes or say why not.">
         {n > 0 && (
           <a href="#bin-review" className="inline-flex min-h-[36px] items-center gap-1.5 rounded px-3 text-[14px] font-semibold no-underline"
-            style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
+            style={{ background: 'var(--soft)', color: 'var(--text)' }}>
             {n} to review
           </a>
         )}
       </PageHeader>
-      <Tip id="bin" />
       <OutlookInbox />
 
       {/* Add something: a screenshot (paste anywhere, drop on the card, or pick one) or the words of a message */}
@@ -285,17 +283,17 @@ export function BinPage() {
         }}
       >
         <Card className="keel-rise overflow-clip transition-shadow"
-          style={dragOver ? { boxShadow: '0 0 0 2px var(--accent), var(--shadow-card)' } : undefined}>
+          style={dragOver ? { boxShadow: '0 0 0 2px var(--action)' } : undefined}>
           {stage === 'idle' && (
             <div className="grid md:grid-cols-2">
               <div className={`flex flex-col items-center justify-center gap-3 border-b border-[var(--line)] text-center transition-colors md:border-r md:border-b-0 md:p-6 ${busyBin ? 'p-3' : 'p-5'}`}
-                style={{ background: dragOver ? 'var(--accent-soft)' : 'var(--surface-2)' }}>
-                <span className={`relative h-12 w-12 place-items-center rounded bg-[var(--surface)] text-[var(--accent)] shadow-[var(--shadow-card)] ${busyBin ? 'hidden md:grid' : 'grid'}`}>
+                style={{ background: dragOver ? 'var(--picked)' : 'var(--soft)' }}>
+                <span className={`relative h-12 w-12 place-items-center rounded bg-[var(--card)] text-[var(--quiet)] ${busyBin ? 'hidden md:grid' : 'grid'}`}>
                   <Icon name={dragOver ? 'download' : 'inbox'} size={22} />
                 </span>
                 <div className={busyBin ? 'hidden md:block' : ''}>
-                  <div className="text-[16px] font-semibold text-[var(--ink)]">{dragOver ? 'Drop it to read it' : 'A screenshot'}</div>
-                  <p className="m-0 mt-1 text-[14px] text-[var(--ink-muted)]">
+                  <div className="text-[16px] font-semibold text-[var(--text)]">{dragOver ? 'Drop it to read it' : 'A screenshot'}</div>
+                  <p className="m-0 mt-1 text-[14px] text-[var(--quiet)]">
                     A WhatsApp chat, a referral form, an officer's email or a property.
                     <span className="pointer-coarse:hidden"> Paste it anywhere on this page, or drop it here.</span>
                   </p>
@@ -311,12 +309,12 @@ export function BinPage() {
 
               <div className={`flex-col gap-3 p-5 sm:p-6 ${busyBin && !wordsOpen && !text ? 'hidden md:flex' : 'flex'}`}>
                 <div>
-                  <label htmlFor="bin-words" className="text-[16px] font-semibold text-[var(--ink)]">Or the words</label>
-                  <p className="m-0 mt-1 text-[14px] text-[var(--ink-muted)]">A website enquiry, a referral email or a chat copied as text.</p>
+                  <label htmlFor="bin-words" className="text-[16px] font-semibold text-[var(--text)]">Or the words</label>
+                  <p className="m-0 mt-1 text-[14px] text-[var(--quiet)]">A website enquiry, a referral email or a chat copied as text.</p>
                 </div>
                 <textarea id="bin-words" value={text} onChange={(e) => setText(e.target.value)} rows={4}
                   placeholder="Paste it here"
-                  className="min-h-[112px] w-full flex-1 resize-y rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] text-[var(--ink)] outline-none transition-colors focus:border-[var(--accent)]" />
+                  className="min-h-[112px] w-full flex-1 resize-y rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[15px] text-[var(--text)] outline-none transition-colors focus:border-[var(--action)]" />
                 {officerList && (
                   <div role="note" className="keel-note keel-rise flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px]">
                     <span className="min-w-0 flex-1 basis-[200px]">This looks like a list of housing officers, not a client.</span>
@@ -335,12 +333,12 @@ export function BinPage() {
           {/* Staged: where it came from, then read it */}
           {stage === 'staging' && staged && (
             <div className="keel-rise grid gap-4 p-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:p-6">
-              <img src={staged.preview} alt="The screenshot to read" className="max-h-56 w-full rounded-md border border-[var(--line)] bg-[var(--surface-2)] object-contain" />
+              <img src={staged.preview} alt="The screenshot to read" className="max-h-56 w-full rounded-md border border-[var(--line)] bg-[var(--soft)] object-contain" />
               <div className="flex min-w-0 flex-col gap-3">
-                <div className="text-[16px] font-semibold text-[var(--ink)]">Ready to read</div>
+                <div className="text-[16px] font-semibold text-[var(--text)]">Ready to read</div>
                 <Field label="Where it came from (optional)" placeholder="For example: an officer at Harrow"
                   value={hint} onChange={(e) => setHint(e.target.value)} />
-                <p className="m-0 text-[14px] text-[var(--ink-muted)]">
+                <p className="m-0 text-[14px] text-[var(--quiet)]">
                   Keel reads it, then waits here for you to check it. Nothing goes on a client until you confirm.
                 </p>
                 <div className="mt-auto flex flex-wrap justify-end gap-2">
@@ -354,27 +352,27 @@ export function BinPage() {
           {/* Reading: each step, one under another */}
           {stage === 'processing' && (
             <div className="grid gap-4 p-5 sm:grid-cols-[140px_minmax(0,1fr)] sm:p-6">
-              {staged && <img src={staged.preview} alt="" className="hidden max-h-40 w-full rounded-md border border-[var(--line)] bg-[var(--surface-2)] object-contain opacity-80 sm:block" />}
+              {staged && <img src={staged.preview} alt="" className="hidden max-h-40 w-full rounded-md border border-[var(--line)] bg-[var(--soft)] object-contain opacity-80 sm:block" />}
               <div className="min-w-0">
-                <div className="text-[16px] font-semibold text-[var(--ink)]" aria-live="polite">{BIN_STEPS[Math.min(step, BIN_STEPS.length - 1)]}…</div>
+                <div className="text-[16px] font-semibold text-[var(--text)]" aria-live="polite">{BIN_STEPS[Math.min(step, BIN_STEPS.length - 1)]}…</div>
                 <ol className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0">
                   {BIN_STEPS.map((label, i) => {
                     const state = i < step ? 'done' : i === step ? 'now' : 'todo';
                     return (
                       <li key={label} className="flex items-center gap-2.5 text-[14px]"
-                        style={{ color: state === 'todo' ? 'var(--ink-muted)' : 'var(--ink)', fontWeight: state === 'now' ? 600 : 400 }}>
+                        style={{ color: state === 'todo' ? 'var(--quiet)' : 'var(--text)', fontWeight: state === 'now' ? 600 : 400 }}>
                         <span className="grid h-6 w-6 shrink-0 place-items-center rounded"
                           style={state === 'done'
-                            ? { background: 'var(--accent)', color: 'var(--on-accent)' }
+                            ? { background: 'var(--action)', color: 'var(--on-action)' }
                             : state === 'now'
-                              ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }
-                              : { boxShadow: 'inset 0 0 0 1.5px var(--line-strong)' }}>
+                              ? { background: 'var(--soft)', color: 'var(--text)' }
+                              : { boxShadow: 'inset 0 0 0 1.5px var(--edge)' }}>
                           {state === 'done' ? <Icon name="check" size={14} strokeWidth={2.6} /> : state === 'now' ? <Spinner size={14} /> : null}
                         </span>
                         <span className="min-w-0">
                           {label}
                           {i === 1 && state !== 'todo' && (
-                            <span className="font-normal text-[var(--ink-muted)]">
+                            <span className="font-normal text-[var(--quiet)]">
                               {readBy === 'claude' ? ' with Claude' : ' on this device (the first time takes a little longer)'}
                             </span>
                           )}
@@ -383,9 +381,9 @@ export function BinPage() {
                     );
                   })}
                 </ol>
-                <div className="mt-4 h-1.5 w-full overflow-hidden rounded bg-[var(--surface-2)]" role="progressbar"
+                <div className="mt-4 h-1.5 w-full overflow-hidden rounded bg-[var(--soft)]" role="progressbar"
                   aria-label="Reading the screenshot" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stepsDone(step, within) * 100)}>
-                  <div className="h-full rounded bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(stepsDone(step, within) * 100))}%` }} />
+                  <div className="h-full rounded bg-[var(--chart)] transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(stepsDone(step, within) * 100))}%` }} />
                 </div>
               </div>
             </div>
@@ -398,11 +396,11 @@ export function BinPage() {
         <section id="bin-review" className="flex scroll-mt-[var(--land)] flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="m-0 flex items-center gap-2 text-[20px] font-semibold text-[var(--ink)]">
+              <h2 className="m-0 flex items-center gap-2 text-[20px] font-semibold text-[var(--text)]">
                 To review
-                <span className="rounded px-2 py-0.5 text-[13px] font-semibold" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>{n}</span>
+                <span className="rounded px-2 py-0.5 text-[13px] font-semibold" style={{ background: 'var(--soft)', color: 'var(--text)' }}>{n}</span>
               </h2>
-              <p className="m-0 mt-0.5 text-[14px] text-[var(--ink-muted)]">{n > 0 ? 'Start one: their details, the homes they qualify for or why not, then the message.' : 'That was the last one.'}</p>
+              <p className="m-0 mt-0.5 text-[14px] text-[var(--quiet)]">{n > 0 ? 'Start one: their details, the homes they qualify for or why not, then the message.' : 'That was the last one.'}</p>
             </div>
             {n > 1 && (
               <Button onClick={() => setAsking(planOf())} busy={bulk !== null} disabled={!clientsLoaded || asking !== null}>
@@ -411,16 +409,16 @@ export function BinPage() {
             )}
           </div>
           {bulk && (
-            <div className="h-1.5 w-full overflow-hidden rounded bg-[var(--surface-2)]" aria-hidden>
-              <div className="h-full rounded bg-[var(--accent)] transition-[width] duration-300" style={{ width: `${Math.round((bulk.done / Math.max(1, bulk.total)) * 100)}%` }} />
+            <div className="h-1.5 w-full overflow-hidden rounded bg-[var(--soft)]" aria-hidden>
+              <div className="h-full rounded bg-[var(--chart)] transition-[width] duration-300" style={{ width: `${Math.round((bulk.done / Math.max(1, bulk.total)) * 100)}%` }} />
             </div>
           )}
           {asking && <ConfirmPlan plan={asking} onGo={() => void confirmAll(asking.go)} onCancel={() => setAsking(null)} />}
           {thrown && (
-            <div role="status" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-[14px] text-[var(--ink-muted)]">
+            <div role="status" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--line)] bg-[var(--card)] px-4 py-2 text-[14px] text-[var(--quiet)]">
               <span className="min-w-0 flex-1 basis-[160px]">{thrown.name} was discarded.</span>
-              <button type="button" className="min-h-[36px] font-medium text-[var(--link)] hover:underline" onClick={() => updateItem.mutate({ id: thrown.id, status: 'review' }, { onSuccess: () => setThrown(null) })}>Put it back</button>
-              <button type="button" aria-label="Close" onClick={() => setThrown(null)} className="grid h-9 w-9 place-items-center rounded hover:bg-[var(--surface-2)]"><Icon name="x" size={15} /></button>
+              <button type="button" className="min-h-[36px] font-medium text-[var(--action)] hover:underline" onClick={() => updateItem.mutate({ id: thrown.id, status: 'review' }, { onSuccess: () => setThrown(null) })}>Put it back</button>
+              <button type="button" aria-label="Close" onClick={() => setThrown(null)} className="grid h-9 w-9 place-items-center rounded hover:bg-[var(--soft)]"><Icon name="x" size={15} /></button>
             </div>
           )}
           {/* the one open, first; the rest wait under it */}
@@ -446,7 +444,7 @@ export function BinPage() {
               ) : openClient ? (
                 <AfterSave key={openClient.id} applicant={openClient} open={open} move={move} onClose={() => setOpen(null)}
                   next={onward ? { name: nameOf(onward), start: () => start(onward.id) } : null} />
-              ) : clientsLoaded && !clientsFetching ? null : <Card><div className="flex items-center gap-2 p-5 text-[15px] text-[var(--ink-muted)]"><Spinner />Opening them…</div></Card>}
+              ) : clientsLoaded && !clientsFetching ? null : <Card><div className="flex items-center gap-2 p-5 text-[15px] text-[var(--quiet)]"><Spinner />Opening them…</div></Card>}
             </div>
           )}
           {waiting.map((item) => (
@@ -459,7 +457,7 @@ export function BinPage() {
       {/* Nothing waiting */}
       {n === 0 && !openClient && stage === 'idle' && (
         <Card>
-          <Empty icon={inbox.length ? 'check' : 'inbox'} title={inbox.length ? 'All checked' : 'Nothing here yet'}>
+          <Empty title={inbox.length ? 'All checked' : 'Nothing here yet'}>
             {inbox.length
               ? "Nothing is waiting for you. New screenshots, enquiries and officers' emails wait here until someone checks them."
               : 'Paste your first screenshot, or the words of an enquiry, above. Keel reads it and waits for you to check it.'}
@@ -486,7 +484,7 @@ function ConfirmPlan({ plan, onGo, onCancel }: { plan: Plan; onGo: () => void; o
     <ul className="m-0 flex list-none flex-col p-0">
       {lines.map((l) => (
         <li key={l.item.id} className="flex flex-wrap items-baseline gap-x-2 border-b border-[var(--line)] py-1.5 text-[15px] last:border-b-0">
-          <strong className="font-semibold text-[var(--ink)]">{l.name}</strong><span className="text-[14px] text-[var(--ink-muted)]">{l.what}</span>
+          <strong className="font-semibold text-[var(--text)]">{l.name}</strong><span className="text-[14px] text-[var(--quiet)]">{l.what}</span>
         </li>
       ))}
     </ul>
@@ -496,17 +494,17 @@ function ConfirmPlan({ plan, onGo, onCancel }: { plan: Plan; onGo: () => void; o
       <div ref={box} tabIndex={-1} role="group" aria-label="Check before you confirm" className="scroll-mt-[var(--land)] outline-none">
         <div className="grid gap-x-8 gap-y-5 p-5 sm:grid-cols-2 sm:p-6">
           <section>
-            <h3 className="m-0 mb-1 text-[17px] font-semibold text-[var(--ink)]">{plan.go.length ? `These ${plan.go.length === 1 ? 'one' : plan.go.length} will be saved` : 'Nothing is ready to save'}</h3>
-            {plan.go.length ? list(plan.go) : <p className="m-0 text-[15px] text-[var(--ink-muted)]">Each one below needs a look first.</p>}
+            <h3 className="m-0 mb-1 text-[17px] font-semibold text-[var(--text)]">{plan.go.length ? `These ${plan.go.length === 1 ? 'one' : plan.go.length} will be saved` : 'Nothing is ready to save'}</h3>
+            {plan.go.length ? list(plan.go) : <p className="m-0 text-[15px] text-[var(--quiet)]">Each one below needs a look first.</p>}
           </section>
           {plan.stay.length > 0 && (
             <section>
-              <h3 className="m-0 mb-1 text-[17px] font-semibold text-[var(--ink)]">{plan.stay.length === 1 ? 'This one stays' : `These ${plan.stay.length} stay`} for you to check</h3>
+              <h3 className="m-0 mb-1 text-[17px] font-semibold text-[var(--text)]">{plan.stay.length === 1 ? 'This one stays' : `These ${plan.stay.length} stay`} for you to check</h3>
               {list(plan.stay)}
             </section>
           )}
         </div>
-        <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--line)] bg-[var(--surface-2)] px-5 py-3">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--line)] bg-[var(--soft)] px-5 py-3">
           <Button onClick={onCancel}>{plan.go.length ? 'Not now' : 'Close'}</Button>
           {plan.go.length > 0 && <Button variant="primary" onClick={onGo}><Icon name="check" size={16} strokeWidth={2.4} />Save {plan.go.length === 1 ? 'it' : `these ${plan.go.length}`}</Button>}
         </div>

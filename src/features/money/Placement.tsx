@@ -10,11 +10,11 @@ import type { FeeType, Invoicer, Placement, PlacementFlag, PlacementRoute, Place
 import type { Provider } from '../../lib/types';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
+const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
 const TONE: Record<PlacementFlag['tone'], { bg: string; fg: string; icon: 'x' | 'alert' | 'clock' }> = {
   red: { bg: 'var(--danger-soft)', fg: 'var(--danger)', icon: 'x' },
-  amber: { bg: 'var(--chip-bg)', fg: 'var(--ink)', icon: 'alert' },
-  grey: { bg: 'var(--chip-bg)', fg: 'var(--chip-fg)', icon: 'clock' },
+  amber: { bg: 'var(--soft)', fg: 'var(--text)', icon: 'alert' },
+  grey: { bg: 'var(--soft)', fg: 'var(--text)', icon: 'clock' },
 };
 
 export function PlacementFlags({ flags }: { flags: PlacementFlag[] }) {
@@ -61,11 +61,11 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
   return (
     <div className={`flex flex-col gap-2 ${bare ? '' : 'py-1.5'}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-[15px] font-semibold text-[var(--ink)]">
+        <span className="text-[15px] font-semibold text-[var(--text)]">
           {clientName ? <><Link to={`/applicants/${view.deal.applicant_id}`} className="hover:underline">{clientName}</Link> · </> : 'Placement · '}
           {shortAddress(view.deal.address)}
         </span>
-        {view.deal.move_in_on && <span className="text-[13px] text-[var(--ink-muted)]">moved in {shortDate(view.deal.move_in_on)}</span>}
+        {view.deal.move_in_on && <span className="text-[13px] text-[var(--quiet)]">moved in {shortDate(view.deal.move_in_on)}</span>}
         {full && <Button className={`${small} ml-auto`} aria-expanded={editing} onClick={() => setEditing((v) => !v)}><Icon name="pencil" size={14} />{toDo.length ? 'Finish the sign-up' : 'Edit'}</Button>}
       </div>
       <PlacementFlags flags={view.flags} />
@@ -81,16 +81,16 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
         <Row k="Keel is paid">{p?.fee_type ? FEE_TYPE_WORDS[p.fee_type] : 'Not set'}</Row>
         <Row k="Invoices the council">{p?.invoiced_by ? INVOICER_WORDS[p.invoiced_by] : 'Not set'}</Row>
         <Row k="Split in writing">
-          {p?.split_agreed_in_writing ? (p.split_document_url ? <a href={p.split_document_url} target="_blank" rel="noreferrer" className="text-[var(--link)] hover:underline">Yes: open the agreement</a> : 'Yes, no link yet') : 'No'}
+          {p?.split_agreed_in_writing ? (p.split_document_url ? <a href={p.split_document_url} target="_blank" rel="noreferrer" className="text-[var(--action)] hover:underline">Yes: open the agreement</a> : 'Yes, no link yet') : 'No'}
         </Row>
         <Row k="Keel's share">{p?.keel_share_pct != null ? `${p.keel_share_pct}%${view.keelShare != null ? `, ${money(view.keelShare)}` : ''}` : view.keelShare != null ? money(view.keelShare) : 'Not set'}</Row>
         {split && <Row k="Split with">{`${split.partner}, ${split.pct}%`}</Row>}
         <Row k="Renters' Rights sheet">{p?.renters_rights_sheet_on ? `Given ${shortDate(p.renters_rights_sheet_on)}` : 'Not recorded'}</Row>
         <Row k="Council">{p?.council ?? council ?? 'Not set'}</Row>
       </dl>
-      <div className="text-[13px] text-[var(--ink-muted)]">
+      <div className="text-[13px] text-[var(--quiet)]">
         {lines.length ? lines.join(' · ') : 'Nothing on Finances for this placement yet.'}
-        {view.keelIncome != null && <span className="text-[var(--ink)]"> · Keel's income {money(view.keelIncome)}</span>}
+        {view.keelIncome != null && <span className="text-[var(--text)]"> · Keel's income {money(view.keelIncome)}</span>}
       </div>
       {!full && <UpdateNote title="Who invoices and the split need a one-off database update." file="0021_placements.sql" />}
       {editing && <PlacementEditor view={view} providers={providers} council={council ?? null} defaultProviderId={defaultProviderId} defaultRoute={defaultRoute} onAddIncentive={onAddIncentive} onSaved={onSaved} onDone={() => setEditing(false)} />}
@@ -102,7 +102,7 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
 const listWords = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 function Row({ k, children }: { k: string; children: ReactNode }) {
-  return <div className="flex min-w-0 gap-1.5"><dt className="shrink-0 text-[var(--ink-muted)]">{k}:</dt><dd className="m-0 min-w-0 break-words text-[var(--ink)]">{children}</dd></div>;
+  return <div className="flex min-w-0 gap-1.5"><dt className="shrink-0 text-[var(--quiet)]">{k}:</dt><dd className="m-0 min-w-0 break-words text-[var(--text)]">{children}</dd></div>;
 }
 
 function PlacementEditor({ view, providers, council, defaultProviderId, defaultRoute, onAddIncentive, onSaved, onDone }: {
@@ -151,10 +151,10 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
   };
   return (
     <div className="flex flex-col gap-3 pt-1">
-      <div className="text-[14px] font-semibold text-[var(--ink)]">Sign-up</div>
+      <div className="text-[14px] font-semibold text-[var(--text)]">Sign-up</div>
       {/* the money is listed above; with no incentive yet, the step offers to add one */}
       {!view.incentive && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-[var(--ink)]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-[var(--text)]">
           <span className="min-w-0 flex-1 basis-[220px]">No incentive on Finances yet. If the council pays one, add it so the split can be worked out.</span>
           {onAddIncentive && <Button className={small} onClick={onAddIncentive}><Icon name="plus" size={14} />Add the incentive</Button>}
         </div>
@@ -185,7 +185,7 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
           </select>
         </Field>
         {f.keel_share_pct.trim() === '' && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-[var(--ink)] sm:col-span-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-[var(--text)] sm:col-span-2">
             <span className="min-w-0 flex-1 basis-[220px]">
               {usual ? `The usual split with ${partner?.name}: Keel ${usual.pct}%${usual.with ? `, ${usual.with} ${Math.round((100 - usual.pct) * 100) / 100}%` : ''}. Nothing is saved until you press Save.`
                 : 'No split recorded: type it below, or say it is all Keel\'s.'}
@@ -206,8 +206,8 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
         <Field label="Renters' Rights information sheet given">
           <input type="date" value={f.renters_rights_sheet_on} onChange={(e) => set('renters_rights_sheet_on', e.target.value)} className={box} />
         </Field>
-        <label className="flex items-center gap-2 text-[14px] text-[var(--ink)] sm:col-span-2">
-          <input type="checkbox" checked={f.split_agreed_in_writing} onChange={(e) => set('split_agreed_in_writing', e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+        <label className="flex items-center gap-2 text-[14px] text-[var(--text)] sm:col-span-2">
+          <input type="checkbox" checked={f.split_agreed_in_writing} onChange={(e) => set('split_agreed_in_writing', e.target.checked)} className="h-4 w-4 accent-[var(--action)]" />
           The split is agreed in writing
         </label>
         <Field label="Link to the agreement" wide hint={urlOk ? 'A shared document or email link' : 'Paste the full link, starting https://'}>
@@ -215,7 +215,7 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
         </Field>
         <Field label="Council"><input value={f.council} onChange={(e) => set('council', e.target.value)} className={box} /></Field>
       </div>
-      <p className="m-0 text-[12px] text-[var(--ink-muted)]">Amounts, invoices and payments come from Finances: change them there, not here.</p>
+      <p className="m-0 text-[12px] text-[var(--quiet)]">Amounts, invoices and payments come from Finances: change them there, not here.</p>
       <div className="flex flex-wrap items-center gap-2">
         <Button busy={save.isPending} variant="primary" className={small} disabled={!urlOk || !pctOk || save.isPending} onClick={go}>{save.isPending ? 'Saving…' : 'Save the placement'}</Button>
         <Button className={small} onClick={onDone}>Cancel</Button>
@@ -227,9 +227,9 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
 function Field({ label, hint, wide = false, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
   return (
     <label className={`flex min-w-0 flex-col gap-1 ${wide ? 'sm:col-span-2' : ''}`}>
-      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
       {children}
-      {hint && <span className="text-[12px] text-[var(--ink-muted)]">{hint}</span>}
+      {hint && <span className="text-[12px] text-[var(--quiet)]">{hint}</span>}
     </label>
   );
 }

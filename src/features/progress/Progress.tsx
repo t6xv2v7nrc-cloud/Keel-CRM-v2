@@ -37,8 +37,8 @@ function StageStrip({ stage }: { stage: ApplicantStage }) {
     <ol className="m-0 grid list-none grid-cols-5 gap-1 p-0" aria-label={`Stage: ${STAGE_NAME[stage]}`}>
       {STRIP.map((s, i) => (
         <li key={s} className="flex flex-col gap-1">
-          <span className={`h-1.5 rounded ${stage !== 'lost' && i <= at ? 'bg-[var(--accent)]' : 'bg-[var(--paper-2)]'}`} />
-          <span className={`text-[12px] ${i === at ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>{STAGE_NAME[s]}</span>
+          <span className={`h-1.5 rounded ${stage !== 'lost' && i <= at ? 'bg-[var(--chart)]' : 'bg-[var(--track)]'}`} />
+          <span className={`text-[12px] ${i === at ? 'font-semibold text-[var(--text)]' : 'text-[var(--quiet)]'}`}>{STAGE_NAME[s]}</span>
         </li>
       ))}
     </ol>
@@ -51,7 +51,7 @@ function DealSteps({ status }: { status: DealStatus }) {
   return (
     <div className="flex items-center gap-1" role="img" aria-label={status === 'fell_through' ? 'Fell through' : `Step ${at + 1} of ${DEAL_STEPS.length}: ${DEAL_LABEL[status]}`}>
       {DEAL_STEPS.map((s, i) => (
-        <span key={s.key} title={s.label} className={`h-1.5 flex-1 rounded ${status !== 'fell_through' && i <= at ? 'bg-[var(--accent)]' : 'bg-[var(--paper-2)]'}`} />
+        <span key={s.key} title={s.label} className={`h-1.5 flex-1 rounded ${status !== 'fell_through' && i <= at ? 'bg-[var(--chart)]' : 'bg-[var(--track)]'}`} />
       ))}
     </div>
   );
@@ -70,7 +70,7 @@ export function DealChip({ deal }: { deal: Deal }) {
   const strong = deal.status === 'offered' || deal.status === 'accepted' || deal.status === 'moved_in' || deal.status === 'viewing';
   return (
     <span className={`inline-flex items-center gap-1 text-[13px] ${
-      deal.status === 'fell_through' ? 'text-[var(--ink-muted)] line-through decoration-1' : strong ? 'font-semibold text-[var(--accent-ink)]' : 'text-[var(--ink)]'}`}>
+      deal.status === 'fell_through' ? 'text-[var(--quiet)] line-through decoration-1' : strong ? 'font-semibold text-[var(--text)]' : 'text-[var(--text)]'}`}>
       {deal.status === 'viewing' && <Icon name="calendar" size={12} />}{dealWords(deal)}
     </span>
   );
@@ -90,7 +90,7 @@ export function ReminderLink({ applicant, deal, label = false }: { applicant: Pi
   const title = `Remind ${first(applicant.full_name)} on WhatsApp`;
   return (
     <a href={waLink(waNumber(applicant.phone), text)} target="_blank" rel="noreferrer" title={title} aria-label={title}
-      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--line)] px-2 text-[13px] font-medium text-[var(--accent-ink)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]">
+      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--line)] px-2 text-[13px] font-medium text-[var(--action)] hover:border-[var(--action)] hover:bg-[var(--soft)]">
       <Icon name="chat" size={15} />{label && <span className="hidden sm:inline">Remind</span>}
     </a>
   );
@@ -129,8 +129,8 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
 
   return (
     <Card>
-      <CardHeader icon="flag" title="Progress" sub={summary} help="progress" open={fold.open} onToggle={fold.toggle}
-        badge={{ count: owedHere.length + (stuck !== null ? 1 : 0), late: owedLate, what: owedLate ? 'to do, one overdue' : 'to do' }}>
+      <CardHeader title="Progress" sub={summary} help="progress" open={fold.open} onToggle={fold.toggle}
+        badge={{ count: owedHere.length + (stuck !== null ? 1 : 0), late: owedLate, what: owedLate ? 'to do, one late' : 'to do' }}>
         {stuck !== null && <StuckChip days={stuck} />}
         {ready && (
           <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setAdding((v) => !v)}>
@@ -142,7 +142,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
         <StageStrip stage={applicant.stage} />
 
         {isPlaced(applicant.stage) && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-[var(--ink-muted)]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-[var(--quiet)]">
             <span className="min-w-0 flex-1 basis-[200px]">They may know someone else who needs a home.</span>
             <RecommendKeelLink applicant={applicant} />
           </div>
@@ -164,7 +164,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
         {adding && <AddDeal applicant={applicant} tracked={mine} onDone={() => setAdding(false)} />}
 
         {ready && live.length === 0 && !adding && (
-          <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+          <p className="m-0 text-[13px] text-[var(--quiet)]">
             No properties in play yet. Sending one on WhatsApp puts it here, or use Add a property to line one up without sending it.
           </p>
         )}
@@ -179,13 +179,13 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
 
         {gone.length > 0 && (
           <div className="text-[13px]">
-            <button type="button" onClick={() => setShowGone((v) => !v)} className="text-[var(--link)] hover:underline">
+            <button type="button" onClick={() => setShowGone((v) => !v)} className="text-[var(--action)] hover:underline">
               {showGone ? 'Hide' : 'Show'} {gone.length} that fell through
             </button>
             {showGone && (
-              <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-[var(--ink-muted)]">
+              <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-[var(--quiet)]">
                 {gone.map((d) => (
-                  <li key={d.id}><span className="text-[var(--ink)]">{d.address}</span> · {d.fell_through_reason ?? 'no reason given'} · {timeAgo(d.updated_at)}</li>
+                  <li key={d.id}><span className="text-[var(--text)]">{d.address}</span> · {d.fell_through_reason ?? 'no reason given'} · {timeAgo(d.updated_at)}</li>
                 ))}
               </ul>
             )}
@@ -250,9 +250,9 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
     <li className="flex flex-col gap-2 py-3.5 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1 basis-[220px]">
-          <div className="text-[15px] font-medium text-[var(--ink)]">{deal.address}</div>
-          <div className="text-[13px] text-[var(--ink-muted)]">
-            <span className={deal.status === 'viewing' || deal.status === 'offered' || deal.status === 'accepted' ? 'font-semibold text-[var(--accent-ink)]' : ''}>{dealWords(deal)}</span>
+          <div className="text-[15px] font-medium text-[var(--text)]">{deal.address}</div>
+          <div className="text-[13px] text-[var(--quiet)]">
+            <span className={deal.status === 'viewing' || deal.status === 'offered' || deal.status === 'accepted' ? 'font-semibold text-[var(--good)]' : ''}>{dealWords(deal)}</span>
             {' · '}added {timeAgo(deal.created_at)}{who ? ` by ${who}` : ''}
             {property && property.status !== 'void' && ` · property ${property.status === 'under_offer' ? 'under offer' : property.status}`}
           </div>
@@ -260,7 +260,7 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
         {deal.status === 'viewing' && <ReminderLink applicant={applicant} deal={deal} label />}
         {deal.status === 'viewing' && deal.viewing_at && (
           <button type="button" onClick={() => openViewingChange(deal.id)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--line)] px-2 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--line)] px-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)]">
             <Icon name="calendar" size={14} /><span className="hidden sm:inline">Move or cancel</span>
           </button>
         )}
@@ -269,7 +269,7 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
           <Button variant={deal.status === 'added' ? 'secondary' : 'primary'} className="min-h-0 px-3 py-1.5 text-[13px]" onClick={onNext} disabled={busy}>{next.label}</Button>
         )}
         <select value="" onChange={(e) => onPick(e.target.value)} aria-label={`More for ${deal.address}`} disabled={busy}
-          className="h-8 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 text-[13px] text-[var(--ink-muted)]">
+          className="h-8 rounded-md border border-[var(--edge)] bg-[var(--card)] px-1.5 text-[13px] text-[var(--quiet)]">
           <option value="">More…</option>
           <optgroup label="Set the step">
             {deal.status === 'sent' && <option value="added">Not sent yet</option>}
@@ -282,7 +282,7 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
       <DealSteps status={deal.status} />
       {viewingPassed && mode === null && (
         <div className="flex flex-col gap-2 text-[14px]">
-          <span className="font-medium text-[var(--ink)]">How did the viewing go? <span className="font-normal text-[var(--ink-muted)]">It was {viewingShort(deal.viewing_at!).replace(/^(Today|Yesterday)/, (w) => w.toLowerCase())}.</span></span>
+          <span className="font-medium text-[var(--text)]">How did the viewing go? <span className="font-normal text-[var(--quiet)]">It was {viewingShort(deal.viewing_at!).replace(/^(Today|Yesterday)/, (w) => w.toLowerCase())}.</span></span>
           <div className="flex flex-wrap gap-1.5">
             {OUTCOMES.map((o) => (
               <Button key={o.key} variant={o.key === 'viewed' ? 'primary' : 'secondary'} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy}
@@ -300,32 +300,32 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <label className="flex items-center gap-2">Viewing on
             <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)}
-              className="h-8 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--ink)]" />
+              className="h-8 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[13px] text-[var(--text)]" />
           </label>
           <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" disabled={!when || busy}
             onClick={() => go('viewing', { viewingAt: new Date(when).toISOString() })}>Book the viewing</Button>
-          <button type="button" onClick={() => setMode(null)} className="text-[var(--ink-muted)] hover:text-[var(--ink)]">Cancel</button>
+          <button type="button" onClick={() => setMode(null)} className="text-[var(--quiet)] hover:text-[var(--text)]">Cancel</button>
         </div>
       )}
       {mode === 'moved_in' && (
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <label className="flex items-center gap-2">Moved in on
             <input type="date" value={moveIn} onChange={(e) => setMoveIn(e.target.value)}
-              className="h-8 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--ink)]" />
+              className="h-8 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[13px] text-[var(--text)]" />
           </label>
           <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" disabled={!moveIn || busy} onClick={() => go('moved_in', { moveInOn: moveIn, outcome: picked })}>
             Confirm {first(applicant.full_name)} {picked === 'signed' ? 'signed up' : 'moved in'}
           </Button>
-          <button type="button" onClick={() => { setMode(null); setPicked(null); }} className="text-[var(--ink-muted)] hover:text-[var(--ink)]">Cancel</button>
-          <span className="w-full text-[12px] text-[var(--ink-muted)]">The property is marked as let, and anyone else going for it is told it was let. The letting fee, and anything waiting for {first(applicant.full_name)} to sign up, falls due from that day.</span>
+          <button type="button" onClick={() => { setMode(null); setPicked(null); }} className="text-[var(--quiet)] hover:text-[var(--text)]">Cancel</button>
+          <span className="w-full text-[12px] text-[var(--quiet)]">The property is marked as let, and anyone else going for it is told it was let. The letting fee, and anything waiting for {first(applicant.full_name)} to sign up, falls due from that day.</span>
         </div>
       )}
       {mode === 'fell_through' && (
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <span className="text-[var(--ink-muted)]">{picked === 'declined' ? 'Why is it not going ahead?' : 'Why did it fall through?'}</span>
+          <span className="text-[var(--quiet)]">{picked === 'declined' ? 'Why is it not going ahead?' : 'Why did it fall through?'}</span>
           <LostReasonSelect value={reason} onChange={setReason} />
           <Button className="min-h-0 px-3 py-1.5 text-[13px]" disabled={busy} onClick={() => go('fell_through', { reason, outcome: picked })}>Mark as fell through</Button>
-          <button type="button" onClick={() => { setMode(null); setPicked(null); }} className="text-[var(--ink-muted)] hover:text-[var(--ink)]">Cancel</button>
+          <button type="button" onClick={() => { setMode(null); setPicked(null); }} className="text-[var(--quiet)] hover:text-[var(--text)]">Cancel</button>
         </div>
       )}
     </li>
@@ -348,11 +348,11 @@ function MoveInChecklist({ deal }: { deal: Deal }) {
     <div className="text-[13px]">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left font-medium text-[var(--ink)]">
+          className="flex min-w-0 flex-1 items-center gap-2 text-left font-medium text-[var(--text)]">
           <Icon name={complete ? 'check' : 'list'} size={14} />
           <span>Move-in checklist</span>
-          <span className={complete ? 'font-semibold text-[var(--accent-ink)]' : 'text-[var(--ink-muted)]'}>{done} of {total}</span>
-          <span className="text-[var(--link)]">{open ? 'Hide' : 'Show'}</span>
+          <span className={complete ? 'font-semibold text-[var(--good)]' : 'text-[var(--quiet)]'}>{done} of {total}</span>
+          <span className="text-[var(--action)]">{open ? 'Hide' : 'Show'}</span>
         </button>
         <Help topic="checklist" />
       </div>
@@ -365,9 +365,9 @@ function MoveInChecklist({ deal }: { deal: Deal }) {
               <label key={item} className="flex items-start gap-2 py-1">
                 <input type="checkbox" checked={!!on} disabled={!ready}
                   onChange={(e) => tick.mutate({ deal, item, done: e.target.checked }, { onError: (err) => toast((err as Error).message, 'danger') })}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" />
-                <span className={`min-w-0 flex-1 ${on ? 'text-[var(--ink-muted)]' : 'text-[var(--ink)]'}`}>{item}</span>
-                {on && <span className="shrink-0 text-[12px] text-[var(--ink-muted)]">{shortDate(on)}</span>}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--action)]" />
+                <span className={`min-w-0 flex-1 ${on ? 'text-[var(--quiet)]' : 'text-[var(--text)]'}`}>{item}</span>
+                {on && <span className="shrink-0 text-[12px] text-[var(--quiet)]">{shortDate(on)}</span>}
               </label>
             );
           })}
@@ -401,7 +401,7 @@ function AddDeal({ applicant, tracked, onDone }: { applicant: Applicant; tracked
   return (
     <div className="flex flex-wrap items-center gap-2 text-[13px]">
       <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Property"
-        className="h-9 min-w-[240px] flex-1 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[14px] text-[var(--ink)]">
+        className="h-9 min-w-[240px] flex-1 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)]">
         <option value="">Choose a property…</option>
         {suited.length > 0 && (
           <optgroup label="Suits them">
@@ -415,7 +415,7 @@ function AddDeal({ applicant, tracked, onDone }: { applicant: Applicant; tracked
         )}
       </select>
       <select value={status} onChange={(e) => setStatus(e.target.value as DealStatus)} aria-label="How far it has got"
-        className="h-9 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[14px] text-[var(--ink)]">
+        className="h-9 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)]">
         <option value="added">Not sent yet</option>
         <option value="sent">I have sent it</option>
         <option value="interested">They are interested</option>
@@ -427,7 +427,7 @@ function AddDeal({ applicant, tracked, onDone }: { applicant: Applicant; tracked
         })}>
         Add it
       </Button>
-      {available.length === 0 && <span className="w-full text-[var(--ink-muted)]">No other available properties. <Link to="/properties" className="text-[var(--link)] hover:underline">Paste a list</Link> first.</span>}
+      {available.length === 0 && <span className="w-full text-[var(--quiet)]">No other available properties. <Link to="/properties" className="text-[var(--action)] hover:underline">Paste a list</Link> first.</span>}
     </div>
   );
 }
@@ -452,33 +452,33 @@ export function NextStepRow({ applicant }: { applicant: Applicant }) {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Icon name="calendar" size={18} className={overdue ? 'keel-due' : 'text-[var(--accent)]'} />
-      <div className="flex min-w-[220px] flex-1 flex-wrap items-center gap-2 text-[15px] text-[var(--ink)]">
+      <Icon name="calendar" size={18} className={overdue ? 'text-[var(--late)]' : 'text-[var(--quiet)]'} />
+      <div className="flex min-w-[220px] flex-1 flex-wrap items-center gap-2 text-[15px] text-[var(--text)]">
         <span className="whitespace-nowrap">Next step</span>
         {ready ? (
           <>
             <input value={text} onChange={(e) => setText(e.target.value)} onBlur={saveText} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
               list="keel-step-ideas" placeholder="Call" aria-label="Next step"
-              className="h-8 min-w-[160px] flex-1 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+              className="h-8 min-w-[160px] flex-1 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
             <datalist id="keel-step-ideas">{STEP_IDEAS.map((s) => <option key={s} value={s} />)}</datalist>
           </>
         ) : null}
         <strong className="whitespace-nowrap">{date ? dayLabel(date) : 'Not set'}</strong>
-        {overdue && <span className="font-semibold">overdue</span>}
+        {overdue && <span className="keel-late">Late</span>}
         <Help topic="nextCall" />
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {[1, 3, 7].map((d) => (
           <button key={d} type="button" onClick={() => save(text || applicant.next_step || null, addDays(d))} disabled={setStep.isPending}
-            className="rounded border border-[var(--line-strong)] px-2.5 py-0.5 text-[13px] text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]">
+            className="rounded border border-[var(--edge)] px-2.5 py-0.5 text-[13px] text-[var(--quiet)] hover:border-[var(--action)] hover:text-[var(--text)]">
             {d === 1 ? 'Tomorrow' : d === 7 ? 'Next week' : `In ${d} days`}
           </button>
         ))}
         <input type="date" value={date ?? ''} min={todayIso()} aria-label="Next step date" onChange={(e) => save(text || applicant.next_step || null, e.target.value || null)}
-          className="rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 py-0.5 text-[13px] text-[var(--ink)]" />
+          className="rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 py-0.5 text-[13px] text-[var(--text)]" />
         {date && (
           <button type="button" onClick={() => { setText(''); save(null, null); }} title="Clear next step" aria-label="Clear next step"
-            className="grid h-6 w-6 place-items-center rounded text-[var(--ink-muted)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]">
+            className="grid h-6 w-6 place-items-center rounded text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]">
             <Icon name="x" size={14} />
           </button>
         )}

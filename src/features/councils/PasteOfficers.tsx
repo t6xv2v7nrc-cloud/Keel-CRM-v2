@@ -9,7 +9,7 @@ import type { RouteType } from '../../lib/councils';
 import { openCard } from '../../lib/collapse';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
+const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
 
 /** Paste officers: a spreadsheet, an email's To line, signatures, or one a line; look them over, then add the ones ticked. */
 export function PasteOfficers() {
@@ -81,25 +81,25 @@ export function PasteOfficers() {
   return (
     <div ref={card} className="scroll-mt-20">
       <Card fold="councils.paste">
-        <CardHeader icon="list" title="Paste officers" help="pasteOfficers"
+        <CardHeader title="Paste officers" help="pasteOfficers"
           sub={read ? `${rows.length} read: ${newOnes} new${onList ? `, ${onList} on the list` : ''}` : 'From a spreadsheet, an email or signatures'} />
         <div className="flex flex-col gap-3 px-5 py-4">
           {!read ? (
             <>
               <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} aria-label="Officers to paste"
                 placeholder={'Paste them here, for example:\n\nFirst Last <first.last@hounslow.gov.uk>; First Last <first.last@croydon.gov.uk>\n\nor a spreadsheet copied with its headings (Name, Email, Council, Phone), or email signatures one after another.'}
-                className="w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[14px] leading-snug text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+                className="w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[14px] leading-snug text-[var(--text)] outline-none focus:border-[var(--action)]" />
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="primary" className={small} disabled={!text.trim()} onClick={() => readIt()}><Icon name="search" size={14} />Read the list</Button>
                 {text && <Button className={small} onClick={clear}>Clear</Button>}
-                <span className="text-[12px] text-[var(--ink-muted)]">Nothing is added until you have looked them over.</span>
+                <span className="text-[12px] text-[var(--quiet)]">Nothing is added until you have looked them over.</span>
               </div>
             </>
           ) : (
             <>
-              <p className="m-0 text-[14px] text-[var(--ink)]">
+              <p className="m-0 text-[14px] text-[var(--text)]">
                 {newOnes} new{onList ? `, ${onList} already on the list` : ''}{cannot ? `, ${cannot} without a name or email` : ''}.
-                {skipped > 0 && <span className="text-[var(--ink-muted)]"> {skipped} {skipped === 1 ? 'bit' : 'bits'} of the paste had no one in it.</span>}
+                {skipped > 0 && <span className="text-[var(--quiet)]"> {skipped} {skipped === 1 ? 'bit' : 'bits'} of the paste had no one in it.</span>}
               </p>
               <ul className="m-0 flex max-h-[520px] list-none flex-col divide-y divide-[var(--line)] overflow-y-auto rounded-md border border-[var(--line)] p-0">
                 {rows.map((o) => (
@@ -108,20 +108,20 @@ export function PasteOfficers() {
                 ))}
               </ul>
 
-              <div className="flex flex-col gap-2 rounded-md bg-[var(--surface-2)] p-3">
-                <label className="flex items-start gap-2 text-[14px] text-[var(--ink)]">
-                  <input type="checkbox" checked={asked} onChange={(e) => setAsked(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]" />
+              <div className="flex flex-col gap-2 rounded-md bg-[var(--soft)] p-3">
+                <label className="flex items-start gap-2 text-[14px] text-[var(--text)]">
+                  <input type="checkbox" checked={asked} onChange={(e) => setAsked(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-[var(--action)]" />
                   <span>They asked for property emails
-                    <span className="block text-[12px] text-[var(--ink-muted)]">Only tick this if they did: they are then on the mailing list straight away.</span>
+                    <span className="block text-[12px] text-[var(--quiet)]">Only tick this if they did: they are then on the mailing list straight away.</span>
                   </span>
                 </label>
                 {asked && (
                   <label className="flex flex-col gap-1">
-                    <span className="text-[13px] font-medium text-[var(--ink-muted)]">How they asked, for the record</span>
+                    <span className="text-[13px] font-medium text-[var(--quiet)]">How they asked, for the record</span>
                     <input value={how} onChange={(e) => setHow(e.target.value)} placeholder="e.g. signed up at the Hounslow landlord forum, 14 October" className={box} />
                   </label>
                 )}
-                {!asked && <span className="text-[12px] text-[var(--ink-muted)]">Housing officers are added as not opted in: never sent property emails until they opt in or refer a client. Team mailboxes for properties can be written to.</span>}
+                {!asked && <span className="text-[12px] text-[var(--quiet)]">Housing officers are added as not opted in: never sent property emails until they opt in or refer a client. Team mailboxes for properties can be written to.</span>}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -152,22 +152,22 @@ function PastedRow({ o, on, onPick, editing, onEdit, onChange }: {
     <li className={`flex flex-col gap-2 px-3 py-2.5 ${!on ? 'opacity-70' : ''}`}>
       <div className="flex items-start gap-2.5">
         <input type="checkbox" checked={on} disabled={!o.ok || (!!o.existing && !fills)} onChange={(e) => onPick(e.target.checked)}
-          aria-label={`Add ${o.name ?? o.email ?? 'this officer'}`} className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]" />
-        <div className="min-w-0 flex-1 text-[14px] text-[var(--ink)]">
+          aria-label={`Add ${o.name ?? o.email ?? 'this officer'}`} className="mt-1 h-4 w-4 shrink-0 accent-[var(--action)]" />
+        <div className="min-w-0 flex-1 text-[14px] text-[var(--text)]">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <span className="font-medium">{o.name ?? (!o.email ? 'Nobody' : o.route !== 'housing_officer' || o.notes.some((n) => /team mailbox/.test(n)) ? 'Team mailbox' : 'No name')}</span>
-            {o.council && <span className="rounded px-1.5 py-0.5 text-[12px] font-medium" style={{ background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>{o.council}</span>}
-            {o.route !== 'housing_officer' && <span className="rounded px-1.5 py-0.5 text-[12px] font-medium" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>{ROUTE_WORDS[o.route]}</span>}
-            {status && <span className="text-[12px] text-[var(--ink-muted)]">{status}</span>}
+            {o.council && <span className="rounded px-1.5 py-0.5 text-[12px] font-medium" style={{ background: 'var(--soft)', color: 'var(--text)' }}>{o.council}</span>}
+            {o.route !== 'housing_officer' && <span className="rounded px-1.5 py-0.5 text-[12px] font-medium" style={{ background: 'var(--soft)', color: 'var(--text)' }}>{ROUTE_WORDS[o.route]}</span>}
+            {status && <span className="text-[12px] text-[var(--quiet)]">{status}</span>}
           </div>
-          {o.title && <div className="text-[13px] text-[var(--ink-muted)]">{o.title}</div>}
+          {o.title && <div className="text-[13px] text-[var(--quiet)]">{o.title}</div>}
           <div className="flex flex-wrap gap-x-3 text-[13px]">
             {o.email && <span className="break-all">{o.email}</span>}
             {o.phone && <span className="tabular-nums">{o.phone}</span>}
           </div>
           {warn.length > 0 && <div className="keel-due text-[12px]">{warn.join(' · ')}</div>}
         </div>
-        {!o.existing && o.ok && <button type="button" onClick={onEdit} aria-expanded={editing} className="shrink-0 rounded-md px-2 py-1 text-[13px] font-medium text-[var(--link)] hover:bg-[var(--surface-2)]">{editing ? 'Done' : 'Edit'}</button>}
+        {!o.existing && o.ok && <button type="button" onClick={onEdit} aria-expanded={editing} className="shrink-0 rounded-md px-2 py-1 text-[13px] font-medium text-[var(--action)] hover:bg-[var(--soft)]">{editing ? 'Done' : 'Edit'}</button>}
       </div>
       {editing && (
         <div className="grid gap-2 pl-6 sm:grid-cols-2">
@@ -189,7 +189,7 @@ function PastedRow({ o, on, onPick, editing, onEdit, onChange }: {
 function Small({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[12px] font-medium text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[12px] font-medium text-[var(--quiet)]">{label}</span>
       {children}
     </label>
   );

@@ -15,16 +15,16 @@ const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 const day = (iso: string) => shortDay(`${iso}T12:00:00`);
 
 function markStyle(e: MoneyEvent): CSSProperties {
-  if (e.late) return { background: 'var(--gold)', color: 'var(--on-gold)' };
-  if (e.kind === 'paid') return { background: 'var(--accent-soft)', color: 'var(--accent-ink)' };
-  if (e.kind === 'first_rent') return { background: 'transparent', color: 'var(--ink-muted)', boxShadow: 'inset 0 0 0 1px var(--line-strong)' };
-  return { background: 'var(--chip-bg)', color: 'var(--chip-fg)' };
+  if (e.late) return { background: 'var(--late)', color: 'var(--page)' };
+  if (e.kind === 'paid') return { background: 'var(--soft)', color: 'var(--good)' };
+  if (e.kind === 'first_rent') return { background: 'transparent', color: 'var(--quiet)', boxShadow: 'inset 0 0 0 1px var(--edge)' };
+  return { background: 'var(--soft)', color: 'var(--text)' };
 }
 function dotStyle(e: MoneyEvent): CSSProperties {
-  if (e.late) return { background: 'var(--gold)' };
-  if (e.kind === 'paid') return { background: 'var(--accent)' };
-  if (e.kind === 'first_rent') return { boxShadow: 'inset 0 0 0 1.5px var(--ink-muted)' };
-  return { background: 'var(--ink-muted)' };
+  if (e.late) return { background: 'var(--late)' };
+  if (e.kind === 'paid') return { background: 'var(--good)' };
+  if (e.kind === 'first_rent') return { boxShadow: 'inset 0 0 0 1.5px var(--quiet)' };
+  return { background: 'var(--quiet)' };
 }
 
 /** A month of money dates: fees and incentives due, first rents expected, payments in. Pick a day to act on what is on it. */
@@ -53,10 +53,10 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => go(-1)} aria-label="Previous month" title="Previous month"
-              className="grid h-9 w-9 place-items-center rounded-md border border-[var(--line)] text-[var(--ink-muted)] hover:text-[var(--ink)]"><Icon name="chevronLeft" size={16} /></button>
-            <h2 className="m-0 min-w-[140px] text-center text-[17px] font-semibold text-[var(--ink)]">{monthName(month)}</h2>
+              className="grid h-9 w-9 place-items-center rounded-md border border-[var(--line)] text-[var(--quiet)] hover:text-[var(--text)]"><Icon name="chevronLeft" size={16} /></button>
+            <h2 className="m-0 min-w-[140px] text-center text-[17px] font-semibold text-[var(--text)]">{monthName(month)}</h2>
             <button type="button" onClick={() => go(1)} aria-label="Next month" title="Next month"
-              className="grid h-9 w-9 place-items-center rounded-md border border-[var(--line)] text-[var(--ink-muted)] hover:text-[var(--ink)]"><Icon name="chevronRight" size={16} /></button>
+              className="grid h-9 w-9 place-items-center rounded-md border border-[var(--line)] text-[var(--quiet)] hover:text-[var(--text)]"><Icon name="chevronRight" size={16} /></button>
           </div>
           {month !== thisMonth && <Button className={small} onClick={() => { setMonth(thisMonth); setPicked(today); }}>Today</Button>}
           <Help topic="moneyCalendar" />
@@ -67,7 +67,7 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
 
         <div className="grid grid-cols-7 gap-1">
           {WEEKDAYS.map((w) => (
-            <div key={w} className="pb-1 text-center text-[11px] font-medium text-[var(--ink-muted)]">
+            <div key={w} className="pb-1 text-center text-[11px] font-medium text-[var(--quiet)]">
               <span className="sm:hidden">{w[0]}</span><span className="hidden sm:inline">{w}</span>
             </div>
           ))}
@@ -80,40 +80,40 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
               <button key={d} type="button" onClick={() => setPicked(d)} aria-pressed={isPicked}
                 aria-label={`${day(d)}${evs.length ? `: ${evs.length} ${evs.length === 1 ? 'thing' : 'things'}` : ''}`}
                 className={`flex min-h-[54px] min-w-0 flex-col items-stretch gap-0.5 overflow-hidden rounded-md border p-1 text-left sm:min-h-[84px] ${
-                  isPicked ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : evs.length ? 'border-[var(--line-strong)] bg-[var(--surface)]' : 'border-[var(--line)] bg-[var(--surface-2)]'}`}>
-                <span className={`text-[12px] leading-none ${d === today ? 'font-bold text-[var(--accent-ink)]' : 'text-[var(--ink)]'}`}>{Number(d.slice(8))}</span>
+                  isPicked ? 'border-[var(--text)] bg-[var(--picked)]' : evs.length ? 'border-[var(--edge)] bg-[var(--card)]' : 'border-[var(--line)] bg-[var(--soft)]'}`}>
+                <span className={`text-[12px] leading-none ${d === today ? 'font-bold text-[var(--text)]' : 'text-[var(--text)]'}`}>{Number(d.slice(8))}</span>
                 {/* phone: dots and the day's total */}
                 {evs.length > 0 && (
                   <span className="mt-auto flex flex-wrap gap-0.5 sm:hidden">
                     {evs.slice(0, 4).map((e, k) => <span key={k} className="h-1.5 w-1.5 rounded-full" style={dotStyle(e)} />)}
                   </span>
                 )}
-                {sum > 0 && <span className="truncate tabular-nums text-[10px] leading-tight text-[var(--ink-muted)] sm:hidden">{moneyShort(sum)}</span>}
+                {sum > 0 && <span className="truncate tabular-nums text-[10px] leading-tight text-[var(--quiet)] sm:hidden">{moneyShort(sum)}</span>}
                 {/* wider screens: a line each */}
                 {evs.slice(0, 2).map((e, k) => (
                   <span key={k} className="hidden truncate rounded px-1 text-[11px] leading-[18px] sm:block" style={markStyle(e)}>
                     {e.kind === 'first_rent' ? 'First rent' : e.r.amount != null ? moneyShort(e.r.amount) : '£?'} {e.r.payer}
                   </span>
                 ))}
-                {evs.length > 2 && <span className="hidden text-[11px] text-[var(--ink-muted)] sm:block">+{evs.length - 2} more</span>}
+                {evs.length > 2 && <span className="hidden text-[11px] text-[var(--quiet)] sm:block">+{evs.length - 2} more</span>}
               </button>
             );
           })}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--ink-muted)]">
-          {([['Due', { background: 'var(--ink-muted)' }], ['Overdue or to check', { background: 'var(--gold)' }],
-            ['First rent expected', { boxShadow: 'inset 0 0 0 1.5px var(--ink-muted)' }], ['Paid', { background: 'var(--accent)' }]] as Array<[string, CSSProperties]>).map(([label, style]) => (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--quiet)]">
+          {([['Due', { background: 'var(--quiet)' }], ['Late or to check', { background: 'var(--late)' }],
+            ['First rent expected', { boxShadow: 'inset 0 0 0 1.5px var(--quiet)' }], ['Paid', { background: 'var(--good)' }]] as Array<[string, CSSProperties]>).map(([label, style]) => (
             <span key={label} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={style} />{label}</span>
           ))}
         </div>
       </Card>
 
       <Card fold="finances.day">
-        <CardHeader icon="calendar" title={picked === today ? `Today, ${day(picked)}` : day(picked)}
+        <CardHeader title={picked === today ? `Today, ${day(picked)}` : day(picked)}
           sub={onDay.length ? `${onDay.length} ${onDay.length === 1 ? 'thing' : 'things'}` : undefined} />
         <div className="flex flex-col px-4 py-2 sm:px-5">
-          {onDay.length === 0 && <p className="m-0 py-2 text-[14px] text-[var(--ink-muted)]">Nothing on this day.</p>}
+          {onDay.length === 0 && <p className="m-0 py-2 text-[14px] text-[var(--quiet)]">Nothing on this day.</p>}
           {onDay.map((e) => (
             <div key={`${e.r.id}-${e.kind}`} className="border-b border-[var(--line)] py-2 last:border-b-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -121,7 +121,7 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
                   {e.kind === 'due' && awaitingFirstRent(e.r) ? 'Due once the first rent is in' : KIND_WORDS[e.kind]}{e.late ? ', late' : ''}
                 </span>
                 {e.kind !== 'paid' && (
-                  <button type="button" onClick={() => saveOne(e)} className="ml-auto inline-flex items-center gap-1 text-[13px] text-[var(--link)] hover:underline">
+                  <button type="button" onClick={() => saveOne(e)} className="ml-auto inline-flex items-center gap-1 text-[13px] text-[var(--action)] hover:underline">
                     <Icon name="download" size={13} />Add to my calendar
                   </button>
                 )}
@@ -136,14 +136,14 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
 
       {nextUp.length > 0 && (
         <Card fold="finances.comingup">
-          <CardHeader icon="clock" title="Coming up" />
+          <CardHeader title="Coming up" />
           <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-0 sm:px-5">
             {nextUp.map((e) => (
               <li key={`${e.r.id}-${e.kind}`}>
                 <button type="button" onClick={() => { setMonth(e.day.slice(0, 7)); setPicked(e.day); }}
-                  className="flex w-full flex-wrap items-baseline gap-x-3 py-2.5 text-left hover:text-[var(--accent-ink)]">
-                  <span className="w-[92px] shrink-0 tabular-nums text-[13px] text-[var(--ink-muted)]">{day(e.day)}</span>
-                  <span className="min-w-0 flex-1 text-[14px] text-[var(--ink)]">{eventTitle(e, firstName(e.r.applicant_id))}</span>
+                  className="flex w-full flex-wrap items-baseline gap-x-3 py-2.5 text-left hover:text-[var(--action)]">
+                  <span className="w-[92px] shrink-0 tabular-nums text-[13px] text-[var(--quiet)]">{day(e.day)}</span>
+                  <span className="min-w-0 flex-1 text-[14px] text-[var(--text)]">{eventTitle(e, firstName(e.r.applicant_id))}</span>
                 </button>
               </li>
             ))}

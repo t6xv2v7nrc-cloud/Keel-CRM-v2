@@ -65,22 +65,22 @@ export function TierLogicEditor({ logic, saved, onChange, active }: {
         ))}
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={addTier} disabled={n >= MAX_TIERS}
-            className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-[var(--line-strong)] px-3 py-2 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-40">
+            className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-[var(--edge)] px-3 py-2 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)] disabled:opacity-40">
             <Icon name="plus" size={14} /> Add a tier
           </button>
           <button type="button" onClick={() => onChange(DEFAULT_TIER_LOGIC)} disabled={same(logic, DEFAULT_TIER_LOGIC)}
-            className="rounded-md px-3 py-2 text-[13px] text-[var(--link)] hover:underline disabled:opacity-40 disabled:no-underline">
+            className="rounded-md px-3 py-2 text-[13px] text-[var(--action)] hover:underline disabled:opacity-40 disabled:no-underline">
             Use the standard tiers
           </button>
           <button type="button" onClick={() => onChange(SUGGESTED_TIER_LOGIC)} disabled={same(logic, SUGGESTED_TIER_LOGIC)}
             title="Officer referrals and councils that pay an incentive first; then UC singles on the 1 bed rate; then UC singles on the shared rate; families; everyone else"
-            className="rounded-md px-3 py-2 text-[13px] text-[var(--link)] hover:underline disabled:opacity-40 disabled:no-underline">
+            className="rounded-md px-3 py-2 text-[13px] text-[var(--action)] hover:underline disabled:opacity-40 disabled:no-underline">
             Use the suggested tiers
           </button>
         </div>
       </div>
 
-      <div className="flex h-fit flex-col items-center gap-3 rounded-lg bg-[var(--surface-2)] p-4 lg:sticky lg:top-20">
+      <div className="flex h-fit flex-col items-center gap-3 rounded-lg bg-[var(--soft)] p-4 lg:sticky lg:top-20">
         <Donut size={128} thickness={16} centre={active.length} centreSub="active"
           slices={logic.tiers.map((t, k) => ({ label: t.label, value: counts.get(k + 1) ?? 0, color: tierColor(k + 1, n) }))} />
         <ul className="m-0 w-full list-none p-0 text-[13px]">
@@ -89,12 +89,12 @@ export function TierLogicEditor({ logic, saved, onChange, active }: {
             return (
               <li key={k} className="flex items-center justify-between gap-2 py-0.5">
                 <span className="flex min-w-0 items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: tierColor(k + 1, n) }} /><span className="truncate">{t.label || `Tier ${k + 1}`}</span></span>
-                <span className="tabular-nums">{counts.get(k + 1) ?? 0}{diff !== 0 && <span className="text-[var(--accent-ink)]"> ({diff > 0 ? '+' : ''}{diff})</span>}</span>
+                <span className="tabular-nums">{counts.get(k + 1) ?? 0}{diff !== 0 && <span className="text-[var(--text)]"> ({diff > 0 ? '+' : ''}{diff})</span>}</span>
               </li>
             );
           })}
         </ul>
-        <span className="text-center text-[12px] text-[var(--ink-muted)]">Preview with this logic. Tiers set by hand stay put.</span>
+        <span className="text-center text-[12px] text-[var(--quiet)]">Preview with this logic. Tiers set by hand stay put.</span>
       </div>
     </div>
   );
@@ -108,13 +108,13 @@ function TierCard({ tier, index, count, clients, change, onChange, onUp, onDown,
   const style = tierStyle(index + 1);
   const empty = !isLast && tier.all.length === 0 && tier.any.length === 0;
   return (
-    <div className={`rounded-lg border bg-[var(--surface)] ${empty ? 'border-[var(--ink)]' : 'border-[var(--line)]'}`}>
+    <div className={`rounded-lg border bg-[var(--card)] ${empty ? 'border-[var(--text)]' : 'border-[var(--line)]'}`}>
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-3 py-2">
-        <span className="grid h-6 min-w-6 place-items-center rounded px-1.5 text-[12px] font-bold" style={{ background: style.bg, color: style.fg }}>{index + 1}</span>
+        <span className="grid h-6 min-w-6 place-items-center rounded px-1.5 text-[12px] font-bold" style={{ background: style.bg, color: style.fg, boxShadow: `inset 0 0 0 1px ${style.edge}` }}>{index + 1}</span>
         <input value={tier.label} onChange={(e) => onChange({ ...tier, label: e.target.value })} aria-label={`Name of tier ${index + 1}`}
           placeholder={`Tier ${index + 1}`} maxLength={24}
-          className="h-8 w-40 rounded-md border border-transparent bg-transparent px-2 text-[15px] font-semibold text-[var(--ink)] outline-none hover:border-[var(--line-strong)] focus:border-[var(--accent)]" />
-        <span className="text-[13px] text-[var(--ink-muted)]">{clients} active{change !== 0 && <span className="text-[var(--accent-ink)]"> ({change > 0 ? '+' : ''}{change})</span>}</span>
+          className="h-8 w-40 rounded-md border border-transparent bg-transparent px-2 text-[15px] font-semibold text-[var(--text)] outline-none hover:border-[var(--edge)] focus:border-[var(--action)]" />
+        <span className="text-[13px] text-[var(--quiet)]">{clients} active{change !== 0 && <span className="text-[var(--text)]"> ({change > 0 ? '+' : ''}{change})</span>}</span>
         <span className="ml-auto flex items-center gap-0.5">
           {onUp && <IconButton icon="arrowRight" rotate="-rotate-90" label="Move up" onClick={onUp} />}
           {onDown && <IconButton icon="arrowRight" rotate="rotate-90" label="Move down" onClick={onDown} />}
@@ -122,7 +122,7 @@ function TierCard({ tier, index, count, clients, change, onChange, onUp, onDown,
         </span>
       </div>
       <div className="flex flex-col gap-3 p-3">
-        <p className={`m-0 text-[13px] ${empty ? 'keel-due' : 'text-[var(--ink-muted)]'}`}>{describeTier(tier, isLast)}</p>
+        <p className={`m-0 text-[13px] ${empty ? 'keel-due' : 'text-[var(--quiet)]'}`}>{describeTier(tier, isLast)}</p>
         {!isLast && (
           <>
             <ConditionList title="Must be all of these" conds={tier.all} onChange={(all) => onChange({ ...tier, all })} />
@@ -137,19 +137,19 @@ function TierCard({ tier, index, count, clients, change, onChange, onUp, onDown,
 function ConditionList({ title, conds, onChange }: { title: string; conds: Condition[]; onChange: (c: Condition[]) => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-semibold text-[var(--ink-muted)]">{title}</span>
+      <span className="text-[12px] font-semibold text-[var(--quiet)]">{title}</span>
       {conds.map((c, i) => (
         <ConditionRow key={i} cond={c} onChange={(x) => onChange(conds.map((y, j) => (j === i ? x : y)))} onRemove={() => onChange(conds.filter((_, j) => j !== i))} />
       ))}
       <button type="button" onClick={() => onChange([...conds, { field: 'uc', op: 'yes' }])}
-        className="inline-flex w-fit items-center gap-1 rounded px-1.5 py-1 text-[13px] text-[var(--link)] hover:bg-[var(--surface-2)]">
+        className="inline-flex w-fit items-center gap-1 rounded px-1.5 py-1 text-[13px] text-[var(--action)] hover:bg-[var(--soft)]">
         <Icon name="plus" size={13} /> Add a condition
       </button>
     </div>
   );
 }
 
-const selectClass = 'h-8 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 text-[13px] text-[var(--ink)]';
+const selectClass = 'h-8 rounded-md border border-[var(--edge)] bg-[var(--card)] px-1.5 text-[13px] text-[var(--text)]';
 
 function ConditionRow({ cond, onChange, onRemove }: { cond: Condition; onChange: (c: Condition) => void; onRemove: () => void }) {
   const f = FIELDS[cond.field];
@@ -163,7 +163,7 @@ function ConditionRow({ cond, onChange, onRemove }: { cond: Condition; onChange:
   const manyOptions = options.length > 8;
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-md bg-[var(--surface-2)] px-2 py-1.5">
+    <div className="flex flex-wrap items-center gap-1.5 rounded-md bg-[var(--soft)] px-2 py-1.5">
       <select value={cond.field} onChange={(e) => setField(e.target.value as CondField)} aria-label="Answer" className={selectClass}>
         {(Object.keys(FIELDS) as CondField[]).map((k) => <option key={k} value={k}>{FIELDS[k].label}</option>)}
       </select>
@@ -171,16 +171,16 @@ function ConditionRow({ cond, onChange, onRemove }: { cond: Condition; onChange:
         {opsFor(cond.field).map(([op, label]) => <option key={op} value={op}>{label}</option>)}
       </select>
       {f.kind === 'number' && cond.op !== 'unknown' && (
-        <span className="flex items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)]">
-          {f.unit && <span className="pl-2 tabular-nums text-[13px] text-[var(--ink-muted)]">{f.unit}</span>}
+        <span className="flex items-center rounded-md border border-[var(--edge)] bg-[var(--card)]">
+          {f.unit && <span className="pl-2 tabular-nums text-[13px] text-[var(--quiet)]">{f.unit}</span>}
           <input type="number" min={0} value={cond.n ?? 0} aria-label="Number" onChange={(e) => onChange({ ...cond, n: Number(e.target.value) || 0 })}
-            className="h-8 w-20 bg-transparent px-2 tabular-nums text-[13px] text-[var(--ink)] outline-none" />
+            className="h-8 w-20 bg-transparent px-2 tabular-nums text-[13px] text-[var(--text)] outline-none" />
         </span>
       )}
       {f.kind === 'choice' && cond.op !== 'unknown' && !manyOptions && options.map(([v, label]) => (
         <button key={v} type="button" onClick={() => toggle(v)} aria-pressed={values.includes(v)}
           className={`rounded border px-2.5 py-0.5 text-[12px] font-medium ${
-            values.includes(v) ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] text-[var(--ink-muted)]'}`}>
+            values.includes(v) ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] text-[var(--quiet)]'}`}>
           {label}
         </button>
       ))}
@@ -188,7 +188,7 @@ function ConditionRow({ cond, onChange, onRemove }: { cond: Condition; onChange:
         <>
           {values.map((v) => (
             <button key={v} type="button" onClick={() => toggle(v)} title="Remove"
-              className="inline-flex items-center gap-1 rounded border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--accent-ink)]">
+              className="inline-flex items-center gap-1 rounded border border-[var(--text)] bg-[var(--picked)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--text)]">
               {f.options?.[v] ?? v} <Icon name="x" size={11} />
             </button>
           ))}
@@ -199,7 +199,7 @@ function ConditionRow({ cond, onChange, onRemove }: { cond: Condition; onChange:
         </>
       )}
       <button type="button" onClick={onRemove} aria-label="Remove this condition" title="Remove this condition"
-        className="ml-auto grid h-7 w-7 place-items-center rounded text-[var(--ink-muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]">
+        className="ml-auto grid h-7 w-7 place-items-center rounded text-[var(--quiet)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]">
         <Icon name="x" size={14} />
       </button>
     </div>
@@ -211,7 +211,7 @@ function IconButton({ icon, label, onClick, rotate = '', danger = false }: {
 }) {
   return (
     <button type="button" onClick={onClick} aria-label={label} title={label}
-      className={`grid h-7 w-7 place-items-center rounded text-[var(--ink-muted)] ${danger ? 'hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]' : 'hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'}`}>
+      className={`grid h-7 w-7 place-items-center rounded text-[var(--quiet)] ${danger ? 'hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]' : 'hover:bg-[var(--soft)] hover:text-[var(--text)]'}`}>
       <Icon name={icon} size={14} className={rotate} />
     </button>
   );

@@ -19,7 +19,6 @@ import { useApplicants, useLogOfficerSends, useOfficerSends, useOfficers, usePro
 import { SchemesView } from './Schemes';
 import { OutlookImport } from '../outlook/Outlook';
 import { PasteOfficers } from './PasteOfficers';
-import { Tip } from '../guide/Guide';
 import { MailerView } from '../mailer/MailerPage';
 import { OldMailer } from '../mailer/parts';
 import { councilsTab } from '../../lib/places';
@@ -29,7 +28,7 @@ import { WhoNeedsYou } from './WhoNeedsYou';
 import { useCouncilActivity } from './useCouncilActivity';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
+const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** The pages of Councils, in its one menu. It opens on who needs you first. */
@@ -62,8 +61,8 @@ export function CouncilsPage() {
   const guide = tab === 'mailer' ? 'mailer' : tab === 'map' || tab === 'first' ? 'councilMap' : 'councils';
 
   return (
-    <div className={`mx-auto flex flex-col gap-5 p-4 pb-24 sm:p-6 ${tab === 'map' || tab === 'mailer' ? 'max-w-[1280px]' : 'max-w-[1100px]'}`}>
-      <PageHeader icon="users" title="Councils" help={guide}
+    <div className="keel-wide flex flex-col gap-5">
+      <PageHeader title="Councils" help={guide} tip={guide}
         sub={tab === 'mailer' || tab === 'officers' ? `${plural(ok.length, 'home')} ready to send · ${plural(mailing.to.length, 'contact')} can be sent lists`
           : waiting ? `${plural(waiting, 'council')} waiting for you` : 'Nobody is waiting for you'}>
         {/* the pages put away here; who is waiting stays counted on the others */}
@@ -73,7 +72,6 @@ export function CouncilsPage() {
           onPick: () => setParams(t.k === 'first' ? {} : { tab: t.k }),
         }))} />
       </PageHeader>
-      <Tip key={guide} id={guide} />
 
       {tab === 'first' && <WhoNeedsYou key={params.get('council') ?? ''} data={data} />}
       {tab === 'map' && <CouncilsMapView data={data} />}
@@ -142,7 +140,7 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
   };
 
   if (loading) return null;
-  if (!ready) return <Empty icon="users" title="No officer list yet">The officers table is missing from the database.</Empty>;
+  if (!ready) return <Empty title="No officer list yet">The officers table is missing from the database.</Empty>;
   return (
     <div className="flex flex-col gap-4">
       <PasteOfficers />
@@ -157,9 +155,9 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
           const on = health === t.key;
           return (
             <button key={t.key} type="button" aria-pressed={on} onClick={() => setHealth(on ? 'all' : t.key)} title={t.hint}
-              className={`flex min-w-0 flex-col items-start gap-0.5 rounded-lg border p-3 text-left shadow-[var(--shadow-card)] bg-[var(--surface)] ${on ? 'border-[var(--accent)] ring-2 ring-[var(--accent-soft)]' : 'border-[var(--line)]'}`}>
-              <span className={`text-[13px] font-medium ${t.warn && n > 0 ? 'keel-due' : 'text-[var(--ink-muted)]'}`}>{t.label}</span>
-              <span className="tabular-nums text-[20px] font-semibold text-[var(--ink)]">{n}</span>
+              className={`flex min-w-0 flex-col items-start gap-0.5 rounded-lg border p-3 text-left bg-[var(--card)] ${on ? 'border-[var(--text)] bg-[var(--picked)]' : 'border-[var(--line)]'}`}>
+              <span className={`text-[13px] font-medium ${t.warn && n > 0 ? 'keel-due' : 'text-[var(--quiet)]'}`}>{t.label}</span>
+              <span className="tabular-nums text-[20px] font-semibold text-[var(--text)]">{n}</span>
             </button>
           );
         })}
@@ -186,7 +184,7 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
             <Icon name="send" size={14} />Record a bulk email to them
           </Button>
         </div>
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+        <p className="m-0 text-[13px] text-[var(--quiet)]">
           {list.to.length} of the {shown.length} shown can be emailed{list.addresses.length !== list.to.length ? `, at ${list.addresses.length} addresses (shared mailboxes are used where set)` : ''}.
           {list.left.length > 0 && ` Left out: ${summarise(list.left.map((l) => l.why))}.`}
         </p>
@@ -199,7 +197,7 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
       </Card>
 
       <Card>
-        {shown.length === 0 ? <Empty icon="users" title="Nobody matches that">Change the search or the council.</Empty> : (
+        {shown.length === 0 ? <Empty title="Nobody matches that">Change the search or the council.</Empty> : (
           <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
             {shown.map((o) => <OfficerRow key={String(o.id)} o={o} sends={sends} nominatedFromClients={fromClients(o)} canMark={sendStatus} />)}
           </ul>
@@ -218,10 +216,10 @@ function summarise(whys: string[]): string {
 }
 
 const STATUS_TONE: Record<OfficerStatus, { bg: string; fg: string }> = {
-  active: { bg: 'var(--accent-soft)', fg: 'var(--accent-ink)' },
-  on_leave: { bg: 'var(--chip-bg)', fg: 'var(--chip-fg)' },
-  left: { bg: 'var(--chip-bg)', fg: 'var(--chip-fg)' },
-  opted_out: { bg: 'var(--ink)', fg: 'var(--surface)' },
+  active: { bg: 'var(--soft)', fg: 'var(--good)' },
+  on_leave: { bg: 'var(--soft)', fg: 'var(--text)' },
+  left: { bg: 'var(--soft)', fg: 'var(--text)' },
+  opted_out: { bg: 'var(--text)', fg: 'var(--card)' },
   bounced: { bg: 'var(--danger-soft)', fg: 'var(--danger)' },
 };
 
@@ -246,21 +244,21 @@ function OfficerRow({ o, sends, nominatedFromClients, canMark }: { o: OfficerRec
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1 basis-[240px]">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[15px] font-medium text-[var(--ink)]">{o.name ?? 'Name not given'}</span>
-            {o.title && <span className="text-[13px] text-[var(--ink-muted)]">{o.title}</span>}
+            <span className="text-[15px] font-medium text-[var(--text)]">{o.name ?? 'Name not given'}</span>
+            {o.title && <span className="text-[13px] text-[var(--quiet)]">{o.title}</span>}
             {hasSendStatus(o) && <span className="rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: t.bg, color: t.fg }}>{STATUS_WORDS[status]}{status === 'on_leave' && o.leave_until ? ` until ${shortDate(o.leave_until)}` : ''}</span>}
-            {(borough || o.council) && <span className="rounded px-1.5 py-0.5 text-[12px] font-medium" style={{ background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>{rank === 0 ? '★ ' : ''}{borough ?? o.council}</span>}
+            {(borough || o.council) && <span className="rounded px-1.5 py-0.5 text-[12px] font-medium" style={{ background: 'var(--soft)', color: 'var(--text)' }}>{rank === 0 ? '★ ' : ''}{borough ?? o.council}</span>}
             {rank === 0 && <span className="sr-only">Focus borough</span>}
-            {o.route_type && o.route_type !== 'housing_officer' && <span className="text-[12px] text-[var(--ink-muted)]">{ROUTE_WORDS[o.route_type]}</span>}
+            {o.route_type && o.route_type !== 'housing_officer' && <span className="text-[12px] text-[var(--quiet)]">{ROUTE_WORDS[o.route_type]}</span>}
           </div>
           <div className="flex flex-wrap gap-x-3 text-[13px]">
-            {o.send_to_mailbox ? <span className="break-all text-[var(--ink)]">Sends to {o.send_to_mailbox}{o.email ? <span className="text-[var(--ink-muted)]"> (not {o.email})</span> : null}</span>
-              : o.email ? <span className="break-all text-[var(--ink)]">{o.email}</span> : <span className="text-[var(--ink-muted)]">No email</span>}
-            {o.phone && <span className="tabular-nums text-[var(--ink)]">{o.phone}</span>}
+            {o.send_to_mailbox ? <span className="break-all text-[var(--text)]">Sends to {o.send_to_mailbox}{o.email ? <span className="text-[var(--quiet)]"> (not {o.email})</span> : null}</span>
+              : o.email ? <span className="break-all text-[var(--text)]">{o.email}</span> : <span className="text-[var(--quiet)]">No email</span>}
+            {o.phone && <span className="tabular-nums text-[var(--text)]">{o.phone}</span>}
           </div>
-          <div className="text-[13px] text-[var(--ink-muted)]">
+          <div className="text-[13px] text-[var(--quiet)]">
             {[
-              why ? <span key="why" className={why === 'Not opted in yet' || why === 'Email bounced' ? 'keel-due' : undefined}>Not emailed: {why.charAt(0).toLowerCase() + why.slice(1)}</span> : <span key="ok" className="text-[var(--accent-ink)]">Can be emailed</span>,
+              why ? <span key="why" className={why === 'Not opted in yet' || why === 'Email bounced' ? 'keel-due' : undefined}>Not emailed: {why.charAt(0).toLowerCase() + why.slice(1)}</span> : <span key="ok" className="text-[var(--good)]">Can be emailed</span>,
               needsOptIn(o) && optedIn(o, nominatedFromClients) ? (o.opt_in_source ? `opted in: ${o.opt_in_source}` : o.opted_in_at ? `opted in ${shortDate(o.opted_in_at)}` : null) : null,
               nominated ? `last sent a client ${shortDate(nominated)}` : null,
               last ? `last sent to ${shortDate(last.sent_at)}` : o.last_sent_at ? `last sent to ${shortDate(o.last_sent_at)}` : null,
@@ -319,11 +317,11 @@ function OfficerEditor({ officer, onDone }: { officer: OfficerRecord | null; onD
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-4">
       {officer && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1">
-            <span className="text-[13px] font-medium text-[var(--ink-muted)]">On leave until</span>
+            <span className="text-[13px] font-medium text-[var(--quiet)]">On leave until</span>
             <input type="date" value={leave} min={todayIso()} onChange={(e) => setLeave(e.target.value)} className={`${box} w-auto`} />
           </label>
           <Button busy={setStatus.isPending} className={small} disabled={!leave || setStatus.isPending} onClick={() => status('on_leave', leave)}>Mark as on leave</Button>
@@ -354,7 +352,7 @@ function OfficerEditor({ officer, onDone }: { officer: OfficerRecord | null; onD
       <div className="flex flex-wrap items-center gap-2">
         <Button busy={save.isPending} variant="primary" className={small} disabled={!valid || save.isPending} onClick={go}>{save.isPending ? 'Saving…' : officer ? 'Save changes' : 'Add to the list'}</Button>
         <Button className={small} onClick={onDone}>Cancel</Button>
-        {officer && sendAddress(officer) && <span className="text-[12px] text-[var(--ink-muted)]">Mail goes to {sendAddress({ email: f.email, send_to_mailbox: f.send_to_mailbox }) ?? 'nobody'}.</span>}
+        {officer && sendAddress(officer) && <span className="text-[12px] text-[var(--quiet)]">Mail goes to {sendAddress({ email: f.email, send_to_mailbox: f.send_to_mailbox }) ?? 'nobody'}.</span>}
       </div>
     </div>
   );
@@ -363,9 +361,9 @@ function OfficerEditor({ officer, onDone }: { officer: OfficerRecord | null; onD
 function Field({ label, hint, wide = false, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
   return (
     <label className={`flex min-w-0 flex-col gap-1 ${wide ? 'sm:col-span-2' : ''}`}>
-      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
       {children}
-      {hint && <span className="text-[12px] text-[var(--ink-muted)]">{hint}</span>}
+      {hint && <span className="text-[12px] text-[var(--quiet)]">{hint}</span>}
     </label>
   );
 }

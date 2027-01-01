@@ -12,8 +12,8 @@ import type { Property } from '../../lib/types';
 
 const TONE: Record<Flag['tone'], { bg: string; fg: string; icon: 'alert' | 'clock' | 'x' }> = {
   red: { bg: 'var(--danger-soft)', fg: 'var(--danger)', icon: 'x' },
-  amber: { bg: 'var(--chip-bg)', fg: 'var(--ink)', icon: 'alert' },
-  grey: { bg: 'var(--chip-bg)', fg: 'var(--chip-fg)', icon: 'clock' },
+  amber: { bg: 'var(--soft)', fg: 'var(--text)', icon: 'alert' },
+  grey: { bg: 'var(--soft)', fg: 'var(--text)', icon: 'clock' },
 };
 const small = 'min-h-0 px-2.5 py-1 text-[13px]';
 
@@ -71,35 +71,35 @@ export function PropertyChecks({ property }: { property: Property }) {
       {shown.length > 0 && (
         <div className="flex flex-wrap gap-1.5">{shown.map((f) => <FlagChip key={f.key} flag={f} full />)}</div>
       )}
-      {facts.length > 0 && <div className="text-[13px] text-[var(--ink-muted)]">{facts.join(' · ')}</div>}
+      {facts.length > 0 && <div className="text-[13px] text-[var(--quiet)]">{facts.join(' · ')}</div>}
       {available && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
           {held ? (
             <Button busy={setReady.isPending} className={small} disabled={setReady.isPending} onClick={() => mark(true)}><Icon name="check" size={13} />Mark ready</Button>
           ) : (
             <>
-              <span className={`inline-flex items-center gap-1 font-medium ${overLha ? 'text-[var(--ink-muted)]' : 'text-[var(--accent-ink)]'}`}>
+              <span className={`inline-flex items-center gap-1 font-medium ${overLha ? 'text-[var(--quiet)]' : 'text-[var(--good)]'}`}>
                 <Icon name={overLha ? 'alert' : 'check'} size={13} />
                 {/* over LHA still goes from the Mailer, marked red; clients see it only with Show over LHA */}
                 {overLha ? 'Ready to send, marked over LHA' : `Ready to send${c.papers.known && c.papers.complete ? `, papers recorded${c.photos ? `, ${c.photos} photos` : ''}` : ''}`}
               </span>
-              {!holding && canMark && <button type="button" onClick={() => setHolding(true)} className="text-[var(--link)] hover:underline">Mark not ready</button>}
+              {!holding && canMark && <button type="button" onClick={() => setHolding(true)} className="text-[var(--action)] hover:underline">Mark not ready</button>}
             </>
           )}
         </div>
       )}
       {available && canConfirm && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
-          {stale ? <FlagChip flag={{ key: 'stale', tone: 'red', words: stale }} /> : confirmed && <span className="text-[var(--ink-muted)]">Confirmed available {confirmed}</span>}
+          {stale ? <FlagChip flag={{ key: 'stale', tone: 'red', words: stale }} /> : confirmed && <span className="text-[var(--quiet)]">Confirmed available {confirmed}</span>}
           <Button busy={confirm.isPending} className={small} disabled={confirm.isPending} onClick={confirmIt}><Icon name="check" size={13} />Confirmed available</Button>
         </div>
       )}
       {holding && !held && (
         <div className="flex flex-wrap items-center gap-2">
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why, e.g. waiting for the EICR" aria-label="Why it is not ready"
-            className="h-9 min-w-0 flex-1 basis-[200px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[14px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+            className="h-9 min-w-0 flex-1 basis-[200px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 text-[14px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
           <Button busy={setReady.isPending} className={small} disabled={setReady.isPending} onClick={() => mark(false)}>Hold it back</Button>
-          <button type="button" onClick={() => { setHolding(false); setNote(''); }} className="text-[13px] text-[var(--ink-muted)] hover:text-[var(--ink)]">Cancel</button>
+          <button type="button" onClick={() => { setHolding(false); setNote(''); }} className="text-[13px] text-[var(--quiet)] hover:text-[var(--text)]">Cancel</button>
         </div>
       )}
     </div>

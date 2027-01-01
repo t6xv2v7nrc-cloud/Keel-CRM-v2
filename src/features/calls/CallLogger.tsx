@@ -51,18 +51,18 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-md border border-[var(--line-strong)] p-0.5" role="group" aria-label="Direction">
+        <div className="inline-flex rounded-md border border-[var(--edge)] p-0.5" role="group" aria-label="Direction">
           {(['outgoing', 'incoming'] as const).map((d) => (
             <button key={d} onClick={() => setDirection(d)} aria-pressed={direction === d}
               className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-[13px] font-medium transition-colors ${
-                direction === d ? 'bg-[var(--ink)] text-[var(--surface)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                direction === d ? 'bg-[var(--text)] text-[var(--card)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>
               <Icon name={d === 'outgoing' ? 'phoneOut' : 'phoneIn'} size={14} />
               {d === 'outgoing' ? 'I called' : 'They called'}
             </button>
           ))}
         </div>
         {applicant.phone && (
-          <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 tabular-nums text-[13px] text-[var(--link)] hover:underline">
+          <a href={`tel:${applicant.phone}`} className="inline-flex items-center gap-1.5 tabular-nums text-[13px] text-[var(--action)] hover:underline">
             <Icon name="phone" size={14} /> {applicant.phone}
           </a>
         )}
@@ -74,8 +74,8 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
           return (
             <button key={o.key} onClick={() => pickOutcome(o.key)} aria-pressed={on} autoFocus={autoFocus && i === 0}
               className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 text-[13px] font-medium transition-colors ${
-                on ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]'
-                  : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]'}`}>
+                on ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]'
+                  : 'border-[var(--edge)] bg-[var(--card)] text-[var(--text)] hover:border-[var(--action)]'}`}>
               <Icon name={OUTCOME_ICON[o.key]} size={18} />
               {o.label}
             </button>
@@ -85,10 +85,10 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
 
       <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
         placeholder={outcome === 'answered' ? `What did ${first} say? e.g. can view Friday, needs ground floor` : 'Notes (optional)'}
-        className="rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-2.5 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+        className="rounded-md border border-[var(--edge)] bg-[var(--card)] p-2.5 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-[var(--ink-muted)]">Call again</span>
+        <span className="text-[13px] font-medium text-[var(--quiet)]">Call again</span>
         <div className="flex flex-wrap items-center gap-1.5">
           {NEXT_OPTIONS.map((o) => {
             const date = o.days === null ? null : addDays(o.days);
@@ -96,23 +96,23 @@ export function CallLogger({ applicant, onDone, autoFocus = false }: { applicant
             return (
               <button key={o.label} onClick={() => pickNext(date)} aria-pressed={on}
                 className={`rounded border px-3 py-1 text-[13px] transition-colors ${
-                  on ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent-ink)]'
-                    : 'border-[var(--line-strong)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                  on ? 'border-[var(--text)] bg-[var(--picked)] font-medium text-[var(--text)]'
+                    : 'border-[var(--edge)] text-[var(--quiet)] hover:text-[var(--text)]'}`}>
                 {o.label}
               </button>
             );
           })}
-          <label className="inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+          <label className="inline-flex items-center gap-1.5 text-[13px] text-[var(--quiet)]">
             <Icon name="calendar" size={15} />
             <input type="date" value={next ?? ''} min={addDays(0)} onChange={(e) => pickNext(e.target.value || null)}
-              aria-label="Pick a date" className="rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 py-1 text-[13px] text-[var(--ink)]" />
+              aria-label="Pick a date" className="rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 py-1 text-[13px] text-[var(--text)]" />
           </label>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[13px] text-[var(--ink-muted)]">
-          {next ? <>Next call <strong className="text-[var(--ink)]">{dayLabel(next)}</strong></> : 'No follow-up set'}
+        <span className="text-[13px] text-[var(--quiet)]">
+          {next ? <>Next call <strong className="text-[var(--text)]">{dayLabel(next)}</strong></> : 'No follow-up set'}
         </span>
         <Button busy={log.isPending} variant="primary" onClick={save} disabled={!outcome || log.isPending}>
           <Icon name="check" size={16} />
@@ -137,22 +137,22 @@ export function useCallWho() {
 /** A client's calls, newest first, with who made each one. */
 export function CallHistory({ calls }: { calls: Call[] }) {
   const callWho = useCallWho();
-  if (calls.length === 0) return <p className="m-0 text-[15px] text-[var(--ink-muted)]">No calls logged yet.</p>;
+  if (calls.length === 0) return <p className="m-0 text-[15px] text-[var(--quiet)]">No calls logged yet.</p>;
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
       {calls.map((c) => {
         const reached = c.outcome === 'answered';
         return (
           <li key={c.id} className="flex gap-3">
-            <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${reached ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
+            <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${reached ? 'bg-[var(--soft)] text-[var(--text)]' : 'bg-[var(--soft)] text-[var(--quiet)]'}`}>
               <Icon name={OUTCOME_ICON[c.outcome]} size={15} />
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-[15px] font-medium text-[var(--ink)]">{OUTCOME_LABEL[c.outcome]}</span>
-                <span className="text-[13px] text-[var(--ink-muted)]">{callWho(c)} · {timeAgo(c.created_at)}</span>
+                <span className="text-[15px] font-medium text-[var(--text)]">{OUTCOME_LABEL[c.outcome]}</span>
+                <span className="text-[13px] text-[var(--quiet)]">{callWho(c)} · {timeAgo(c.created_at)}</span>
               </div>
-              {c.notes && <p className="m-0 mt-0.5 whitespace-pre-wrap text-[15px] text-[var(--ink)]">{c.notes}</p>}
+              {c.notes && <p className="m-0 mt-0.5 whitespace-pre-wrap text-[15px] text-[var(--text)]">{c.notes}</p>}
             </div>
           </li>
         );

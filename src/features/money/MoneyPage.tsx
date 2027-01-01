@@ -20,10 +20,9 @@ import { FinancesNeedsUpdate, MoneyNeedsUpdate, MoneyRow, ReceivableForm, StepAc
 import { useFinanceTasks, useKeelParts } from './useFinanceTasks';
 import { PotentialList } from './Potential';
 import { MoneyCalendar } from './Calendar';
-import { Tip } from '../guide/Guide';
 import { FinanceCharts } from './Charts';
 
-const select = 'min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]';
+const select = 'min-h-[40px] max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]';
 
 type View = FinancesView;
 /** The pages of Finances, in its one menu. It opens on what is owed and what to do next. */
@@ -103,8 +102,8 @@ export function MoneyPage() {
   const here = VIEWS.find((v) => v.key === view)!;
 
   return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 pb-24 sm:p-6">
-      <PageHeader icon="pound" title="Finances" help="money"
+    <div className="keel-wide flex flex-col gap-5">
+      <PageHeader title="Finances" help="money" tip="finances"
         sub={ready ? <>{money(t.owed)} owed{t.overdueCount > 0 && <> · <strong className="keel-due">{money(t.overdue)} overdue</strong></>}{tasks.length > 0 && <> · {tasks.length} to do</>}</> : undefined}>
         {ready && (<>
           <Menu label={here.label} name="Finances page" icon={here.icon} items={VIEWS.map((v) => ({ key: v.key, label: v.label, sub: v.blurb, icon: v.icon, on: view === v.key, badge: badges[v.key],
@@ -122,12 +121,12 @@ export function MoneyPage() {
           {addOpen && (
             <Card className="flex flex-wrap items-end gap-3 p-4">
               <label className="flex min-w-[200px] flex-1 flex-col gap-1">
-                <span className="text-[13px] font-medium text-[var(--ink-muted)]">Client</span>
+                <span className="text-[13px] font-medium text-[var(--quiet)]">Client</span>
                 <input list="keel-money-clients" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Type their name" className={`${select} px-3`} />
                 <datalist id="keel-money-clients">{[...applicants].sort((a, b) => a.full_name.localeCompare(b.full_name)).map((a) => <option key={a.id} value={a.full_name} />)}</datalist>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-[13px] font-medium text-[var(--ink-muted)]">What</span>
+                <span className="text-[13px] font-medium text-[var(--quiet)]">What</span>
                 <select value={addKind} onChange={(e) => setAddKind(e.target.value as ReceivableKind)} className={select}>
                   <option value="letting_fee">Letting fee</option>
                   <option value="incentive">Council incentive</option>
@@ -138,7 +137,7 @@ export function MoneyPage() {
           )}
           {adding && (
             <div className="flex flex-col gap-2">
-              {addingFor && <div className="text-[13px] text-[var(--ink-muted)]">For {addingFor.full_name}</div>}
+              {addingFor && <div className="text-[13px] text-[var(--quiet)]">For {addingFor.full_name}</div>}
               <Card className="p-4 sm:p-5"><ReceivableForm initial={adding} council={addingFor ? councilOf(addingFor) : null} onDone={() => { setAdding(null); setClientName(''); }} /></Card>
             </div>
           )}
@@ -150,7 +149,6 @@ export function MoneyPage() {
           <DoNext tasks={tasks} byId={byId} providerOf={providerOf} partnerInvoices={partnerInvoices}
             onPlacement={(dealId) => setView('placements', dealId ? { deal: dealId } : { flagged: '1' })} />
 
-          <Tip id="finances" />
           </>)}
 
           {view === 'glance' && <FinanceCharts receivables={receivables} pots={pots} />}
@@ -158,7 +156,7 @@ export function MoneyPage() {
             <div className="flex flex-col gap-4">
               {waitingSignUp.length > 0 && (
                 <Card>
-                  <CardHeader icon="clock" title="Offers, waiting for sign up" sub={`${money(waitingSignUp.reduce((s, r) => s + (r.amount ?? 0), 0))} · not owed until they sign`} />
+                  <CardHeader title="Offers, waiting for sign up" sub={`${money(waitingSignUp.reduce((s, r) => s + (r.amount ?? 0), 0))} · not owed until they sign`} />
                   <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-0 sm:px-5">
                     {waitingSignUp.map((r) => <MoneyRow key={r.id} r={r} client={byId.get(r.applicant_id) ?? null} provider={providerOf(r)} />)}
                   </ul>
@@ -178,10 +176,10 @@ export function MoneyPage() {
             <Card>
               {shown.length > 3 && (
                 <div className="flex flex-wrap items-center gap-2 px-4 pb-1 pt-4 sm:px-5">
-                  <div role="group" aria-label="Fees or incentives" className="flex rounded-md border border-[var(--line-strong)] bg-[var(--surface-2)] p-0.5">
+                  <div role="group" aria-label="Fees or incentives" className="flex rounded-md border border-[var(--edge)] bg-[var(--soft)] p-0.5">
                     {([['all', 'All'], ['incentive', 'Incentives'], ['letting_fee', 'Letting fees']] as const).map(([k, label]) => (
                       <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}
-                        className={`rounded px-3 py-1.5 text-[13px] font-medium ${kind === k ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>{label}</button>
+                        className={`rounded px-3 py-1.5 text-[13px] font-medium ${kind === k ? 'bg-[var(--card)] text-[var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>{label}</button>
                     ))}
                   </div>
                   {payers.length > 1 && (
@@ -191,14 +189,14 @@ export function MoneyPage() {
                     </select>
                   )}
                   {view === 'paid' && list.length > 0 && (
-                    <span className="ml-auto text-[13px] text-[var(--ink-muted)]">
+                    <span className="ml-auto text-[13px] text-[var(--quiet)]">
                       {moneyFee(list.filter((r) => r.status === 'paid').reduce((s, r) => s + (r.amount ?? 0), 0))} paid in this list
                     </span>
                   )}
                 </div>
               )}
               {list.length === 0 ? (
-                <Empty icon="check" title={receivables.length === 0 ? 'Nothing recorded yet' : view === 'paid' ? 'Nothing paid yet' : shown.length ? 'Nothing in this view' : 'Nothing owed right now'}>
+                <Empty title={receivables.length === 0 ? 'Nothing recorded yet' : view === 'paid' ? 'Nothing paid yet' : shown.length ? 'Nothing in this view' : 'Nothing owed right now'}>
                   {receivables.length === 0
                     ? 'When a client is marked as moved in on their Progress, the letting fee is added here by itself, with its due date. Add incentives from the client\'s page, or with Add a fee or incentive.'
                     : shown.length ? 'Pick All, or anyone paying, above to see more.'
@@ -223,12 +221,12 @@ export function MoneyPage() {
 function Figure({ label, value, sub, warn = false, onClick }: { label: string; value: string; sub: ReactNode; warn?: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick}
-      className="flex min-w-0 flex-col gap-0.5 px-4 py-3 text-left transition-colors hover:bg-[var(--surface-2)] sm:px-5 sm:py-4">
+      className="flex min-w-0 flex-col gap-0.5 px-4 py-3 text-left transition-colors hover:bg-[var(--soft)] sm:px-5 sm:py-4">
       <span className="flex items-baseline justify-between gap-3 sm:flex-col sm:items-start sm:gap-0.5">
-        <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
-        <span className="tabular-nums text-[22px] font-semibold leading-tight text-[var(--ink)] sm:text-[26px]">{value}</span>
+        <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
+        <span className="tabular-nums text-[22px] font-semibold leading-tight text-[var(--text)] sm:text-[26px]">{value}</span>
       </span>
-      <span className={`text-[13px] ${warn ? 'font-semibold keel-due' : 'text-[var(--ink-muted)]'}`}>{sub}</span>
+      <span className={`text-[13px] ${warn ? 'font-semibold keel-due' : 'text-[var(--quiet)]'}`}>{sub}</span>
     </button>
   );
 }
@@ -255,8 +253,8 @@ function KeelSummary({ k, t, potential, potentialCount, ghost, ghostUnknown, noV
           sub={[keelKeepsWords(k.paidMonth, k.paidMonthKeel, k.paidMonthUnrecorded, true),
             `${money(k.paidYear)} since 6 April`].filter(Boolean).join(' · ')} />
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-4 pt-1 text-[13px] text-[var(--ink-muted)] max-sm:pt-0 sm:px-5">
-        <span>Ghost total <strong className="tabular-nums text-[var(--ink)]">{money(ghost)}</strong>: owed, plus every offer and viewing if they all go ahead.</span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-4 pt-1 text-[13px] text-[var(--quiet)] max-sm:pt-0 sm:px-5">
+        <span>Ghost total <strong className="tabular-nums text-[var(--text)]">{money(ghost)}</strong>: owed, plus every offer and viewing if they all go ahead.</span>
         {ghostUnknown > 0 && <span>{ghostUnknown} {ghostUnknown === 1 ? 'fee' : 'fees'} not known yet.</span>}
         {noViewing > 0 && <span>{noViewing} active {noViewing === 1 ? 'client has' : 'clients have'} no viewing yet.</span>}
         <Help topic="ghost" />
@@ -277,15 +275,15 @@ function DoNext({ tasks, byId, providerOf, partnerInvoices, onPlacement }: {
   const late = tasks.filter((x) => x.late).length;
   if (!tasks.length) {
     return (
-      <p className="m-0 flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-[14px] text-[var(--ink-muted)]">
-        <Icon name="check" size={16} className="text-[var(--accent)]" />Nothing to chase, invoice or claim right now.
+      <p className="m-0 flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--card)] px-4 py-3 text-[14px] text-[var(--quiet)]">
+        <Icon name="check" size={16} className="text-[var(--good)]" />Nothing to chase, invoice or claim right now.
       </p>
     );
   }
   const shown = all ? tasks : tasks.slice(0, 5);
   return (
     <Card>
-      <CardHeader icon="bolt" title="Do next" help="moneyNext" badge={{ count: tasks.length, late: late > 0, what: late ? 'to do, some late' : 'to do' }}
+      <CardHeader title="Do next" help="moneyNext" badge={{ count: tasks.length, late: late > 0, what: late ? 'to do, some late' : 'to do' }}
         sub={late ? `${late} late` : undefined} />
       <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-0 sm:px-5">
         {shown.map((x) => x.r
@@ -293,7 +291,7 @@ function DoNext({ tasks, byId, providerOf, partnerInvoices, onPlacement }: {
           : (
             <li key={x.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
               <TaskIcon late={x.late} />
-              <span className="min-w-0 flex-1 basis-[220px] text-[14px] text-[var(--ink)]">
+              <span className="min-w-0 flex-1 basis-[220px] text-[14px] text-[var(--text)]">
                 {x.view ? <>Finish <Link to={`/applicants/${x.view.deal.applicant_id}`} className="font-semibold hover:underline">{firstName(byId.get(x.view.deal.applicant_id))}</Link>&apos;s sign-up: {listWords(placementToDo(x.view))}</>
                   : <>{x.count} older {x.count === 1 ? 'placement is' : 'placements are'} missing sign-up details (who it is split with, the split in writing)</>}
               </span>
@@ -303,7 +301,7 @@ function DoNext({ tasks, byId, providerOf, partnerInvoices, onPlacement }: {
       </ul>
       {tasks.length > 5 && (
         <div className="px-4 pb-3 sm:px-5">
-          <button type="button" onClick={() => setAll((v) => !v)} className="text-[13px] font-medium text-[var(--link)] hover:underline">
+          <button type="button" onClick={() => setAll((v) => !v)} className="text-[13px] font-medium text-[var(--action)] hover:underline">
             {all ? 'Show fewer' : `Show all ${tasks.length}`}
           </button>
         </div>
@@ -315,8 +313,8 @@ function DoNext({ tasks, byId, providerOf, partnerInvoices, onPlacement }: {
 function TaskIcon({ late }: { late: boolean }) {
   // the same width either way, so the words line up; only what is late carries a mark
   return (
-    <span className="grid h-7 w-7 shrink-0 place-items-center rounded" style={late ? { background: 'var(--gold)', color: 'var(--on-gold)' } : { color: 'var(--ink-muted)' }}>
-      <Icon name={late ? 'alert' : 'arrowRight'} size={late ? 14 : 16} strokeWidth={2.2} />
+    <span className="grid h-7 w-7 shrink-0 place-items-center rounded" style={late ? { color: 'var(--late)' } : { color: 'var(--quiet)' }}>
+      <Icon name={late ? 'alert' : 'arrowRight'} size={late ? 17 : 16} strokeWidth={2.2} />
     </span>
   );
 }
@@ -336,7 +334,7 @@ function MoneyTask({ task, r, client, provider, viaPartner }: { task: FinanceTas
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
       <TaskIcon late={task.late} />
-      <span className="min-w-0 flex-1 basis-[220px] text-[14px] text-[var(--ink)]">{words}</span>
+      <span className="min-w-0 flex-1 basis-[220px] text-[14px] text-[var(--text)]">{words}</span>
       <div className="ml-10 flex flex-wrap items-center gap-2 sm:ml-0">
         <StepAction step={task.kind === 'first_rent' ? 'first_rent' : task.kind as 'chase' | 'invoice' | 'claim'} r={r} a={a} />
         {(task.kind === 'chase' || viaPartner) && (
@@ -361,16 +359,16 @@ function AccountantExport({ receivables, nameOf }: { receivables: Receivable[]; 
     financesCsv(receivables, period, nameOf), 'text/csv;charset=utf-8');
   return (
     <Card fold="finances.accountant">
-      <CardHeader icon="file" title="For your accountant" help="accountant" />
+      <CardHeader title="For your accountant" help="accountant" />
       <div className="flex flex-wrap items-end gap-3 p-4 sm:px-5">
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-[13px] font-medium text-[var(--ink-muted)]">Period</span>
+          <span className="text-[13px] font-medium text-[var(--quiet)]">Period</span>
           <select value={key} onChange={(e) => setKey(e.target.value)} className={select}>
             {options.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
           </select>
         </label>
         <Button disabled={!count} onClick={download}><Icon name="download" size={16} />Download spreadsheet</Button>
-        <span className="pb-2.5 text-[13px] text-[var(--ink-muted)]">{count} {count === 1 ? 'fee or incentive' : 'fees and incentives'}</span>
+        <span className="pb-2.5 text-[13px] text-[var(--quiet)]">{count} {count === 1 ? 'fee or incentive' : 'fees and incentives'}</span>
       </div>
     </Card>
   );
@@ -394,7 +392,7 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
   const red = views.filter((v) => v.flags.some((f) => f.tone === 'red'));
   const unfinished = full ? views.filter((v) => placementToDo(v).length > 0) : [];
   const shown = justSignUps ? unfinished : onlyFlagged ? views.filter((v) => v.flags.some((f) => f.tone !== 'grey') || unfinished.includes(v)) : views;
-  if (!views.length) return <Card><Empty icon="check" title="No placements yet">When a client is marked as moved in on their Progress, their placement shows here.</Empty></Card>;
+  if (!views.length) return <Card><Empty title="No placements yet">When a client is marked as moved in on their Progress, their placement shows here.</Empty></Card>;
   const panel = (v: (typeof views)[number], open: boolean, onSaved?: () => void) => (
     <PlacementPanel view={v} full={full} providers={providers} clientName={nameOf(v.deal.applicant_id)} council={councilOf(v.deal.applicant_id)}
       defaultProviderId={providerOf(v)} defaultRoute={officerClient(v.deal.applicant_id) ? 'officer' : null} startOpen={open} onSaved={onSaved} />
@@ -405,13 +403,13 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
   if (now) {
     return (
       <Card>
-        <CardHeader icon="pound" title="Splits to record" sub={`${left.length} left · ${money(left.reduce((s, v) => s + (v.incentive?.amount ?? 0), 0))}`}>
+        <CardHeader title="Splits to record" sub={`${left.length} left · ${money(left.reduce((s, v) => s + (v.incentive?.amount ?? 0), 0))}`}>
           <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setGuide(false)}>Stop here</Button>
         </CardHeader>
         <div className="flex flex-col gap-3 p-4">
-          <p className="m-0 text-[13px] text-[var(--ink-muted)]">Who gets what of this incentive? Keel never guesses a split: it counts whole in Keel&apos;s part until you record it.</p>
+          <p className="m-0 text-[13px] text-[var(--quiet)]">Who gets what of this incentive? Keel never guesses a split: it counts whole in Keel&apos;s part until you record it.</p>
           <div key={now.deal.id}>{panel(now, true)}</div>
-          <button type="button" onClick={() => setLater((x) => [...x, now.deal.id])} className="w-fit text-[13px] font-medium text-[var(--link)] hover:underline">I don&apos;t know this one yet, show the next</button>
+          <button type="button" onClick={() => setLater((x) => [...x, now.deal.id])} className="w-fit text-[13px] font-medium text-[var(--action)] hover:underline">I don&apos;t know this one yet, show the next</button>
         </div>
       </Card>
     );
@@ -426,11 +424,11 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3 text-[14px]">
-        <span className="text-[var(--ink-muted)]">{views.length} {views.length === 1 ? 'placement' : 'placements'}</span>
+        <span className="text-[var(--quiet)]">{views.length} {views.length === 1 ? 'placement' : 'placements'}</span>
         {red.length > 0 && <span className="font-semibold" style={{ color: 'var(--danger)' }}>{red.length} with an incentive and no split in writing</span>}
         {unfinished.length > 0 && <span className="keel-due">{unfinished.length} {unfinished.length === 1 ? 'sign-up' : 'sign-ups'} to finish</span>}
-        <label className="ml-auto flex items-center gap-2 text-[var(--ink)]">
-          <input type="checkbox" checked={onlyFlagged || justSignUps} onChange={(e) => { setOnlyFlagged(e.target.checked); setJustSignUps(false); }} className="h-4 w-4 accent-[var(--accent)]" />
+        <label className="ml-auto flex items-center gap-2 text-[var(--text)]">
+          <input type="checkbox" checked={onlyFlagged || justSignUps} onChange={(e) => { setOnlyFlagged(e.target.checked); setJustSignUps(false); }} className="h-4 w-4 accent-[var(--action)]" />
           Only those needing something
         </label>
       </div>

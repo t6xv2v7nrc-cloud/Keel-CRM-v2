@@ -20,17 +20,17 @@ export function DuplicatesBox({ groups, applicants, onClose }: { groups: Duplica
   const sure = groups.filter((g) => g.sure).length;
   return (
     <Card fold="pipeline.duplicates">
-      <CardHeader icon="users" title="Possible duplicates" help="duplicates"
+      <CardHeader title="Possible duplicates" help="duplicates"
         sub={groups.length ? [sure ? `${sure} very likely` : null, groups.length - sure ? `${groups.length - sure} to check` : null].filter(Boolean).join(', ') : 'None to look at'}>
         <button type="button" onClick={onClose} aria-label="Close duplicates" title="Close"
-          className="grid h-8 w-8 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+          className="grid h-8 w-8 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]">
           <Icon name="x" size={16} />
         </button>
       </CardHeader>
       <div className="flex flex-col gap-3 p-4">
         {!ready && <UpdateNote title="Merging needs a one-off database update." file="0014_merge_clients.sql" />}
         {groups.length === 0
-          ? <Empty icon="check" title="No duplicates">Nobody shares a phone, email or name with another client.</Empty>
+          ? <Empty title="No duplicates">Nobody shares a phone, email or name with another client.</Empty>
           : groups.map((g) => <GroupCard key={groupId(g)} g={g} ready={ready} canUndo={people.isOwner} />)}
         {merges.length > 0 && <MergedLately merges={merges} applicants={applicants} />}
       </div>
@@ -65,25 +65,25 @@ export function GroupCard({ g, ready, canUndo, bare = false }: { g: DuplicateGro
   return (
     <div className={`flex flex-col gap-2 ${bare ? '' : 'rounded-lg border border-[var(--line)] p-3'}`}>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[13px] font-semibold text-[var(--ink)]">{g.sure ? 'Very likely the same person' : 'Check before merging'}</span>
+        <span className="text-[13px] font-semibold text-[var(--text)]">{g.sure ? 'Very likely the same person' : 'Check before merging'}</span>
         {g.reasons.map((r) => (
-          <span key={r} className={`rounded px-1.5 py-0.5 text-[12px] font-semibold ${g.sure && (r === 'same phone' || r === 'same email') ? 'keel-flag' : 'bg-[var(--chip-bg)] text-[var(--chip-fg)]'}`}>
+          <span key={r} className={`rounded px-1.5 py-0.5 text-[12px] font-semibold ${g.sure && (r === 'same phone' || r === 'same email') ? 'keel-flag' : 'bg-[var(--soft)] text-[var(--text)]'}`}>
             {cap(r)}
           </span>
         ))}
-        {!g.sure && <span className="text-[12px] text-[var(--ink-muted)]">Two people can share a name.</span>}
+        {!g.sure && <span className="text-[12px] text-[var(--quiet)]">Two people can share a name.</span>}
       </div>
       <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
-        <legend className="mb-1 text-[13px] text-[var(--ink-muted)]">Keep</legend>
+        <legend className="mb-1 text-[13px] text-[var(--quiet)]">Keep</legend>
         {g.clients.map((c) => (
-          <label key={c.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 ${c.id === kept.id ? 'bg-[var(--accent-soft)]' : ''}`}>
-            <input type="radio" name={`keep-${groupId(g)}`} checked={c.id === kept.id} onChange={() => setKeep(c.id)} className="h-4 w-4 accent-[var(--accent)]" />
-            <span className="min-w-0 flex-1 basis-[160px] text-[15px] font-medium text-[var(--ink)]">{c.full_name}</span>
+          <label key={c.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 ${c.id === kept.id ? 'bg-[var(--picked)]' : ''}`}>
+            <input type="radio" name={`keep-${groupId(g)}`} checked={c.id === kept.id} onChange={() => setKeep(c.id)} className="h-4 w-4 accent-[var(--action)]" />
+            <span className="min-w-0 flex-1 basis-[160px] text-[15px] font-medium text-[var(--text)]">{c.full_name}</span>
             <StageBadge stage={c.stage} />
-            <span className="text-[13px] text-[var(--ink-muted)]">
+            <span className="text-[13px] text-[var(--quiet)]">
               {[c.phone, c.email, c.date_of_birth ? `born ${fullDate(c.date_of_birth)}` : null, `added ${shortDate(c.created_at)}`].filter(Boolean).join(' · ')}
             </span>
-            <Link to={`/applicants/${c.id}`} className="text-[13px] text-[var(--link)] hover:underline">Open</Link>
+            <Link to={`/applicants/${c.id}`} className="text-[13px] text-[var(--action)] hover:underline">Open</Link>
           </label>
         ))}
       </fieldset>
@@ -110,13 +110,13 @@ function MergedLately({ merges, applicants }: { merges: ClientMerge[]; applicant
   };
   return (
     <section className="flex flex-col gap-1.5 border-t border-[var(--line)] pt-3">
-      <h3 className="m-0 text-[13px] font-semibold text-[var(--ink-muted)]">Merged in the last 30 days</h3>
+      <h3 className="m-0 text-[13px] font-semibold text-[var(--quiet)]">Merged in the last 30 days</h3>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {merges.map((m) => (
-          <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-[var(--surface-2)] px-3 py-2 text-[14px] text-[var(--ink)]">
+          <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-[var(--soft)] px-3 py-2 text-[14px] text-[var(--text)]">
             <span className="min-w-0 flex-1 basis-[200px]">
               {m.gone_name ?? 'A client'} into <Link to={`/applicants/${m.kept_id}`} className="font-medium hover:underline">{nameOf(m.kept_id)}</Link>
-              <span className="text-[13px] text-[var(--ink-muted)]"> {timeAgo(m.merged_at)}{m.merged_by ? `, by ${people.whoOf(m.merged_by) ?? 'someone'}` : ''}</span>
+              <span className="text-[13px] text-[var(--quiet)]"> {timeAgo(m.merged_at)}{m.merged_by ? `, by ${people.whoOf(m.merged_by) ?? 'someone'}` : ''}</span>
             </span>
             <Button className={small} busy={undo.isPending && undo.variables === m.id} disabled={undo.isPending} onClick={() => go(m)}><Icon name="undo" size={14} />Undo</Button>
           </li>
