@@ -4,9 +4,9 @@ import type { BucketKey } from '../../lib/buckets';
 /** The solid mark for a tier in the buckets and their pictures: gold for tier 1 only, then blues from strong to pale, and
  *  grey for the last. The tier is always written beside it or in the Figures. */
 export function tierMark(tier: number, count = tierCount()): string {
-  if (tier <= 1) return 'var(--gold)';
-  if (tier >= count && count > 2) return 'var(--viz-none)';
-  const blues = count <= 4 ? ['var(--viz-step-3)', 'var(--viz-step-1)'] : ['var(--viz-step-4)', 'var(--viz-step-2)', 'var(--viz-step-1)'];
+  if (tier <= 1) return 'var(--text)';
+  if (tier >= count && count > 2) return 'var(--chart-none)';
+  const blues = count <= 4 ? ['var(--chart-step-3)', 'var(--chart-step-1)'] : ['var(--chart-step-4)', 'var(--chart-step-2)', 'var(--chart-step-1)'];
   return blues[Math.min(tier - 2, blues.length - 1)];
 }
 
@@ -14,11 +14,11 @@ export function tierMark(tier: number, count = tierCount()): string {
  *  gold, which is only for tier 1 and late. */
 export function bucketMark(b: BucketKey): { fill: string; ink: string; edge?: boolean } {
   switch (b) {
-    case 'today': return { fill: 'var(--ink)', ink: 'var(--surface)' };
-    case 'play': return { fill: 'var(--viz-step-4)', ink: 'var(--viz-on-strong)' };
-    case 'cooled': return { fill: 'var(--viz-step-3)', ink: 'var(--viz-on-strong)' };
-    case 'missing': return { fill: 'var(--viz-step-2)', ink: 'var(--viz-on-soft)' };
-    case 'ready': return { fill: 'var(--viz-step-1)', ink: 'var(--viz-on-soft)' };
-    default: return { fill: 'var(--viz-none)', ink: 'var(--viz-on-none)' };
+    case 'today': return { fill: 'var(--text)', ink: 'var(--card)' };
+    case 'play': return { fill: 'var(--chart-step-4)', ink: 'var(--chart-on-strong)' };
+    case 'cooled': return { fill: 'var(--chart-step-3)', ink: 'var(--chart-on-strong)' };
+    case 'missing': return { fill: 'var(--chart-step-2)', ink: 'var(--chart-on-soft)' };
+    case 'ready': return { fill: 'var(--chart-step-1)', ink: 'var(--chart-on-soft)' };
+    default: return { fill: 'var(--chart-none)', ink: 'var(--chart-on-none)' };
   }
 }

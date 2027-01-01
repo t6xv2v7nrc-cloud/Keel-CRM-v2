@@ -2,25 +2,33 @@
 <html lang="en-GB">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=5" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=6" />
     <!-- Home screen icon: the build puts the picture inside the page (vite.config.ts), so a phone never has to fetch it -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=5" />
-    <link rel="manifest" href="/manifest.webmanifest?v=5" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=6" />
+    <link rel="manifest" href="/manifest.webmanifest?v=6" />
     <!-- No viewport-fit=cover, on purpose: with it, iOS 26 lays a frosted blur over the top of the page in the
-         home-screen app. Without it, iOS fills the strip under the clock with the top bar's navy instead. -->
+         home-screen app. Without it, iOS fills the strip under the clock with the top bar's colour (navy: index.css). -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Opened from the home screen, Keel runs full screen like an app -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <!-- the navy top bar runs up under the phone's clock (it pads itself by the safe area) -->
+    <!-- the clock is white, on the navy strip above the top bar (index.css) -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#0A2342" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0A1C36" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B1730" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-title" content="Keel" />
     <!-- Private: only the team signs in. Search engines are told to leave it alone, here and in netlify.toml -->
     <meta name="robots" content="noindex, nofollow, noarchive" />
-    <title>Keel CRM · Keel Lettings</title>
+    <title>Keel CRM</title>
+    <!-- A link to Keel sent to anyone shows the name and the icon, whatever page it is to: never a client's name -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Keel CRM" />
+    <meta property="og:site_name" content="Keel CRM" />
+    <meta property="og:image" content="https://keelcrm.netlify.app/icon-512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta name="twitter:card" content="summary" />
     <script>
       // Apply saved theme before first paint to avoid a flash of the wrong theme.
       (function () {

@@ -124,10 +124,10 @@ export function SameAddressFix({ homes, providers }: { homes: Property[]; provid
         const facts: Array<[string, string]> = [['Rent', rentWords(p) || 'Not known'], ['Type', p.property_type ?? 'Not stated'], ['Provider', providerFor(p, providers)?.name ?? p.source_tag ?? 'Not set'],
           ['Added', shortDate(p.created_at)], ['Confirmed', p.availability_confirmed_at ? shortDate(p.availability_confirmed_at) : 'Never']];
         return (
-          <li key={p.id} className="flex min-w-0 flex-col gap-2 border-l-2 border-[var(--line-strong)] pl-3">
-            <span className="text-[14px] font-medium text-[var(--ink)]">{p.address_line}</span>
+          <li key={p.id} className="flex min-w-0 flex-col gap-2 border-l-2 border-[var(--edge)] pl-3">
+            <span className="text-[14px] font-medium text-[var(--text)]">{p.address_line}</span>
             <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]">
-              {facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-[var(--ink-muted)]">{k}</dt><dd className="m-0 min-w-0 break-words text-[var(--ink)]">{v}</dd></div>)}
+              {facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-[var(--quiet)]">{k}</dt><dd className="m-0 min-w-0 break-words text-[var(--text)]">{v}</dd></div>)}
             </dl>
             <Line><Button type="button" className={small} disabled={save.isPending} onClick={() => keep(p)}>Keep this one</Button></Line>
             {!hasNumber(p) && <AddressFix p={p} />}
@@ -149,4 +149,4 @@ function AddressFix({ p }: { p: Property }) {
   );
 }
 
-export const HomeLink = ({ p, children }: { p: Property; children: string }) => <Link to={`/properties?q=${encodeURIComponent(p.address_line)}`} className="font-medium text-[var(--ink)] underline-offset-2 hover:underline">{children}</Link>;
+export const HomeLink = ({ p, children }: { p: Property; children: string }) => <Link to={`/properties?q=${encodeURIComponent(p.address_line)}`} className="font-medium text-[var(--text)] underline-offset-2 hover:underline">{children}</Link>;

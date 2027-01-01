@@ -21,7 +21,7 @@ export function ProviderTag({ look, long = false }: { look: Look; long?: boolean
 export function ProviderKey({ shares, picked = null, onPick }: { shares: Share[]; picked?: string | null; onPick?: (key: string | null) => void }) {
   if (!onPick) {
     return (
-      <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--ink-muted)]">
+      <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--quiet)]">
         {shares.map((s) => <ProviderTag key={s.key} look={s} />)}
       </span>
     );
@@ -33,8 +33,8 @@ export function ProviderKey({ shares, picked = null, onPick }: { shares: Share[]
         return (
           <button key={s.key} type="button" aria-pressed={on} onClick={() => onPick(on ? null : s.key)}
             title={on ? 'Show everyone\'s homes again' : `Show only the homes from ${s.name}`}
-            className={`pointer-events-auto inline-flex min-h-9 items-center gap-1.5 rounded border-2 bg-[var(--surface)] px-2.5 text-[13px] font-semibold text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity ${on ? 'border-[var(--ink)]' : 'border-transparent hover:border-[var(--line-strong)]'} ${picked && !on ? 'opacity-70' : ''}`}>
-            <ProviderDot hex={s.hex} size={12} />{s.tag}<span className="font-medium tabular-nums text-[var(--ink-muted)]">{s.n}</span>
+            className={`pointer-events-auto inline-flex min-h-9 items-center gap-1.5 rounded border-2 bg-[var(--card)] px-2.5 text-[13px] font-semibold text-[var(--text)] transition-opacity ${on ? 'border-[var(--text)]' : 'border-transparent hover:border-[var(--edge)]'} ${picked && !on ? 'opacity-70' : ''}`}>
+            <ProviderDot hex={s.hex} size={12} />{s.tag}<span className="font-medium tabular-nums text-[var(--quiet)]">{s.n}</span>
             {on && <Icon name="x" size={12} />}
           </button>
         );

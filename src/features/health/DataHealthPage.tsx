@@ -42,11 +42,11 @@ export function DataHealthPage() {
   const shown = checks.filter((k) => !group || k.group === group).sort((a, b) => at(a) - at(b));
   const fine = shown.filter((k) => !k.items.length);
   return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-6 p-4 pb-24 sm:p-6">
-      <PageHeader icon="check" title="Data health" help="dataHealth" />
+    <div className="keel-wide flex flex-col gap-6">
+      <PageHeader title="Data health" help="dataHealth" tip="dataHealth" />
       <Top score={score} checks={checks} group={group} onGroup={(g) => set({ group: g, check: null, one: null })} onCheck={(key) => { set({ check: key, group: null, one: null }); setShow(key); }} />
       {group && (
-        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[var(--ink)]">Showing {group} only.
+        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[var(--text)]">Showing {group} only.
           <Button type="button" className={small} onClick={() => set({ group: null })}>Show everything</Button></p>
       )}
       {HEALTH_LEVELS.map((l) => {
@@ -54,8 +54,8 @@ export function DataHealthPage() {
         const n = mine.reduce((s, k) => s + k.items.length, 0);
         return mine.length > 0 && (
           <section key={l.key} className="flex flex-col gap-2">
-            <h2 className="m-0 flex flex-wrap items-baseline gap-x-2 px-1 text-[17px] font-semibold text-[var(--ink)]">{l.label}
-              <span className="text-[14px] font-normal tabular-nums text-[var(--ink-muted)]">{grouped(n)}. {l.words}</span></h2>
+            <h2 className="m-0 flex flex-wrap items-baseline gap-x-2 px-1 text-[17px] font-semibold text-[var(--text)]">{l.label}
+              <span className="text-[14px] font-normal tabular-nums text-[var(--quiet)]">{grouped(n)}. {l.words}</span></h2>
             <Card>
               <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
                 {mine.map((k) => <Check key={k.key} check={k} h={data} open={open === k.key} one={open === k.key && params.get('one') === '1'} onOpen={() => set({ check: open === k.key ? null : k.key, one: null })} onOne={(v) => set({ one: v ? '1' : null })} />)}
@@ -64,7 +64,7 @@ export function DataHealthPage() {
           </section>
         );
       })}
-      {!shown.some((k) => k.items.length) && <p className="m-0 px-1 text-[15px] text-[var(--ink)]">Nothing to fix{group ? ` in ${group}` : ''}.</p>}
+      {!shown.some((k) => k.items.length) && <p className="m-0 px-1 text-[15px] text-[var(--text)]">Nothing to fix{group ? ` in ${group}` : ''}.</p>}
       {(!group || group === 'Keel itself') && <KeelItself facts={facts} />}
       {fine.length > 0 && <Fine checks={fine} />}
       {!group && <Workload />}
@@ -77,10 +77,10 @@ function Check({ check, h, open, one, onOpen, onOne }: { check: HealthCheck; h: 
   const n = check.items.length;
   return (
     <li id={`check-${check.key}`} className="scroll-mt-[var(--land)]">
-      <button type="button" aria-expanded={open} onClick={onOpen} className="flex min-h-[60px] w-full items-center gap-4 px-4 py-3 text-left text-[var(--ink)] hover:bg-[var(--surface-2)] sm:px-5">
-        <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{check.label}</span><span className="block text-[13px] text-[var(--ink-muted)]">{check.why}</span></span>
+      <button type="button" aria-expanded={open} onClick={onOpen} className="flex min-h-[60px] w-full items-center gap-4 px-4 py-3 text-left text-[var(--text)] hover:bg-[var(--soft)] sm:px-5">
+        <span className="min-w-0 flex-1"><span className="block text-[15px] font-medium">{check.label}</span><span className="block text-[13px] text-[var(--quiet)]">{check.why}</span></span>
         <strong className="shrink-0 text-[18px] font-semibold tabular-nums">{grouped(n)}</strong>
-        <Icon name="chevronDown" size={18} className={`shrink-0 text-[var(--ink-muted)] transition-transform ${open ? 'rotate-180' : ''}`} />
+        <Icon name="chevronDown" size={18} className={`shrink-0 text-[var(--quiet)] transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (one ? <OneByOne check={check} h={h} onClose={() => onOne(false)} /> : <All check={check} h={h} onOne={() => onOne(true)} />)}
     </li>
@@ -95,7 +95,7 @@ function All({ check, h, onOne }: { check: HealthCheck; h: HealthData; onOne: ()
       {(check.items.length > 1 || check.href) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3 sm:px-5">
           {check.items.length > 1 && <Button type="button" variant="primary" className={small} onClick={onOne}>Fix these one by one</Button>}
-          {check.href && <Link to={check.href} className="text-[13px] font-medium text-[var(--link)] underline-offset-2 hover:underline">See the whole list</Link>}
+          {check.href && <Link to={check.href} className="text-[13px] font-medium text-[var(--action)] underline-offset-2 hover:underline">See the whole list</Link>}
         </div>
       )}
       <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
@@ -106,13 +106,13 @@ function All({ check, h, onOne }: { check: HealthCheck; h: HealthData; onOne: ()
           </li>
         ))}
       </ul>
-      {left > 0 && <div className="border-t border-[var(--line)] px-4 py-3 sm:px-5"><Button type="button" className={small} onClick={() => setLimit((v) => v + PAGE)}>Show {Math.min(PAGE, left)} more</Button><span className="pl-3 text-[13px] text-[var(--ink-muted)]">{grouped(left)} not shown yet</span></div>}
+      {left > 0 && <div className="border-t border-[var(--line)] px-4 py-3 sm:px-5"><Button type="button" className={small} onClick={() => setLimit((v) => v + PAGE)}>Show {Math.min(PAGE, left)} more</Button><span className="pl-3 text-[13px] text-[var(--quiet)]">{grouped(left)} not shown yet</span></div>}
     </div>
   );
 }
 
 const Who = ({ item, h }: { item: HealthItem; h: HealthData }) => (
-  <div className="min-w-0 text-[15px]"><ItemName item={item} h={h} /><span className="block break-words text-[13px] text-[var(--ink-muted)]">{item.detail}</span></div>
+  <div className="min-w-0 text-[15px]"><ItemName item={item} h={h} /><span className="block break-words text-[13px] text-[var(--quiet)]">{item.detail}</span></div>
 );
 
 /** Through the list one at a time. The order is the one it had at the start, so putting one right does not shuffle the rest;
@@ -130,17 +130,17 @@ function OneByOne({ check, h, onClose }: { check: HealthCheck; h: HealthData; on
   return (
     <div ref={top} className="flex scroll-mt-[var(--land)] flex-col gap-4 border-t border-[var(--line)] px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span role="status" className="flex-1 text-[14px] font-medium tabular-nums text-[var(--ink)]">{done ? `All ${grouped(list.length)} looked at` : `${grouped(at + 1)} of ${grouped(list.length)}`}{fixed > 0 && <span className="font-normal text-[var(--ink-muted)]">, {grouped(fixed)} put right</span>}</span>
+        <span role="status" className="flex-1 text-[14px] font-medium tabular-nums text-[var(--text)]">{done ? `All ${grouped(list.length)} looked at` : `${grouped(at + 1)} of ${grouped(list.length)}`}{fixed > 0 && <span className="font-normal text-[var(--quiet)]">, {grouped(fixed)} put right</span>}</span>
         <Button type="button" className={small} onClick={onClose}>Back to the list</Button>
       </div>
-      <div aria-hidden className="h-1 w-full rounded bg-[var(--viz-grid)]"><div className="h-full rounded bg-[var(--accent)] transition-[width] duration-200" style={{ width: `${(Math.min(at, list.length) / list.length) * 100}%` }} /></div>
+      <div aria-hidden className="h-1 w-full rounded bg-[var(--chart-grid)]"><div className="h-full rounded bg-[var(--chart)] transition-[width] duration-200" style={{ width: `${(Math.min(at, list.length) / list.length) * 100}%` }} /></div>
       {was && (
         <div key={at} className="flex flex-col gap-3">
           <Who item={now ?? was} h={h} />
-          {now ? <Fix check={check} item={now} h={h} open /> : <p className="m-0 flex items-center gap-2 text-[15px] text-[var(--ink)]"><Icon name="check" size={18} className="text-[var(--accent)]" />Put right</p>}
+          {now ? <Fix check={check} item={now} h={h} open /> : <p className="m-0 flex items-center gap-2 text-[15px] text-[var(--text)]"><Icon name="check" size={18} className="text-[var(--good)]" />Put right</p>}
         </div>
       )}
-      {done && <p className="m-0 text-[15px] text-[var(--ink)]">{live.size ? `${grouped(live.size)} still to put right.` : 'Every one is put right.'}</p>}
+      {done && <p className="m-0 text-[15px] text-[var(--text)]">{live.size ? `${grouped(live.size)} still to put right.` : 'Every one is put right.'}</p>}
       <div className="flex gap-2">
         {at > 0 && <Button type="button" onClick={() => go(at - 1)}>Back</Button>}
         {was && <Button type="button" variant={now ? 'secondary' : 'primary'} onClick={() => go(at + 1)}>{now ? 'Skip' : 'Next'}</Button>}
@@ -154,14 +154,14 @@ function OneByOne({ check, h, onClose }: { check: HealthCheck; h: HealthData; on
 function KeelItself({ facts }: { facts: KeelFact[] }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="m-0 px-1 text-[17px] font-semibold text-[var(--ink)]">Keel itself</h2>
+      <h2 className="m-0 px-1 text-[17px] font-semibold text-[var(--text)]">Keel itself</h2>
       <Card>
         <dl className="m-0 flex flex-col divide-y divide-[var(--line)]">
           {facts.map((f) => (
             <div key={f.key} className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 px-4 py-3 sm:px-5">
-              <dt className="w-[190px] text-[14px] text-[var(--ink-muted)]">{f.label}</dt>
-              <dd className="m-0 min-w-0 flex-1 basis-[220px] text-[15px] text-[var(--ink)]">{f.words}
-                {f.wrong && <span className="mt-0.5 flex items-start gap-1.5 text-[14px] font-medium"><Icon name="alert" size={16} className="mt-0.5 shrink-0 text-[var(--gold)]" />{f.wrong}</span>}</dd>
+              <dt className="w-[190px] text-[14px] text-[var(--quiet)]">{f.label}</dt>
+              <dd className="m-0 min-w-0 flex-1 basis-[220px] text-[15px] text-[var(--text)]">{f.words}
+                {f.wrong && <span className="mt-0.5 flex items-start gap-1.5 text-[14px] font-medium"><Icon name="alert" size={16} className="mt-0.5 shrink-0 text-[var(--late)]" />{f.wrong}</span>}</dd>
             </div>
           ))}
         </dl>
@@ -174,12 +174,12 @@ function Fine({ checks }: { checks: HealthCheck[] }) {
   const [open, setOpen] = useState(false);
   const by = HEALTH_GROUPS.map((g): [HealthGroup, string[]] => [g, checks.filter((k) => k.group === g).map((k) => k.label.charAt(0).toLowerCase() + k.label.slice(1))]).filter(([, l]) => l.length);
   return (
-    <section className="flex flex-col gap-2 px-1 text-[14px] text-[var(--ink-muted)]">
-      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-[44px] items-center gap-2 self-start text-left hover:text-[var(--ink)]">
-        <Icon name="check" size={16} className="text-[var(--accent)]" />{checks.length} {checks.length === 1 ? 'check' : 'checks'} found nothing wrong
+    <section className="flex flex-col gap-2 px-1 text-[14px] text-[var(--quiet)]">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-[44px] items-center gap-2 self-start text-left hover:text-[var(--text)]">
+        <Icon name="check" size={16} className="text-[var(--good)]" />{checks.length} {checks.length === 1 ? 'check' : 'checks'} found nothing wrong
         <Icon name="chevronDown" size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
-      {open && <ul className="m-0 flex list-none flex-col gap-1 p-0">{by.map(([g, l]) => <li key={g}><span className="font-medium text-[var(--ink)]">{g}:</span> {l.join(', ')}</li>)}</ul>}
+      {open && <ul className="m-0 flex list-none flex-col gap-1 p-0">{by.map(([g, l]) => <li key={g}><span className="font-medium text-[var(--text)]">{g}:</span> {l.join(', ')}</li>)}</ul>}
     </section>
   );
 }

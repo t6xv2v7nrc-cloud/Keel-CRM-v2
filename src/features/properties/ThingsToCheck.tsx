@@ -27,9 +27,9 @@ export function ThingsToCheck({ properties, providers, onShow }: { properties: P
   return (
     <div className="flex flex-col gap-3">
       <Card>
-        <CardHeader icon={n ? 'clock' : 'check'} title={n === 0 ? 'Nothing to check' : `${n} ${n === 1 ? 'thing' : 'things'} to check`} open={open} onToggle={() => setOpen((v) => !v)}
+        <CardHeader title={n === 0 ? 'Nothing to check' : `${n} ${n === 1 ? 'thing' : 'things'} to check`} open={open} onToggle={() => setOpen((v) => !v)}
           sub={n === 0 ? `Every available home is confirmed and on the website`
-            : <>{toAsk > 0 && <span className={late ? 'font-medium keel-due' : ''}>{homes(toAsk)} not confirmed for over a week</span>}{toAsk > 0 && notShown > 0 && ' · '}{notShown > 0 && `${homes(notShown)} not on the website`}</>} />
+            : <>{toAsk > 0 && <span className={late ? 'keel-late' : ''}>{homes(toAsk)} not confirmed for over a week</span>}{toAsk > 0 && notShown > 0 && ' · '}{notShown > 0 && `${homes(notShown)} not on the website`}</>} />
       </Card>
       {open && (<>
         <RecheckCard properties={properties} providers={providers} />

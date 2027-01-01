@@ -16,16 +16,16 @@ export function Workload() {
   const total = rows.reduce((s, r) => s + r.active, 0);
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="m-0 flex items-center gap-1.5 px-1 text-[15px] font-semibold text-[var(--ink)]">Who has what <Help topic="workload" /></h3>
+      <h3 className="m-0 flex items-center gap-1.5 px-1 text-[15px] font-semibold text-[var(--text)]">Who has what <Help topic="workload" /></h3>
       <Card className="overflow-hidden">
         <table className="w-full border-collapse text-left text-[14px]">
-          <thead><tr className="border-b border-[var(--line)] text-[13px] text-[var(--ink-muted)]">
-            <th className="px-4 py-2.5 font-medium sm:px-5">Person</th><th className="px-2 py-2.5 text-right font-medium">Active</th><th className="px-2 py-2.5 text-right font-medium">Overdue</th><th className="px-4 py-2.5 text-right font-medium sm:px-5">Tasks due</th>
+          <thead><tr className="border-b border-[var(--line)] text-[13px] text-[var(--quiet)]">
+            <th className="px-4 py-2.5 font-medium sm:px-5">Person</th><th className="px-2 py-2.5 text-right font-medium">Active</th><th className="px-2 py-2.5 text-right font-medium">Late</th><th className="px-4 py-2.5 text-right font-medium sm:px-5">Tasks due</th>
           </tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id ?? 'none'} className="border-b border-[var(--line)] last:border-0">
-                <td className="px-4 py-2.5 sm:px-5"><Link to={`/pipeline?owner=${r.id === null ? 'none' : r.id === people.meId ? 'me' : r.id}`} className="text-[var(--ink)] hover:underline">{r.id === null ? 'Nobody yet' : r.id === people.meId ? 'You' : people.nameOf(r.id) ?? 'Someone'}</Link></td>
+                <td className="px-4 py-2.5 sm:px-5"><Link to={`/pipeline?owner=${r.id === null ? 'none' : r.id === people.meId ? 'me' : r.id}`} className="text-[var(--text)] hover:underline">{r.id === null ? 'Nobody yet' : r.id === people.meId ? 'You' : people.nameOf(r.id) ?? 'Someone'}</Link></td>
                 <td className="px-2 py-2.5 text-right tabular-nums">{r.active}</td>
                 <td className="px-2 py-2.5 text-right tabular-nums">{r.overdue}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums sm:px-5">{r.tasks}</td>

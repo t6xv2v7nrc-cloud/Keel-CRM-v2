@@ -13,7 +13,7 @@ import { timeAgo } from '../../lib/format';
 import { waLink } from '../../lib/whatsapp';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-const pick = 'h-10 max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]';
+const pick = 'h-10 max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]';
 
 /** Settings, Team: who is on it and what they may do, inviting someone, and clients nobody looks after. */
 export function TeamTab() {
@@ -34,7 +34,7 @@ export function TeamTab() {
       {!ready && <UpdateNote file="0047_members_only.sql" title="Letting people in and out needs a one-off database update." />}
 
       <Card id="people" fold="settings.signin" className="scroll-mt-[var(--land)]">
-        <CardHeader icon="users" title="On the team" sub={String(team.length)} help="team" />
+        <CardHeader title="On the team" sub={String(team.length)} help="team" />
         {isLoading ? <div className="p-5"><div className="keel-skeleton h-12 rounded-md" /></div> : error ? (
           <p className="m-0 p-5 text-[15px] text-[var(--danger)]">Could not read the team: {error.message}</p>
         ) : (
@@ -46,7 +46,7 @@ export function TeamTab() {
 
       {people.isOwner && outside.length > 0 && (
         <Card id="waiting" fold="settings.waiting" className="scroll-mt-[var(--land)]">
-          <CardHeader icon="alert" title="Accounts not on the team" sub="They open nothing in Keel" badge={{ count: outside.length, what: 'accounts to look at' }} />
+          <CardHeader title="Accounts not on the team" sub="They open nothing in Keel" badge={{ count: outside.length, what: 'accounts to look at' }} />
           <ul className="m-0 list-none p-0">
             {outside.map((m) => <Outsider key={m.user_id} account={m} />)}
           </ul>
@@ -75,15 +75,15 @@ function Person({ account: m, name, known, isMe, meId, canChange, clients }: { a
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] px-4 py-3 last:border-b-0 sm:px-5">
       <Avatar name={name} size={40} accent={isMe} />
       <div className="min-w-0 flex-1 basis-[180px]">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium text-[var(--ink)]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium text-[var(--text)]">
           <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-          {isMe && <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--accent-ink)]">You</span>}
-          {m.access === 'owner' && <span className="inline-flex items-center gap-1 rounded bg-[var(--ink)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--surface)]"><Icon name="key" size={11} />Owner</span>}
+          {isMe && <span className="rounded bg-[var(--soft)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--text)]">You</span>}
+          {m.access === 'owner' && <span className="inline-flex items-center gap-1 rounded bg-[var(--text)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--card)]"><Icon name="key" size={11} />Owner</span>}
           {canChange && (m.has_code
-            ? <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--good-bg)', color: 'var(--good-fg)' }}><Icon name="check" size={11} strokeWidth={2.6} />Sign-in code</span>
+            ? <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--soft)', color: 'var(--good)' }}><Icon name="check" size={11} strokeWidth={2.6} />Sign-in code</span>
             : <span className="keel-flag rounded px-1.5 py-0.5 text-[12px] font-semibold">No sign-in code</span>)}
         </div>
-        <div className="text-[13px] text-[var(--ink-muted)] [overflow-wrap:anywhere]">
+        <div className="text-[13px] text-[var(--quiet)] [overflow-wrap:anywhere]">
           {[name === m.email ? null : m.email, m.access === 'limited' ? 'sees no clients' : `${clients} active ${clients === 1 ? 'client' : 'clients'}`, m.last_sign_in_at ? `signed in ${timeAgo(m.last_sign_in_at)}` : null].filter(Boolean).join(' · ')}
         </div>
       </div>
@@ -109,8 +109,8 @@ function Outsider({ account: m }: { account: Account }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] px-4 py-3 last:border-b-0 sm:px-5">
       <div className="min-w-0 flex-1 basis-[200px]">
-        <div className="text-[15px] font-medium text-[var(--ink)] [overflow-wrap:anywhere]">{m.email ?? 'No email'}</div>
-        <div className="text-[13px] text-[var(--ink-muted)]">{m.access ? 'Shut out' : `Account made ${timeAgo(m.created_at)}`}{m.last_sign_in_at ? `, last tried ${timeAgo(m.last_sign_in_at)}` : ''}</div>
+        <div className="text-[15px] font-medium text-[var(--text)] [overflow-wrap:anywhere]">{m.email ?? 'No email'}</div>
+        <div className="text-[13px] text-[var(--quiet)]">{m.access ? 'Shut out' : `Account made ${timeAgo(m.created_at)}`}{m.last_sign_in_at ? `, last tried ${timeAgo(m.last_sign_in_at)}` : ''}</div>
       </div>
       <Button className={small} disabled={setAccess.isPending} onClick={letIn}>Let in, homes only</Button>
     </li>
@@ -136,12 +136,12 @@ function InviteCard({ ownerName }: { ownerName: string | null }) {
   const words = made ? `Hi, ${ownerName ?? 'Keel Lettings'} has invited you to Keel, our CRM. Open this link to join: ${made.link}\n\nIt works once and runs out, so please open it today.` : '';
   return (
     <Card id="invite" fold="settings.addperson" startsFolded className="scroll-mt-[var(--land)]">
-      <CardHeader icon="plus" title="Invite a co-worker" sub="Make a link and send it to them" />
+      <CardHeader title="Invite a co-worker" sub="Make a link and send it to them" />
       <div className="flex flex-col gap-4 p-5">
         {made ? (
           <div className="keel-rise flex flex-col gap-3">
-            <p className="m-0 text-[15px] text-[var(--ink)]"><strong>{made.email}</strong> is on the team, seeing available homes only. Send them this link so they can choose a password. It works once and runs out, so send it now.</p>
-            <p className="m-0 select-all break-all rounded-md bg-[var(--surface-2)] p-3 text-[13px] text-[var(--ink)]">{made.link}</p>
+            <p className="m-0 text-[15px] text-[var(--text)]"><strong>{made.email}</strong> is on the team, seeing available homes only. Send them this link so they can choose a password. It works once and runs out, so send it now.</p>
+            <p className="m-0 select-all break-all rounded-md bg-[var(--soft)] p-3 text-[13px] text-[var(--text)]">{made.link}</p>
             <div className="flex flex-wrap gap-2">
               <a href={waLink(null, words)} target="_blank" rel="noreferrer" className="no-underline"><Button variant="primary" className={small}><Icon name="chat" size={14} />Send on WhatsApp</Button></a>
               <a href={`mailto:${made.email}?subject=${encodeURIComponent('Your invite to Keel')}&body=${encodeURIComponent(words)}`} className="no-underline"><Button className={small}><Icon name="mail" size={14} />Email it</Button></a>
@@ -152,8 +152,8 @@ function InviteCard({ ownerName }: { ownerName: string | null }) {
         ) : (
           <form onSubmit={go} noValidate className="flex flex-col gap-4">
             <Field label="Their work email" type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@keellettings.com" hint={problem ?? undefined} />
-            <p className="m-0 flex items-start gap-2.5 rounded-md bg-[var(--surface-2)] px-3 py-2.5 text-[14px] text-[var(--ink)]">
-              <Icon name="key" size={16} className="mt-0.5 shrink-0 text-[var(--accent)]" />
+            <p className="m-0 flex items-start gap-2.5 rounded-md bg-[var(--soft)] px-3 py-2.5 text-[14px] text-[var(--text)]">
+              <Icon name="key" size={16} className="mt-0.5 shrink-0 text-[var(--quiet)]" />
               <span>They start with available homes only: no clients, no officers, no figures. When you are ready, open more to them under On the team, above.</span>
             </p>
             <div className="flex justify-end"><Button type="submit" variant="primary" busy={invite.isPending} disabled={!email.trim()}><Icon name="plus" size={16} />Make their invite link</Button></div>
@@ -182,10 +182,10 @@ function Unassigned({ clients }: { clients: ReturnType<typeof useApplicants>['da
   };
   return (
     <Card id="unassigned" fold="settings.unassigned" className="scroll-mt-[var(--land)]">
-      <CardHeader icon="user" title="Clients nobody looks after" sub={n ? `${n} active` : 'None: every active client has someone'} />
+      <CardHeader title="Clients nobody looks after" sub={n ? `${n} active` : 'None: every active client has someone'} />
       {n > 0 && (
         <div className="flex flex-wrap items-center gap-3 p-5">
-          <p className="m-0 min-w-0 flex-1 basis-[240px] text-[15px] text-[var(--ink)]">{n} active {n === 1 ? 'client has' : 'clients have'} nobody named on {n === 1 ? 'it' : 'them'}. Give them to one person, then share them out from each client&apos;s page as you like.</p>
+          <p className="m-0 min-w-0 flex-1 basis-[240px] text-[15px] text-[var(--text)]">{n} active {n === 1 ? 'client has' : 'clients have'} nobody named on {n === 1 ? 'it' : 'them'}. Give them to one person, then share them out from each client&apos;s page as you like.</p>
           {people.members.length > 1 && (
             <select value={who} onChange={(e) => setTo(e.target.value)} aria-label="Who to give them to" className={pick}>
               {people.members.map((m) => <option key={m.id} value={m.id}>{m.id === people.meId ? 'Me' : people.nameOf(m.id)}</option>)}

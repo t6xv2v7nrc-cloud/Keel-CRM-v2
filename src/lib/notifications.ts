@@ -73,7 +73,7 @@ export function noticesFor(x: NoticeInput): Notice[] {
   // replies and outcomes owed to officers, viewings to record (Home's Waiting on us)
   for (const d of responsesDue(x.applicants, x.deals, now)) {
     const soon = d.overdue || d.due.getTime() - now.getTime() < 60 * 60_000;
-    const when = d.overdue ? `Overdue: was due ${dueWords(d.due, now)}` : `Due ${dueWords(d.due, now)}`;
+    const when = d.overdue ? `Late: was due ${dueWords(d.due, now)}` : `Due ${dueWords(d.due, now)}`;
     if (d.kind === 'reply') {
       out.push({ id: `reply:${d.applicant.id}`, kind: 'reply', href: `/applicants/${d.applicant.id}`, at: d.due.toISOString(), urgent: soon,
         title: `Reply to ${officerFirst(d.applicant)} about ${first(d.applicant.full_name)}`, detail: `${when}. A nomination gets a first reply within 4 working hours.` });
@@ -117,7 +117,7 @@ export function noticesFor(x: NoticeInput): Notice[] {
     const late = overdueDays(r, today);
     if (late === null || late <= 0) continue;
     out.push({ id: `overdue:${r.id}`, kind: 'overdue', href: '/finances', at: r.due_on ?? today, urgent: late >= 14,
-      title: `${r.amount != null ? money(r.amount) : 'A payment'} overdue from ${r.payer}`, detail: `${late} ${late === 1 ? 'day' : 'days'} late` });
+      title: `${r.amount != null ? money(r.amount) : 'A payment'} late from ${r.payer}`, detail: `Late by ${late} ${late === 1 ? 'day' : 'days'}` });
   }
 
   // officers' emails from Outlook: waiting to be filed, and ones that went on a client's timeline (last 3 days)
@@ -177,7 +177,7 @@ export function morningWords(c: MorningCounts): string {
     c.viewingsToday ? `${c.viewingsToday} ${c.viewingsToday === 1 ? 'viewing' : 'viewings'}` : null,
     c.stepsDue ? `${c.stepsDue} next ${c.stepsDue === 1 ? 'step' : 'steps'} due` : null,
     c.repliesOwed ? `${c.repliesOwed} ${c.repliesOwed === 1 ? 'reply' : 'replies'} owed to officers` : null,
-    c.overdue ? `${c.overdue} ${c.overdue === 1 ? 'payment' : 'payments'} overdue` : null,
+    c.overdue ? `${c.overdue} ${c.overdue === 1 ? 'payment' : 'payments'} late` : null,
   ].filter(Boolean);
   return parts.length ? `Today: ${parts.join(', ')}.` : 'Nothing pressing yet: a good morning to chase new properties.';
 }

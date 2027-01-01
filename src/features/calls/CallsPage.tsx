@@ -58,13 +58,13 @@ export function CallsPage() {
   const overdue = queue.filter((q) => 'overdue' in q.state && q.state.overdue).length;
 
   return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24">
-      <PageHeader icon="phone" title="Calls" help="calls" sub={`${queue.length} to call now · ${weekTotal} logged in the last 7 days`}>
-        <div className="inline-flex rounded-lg bg-[var(--paper-2)] p-1" role="group" aria-label="Whose clients">
+    <div className="keel-wide flex flex-col gap-6">
+      <PageHeader title="Calls" help="calls" sub={`${queue.length} to call now · ${weekTotal} logged in the last 7 days`}>
+        <div className="inline-flex rounded-lg bg-[var(--soft)] p-1" role="group" aria-label="Whose clients">
           {([['everyone', 'Everyone'], ['mine', 'Mine'], ['unassigned', 'Unassigned']] as Array<[View, string]>).map(([v, l]) => (
             <button key={v} onClick={() => setView(v)} aria-pressed={view === v} disabled={v !== 'everyone' && !people.ready}
               className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors disabled:opacity-40 ${
-                view === v ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                view === v ? 'bg-[var(--card)] text-[var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>
               {l}
             </button>
           ))}
@@ -74,22 +74,22 @@ export function CallsPage() {
       {!ready && <CallsNeedUpdate />}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon="flag" label="To call now" value={queue.length} accent={queue.length > 0}
-          hint={overdue ? `${overdue} overdue` : 'Nothing overdue'} />
-        <StatTile icon="phoneOut" label="Calls today" value={todayCalls?.total ?? 0}
+        <StatTile label="To call now" value={queue.length}
+          hint={overdue ? `${overdue} late` : 'Nothing late'} />
+        <StatTile label="Calls today" value={todayCalls?.total ?? 0}
           hint={`${todayCalls?.answered ?? 0} answered`} />
-        <StatTile icon="trend" label="Last 7 days" value={weekTotal} hint="Calls per day, last 14 days">
+        <StatTile label="Last 7 days" value={weekTotal} hint="Calls per day, last 14 days">
           <Sparkline values={days.map((d) => d.total)} />
         </StatTile>
-        <StatTile icon="check" label="Answer rate" value={weekTotal ? `${Math.round((weekAnswered / weekTotal) * 100)}%` : '·'}
+        <StatTile label="Answer rate" value={weekTotal ? `${Math.round((weekAnswered / weekTotal) * 100)}%` : '·'}
           hint={`${weekAnswered} of ${weekTotal} this week`} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <Card fold="calls.now">
-          <CardHeader icon="flag" title="To call now" sub={String(queue.length)} help="calls" />
+          <CardHeader title="To call now" sub={String(queue.length)} help="calls" />
           {queue.length === 0 ? (
-            <Empty icon="check" title={view === 'mine' ? 'Nothing to call for your clients' : 'All caught up'}>
+            <Empty title={view === 'mine' ? 'Nothing to call for your clients' : 'All caught up'}>
               Follow-ups set when logging a call, and new clients nobody has called yet, show here.
               {view === 'mine' && ' Try Unassigned to pick up new clients.'}
             </Empty>
@@ -106,17 +106,17 @@ export function CallsPage() {
 
         <div className="flex flex-col gap-6">
           <Card fold="calls.coming">
-            <CardHeader icon="calendar" title="Coming up" sub={String(upcoming.length)} />
+            <CardHeader title="Coming up" sub={String(upcoming.length)} />
             {upcoming.length === 0 ? (
-              <p className="m-0 p-5 text-[15px] text-[var(--ink-muted)]">No calls scheduled.</p>
+              <p className="m-0 p-5 text-[15px] text-[var(--quiet)]">No calls scheduled.</p>
             ) : (
               <ul className="m-0 list-none p-2">
                 {upcoming.map(({ a, state }) => (
                   <li key={a.id}>
-                    <Link to={`/applicants/${a.id}`} className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-[var(--surface-2)]">
+                    <Link to={`/applicants/${a.id}`} className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-[var(--soft)]">
                       <Avatar name={a.full_name} size={30} accent={effectiveTier(a) === 1} />
-                      <span className="min-w-0 flex-1 truncate text-[15px] text-[var(--ink)]">{a.full_name}</span>
-                      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{dayLabel(state.date)}</span>
+                      <span className="min-w-0 flex-1 truncate text-[15px] text-[var(--text)]">{a.full_name}</span>
+                      <span className="text-[13px] font-medium text-[var(--quiet)]">{dayLabel(state.date)}</span>
                     </Link>
                   </li>
                 ))}
@@ -126,7 +126,7 @@ export function CallsPage() {
 
           {byPerson.length > 1 && (
             <Card fold="calls.people">
-              <CardHeader icon="users" title="Calls this week, by person" />
+              <CardHeader title="Calls this week, by person" />
               <div className="flex flex-col gap-0.5 p-3">
                 {byPerson.map((p) => (
                   <Meter key={p.name} label={p.me ? `${p.name} (you)` : p.name} value={p.calls} max={Math.max(1, ...byPerson.map((x) => x.calls))} accent={p.me} />
@@ -136,16 +136,16 @@ export function CallsPage() {
           )}
 
           <Card fold="calls.fortnight">
-            <CardHeader icon="trend" title="Last 14 days" />
+            <CardHeader title="Last 14 days" />
             <div className="p-5">
               <DayBars bars={days.map((d) => ({
                 label: weekdayName(d.date).slice(0, 1),
                 sub: shortDay(`${d.date}T12:00:00`),
                 value: d.total, highlight: d.answered, today: d.date === today,
               }))} height={90} />
-              <div className="mt-3 flex gap-4 text-[13px] text-[var(--ink-muted)]">
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--accent)]" />Answered</span>
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--ink-faint)] opacity-60" />Not answered</span>
+              <div className="mt-3 flex gap-4 text-[13px] text-[var(--quiet)]">
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--chart)]" />Answered</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--chart)] opacity-60" />Not answered</span>
               </div>
             </div>
           </Card>
@@ -153,9 +153,9 @@ export function CallsPage() {
       </div>
 
       <Card fold="calls.recent">
-        <CardHeader icon="clock" title="Recent calls" sub={String(Math.min(calls.length, 25))} />
+        <CardHeader title="Recent calls" sub={String(Math.min(calls.length, 25))} />
         {calls.length === 0 ? (
-          <Empty icon="phone" title="No calls logged yet">Open a client and use Log call, or log one from the list above.</Empty>
+          <Empty title="No calls logged yet">Open a client and use Log call, or log one from the list above.</Empty>
         ) : (
           <ul className="m-0 list-none p-0">
             {calls.slice(0, 25).map((c) => <RecentRow key={c.id} c={c} a={byId.get(c.applicant_id)} />)}
@@ -184,35 +184,35 @@ function QueueRow({ a, lastCall, label, overdue, owner, canClaim }: {
         <Avatar name={a.full_name} accent={tier === 1} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Link to={`/applicants/${a.id}`} className="text-[15px] font-medium text-[var(--ink)] hover:underline">{a.full_name}</Link>
+            <Link to={`/applicants/${a.id}`} className="text-[15px] font-medium text-[var(--text)] hover:underline">{a.full_name}</Link>
             <NeedsBadge applicant={a} />
             {isUrgent(a) && <UrgentChip reason={URGENCY_LABEL[a.urgency ?? '']} />}
           </div>
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-[13px]">
-            <span className={overdue ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-muted)]'}>{label}</span>
-            {lastCall && <span className="text-[var(--ink-muted)]">Last: {OUTCOME_LABEL[lastCall.outcome].toLowerCase()}, {timeAgo(lastCall.created_at)}</span>}
-            {owner && <span className="inline-flex items-center gap-1 text-[var(--ink-muted)]"><Icon name="user" size={12} />{owner}</span>}
+            <span className={overdue ? 'keel-late' : 'text-[var(--quiet)]'}>{label}</span>
+            {lastCall && <span className="text-[var(--quiet)]">Last: {OUTCOME_LABEL[lastCall.outcome].toLowerCase()}, {timeAgo(lastCall.created_at)}</span>}
+            {owner && <span className="inline-flex items-center gap-1 text-[var(--quiet)]"><Icon name="user" size={12} />{owner}</span>}
           </div>
         </div>
         {a.phone && (
-          <a href={`tel:${a.phone}`} className="hidden items-center gap-1.5 tabular-nums text-[13px] text-[var(--link)] hover:underline sm:inline-flex">
+          <a href={`tel:${a.phone}`} className="hidden items-center gap-1.5 tabular-nums text-[13px] text-[var(--action)] hover:underline sm:inline-flex">
             <Icon name="phone" size={14} />{a.phone}
           </a>
         )}
         {canClaim && (
           <button onClick={claim} disabled={assign.isPending} title="Assign this client to you"
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--edge)] px-3 py-1.5 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)]">
             <Icon name="user" size={14} />Assign to me
           </button>
         )}
         <button onClick={() => setOpen((o) => !o)} aria-expanded={open}
           className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-medium transition-colors ${
-            open ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] text-[var(--ink)] hover:border-[var(--accent)]'}`}>
+            open ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] text-[var(--text)] hover:border-[var(--action)]'}`}>
           <Icon name={open ? 'x' : 'phoneOut'} size={14} />{open ? 'Close' : 'Log call'}
         </button>
       </div>
       {open && (
-        <div className="border-t border-[var(--line)] bg-[var(--surface-2)] px-5 py-4">
+        <div className="border-t border-[var(--line)] bg-[var(--soft)] px-5 py-4">
           <CallLogger applicant={a} onDone={() => setOpen(false)} autoFocus />
         </div>
       )}
@@ -226,18 +226,18 @@ function RecentRow({ c, a }: { c: Call; a?: Applicant }) {
   const sameDay = isoDay(new Date(c.created_at)) === todayIso();
   return (
     <li className="flex items-start gap-3 border-b border-[var(--line)] px-5 py-3 last:border-b-0">
-      <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${reached ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
+      <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${reached ? 'bg-[var(--soft)] text-[var(--text)]' : 'bg-[var(--soft)] text-[var(--quiet)]'}`}>
         <Icon name={OUTCOME_ICON[c.outcome]} size={15} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          {a ? <Link to={`/applicants/${a.id}`} className="text-[15px] font-medium text-[var(--ink)] hover:underline">{a.full_name}</Link>
-            : <span className="text-[15px] text-[var(--ink-muted)]">Deleted client</span>}
-          <span className="text-[13px] text-[var(--ink-muted)]">{OUTCOME_LABEL[c.outcome]} · {callWho(c)}</span>
+          {a ? <Link to={`/applicants/${a.id}`} className="text-[15px] font-medium text-[var(--text)] hover:underline">{a.full_name}</Link>
+            : <span className="text-[15px] text-[var(--quiet)]">Deleted client</span>}
+          <span className="text-[13px] text-[var(--quiet)]">{OUTCOME_LABEL[c.outcome]} · {callWho(c)}</span>
         </div>
-        {c.notes && <p className="m-0 mt-0.5 truncate text-[13px] text-[var(--ink)]" title={c.notes}>{c.notes}</p>}
+        {c.notes && <p className="m-0 mt-0.5 truncate text-[13px] text-[var(--text)]" title={c.notes}>{c.notes}</p>}
       </div>
-      <span className="shrink-0 tabular-nums text-[13px] text-[var(--ink-muted)]">
+      <span className="shrink-0 tabular-nums text-[13px] text-[var(--quiet)]">
         {sameDay ? clockTime(c.created_at) : timeAgo(c.created_at)}
       </span>
     </li>

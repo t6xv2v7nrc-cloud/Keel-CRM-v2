@@ -41,31 +41,32 @@ export function ThisWeek({ applicants }: { applicants: Applicant[] }) {
   }, [deals]);
 
   if (!ready) return null;
+  const todays = viewings[0]?.[0] === isoDay(new Date()) ? viewings[0][1].length : 0;
 
   return (
     <Card fold="home.v2.thisweek" startsFolded>
-      <CardHeader icon="calendar" title="Viewings" sub={`${viewingCount} ${viewingCount === 1 ? 'viewing' : 'viewings'} in the next 7 days`} help="progress"
-        badge={{ count: viewings[0]?.[0] === isoDay(new Date()) ? viewings[0][1].length : 0, what: 'today' }} />
-      <div className="p-4 sm:p-5">
+      <CardHeader title="Viewings" sub={viewingCount ? `${todays ? `${todays} today, ` : ''}${viewingCount} in the next 7 days` : 'None in the next 7 days'} help="progress"
+        badge={{ count: viewingCount, what: 'in the next 7 days' }} />
+      <div className="pb-5 pt-1">
         <section className="flex min-w-0 flex-col gap-3">
           {viewings.length === 0 ? (
-            <p className="m-0 text-[15px] text-[var(--ink-muted)]">None booked for the next 7 days. Book one from a client's Progress.</p>
+            <p className="m-0 text-[15px] text-[var(--quiet)]">None booked for the next 7 days. Book one from a client's Progress.</p>
           ) : viewings.map(([day, ds]) => (
             <div key={day}>
-              <div className="mb-1 text-[13px] font-semibold text-[var(--ink)]">{dayLabel(day)}</div>
+              <div className="mb-1 text-[13px] font-semibold text-[var(--text)]">{dayLabel(day)}</div>
               <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
                 {ds.map((d) => {
                   const a = byId.get(d.applicant_id);
                   return (
                     <li key={d.id} className="flex items-center gap-3 py-2">
-                      <span className="w-12 shrink-0 tabular-nums text-[14px] font-semibold text-[var(--accent-ink)]">{time(d.viewing_at!)}</span>
+                      <span className="w-[66px] shrink-0 tabular-nums text-[14px] font-semibold text-[var(--text)]">{time(d.viewing_at!)}</span>
                       <div className="min-w-0 flex-1">
-                        <Link to={`/applicants/${d.applicant_id}`} className="block truncate text-[15px] font-medium text-[var(--ink)] hover:underline">{a?.full_name ?? 'A client'}</Link>
-                        <div className="truncate text-[13px] text-[var(--ink-muted)]">{d.address}</div>
+                        <Link to={`/applicants/${d.applicant_id}`} className="block truncate text-[15px] font-medium text-[var(--text)] hover:underline">{a?.full_name ?? 'A client'}</Link>
+                        <div className="truncate text-[13px] text-[var(--quiet)]">{d.address}</div>
                       </div>
                       {a && <ReminderLink applicant={a} deal={d} label />}
                       <button type="button" onClick={() => openViewingChange(d.id)} title="Move or cancel this viewing" aria-label="Move or cancel this viewing"
-                        className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-[var(--line)] text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--ink)]">
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-[var(--line)] text-[var(--quiet)] hover:border-[var(--action)] hover:text-[var(--text)]">
                         <Icon name="calendar" size={14} />
                       </button>
                     </li>
@@ -78,9 +79,9 @@ export function ThisWeek({ applicants }: { applicants: Applicant[] }) {
 
       </div>
       {month.sent > 0 && (
-        <div className="px-4 pb-4 text-[13px] text-[var(--ink-muted)] sm:px-5">
-          Last 30 days: <strong className="text-[var(--ink)]">{month.sent}</strong> properties sent · <strong className="text-[var(--ink)]">{month.viewed}</strong> got to a viewing ·{' '}
-          <strong className="text-[var(--ink)]">{month.offers}</strong> to an offer · <strong className="text-[var(--ink)]">{month.moved}</strong> moved in
+        <div className="px-4 pb-4 text-[13px] text-[var(--quiet)] sm:px-5">
+          Last 30 days: <strong className="text-[var(--text)]">{month.sent}</strong> properties sent · <strong className="text-[var(--text)]">{month.viewed}</strong> got to a viewing ·{' '}
+          <strong className="text-[var(--text)]">{month.offers}</strong> to an offer · <strong className="text-[var(--text)]">{month.moved}</strong> moved in
         </div>
       )}
     </Card>

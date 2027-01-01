@@ -1,182 +1,110 @@
-/* Keel CRM v2 — design tokens
-   Keel Lettings' own colours, from the logo: navy (#0A2342) for words and the top bar, royal blue (#1D60D9) as the one
-   accent, sky blue (#8EBEF4) for its light side, and gold (#E3B23C) for what is best or most valuable.
-   Blue means "act here" or "this is good": primary buttons, focus, the current page, strong matches, placed clients.
-   Gold is only ever a small solid mark: tier 1, Hot, late, a caution (.keel-note, .keel-due, .keel-flag in index.css). There is
-   no cream, pale yellow or brown to put behind anything. Everything else is a cool grey-blue.
-   Brick red is kept only for delete and error.
-   .keel-panel repeats the page's tokens so a pop-up opened from the navy top bar reads like the page, not the bar. */
+/* Keel's colours, named by the job they do. This is the one file to change them in: light first, dark below it.
+   (1 January 2027, from Ridwan's ballpoint drawing: a four-colour pen on white paper, and on navy paper in the dark.)
 
-:root, .keel-panel {
-  /* Brand */
-  --navy:      #0A2342;
-  --royal:     #1D60D9;
-  --sky:       #8EBEF4;
-  --gold:      #E3B23C;
-  --bar:       #0A2342;   /* the top bar */
+   Blue ink   things you can press, and new clients
+   Green ink  going well: viewing booked, paid, done
+   Black ink  words and paperwork (white in the dark)
+   Red ink    late, or cooled off. Deleting is red too, always with a bin and the word Delete
+   Gold is in the logo and nowhere else.
 
-  /* Surfaces, darkest to lightest */
-  --paper:     #EDF1F6;   /* page */
-  --paper-2:   #E1E7EF;   /* sunken: tracks, table heads, inputs on paper */
-  --surface-2: #F4F7FA;   /* panels inside cards */
-  --surface:   #FFFFFF;   /* cards */
+   The score after a colour is its contrast on the page. Words need 4.5 to 1; an edge or a bar needs 3.
+   scripts/test-inks.ts works every one of them out again and fails when one is too faint. */
 
-  /* Text */
-  --ink:       #0A2342;   /* navy, 15.6:1 on surface */
-  --ink-muted: #4B5D78;   /* 6.7:1 on surface */
-  --ink-faint: #8A98AE;   /* decoration only, never body text */
+:root {
+  /* paper */
+  --page:   #FFFFFF;   /* the paper behind everything */
+  --card:   #FFFFFF;   /* boxes, menus, sheets: the same paper. Its own name, so it can be told apart later */
+  --soft:   #EEF2FA;   /* under the pointer, small tags, space kept for a picture */
+  --picked: #E6ECF7;   /* the filter, tab or row that is chosen; its words are in text, with an edge */
+  --track:  #D5DEEA;   /* the empty part of a bar, and the plain bars while a page loads */
 
-  /* The one accent: royal blue */
-  --accent:        #1D60D9;   /* fill, white text 5.6:1 */
-  --accent-strong: #174DB0;
-  --accent-soft:   #DFE9FB;   /* tinted fill */
-  --accent-ink:    #1A55C0;   /* blue as text, 6.8:1 on white */
-  --on-accent:     #FFFFFF;
+  /* lines */
+  --line:   #D3DBE8;   /* thin lines between rows; decoration */
+  --rule:   #DCE8F7;   /* the ruled lines of the notepad behind the sign-in drawing */
+  --edge:   #75829A;   /* round a button, a typing box, a picture: 3.9 */
 
-  --on-gold:   #0A2342;      /* 8:1 on gold */
+  /* words */
+  --text:   #16181D;   /* black ink: words and figures, 17.8 */
+  --quiet:  #54617A;   /* second lines, hints, icons that only decorate: 6.2 */
 
-  /* Older names, mapped onto the palette */
-  --hull:       var(--accent);
-  --brass:      var(--accent);
-  --brass-text: var(--on-accent);
-  --brass-ink:  var(--accent-ink);
-  --link:       var(--accent-ink);
-  --success:    var(--accent-ink);
-  --danger:      #A3352A;  /* delete and errors only, 6.4:1 */
-  --danger-soft: #F6E0DC;
+  /* what you can press */
+  --action:       #1B3FAE;   /* blue ink: buttons, links, arrows: 8.9 */
+  --action-hover: #12307F;
+  --on-action:    #FFFFFF;   /* words on a filled button: 8.9 */
+  --focus-ring:   #1B3FAE;
 
-  /* Lines & focus */
-  --line:        rgba(11, 35, 66, 0.10);
-  --line-strong: rgba(11, 35, 66, 0.22);
-  --focus-ring:  var(--accent);
+  /* how things are going; the words always say it too */
+  --new:    #1B3FAE;   /* a new client */
+  --good:   #0B7A43;   /* green ink: 5.4 */
+  --late:   #C4161C;   /* red ink: 6.0 */
+  --danger: #C4161C;   /* Delete, and something that went wrong: 6.0 */
+  --danger-soft: #FBE9EA;
 
-  /* Stages: blue-grey steps that deepen as a client moves on, royal blue once placed */
-  --stage-lead-fg: #4B5D78;        --stage-lead-bg: #E6ECF4;
-  --stage-referred-fg: #33476A;    --stage-referred-bg: #DBE4F0;
-  --stage-viewing-fg: #1F3558;     --stage-viewing-bg: #CDD9EA;
-  --stage-offer-fg: var(--accent-ink); --stage-offer-bg: var(--accent-soft);
-  --stage-placed-fg: var(--on-accent); --stage-placed-bg: var(--accent);
-  --stage-fee_invoiced-fg: var(--on-accent); --stage-fee_invoiced-bg: var(--accent);
-  --stage-fee_paid-fg: var(--on-accent);     --stage-fee_paid-bg: var(--accent);
-  --stage-lost-fg: #5D6C86;        --stage-lost-bg: #EDF0F4;
+  /* charts: never a colour you can press */
+  --chart:  #5E6E8C;   /* bars and lines: 5.1 */
+  --chart-in: #2E9E62;      --chart-late: #C4161C;    --chart-due: #7C93BF;      /* came in, late, due */
+  --chart-step-1: #B9C5DA;  --chart-step-2: #8C9DBE;  --chart-step-3: #5E6E8C;  --chart-step-4: #35435F;  /* few to many */
+  --chart-on-soft: #16181D; --chart-on-strong: #FFFFFF;                          /* words on steps 1 and 2, and on 3 and 4 */
+  --chart-cat-1: #33415E;   --chart-cat-2: #C66A2F;   --chart-cat-3: #14A39A;   --chart-cat-4: #7A57B8;  --chart-cat-5: #D86BA0;  /* who gets what: Keel, then partners */
+  --chart-on-cat-1: #FFFFFF; --chart-on-cat-2: #16181D; --chart-on-cat-3: #16181D; --chart-on-cat-4: #FFFFFF; --chart-on-cat-5: #16181D;
+  --chart-none: #C6CEDB;    --chart-on-none: #16181D; --chart-on: #FFFFFF;       /* nothing known */
+  --chart-grid: #E3E8EF;    --chart-axis: #C2CAD6;    --chart-edge: #75829A;
 
-  /* Tiers: Tier 1 is gold, Tier 2 blue */
-  --tier-1-fg: var(--on-gold);     --tier-1-bg: var(--gold);
-  --tier-2-fg: var(--accent-ink);  --tier-2-bg: var(--accent-soft);
-  --tier-3-fg: #4B5D78;            --tier-3-bg: #E3E9F1;
+  /* what floats over the page */
+  --shadow-pop: 0 6px 16px rgba(11, 23, 48, 0.18);
+  --scrim: rgba(11, 23, 48, 0.36);
 
-  /* Match strength */
-  --strong-fg: var(--on-accent);   --strong-bg: var(--accent);
-  --good-fg: var(--accent-ink);    --good-bg: var(--accent-soft);
-  --possible-fg: #4B5D78;          --possible-bg: #E3E9F1;
+  /* the strip under an iPhone's clock, which is white (Shell.tsx). Navy in light and dark */
+  --strip: #0A2342;
 
-  /* Neutral chips (benefits, tags) */
-  --chip-fg: #33476A;   --chip-bg: #E6ECF4;
-
-  /* Urgent: navy, no extra hue */
-  --urgent-fg: #FFFFFF; --urgent-bg: #0A2342;
-
-  /* Type */
+  /* type */
   --font-display: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
   --font-body:    'IBM Plex Sans', system-ui, sans-serif;
   --font-mono:    'IBM Plex Mono', ui-monospace, monospace;  /* the invoice sheet only */
-
-  /* Scale: 13 / 15 (base) / 18 / 22 / 28 */
-  --text-xs: 13px;
   --text-sm: 15px;
-  --text-md: 18px;
-  --text-lg: 22px;
-  --text-xl: 28px;
 
-  /* Motion: quick and quiet. Everything settles in under a third of a second; none of it with reduced motion. */
+  /* motion: quick and quiet. Everything settles in under a third of a second; none of it with reduced motion */
   --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --dur-fast: 120ms;
   --dur:      200ms;
   --dur-slow: 320ms;
-
-  /* Finances charts (financeCharts.ts), each set checked with the dataviz validator against the card surface:
-     came in, late, due; the road from a viewing (1) to money in (4); who gets what (Keel, then partners) */
-  --viz-in: #1d60d9;      --viz-late: #d08f12;    --viz-due: #519ced;
-  --viz-step-1: #84b9f3;  --viz-step-2: #4f95ea;  --viz-step-3: #2a6fd6;  --viz-step-4: #174a9f;
-  --viz-cat-1: #1d60d9;   --viz-cat-2: #f47230;   --viz-cat-3: #00b894;   --viz-cat-4: #6a4ce2;   --viz-cat-5: #ee7fac;
-  --viz-none: #c3ccd8;    --viz-on: #ffffff;      --viz-on-none: #0a2342;
-  --viz-grid: #e3e8ef;    --viz-axis: #c2cad6;    --viz-edge: #6f829d;
-  --viz-on-cat-1: #ffffff; --viz-on-cat-2: #0a2342; --viz-on-cat-3: #0a2342; --viz-on-cat-4: #ffffff; --viz-on-cat-5: #0a2342;  /* words on each of those */
-  --viz-on-strong: #ffffff; --viz-on-soft: #0a2342;  /* words on steps 3 and 4, and on steps 1 and 2 (4.5 to 1 or more) */
-
-  --track:    #D5DEEA;                      /* the part of a progress line still to come */
-
-  /* Solid surfaces (31 December 2026, his look brief): a card is a plain white panel with one thin line round it and no
-     shadow. What floats (pop-ups, sheets, toasts, search) has one stronger line and one small shadow. No blur, no haze */
-  --shadow-card: 0 0 #0000;
-  --shadow-pop:  0 6px 16px rgba(11, 35, 66, 0.18);
-  --scrim: rgba(10, 35, 66, 0.32);  /* behind a sheet or the search box */
 }
 
-[data-theme='dark'], [data-theme='dark'] .keel-panel {
-  --bar:       #0A1C36;   /* a step up from the page, so it still reads as navy */
+[data-theme='dark'] {
+  --page:   #0B1730;
+  --card:   #0B1730;
+  --soft:   #172B52;
+  --picked: #1F3867;
+  --track:  #24395F;
 
-  --paper:     #071629;
-  --paper-2:   #0B1E37;
-  --surface-2: #142C4B;
-  --surface:   #0F2440;
+  --line:   #2B4270;
+  --rule:   #152647;
+  --edge:   #7D92B8;   /* 5.7 */
 
-  --ink:       #EAF1FB;
-  --ink-muted: #A9BAD3;
-  --ink-faint: #6F84A3;
+  --text:   #F2F5FA;   /* 16.3 */
+  --quiet:  #AEBDD8;   /* 9.4 */
 
-  --accent:        #8EBEF4;
-  --accent-strong: #B5D4F8;
-  --accent-soft:   rgba(142, 190, 244, 0.16);
-  --accent-ink:    #A9CDF7;
-  --on-accent:     #0A2342;
+  --action:       #8FB4FF;   /* 8.6 */
+  --action-hover: #B7CEFF;
+  --on-action:    #0B1730;
+  --focus-ring:   #8FB4FF;
 
-  --danger:      #F0A090;
-  --danger-soft: rgba(240, 160, 144, 0.16);
+  --new:    #8FB4FF;
+  --good:   #6FDB9E;   /* 10.4 */
+  --late:   #FF7A7A;   /* 7.1 */
+  --danger: #FF7A7A;
+  --danger-soft: #3A2036;
 
-  --line:        rgba(234, 241, 251, 0.10);
-  --line-strong: rgba(234, 241, 251, 0.22);
+  --chart:  #8FA3C7;   /* 7.0 */
+  --chart-in: #6FDB9E;      --chart-late: #E5484D;    --chart-due: #5B76AC;
+  --chart-step-1: #2F4876;  --chart-step-2: #4A689F;  --chart-step-3: #8FA3C7;  --chart-step-4: #C6D3EA;
+  --chart-on-soft: #FFFFFF; --chart-on-strong: #0B1730;
+  --chart-cat-1: #B9C7E2;   --chart-cat-2: #E07B3A;   --chart-cat-3: #1FA79B;   --chart-cat-4: #957AE4;  --chart-cat-5: #DB5E96;
+  --chart-on-cat-1: #0B1730; --chart-on-cat-2: #0B1730; --chart-on-cat-3: #0B1730; --chart-on-cat-4: #0B1730; --chart-on-cat-5: #0B1730;
+  --chart-none: #3C5374;    --chart-on-none: #F2F5FA; --chart-on: #0B1730;
+  --chart-grid: #1D3657;    --chart-axis: #33507A;    --chart-edge: #7D92B8;
 
-  --stage-lead-fg: #C3D0E2;        --stage-lead-bg: rgba(234, 241, 251, 0.07);
-  --stage-referred-fg: #D3DEED;    --stage-referred-bg: rgba(234, 241, 251, 0.11);
-  --stage-viewing-fg: #E2EAF5;     --stage-viewing-bg: rgba(234, 241, 251, 0.17);
-  --stage-lost-fg: #8C9EB8;        --stage-lost-bg: rgba(234, 241, 251, 0.05);
-
-  --tier-3-fg: #C3D0E2;            --tier-3-bg: rgba(234, 241, 251, 0.10);
-  --possible-fg: #C3D0E2;          --possible-bg: rgba(234, 241, 251, 0.10);
-  --chip-fg: #CCD8E8;              --chip-bg: rgba(234, 241, 251, 0.10);
-  --urgent-fg: #0A2342;            --urgent-bg: #EAF1FB;
-
-  --viz-in: #5fa0ee;      --viz-late: #d28e05;    --viz-due: #2563c9;
-  --viz-step-1: #24589f;  --viz-step-2: #3474d6;  --viz-step-3: #64a3ee;  --viz-step-4: #a6ccf6;
-  --viz-cat-1: #5fa0ee;   --viz-cat-2: #e76624;   --viz-cat-3: #00a888;   --viz-cat-4: #9887ef;   --viz-cat-5: #e24d8b;
-  --viz-none: #3c5374;    --viz-on: #ffffff;      --viz-on-none: #eaf1fb;
-  --viz-grid: #1d3657;    --viz-axis: #33507a;    --viz-edge: #6f829d;
-  --viz-on-cat-1: #061222; --viz-on-cat-2: #061222; --viz-on-cat-3: #061222; --viz-on-cat-4: #061222; --viz-on-cat-5: #061222;
-  --viz-on-strong: #0a2342; --viz-on-soft: #ffffff;
-
-  --track:    #2A3D59;
-
-  --shadow-pop:  0 6px 16px rgba(0, 0, 0, 0.55);
-  --scrim: rgba(3, 10, 20, 0.6);
-}
-
-/* The navy top bar: words go white, the accent goes gold. Its pop-ups carry .keel-panel and read like the page. */
-.keel-bar {
-  --ink: #FFFFFF;
-  --ink-muted: #B9C9E0;
-  --ink-faint: #7F93B3;
-  --line: rgba(255, 255, 255, 0.16);
-  --line-strong: rgba(255, 255, 255, 0.28);
-  --surface: var(--bar);
-  --surface-2: rgba(255, 255, 255, 0.08);
-  --paper: rgba(255, 255, 255, 0.08);
-  --accent: var(--gold);
-  --on-accent: var(--navy);
-  --accent-soft: rgba(255, 255, 255, 0.13);
-  --accent-ink: #FFFFFF;
-  --focus-ring: var(--gold);
-  background: var(--bar);
-  color: var(--ink);
+  --shadow-pop: 0 6px 16px rgba(0, 0, 0, 0.55);
+  --scrim: rgba(3, 8, 18, 0.66);
 }

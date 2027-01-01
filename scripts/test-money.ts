@@ -87,7 +87,7 @@ const list = [
   r({ id: 'no', due_on: '2026-09-01', kind: 'incentive', status: 'declined', amount: 500 }),
 ];
 check('sorted by due date, overdue first, undated last; paid and declined left out', owed(list).map((x) => x.id).join(',') === 'late,soon,later,undated', owed(list).map((x) => x.id).join(','));
-check('5 days late is flagged overdue', overdueDays(list[1], today) === 5 && dueWords(list[1], today) === 'Overdue 5 days');
+check('5 days late is flagged overdue', overdueDays(list[1], today) === 5 && dueWords(list[1], today) === 'Late by 5 days');
 check('due today is not overdue yet', overdueDays(r({ due_on: today }), today) === null && dueWords(r({ due_on: today }), today) === 'Due today');
 check('paid is never overdue', overdueDays(list[3], today) === null && !isOpen(list[3]));
 check('due later reads as a date', dueWords(list[0], today) === 'Due Sat 10 Oct');

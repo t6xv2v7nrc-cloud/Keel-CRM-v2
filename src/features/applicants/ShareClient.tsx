@@ -6,7 +6,7 @@ import { copyText } from '../../lib/clipboard';
 import { waLink } from '../../lib/whatsapp';
 import type { Applicant } from '../../lib/types';
 
-const action = 'inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--line-strong)] px-3 text-[14px] font-medium text-[var(--accent-ink)] hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]';
+const action = 'inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--edge)] px-3 text-[14px] font-medium text-[var(--action)] hover:border-[var(--action)] hover:bg-[var(--soft)]';
 
 /** Send a client's details to a landlord or agent: first name, household, benefits and what they want, never their surname, phone or anything medical. */
 export function ShareClient({ applicant, onClose }: { applicant: Applicant; onClose: () => void }) {
@@ -23,9 +23,9 @@ export function ShareClient({ applicant, onClose }: { applicant: Applicant; onCl
   return (
     <div className="mt-6 flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[15px] font-semibold text-[var(--ink)]">Share {first} with a landlord or agent</span>
+        <span className="text-[15px] font-semibold text-[var(--text)]">Share {first} with a landlord or agent</span>
         <Help topic="shareClient" />
-        <button type="button" onClick={onClose} aria-label="Close sharing" className="ml-auto grid h-8 w-8 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]">
+        <button type="button" onClick={onClose} aria-label="Close sharing" className="ml-auto grid h-8 w-8 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--card)] hover:text-[var(--text)]">
           <Icon name="x" size={16} />
         </button>
       </div>
@@ -46,8 +46,8 @@ export function ShareClient({ applicant, onClose }: { applicant: Applicant; onCl
       )}
 
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} aria-label="Message"
-        className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
-      <p className="m-0 text-[12px] text-[var(--ink-muted)]">First name only: no surname, phone number or anything medical. Change anything before sending.</p>
+        className="w-full rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[15px] leading-relaxed text-[var(--text)] outline-none focus:border-[var(--action)]" />
+      <p className="m-0 text-[12px] text-[var(--quiet)]">First name only: no surname, phone number or anything medical. Change anything before sending.</p>
 
       <div className="flex flex-wrap items-center gap-2">
         {agreed ? (
@@ -65,7 +65,7 @@ export function ShareClient({ applicant, onClose }: { applicant: Applicant; onCl
             </button>
           </>
         ) : (
-          <span className="text-[13px] text-[var(--ink-muted)]">Sending opens once {first} has agreed.</span>
+          <span className="text-[13px] text-[var(--quiet)]">Sending opens once {first} has agreed.</span>
         )}
       </div>
     </div>

@@ -14,7 +14,7 @@ import { OutlookSendButton } from '../outlook/Outlook';
 import logo from '../../assets/brand/keel-lettings.webp';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-const linkButton = 'inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]';
+const linkButton = 'inline-flex items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 py-1.5 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)]';
 
 /** An invoice for one letting fee or incentive: raise it (it gets the next number), then print it, save it as a PDF, or send it. */
 export function InvoicePage() {
@@ -38,7 +38,7 @@ export function InvoicePage() {
   if (!r) {
     return (
       <div className="mx-auto max-w-[800px] p-4 sm:p-6">
-        <Card><Empty icon="file" title="Not found">That fee or incentive is not on Finances any more. <Link to="/finances" className="text-[var(--link)] hover:underline">Back to Finances</Link></Empty></Card>
+        <Card><Empty title="Not found">That fee or incentive is not on Finances any more. <Link to="/finances" className="text-[var(--action)] hover:underline">Back to Finances</Link></Empty></Card>
       </div>
     );
   }
@@ -64,13 +64,13 @@ export function InvoicePage() {
     <div className="mx-auto flex max-w-[860px] flex-col gap-4 p-4 pb-24 sm:p-6 print:p-0">
       <div className="flex flex-col gap-3 print:hidden">
         <div className="flex flex-wrap items-center gap-2">
-          <Link to="/finances" className="inline-flex items-center gap-1 text-[14px] text-[var(--link)] hover:underline"><Icon name="chevronLeft" size={15} />Finances</Link>
-          <span className="text-[14px] text-[var(--ink-muted)]">{KIND_LABEL[r.kind]} from {r.payer}{client ? ` for ${client.full_name}` : ''}</span>
+          <Link to="/finances" className="inline-flex items-center gap-1 text-[14px] text-[var(--action)] hover:underline"><Icon name="chevronLeft" size={15} />Finances</Link>
+          <span className="text-[14px] text-[var(--quiet)]">{KIND_LABEL[r.kind]} from {r.payer}{client ? ` for ${client.full_name}` : ''}</span>
           <Help topic="invoices" />
         </div>
         {!full && <FinancesNeedsUpdate />}
         {missing.length > 0 && (
-          <div role="note" className="keel-note flex gap-3 rounded-lg border border-[var(--line-strong)] p-3 text-[14px]">
+          <div role="note" className="keel-note flex gap-3 rounded-lg border border-[var(--edge)] p-3 text-[14px]">
             <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
             <div>
               Keel&apos;s {missing.join(' and ')} {missing.length === 1 ? 'is' : 'are'} not on invoices yet.{' '}
@@ -86,9 +86,9 @@ export function InvoicePage() {
 
         <Card className="flex flex-col gap-3 p-4">
           <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-[var(--ink-muted)]">Bill to (one line each: name, address, email)</span>
+            <span className="text-[13px] font-medium text-[var(--quiet)]">Bill to (one line each: name, address, email)</span>
             <textarea rows={3} value={billTo} onChange={(e) => setBillTo(e.target.value)} placeholder={r.payer === 'Landlord' ? 'The landlord\'s name and address' : r.payer}
-              className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+              className="w-full rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
           </label>
           <div className="flex flex-wrap items-center gap-2">
             {!raised ? (
@@ -116,7 +116,7 @@ export function InvoicePage() {
                 )}
               </>
             )}
-            <span className="text-[13px] text-[var(--ink-muted)]">
+            <span className="text-[13px] text-[var(--quiet)]">
               {raised ? `Raised ${r.invoiced_on ? fullDate(r.invoiced_on) : ''}. Choose Save as PDF in the print window to attach it to an email or WhatsApp.`
                 : 'Raising gives it the next invoice number and today\'s date.'}
             </span>
@@ -124,37 +124,37 @@ export function InvoicePage() {
         </Card>
       </div>
 
-      <article className="invoice-sheet w-full rounded-lg border border-[var(--line)] p-5 shadow-[var(--shadow-card)] sm:p-10">
+      <article className="invoice-sheet w-full rounded-lg border border-[var(--line)] p-5 sm:p-10">
         <header className="flex flex-wrap items-start justify-between gap-6">
           <div className="min-w-0">
             <img src={logo} alt="Keel Lettings" width={120} height={68} className="mb-3 block h-auto w-[110px]" />
-            <div className="font-[var(--font-display)] text-[20px] font-bold text-[var(--ink)]">{inv.from[0] ?? 'Keel Lettings'}</div>
-            <div className="mt-2 text-[13px] leading-relaxed text-[var(--ink-muted)]">{inv.from.slice(1).map((l, i) => <div key={i}>{l}</div>)}</div>
+            <div className="font-[var(--font-display)] text-[20px] font-bold text-[var(--text)]">{inv.from[0] ?? 'Keel Lettings'}</div>
+            <div className="mt-2 text-[13px] leading-relaxed text-[var(--quiet)]">{inv.from.slice(1).map((l, i) => <div key={i}>{l}</div>)}</div>
           </div>
           <div className="sm:text-right">
-            <h1 className="m-0 text-[28px] font-bold text-[var(--ink)]">Invoice</h1>
-            <div className="font-mono text-[15px] text-[var(--ink)]">{inv.number ?? 'Draft, not raised yet'}</div>
+            <h1 className="m-0 text-[28px] font-bold text-[var(--text)]">Invoice</h1>
+            <div className="font-mono text-[15px] text-[var(--text)]">{inv.number ?? 'Draft, not raised yet'}</div>
           </div>
         </header>
 
         <section className="mt-8 grid gap-5 sm:grid-cols-3">
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Bill to</div>
-            <div className="mt-1 text-[14px] leading-relaxed text-[var(--ink)]">{inv.billTo.map((l, i) => <div key={i} className="break-words">{l}</div>)}</div>
+            <div className="text-[12px] font-semibold uppercase tracking-wide text-[var(--quiet)]">Bill to</div>
+            <div className="mt-1 text-[14px] leading-relaxed text-[var(--text)]">{inv.billTo.map((l, i) => <div key={i} className="break-words">{l}</div>)}</div>
           </div>
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Invoice date</div>
-            <div className="mt-1 text-[14px] text-[var(--ink)]">{fullDate(inv.date)}</div>
+            <div className="text-[12px] font-semibold uppercase tracking-wide text-[var(--quiet)]">Invoice date</div>
+            <div className="mt-1 text-[14px] text-[var(--text)]">{fullDate(inv.date)}</div>
           </div>
           <div>
-            <div className="text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Due</div>
-            <div className="mt-1 text-[14px] text-[var(--ink)]">{inv.due ?? 'On receipt'}</div>
+            <div className="text-[12px] font-semibold uppercase tracking-wide text-[var(--quiet)]">Due</div>
+            <div className="mt-1 text-[14px] text-[var(--text)]">{inv.due ?? 'On receipt'}</div>
           </div>
         </section>
 
         <table className="mt-8 w-full border-collapse text-[14px]">
           <thead>
-            <tr className="border-b-2 border-[var(--line-strong)] text-left text-[12px] uppercase tracking-wide text-[var(--ink-muted)]">
+            <tr className="border-b-2 border-[var(--edge)] text-left text-[12px] uppercase tracking-wide text-[var(--quiet)]">
               <th className="py-2 pr-3 font-semibold">Description</th>
               <th className="py-2 text-right font-semibold">Amount</th>
             </tr>
@@ -163,36 +163,36 @@ export function InvoicePage() {
             {inv.lines.map((l, i) => (
               <tr key={i} className="border-b border-[var(--line)] align-top">
                 <td className="py-3 pr-3">
-                  <div className="font-medium text-[var(--ink)]">{l.description}</div>
-                  {l.detail.map((x, k) => <div key={k} className="text-[13px] text-[var(--ink-muted)]">{x}</div>)}
+                  <div className="font-medium text-[var(--text)]">{l.description}</div>
+                  {l.detail.map((x, k) => <div key={k} className="text-[13px] text-[var(--quiet)]">{x}</div>)}
                 </td>
-                <td className="whitespace-nowrap py-3 text-right font-mono text-[var(--ink)]">{moneyExact(l.amount)}</td>
+                <td className="whitespace-nowrap py-3 text-right font-mono text-[var(--text)]">{moneyExact(l.amount)}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             {s.vatRegistered && (
               <>
-                <tr><td className="pt-3 pr-3 text-right text-[var(--ink-muted)]">Subtotal</td><td className="pt-3 text-right font-mono">{moneyExact(inv.net)}</td></tr>
-                <tr><td className="pt-1 pr-3 text-right text-[var(--ink-muted)]">VAT at 20%</td><td className="pt-1 text-right font-mono">{moneyExact(inv.vat)}</td></tr>
+                <tr><td className="pt-3 pr-3 text-right text-[var(--quiet)]">Subtotal</td><td className="pt-3 text-right font-mono">{moneyExact(inv.net)}</td></tr>
+                <tr><td className="pt-1 pr-3 text-right text-[var(--quiet)]">VAT at 20%</td><td className="pt-1 text-right font-mono">{moneyExact(inv.vat)}</td></tr>
               </>
             )}
             <tr>
-              <td className="pt-3 pr-3 text-right text-[15px] font-semibold text-[var(--ink)]">Total due</td>
-              <td className="whitespace-nowrap pt-3 text-right font-mono text-[18px] font-bold text-[var(--ink)]">{r.amount != null ? moneyExact(inv.total) : '·'}</td>
+              <td className="pt-3 pr-3 text-right text-[15px] font-semibold text-[var(--text)]">Total due</td>
+              <td className="whitespace-nowrap pt-3 text-right font-mono text-[18px] font-bold text-[var(--text)]">{r.amount != null ? moneyExact(inv.total) : '·'}</td>
             </tr>
           </tfoot>
         </table>
 
         {inv.payment.length > 0 && (
-          <section className="mt-8 bg-[var(--surface-2)] p-4 text-[14px] leading-relaxed text-[var(--ink)]" style={{ borderRadius: 10 /* the printed invoice keeps its own look */ }}>
-            <div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Payment</div>
+          <section className="mt-8 bg-[var(--soft)] p-4 text-[14px] leading-relaxed text-[var(--text)]" style={{ borderRadius: 10 /* the printed invoice keeps its own look */ }}>
+            <div className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-[var(--quiet)]">Payment</div>
             {inv.payment.map((l, i) => <div key={i}>{l}</div>)}
           </section>
         )}
 
         {(inv.companyNumber || inv.vatNumber || inv.credentials.length > 0) && (
-          <footer className="mt-8 flex flex-col gap-0.5 border-t border-[var(--line)] pt-3 text-[12px] text-[var(--ink-muted)]">
+          <footer className="mt-8 flex flex-col gap-0.5 border-t border-[var(--line)] pt-3 text-[12px] text-[var(--quiet)]">
             <div>{[inv.from[0], inv.companyNumber ? `Company number ${inv.companyNumber}` : null, inv.vatNumber ? `VAT number ${inv.vatNumber}` : null].filter(Boolean).join(' · ')}</div>
             {inv.credentials.length > 0 && <div>{inv.credentials.join(' · ')}</div>}
           </footer>

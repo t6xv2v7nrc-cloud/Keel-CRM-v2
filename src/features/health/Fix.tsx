@@ -16,7 +16,7 @@ import { BouncedFix, CouncilNameFix, ListedTwiceFix, MailboxFix, TookOverFix } f
 import { Line } from './pieces';
 import { small, useSaid } from './styles';
 
-const link = 'text-[13px] font-medium text-[var(--link)] underline-offset-2 hover:underline';
+const link = 'text-[13px] font-medium text-[var(--action)] underline-offset-2 hover:underline';
 
 function fixFor(check: HealthCheck, item: HealthItem, h: HealthData, open: boolean): ReactNode {
   const a = item.entity === 'applicant' ? h.clients.get(item.id) : undefined;
@@ -77,7 +77,7 @@ function fixFor(check: HealthCheck, item: HealthItem, h: HealthData, open: boole
   if (item.entity === 'inbox') { const i = h.inbox.get(item.id); return i ? <BinFix i={i} /> : null; }
   if (item.id === 'lha') return <Link to="/settings?tab=team#lha" className={link}>Load the rates in Team settings</Link>;
   if (item.id === 'website') return <a href="https://keellettings.com" target="_blank" rel="noreferrer" className={link}>Open the website and try the form</a>;
-  return <span className="text-[13px] text-[var(--ink-muted)]">They run on Netlify by themselves. If this stays for a day, tell whoever looks after Keel.</span>;
+  return <span className="text-[13px] text-[var(--quiet)]">They run on Netlify by themselves. If this stays for a day, tell whoever looks after Keel.</span>;
 }
 
 /** Who or what it is: the name opens their page. */
@@ -86,7 +86,7 @@ export function ItemName({ item, h }: { item: HealthItem; h: HealthData }) {
   const p = item.entity === 'property' ? h.homes.get(item.id) : null;
   if (p) return <HomeLink p={p}>{item.name}</HomeLink>;
   const said = item.entity === 'inbox' ? h.inbox.get(item.id)?.extraction?.applicant?.full_name?.trim() : null;
-  return <span className="font-medium text-[var(--ink)]">{said ? `${said}, ${item.name.replace(/^Arrived/, 'arrived')}` : item.name}</span>;
+  return <span className="font-medium text-[var(--text)]">{said ? `${said}, ${item.name.replace(/^Arrived/, 'arrived')}` : item.name}</span>;
 }
 
 export function Fix({ check, item, h, open = false }: { check: HealthCheck; item: HealthItem; h: HealthData; open?: boolean }) {
@@ -98,7 +98,7 @@ function Right({ check, item }: { check: HealthCheck; item: HealthItem }) {
   const save = useSayRight(), said = useSaid();
   return (
     <button type="button" disabled={save.isPending} onClick={() => save.mutate({ check, item }, said(`${item.name}: Keel will not ask again`))}
-      className="self-start rounded py-1 text-left text-[13px] font-medium text-[var(--link)] underline-offset-2 hover:underline disabled:opacity-50 pointer-coarse:min-h-[44px]">
+      className="self-start rounded py-1 text-left text-[13px] font-medium text-[var(--action)] underline-offset-2 hover:underline disabled:opacity-50 pointer-coarse:min-h-[44px]">
       {save.isPending ? 'Saving…' : "That's right, stop asking"}
     </button>
   );

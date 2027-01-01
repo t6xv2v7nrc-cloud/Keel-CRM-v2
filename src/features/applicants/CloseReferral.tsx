@@ -13,7 +13,7 @@ import type { Activity, Applicant } from '../../lib/types';
 import { ClientMessage } from './ClientMessage';
 
 const chip = (on: boolean) => `inline-flex min-h-[36px] pointer-coarse:min-h-[44px] items-center rounded border px-3 text-[13px] font-medium ${on
-  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
+  ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--quiet)] hover:text-[var(--text)]'}`;
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 
 /** Closing from Warm up (lib/warmUp.ts): what is still to do before this reason is fair, and whether to ask once more. */
@@ -58,15 +58,15 @@ export function ClosePanel({ applicant, onClose, guard, plain = false }: { appli
   return (
     <div className={`keel-rise flex flex-col gap-3 ${frame}`}>
       {!ok && (
-        <div className="border-l-[3px] border-[var(--gold)] pl-3 text-[14px] text-[var(--ink)]" role="status">
+        <div className="border-l-2 border-[var(--text)] pl-3 text-[14px] text-[var(--text)]" role="status">
           <p className="m-0 font-semibold">Still to do before closing {first}</p>
           <ul className="m-0 mt-1 list-none p-0">{left.map((l) => <li key={l}>{l.charAt(0).toUpperCase() + l.slice(1)}</li>)}</ul>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[15px] font-semibold text-[var(--ink)]">Close {first}'s referral</span>
+        <span className="text-[15px] font-semibold text-[var(--text)]">Close {first}'s referral</span>
         <Help topic="closeReferral" />
-        <button type="button" onClick={onClose} aria-label="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-md pointer-coarse:h-11 pointer-coarse:w-11 text-[var(--ink-muted)] hover:bg-[var(--surface)] hover:text-[var(--ink)]">
+        <button type="button" onClick={onClose} aria-label="Close" className="ml-auto grid h-8 w-8 place-items-center rounded-md pointer-coarse:h-11 pointer-coarse:w-11 text-[var(--quiet)] hover:bg-[var(--card)] hover:text-[var(--text)]">
           <Icon name="x" size={16} />
         </button>
       </div>
@@ -77,23 +77,23 @@ export function ClosePanel({ applicant, onClose, guard, plain = false }: { appli
           return (
             <button key={k} type="button" role="radio" aria-checked={on} onClick={() => { setKind(k); setReason(''); setAsking(false); }}
               className={`flex min-h-[56px] flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors ${on
-                ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--line-strong)] bg-[var(--surface)] hover:border-[var(--accent)]'}`}>
-              <span className={`text-[14px] font-semibold ${on ? 'text-[var(--accent-ink)]' : 'text-[var(--ink)]'}`}>{CLOSE_KINDS[k].title}</span>
-              <span className="text-[13px] text-[var(--ink-muted)]">{CLOSE_KINDS[k].words}</span>
+                ? 'border-[var(--text)] bg-[var(--soft)]' : 'border-[var(--edge)] bg-[var(--card)] hover:border-[var(--action)]'}`}>
+              <span className={`text-[14px] font-semibold ${on ? 'text-[var(--text)]' : 'text-[var(--text)]'}`}>{CLOSE_KINDS[k].title}</span>
+              <span className="text-[13px] text-[var(--quiet)]">{CLOSE_KINDS[k].words}</span>
             </button>
           );
         })}
       </div>
 
       <ReasonPicker kind={kind} reason={reason} note={note} onReason={setReason} onNote={setNote} />
-      <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+      <p className="m-0 text-[13px] text-[var(--quiet)]">
         {first} moves to Lost: no longer matched, chased or counted as active. The reason goes on their timeline, and Reopen brings them back.
         {[tellsClient(kind, reason) ? first : null, officerReferral ? applicant.officer_name?.trim() || 'the officer' : null].filter(Boolean).length
           ? ` Next, Keel drafts a message to ${[tellsClient(kind, reason) ? first : null, officerReferral ? applicant.officer_name?.trim() || 'the officer' : null].filter(Boolean).join(' and one to ')}.` : ''}
       </p>
       {asking && guard?.sure ? (
-        <div className="keel-rise flex flex-col gap-2 border-l-[3px] border-[var(--gold)] pl-3" role="alertdialog" aria-label={`Close ${first}?`}>
-          <p className="m-0 text-[15px] font-semibold text-[var(--ink)]">{first} is {guard.sure}. Close them all the same?</p>
+        <div className="keel-rise flex flex-col gap-2 border-l-2 border-[var(--text)] pl-3" role="alertdialog" aria-label={`Close ${first}?`}>
+          <p className="m-0 text-[15px] font-semibold text-[var(--text)]">{first} is {guard.sure}. Close them all the same?</p>
           <div className="flex flex-wrap gap-2">
             <Button autoFocus onClick={() => setAsking(false)}>Keep {first} open</Button>
             <Button busy={close.isPending} disabled={close.isPending} onClick={go}>Yes, close {first}</Button>
@@ -105,7 +105,7 @@ export function ClosePanel({ applicant, onClose, guard, plain = false }: { appli
             {!ok ? 'Close anyway' : kind === 'rejected' ? `Reject ${first}'s referral` : `Move ${first} to Lost`}
           </Button>
           <Button disabled={close.isPending} onClick={onClose}>Cancel</Button>
-          {!reason && <span className="text-[13px] text-[var(--ink-muted)]">Pick why first.</span>}
+          {!reason && <span className="text-[13px] text-[var(--quiet)]">Pick why first.</span>}
         </div>
       )}
     </div>
@@ -117,7 +117,7 @@ export function ReasonPicker({ kind, reason, note, onReason, onNote }: { kind: C
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-[var(--ink-muted)]">Why</span>
+        <span className="text-[13px] font-medium text-[var(--quiet)]">Why</span>
         <div className="flex flex-wrap gap-1.5">
           {CLOSE_REASONS[kind].map((r) => (
             <button key={r} type="button" aria-pressed={reason === r} className={chip(reason === r)} onClick={() => onReason(reason === r ? '' : r)}>{r}</button>
@@ -125,10 +125,10 @@ export function ReasonPicker({ kind, reason, note, onReason, onNote }: { kind: C
         </div>
       </div>
       <label className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-[var(--ink-muted)]">{reason === 'Other' ? 'Say why' : 'Anything to add (optional, kept on their timeline)'}</span>
+        <span className="text-[13px] font-medium text-[var(--quiet)]">{reason === 'Other' ? 'Say why' : 'Anything to add (optional, kept on their timeline)'}</span>
         <input value={note} onChange={(e) => onNote(e.target.value)} maxLength={200}
           placeholder={kind === 'rejected' ? 'e.g. family of 6, nothing over 3 bed' : 'e.g. moved in with family in Luton'}
-          className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+          className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
       </label>
     </>
   );
@@ -143,7 +143,7 @@ export function TellThem({ applicant, kind, reason, owed }: { applicant: Applica
     <>
       {tellsClient(kind, reason) && (
         <section className="flex flex-col gap-2">
-          <h4 className="m-0 text-[15px] font-semibold text-[var(--ink)]">Tell {first}</h4>
+          <h4 className="m-0 text-[15px] font-semibold text-[var(--text)]">Tell {first}</h4>
           <ClientMessage applicant={applicant} draft={clientRejectText(applicant, reason, myName)} subject="Your enquiry with Keel Lettings" what="the message"
             onSent={(by) => addNote.mutate({ applicantId: applicant.id, channel: by, text: 'Told them Keel cannot help at the moment' })} />
         </section>
@@ -173,24 +173,24 @@ function TellOfficer({ applicant, kind, reason, owed }: { applicant: Applicant; 
   };
   return (
     <section className="flex flex-col gap-2">
-      <h4 className="m-0 text-[15px] font-semibold text-[var(--ink)]">Tell {officer}</h4>
+      <h4 className="m-0 text-[15px] font-semibold text-[var(--text)]">Tell {officer}</h4>
       <div className="flex flex-wrap items-center gap-2">
         {to.address && (
           <a href={mailtoLink(to.address, draft)} onClick={told}
-            className={`inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] pointer-coarse:min-h-[44px] ${small}`}>
+            className={`inline-flex items-center gap-1.5 rounded-md bg-[var(--action)] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] pointer-coarse:min-h-[44px] ${small}`}>
             <Icon name="mail" size={14} />Email {officer === 'the officer' ? 'the officer' : officer.split(' ')[0]}
           </a>
         )}
         {to.address && <OutlookSendButton to={[to.address]} subject={draft.subject} body={draft.body} what={`the email to ${officer}`} onSent={told} />}
         <Button className={small} onClick={async () => { if (await copyText(draft.body)) toast('Email copied', 'success'); }}><Icon name="file" size={14} />Copy</Button>
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="text-[13px] text-[var(--link)] hover:underline">
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="text-[13px] text-[var(--action)] hover:underline">
           {open ? 'Hide the email' : 'See the email'}
         </button>
       </div>
-      {to.note && <span className="text-[12px] text-[var(--ink-muted)]">{to.note}</span>}
-      {!to.address && !to.note && <span className="text-[12px] text-[var(--ink-muted)]">No email saved for {officer}: copy it into a message instead.</span>}
-      {done && <span className="keel-rise inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent-ink)]"><Icon name="check" size={14} strokeWidth={2.6} />Noted on their timeline</span>}
-      {open && <pre className="keel-rise m-0 whitespace-pre-wrap break-words rounded-md border border-[var(--line)] bg-[var(--surface)] p-3 font-sans text-[13px] text-[var(--ink)]">{draft.body}</pre>}
+      {to.note && <span className="text-[12px] text-[var(--quiet)]">{to.note}</span>}
+      {!to.address && !to.note && <span className="text-[12px] text-[var(--quiet)]">No email saved for {officer}: copy it into a message instead.</span>}
+      {done && <span className="keel-rise inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--good)]"><Icon name="check" size={14} strokeWidth={2.6} />Noted on their timeline</span>}
+      {open && <pre className="keel-rise m-0 whitespace-pre-wrap break-words rounded-md border border-[var(--line)] bg-[var(--card)] p-3 font-sans text-[13px] text-[var(--text)]">{draft.body}</pre>}
     </section>
   );
 }
@@ -209,7 +209,7 @@ export function LostBand({ applicant, activities }: { applicant: Applicant; acti
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--ink)]">
+    <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--text)]">
       <Icon name="x" size={16} />
       <span className="min-w-0 flex-1 basis-[220px]">
         <strong>{read?.kind === 'rejected' ? 'Referral rejected' : 'Lost'}</strong>

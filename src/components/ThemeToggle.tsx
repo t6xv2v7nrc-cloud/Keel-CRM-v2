@@ -21,11 +21,11 @@ export function ThemeToggle() {
   return (
     <button
       onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-      className="grid h-9 w-9 place-items-center rounded-md border border-[var(--line)] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
+      className="grid h-11 w-11 place-items-center text-[var(--text)] transition-colors hover:text-[var(--action)]"
       aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
       title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
     >
-      <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={20} />
     </button>
   );
 }

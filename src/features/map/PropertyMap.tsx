@@ -491,10 +491,10 @@ export default function PropertyMap({ properties, focus = null, selected = null,
     : meStatus === 'finding' ? 'Finding where you are…'
     : meStatus === 'denied' ? 'Keel could not get your location. Allow location for Keel in your browser or phone settings.'
     : null;
-  const ctl = 'grid h-11 w-11 place-items-center rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:border-[var(--accent)]';
+  const ctl = 'grid h-11 w-11 place-items-center rounded-lg border border-[var(--edge)] bg-[var(--card)] text-[var(--text)] hover:border-[var(--action)]';
 
   return (
-    <div className={full ? 'fixed inset-0 z-[950] bg-[var(--paper)] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]' : 'relative'}>
+    <div className={full ? 'fixed inset-0 z-[950] bg-[var(--page)] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]' : 'relative'}>
       <div className="relative h-full">
         <div ref={el} className={`keel-map w-full${full ? ' is-full' : ''}`} style={{ height: full ? '100%' : height }} role="region" aria-label="Map of properties" />
         <div className="absolute right-2.5 top-2.5 z-[600] flex flex-col gap-2">
@@ -509,12 +509,12 @@ export default function PropertyMap({ properties, focus = null, selected = null,
         <div className="pointer-events-none absolute left-[62px] right-[62px] top-2.5 z-[600] flex flex-col items-center gap-1.5">
           {(beyond > 0 || away || picked) && (
             <button type="button" onClick={away || picked ? toLondon : toAll} title={away || picked ? 'Show London again' : 'Zoom out to every home'}
-              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-[14px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] hover:border-[var(--accent)]">
+              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded border border-[var(--edge)] bg-[var(--card)] px-3.5 text-[14px] font-medium text-[var(--text)] hover:border-[var(--action)]">
               {away || picked ? 'Back to London' : <><strong>{beyond}</strong> outside London</>}
             </button>
           )}
           {(note || crowded) && (
-            <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-center text-[13px] text-[var(--ink-muted)] shadow-[var(--shadow-card)]">
+            <div className="rounded-md border border-[var(--line)] bg-[var(--card)] px-2.5 py-1.5 text-center text-[13px] text-[var(--quiet)]">
               {note ?? `Zoom in for ${crowded}`}
             </div>
           )}
@@ -524,7 +524,7 @@ export default function PropertyMap({ properties, focus = null, selected = null,
           <div ref={legendBox} className={`pointer-events-none absolute inset-x-2 bottom-6 z-[600] flex-wrap items-end gap-1.5 ${shown ? 'hidden sm:flex sm:left-[402px]' : 'flex'}`}>{legend}</div>
         )}
         {shown && (
-          <div ref={sheetBox} className={`keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] overflow-y-auto overscroll-contain keel-float rounded-xl sm:bottom-2.5 sm:left-2.5 sm:right-auto sm:w-[380px] sm:max-h-[calc(100%-6.5rem)] ${picked && !selected ? 'max-h-[44%]' : 'max-h-[62%]'}`}>
+          <div ref={sheetBox} className={`keel-rise absolute inset-x-2 bottom-2 z-[700] overflow-y-auto overscroll-contain keel-float rounded-xl sm:bottom-2.5 sm:left-2.5 sm:right-auto sm:w-[380px] sm:max-h-[calc(100%-6.5rem)] ${picked && !selected ? 'max-h-[44%]' : 'max-h-[62%]'}`}>
             {shown}
           </div>
         )}

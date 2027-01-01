@@ -134,16 +134,16 @@ export function Classic({
     <>
       {/* Result summary */}
       <div className="flex flex-wrap items-center gap-2 text-[13px]" aria-live="polite">
-        <span className="text-[var(--ink-muted)]">
-          Showing <strong className="text-[var(--ink)]">{rows.length}</strong> of {scopeCount} {scopeLabel}
+        <span className="text-[var(--quiet)]">
+          Showing <strong className="text-[var(--text)]">{rows.length}</strong> of {scopeCount} {scopeLabel}
         </span>
         {starredCount > 0 && !filters.starred && (
-          <button type="button" onClick={() => update({ starred: true })} className="inline-flex items-center gap-1 text-[var(--link)] hover:underline">
-            <Icon name="star" size={13} filled className="text-[var(--accent)]" />{starredCount} starred
+          <button type="button" onClick={() => update({ starred: true })} className="inline-flex items-center gap-1 text-[var(--action)] hover:underline">
+            <Icon name="star" size={13} filled className="text-[var(--action)]" />{starredCount} starred
           </button>
         )}
         {elsewhere > 0 && (
-          <button type="button" onClick={() => update({ stage: 'all' })} className="text-[var(--link)] hover:underline">
+          <button type="button" onClick={() => update({ stage: 'all' })} className="text-[var(--action)] hover:underline">
             {elsewhere} more in other stages
           </button>
         )}
@@ -151,26 +151,26 @@ export function Classic({
           <button
             key={p.label}
             onClick={() => setFilters(p.remove)}
-            className="inline-flex items-center gap-1.5 rounded border border-[var(--accent)] bg-[var(--accent-soft)] px-2.5 py-1 text-[var(--accent-ink)] hover:bg-[var(--surface)]"
+            className="inline-flex items-center gap-1.5 rounded border border-[var(--text)] bg-[var(--picked)] px-2.5 py-1 text-[var(--text)] hover:bg-[var(--card)]"
             aria-label={`Remove filter ${p.label}`}
           >
             {p.label} <Icon name="x" size={12} />
           </button>
         ))}
         {pills.length > 0 && (
-          <button onClick={clearAll} className="text-[var(--link)] hover:underline">Clear all</button>
+          <button onClick={clearAll} className="text-[var(--action)] hover:underline">Clear all</button>
         )}
         <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-2">
         <ShadeSelect />
-        <label className="inline-flex items-center gap-1.5 text-[var(--ink-muted)]">
+        <label className="inline-flex items-center gap-1.5 text-[var(--quiet)]">
           Sort by
           <select value={sortKey} onChange={(e) => setSort({ key: e.target.value as SortKey, dir: 1 })} aria-label="Sort by"
-            className="h-8 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 text-[13px] text-[var(--ink)]">
+            className="h-8 rounded-md border border-[var(--edge)] bg-[var(--card)] px-1.5 text-[13px] text-[var(--text)]">
             {SORT_OPTIONS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
           <button type="button" onClick={() => setSort((x) => ({ ...x, dir: x.dir === 1 ? -1 : 1 }))}
             aria-label={dir === 1 ? 'Reverse the order' : 'Back to the usual order'} title={dir === 1 ? 'Reverse the order' : 'Back to the usual order'}
-            className="grid h-8 w-8 place-items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)]">
+            className="grid h-8 w-8 place-items-center rounded-md border border-[var(--edge)] bg-[var(--card)] text-[var(--text)]">
             {dir === 1 ? '↓' : '↑'}
           </button>
         </label>
@@ -181,7 +181,7 @@ export function Classic({
 
       <Card className="overflow-hidden">
         {/* Column names on wide screens; the blocks stack on narrower ones, so there is never any sideways scrolling */}
-        <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] gap-x-5 bg-[var(--surface-2)] px-5 py-2 text-[13px] text-[var(--ink-muted)] xl:grid">
+        <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] gap-x-5 bg-[var(--soft)] px-5 py-2 text-[13px] text-[var(--quiet)] xl:grid">
           <SortLabel k="name" sortKey={sortKey} dir={dir} onSort={toggleSort}>Client</SortLabel>
           <SortLabel k="area" sortKey={sortKey} dir={dir} onSort={toggleSort}>Looking for</SortLabel>
           <span className="inline-flex items-center gap-1.5">
@@ -217,19 +217,19 @@ export function Classic({
             return (
               <Fragment key={a.id}>
                 {label && (
-                  <li className="flex items-center gap-1.5 border-t border-[var(--line)] bg-[var(--surface-2)] px-5 py-1.5 text-[12px] font-semibold text-[var(--ink-muted)] first:border-t-0 xl:first:border-t">
-                    {i === 0 && <Icon name="star" size={12} filled className="text-[var(--accent)]" />}{label}
+                  <li className="flex items-center gap-1.5 border-t border-[var(--line)] bg-[var(--soft)] px-5 py-1.5 text-[12px] font-semibold text-[var(--quiet)] first:border-t-0 xl:first:border-t">
+                    {i === 0 && <Icon name="star" size={12} filled className="text-[var(--quiet)]" />}{label}
                   </li>
                 )}
               <li style={{ boxShadow: [hex && `inset 4px 0 0 ${hex}`, shade && `inset -4px 0 0 ${shade}`].filter(Boolean).join(', ') || undefined }}
-                className="grid gap-x-5 gap-y-2.5 border-t border-[var(--line)] px-4 py-3.5 first:border-t-0 hover:bg-[var(--surface-2)] sm:px-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] xl:first:border-t">
+                className="grid gap-x-5 gap-y-2.5 border-t border-[var(--line)] px-4 py-3.5 first:border-t-0 hover:bg-[var(--soft)] sm:px-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] xl:first:border-t">
                 {/* Who: the star sits at the end on a phone (top right of the card), before the name on a wide screen */}
                 <div className="flex min-w-0 items-start gap-3">
                   <StarButton applicant={a} className="order-last -mr-1 -mt-1 xl:order-first xl:-ml-2 xl:mr-0" />
                   <ColourAvatar applicant={a} size={34} accent={effectiveTier(a) === 1} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Link to={`/applicants/${a.id}`} className="text-left text-[15px] font-semibold text-[var(--ink)] hover:underline">
+                      <Link to={`/applicants/${a.id}`} className="text-left text-[15px] font-semibold text-[var(--text)] hover:underline">
                         <Highlight text={a.full_name} terms={terms} />
                       </Link>
                       <NeedsBadge applicant={a} contact={contacts.get(a.id)} />
@@ -238,14 +238,14 @@ export function Classic({
                           : k === 'new' ? <NewBadge key={k} /> : null))}
                       {t && t.priority !== 'cool' && !inWords.includes('hot') && <PriorityChip priority={t.priority} score={t.score} title={t.next ? `Do next: ${t.next.words}` : undefined} />}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--ink-muted)]">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--quiet)]">
                       <span className="inline-flex items-center gap-1" title={`${shortDate(receivedAt(a))}, ${clockTime(receivedAt(a))}`}>
                         <Icon name="inbox" size={13} className="shrink-0" />{receivedWords(a)}
                       </span>
-                      {a.phone && <a href={`tel:${a.phone}`} className="tabular-nums hover:text-[var(--link)]">{a.phone}</a>}
+                      {a.phone && <a href={`tel:${a.phone}`} className="tabular-nums hover:text-[var(--action)]">{a.phone}</a>}
                     </div>
                     {chips && (
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-[var(--ink)]">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-[var(--text)]">
                         {inWords.map((k) => <span key={k}>{k === 'hot' ? `Hot ${t?.score ?? ''}` : k === 'ice' ? `On ice${a.iced_until ? ` until ${shortDate(a.iced_until)}` : ''}` : 'New'}</span>)}
                         {pr.stuck !== null && <StuckChip days={pr.stuck} />}
                         {pr.lead && pr.lead.status !== 'sent' && <span title={pr.lead.address}><DealChip deal={pr.lead} /></span>}
@@ -253,19 +253,19 @@ export function Classic({
                         <OutreachChip applicant={a} />
                         {found > 0 && (
                           <Link to={`/applicants/${a.id}#details`} title="Answers Keel read from their notes. Nobody has confirmed them yet"
-                            className="keel-ask relative text-[var(--link)] hover:underline">
+                            className="keel-ask relative text-[var(--action)] hover:underline">
                             {found} read from notes, to check
                           </Link>
                         )}
                         {a.assigned_to && (
-                          <span className="inline-flex items-center gap-1 text-[var(--ink-muted)]">
+                          <span className="inline-flex items-center gap-1 text-[var(--quiet)]">
                             <Icon name="user" size={13} />{people.whoOf(a.assigned_to) === 'you' ? 'You' : people.nameOf(a.assigned_to)}
                           </span>
                         )}
                       </div>
                     )}
                     {preview && (
-                      <div className="mt-1 truncate text-[13px] text-[var(--ink-muted)]" title={a.notes || a.requirements || ''}>
+                      <div className="mt-1 truncate text-[13px] text-[var(--quiet)]" title={a.notes || a.requirements || ''}>
                         <Highlight text={preview} terms={terms} />
                       </div>
                     )}
@@ -277,10 +277,10 @@ export function Classic({
 
                 {/* Looking for */}
                 <div className="min-w-0 pl-[46px] text-[14px] md:pl-0">
-                  <div className="text-[var(--ink)]">
-                    {[needs, benefits.map((b) => b.label).join(', ')].filter(Boolean).join(' · ') || <span className="text-[var(--ink-muted)]">Type and benefits not known</span>}
+                  <div className="text-[var(--text)]">
+                    {[needs, benefits.map((b) => b.label).join(', ')].filter(Boolean).join(' · ') || <span className="text-[var(--quiet)]">Type and benefits not known</span>}
                   </div>
-                  <div className="mt-0.5 line-clamp-2 text-[13px] text-[var(--ink-muted)]" title={areaOf(a) || undefined}>
+                  <div className="mt-0.5 line-clamp-2 text-[13px] text-[var(--quiet)]" title={areaOf(a) || undefined}>
                     {areaOf(a) || 'Area not given'}
                   </div>
                 </div>
@@ -289,17 +289,17 @@ export function Classic({
                 <div className="flex min-w-0 flex-col gap-1 pl-[46px] text-[14px] xl:pl-0">
                   {hasOfficer(a) ? (
                     <div className="min-w-0" title={[a.officer_name, a.officer_email, a.officer_phone].filter(Boolean).join('\n')}>
-                      <div className="flex items-center gap-1.5 truncate text-[var(--ink)]">
-                        <Icon name="user" size={13} className="shrink-0 text-[var(--ink-muted)]" />
+                      <div className="flex items-center gap-1.5 truncate text-[var(--text)]">
+                        <Icon name="user" size={13} className="shrink-0 text-[var(--quiet)]" />
                         <span className="truncate">{officerName(a) ?? a.officer_email ?? a.officer_phone}</span>
-                        {officerOrg(a) && <span className="truncate text-[13px] text-[var(--ink-muted)]">{officerOrg(a)}</span>}
+                        {officerOrg(a) && <span className="truncate text-[13px] text-[var(--quiet)]">{officerOrg(a)}</span>}
                       </div>
                       {councilOf(a) && councilOf(a) !== officerOrg(a) && (
-                        <div className="truncate pl-[19px] text-[12px] text-[var(--ink-muted)]">Client's council: {councilOf(a)}</div>
+                        <div className="truncate pl-[19px] text-[12px] text-[var(--quiet)]">Client's council: {councilOf(a)}</div>
                       )}
                     </div>
                   ) : (
-                    <div className="text-[13px] text-[var(--ink-muted)]">No housing officer</div>
+                    <div className="text-[13px] text-[var(--quiet)]">No housing officer</div>
                   )}
                   <CallCell state={callState(a, last.get(a.id))} contact={contacts.get(a.id) ?? null} />
                 </div>
@@ -310,13 +310,13 @@ export function Classic({
                     value={a.stage}
                     onChange={(e) => stageChange.change(a, e.target.value as ApplicantStage)}
                     aria-label={`Stage for ${a.full_name}`}
-                    className="min-h-[36px] w-full max-w-[220px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--ink)] xl:max-w-none"
+                    className="min-h-[36px] w-full max-w-[220px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[13px] text-[var(--text)] xl:max-w-none"
                   >
                     {(PICKABLE_STAGES.includes(a.stage) ? PICKABLE_STAGES : [...PICKABLE_STAGES, a.stage]).map((s) => (
                       <option key={s} value={s}>{STAGE_LABEL[s]}</option>
                     ))}
                   </select>
-                  <div className="mt-1 text-[12px] text-[var(--ink-muted)]">
+                  <div className="mt-1 text-[12px] text-[var(--quiet)]">
                     {a.stage === 'lost' ? lostWhy.get(a.id)?.words ?? stageAgeWords(a) : stageAgeWords(a)}
                   </div>
                 </div>
@@ -325,15 +325,15 @@ export function Classic({
             );
           })}
           {more.more && (
-            <li ref={more.ref} className="border-t border-[var(--line)] px-5 py-4 text-center text-[13px] text-[var(--ink-muted)]">
+            <li ref={more.ref} className="border-t border-[var(--line)] px-5 py-4 text-center text-[13px] text-[var(--quiet)]">
               Showing {more.limit} of {rows.length}.{' '}
-              <button type="button" onClick={more.showAll} className="font-medium text-[var(--link)] hover:underline">Show all {rows.length}</button>
+              <button type="button" onClick={more.showAll} className="font-medium text-[var(--action)] hover:underline">Show all {rows.length}</button>
             </li>
           )}
           {rows.length === 0 && (
-            <li className="px-5 py-10 text-center text-[var(--ink-muted)]">
+            <li className="px-5 py-10 text-center text-[var(--quiet)]">
               {filters.starred && starredCount === 0 ? 'No starred clients yet. Tap the star on any client to pin them here.' : 'No clients match this search.'}{' '}
-              {pills.length > 0 && <button onClick={clearAll} className="text-[var(--link)] hover:underline">Clear all filters</button>}
+              {pills.length > 0 && <button onClick={clearAll} className="text-[var(--action)] hover:underline">Clear all filters</button>}
             </li>
           )}
         </ul>
@@ -348,7 +348,7 @@ function SortLabel({ k, sortKey, dir, onSort, children }: {
   const active = k === sortKey;
   return (
     <button type="button" onClick={() => onSort(k)} aria-sort={active ? (dir === 1 ? 'ascending' : 'descending') : 'none'}
-      className={`inline-flex items-center gap-1 self-start font-medium hover:text-[var(--ink)] ${active ? 'text-[var(--ink)]' : ''}`}>
+      className={`inline-flex items-center gap-1 self-start font-medium hover:text-[var(--text)] ${active ? 'text-[var(--text)]' : ''}`}>
       {children}
       {active && <span aria-hidden>{dir === 1 ? '↑' : '↓'}</span>}
     </button>
@@ -365,7 +365,7 @@ function Highlight({ text, terms }: { text: string; terms: string[] }) {
   return (
     <>
       {parts.map((p, i) =>
-        i % 2 === 1 ? <mark key={i} className="rounded-sm bg-[var(--accent-soft)] px-0.5 text-[var(--ink)]">{p}</mark> : p,
+        i % 2 === 1 ? <mark key={i} className="rounded-sm bg-[var(--soft)] px-0.5 text-[var(--text)]">{p}</mark> : p,
       )}
     </>
   );
@@ -379,11 +379,11 @@ function CallCell({ state, contact }: { state: CallState; contact: LastContact |
   return (
     <div className="flex min-w-[130px] flex-col gap-0.5 text-[13px]">
       {next ? (
-        <span className={`inline-flex items-center gap-1 ${dueNow ? 'font-semibold text-[var(--accent-ink)]' : 'text-[var(--ink)]'}`}>
-          <Icon name="calendar" size={13} /> {next < today ? `Overdue, ${dayWord(next)}` : dayLabel(next)}
+        <span className={`inline-flex items-center gap-1 ${next < today ? 'keel-late' : dueNow ? 'font-semibold text-[var(--text)]' : 'text-[var(--text)]'}`}>
+          <Icon name="calendar" size={13} /> {next < today ? `Late, ${dayWord(next)}` : dayLabel(next)}
         </span>
       ) : null}
-      <span className="truncate text-[var(--ink-muted)]" title={contact ? contact.text : undefined}>
+      <span className="truncate text-[var(--quiet)]" title={contact ? contact.text : undefined}>
         {contact ? `Last contact ${timeAgo(contact.at)} (${CHANNEL_LABEL[contact.channel]})` : 'Not contacted yet'}
       </span>
     </div>

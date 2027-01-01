@@ -100,7 +100,7 @@ export function ColourAvatar({ applicant, size = 34, accent = false }: {
         title={hex ? `${colourName(key!, settings.colourNames)}: tap to change` : 'Tap to give them a colour'}
         className="group relative shrink-0 rounded-full outline-offset-2">
         <Avatar name={applicant.full_name} size={size} accent={accent} colour={hex} />
-        <span aria-hidden className={`absolute -bottom-0.5 -right-0.5 grid place-items-center rounded border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] transition-opacity ${
+        <span aria-hidden className={`absolute -bottom-0.5 -right-0.5 grid place-items-center rounded border border-[var(--edge)] bg-[var(--card)] text-[var(--quiet)] transition-opacity ${
           open ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`}
           style={{ width: Math.max(16, Math.round(size * 0.42)), height: Math.max(16, Math.round(size * 0.42)) }}>
           <Icon name="palette" size={Math.max(10, Math.round(size * 0.28))} />
@@ -111,9 +111,9 @@ export function ColourAvatar({ applicant, size = 34, accent = false }: {
           style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, width: WIDTH }}
           className="keel-rise fixed z-[60] max-w-[calc(100vw-16px)] keel-float rounded-xl p-3.5 text-left">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[14px] font-semibold text-[var(--ink)]">Colour for {first}</span>
+            <span className="text-[14px] font-semibold text-[var(--text)]">Colour for {first}</span>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close colours"
-              className="-mr-1 grid h-8 w-8 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={15} /></button>
+              className="-mr-1 grid h-8 w-8 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]"><Icon name="x" size={15} /></button>
           </div>
           <div className="mt-2 grid grid-cols-3 gap-2.5">
             {CLIENT_COLOURS.map((c) => {
@@ -122,15 +122,15 @@ export function ColourAvatar({ applicant, size = 34, accent = false }: {
               return (
                 <button key={c.key} type="button" onClick={() => pick(on ? null : c.key)} aria-pressed={on} aria-label={label} title={label}
                   className="grid h-11 w-11 place-items-center justify-self-center rounded transition-transform hover:scale-105"
-                  style={{ background: c.hex, boxShadow: on ? `0 0 0 2px var(--surface), 0 0 0 4px ${c.hex}` : 'inset 0 0 0 1px rgba(0,0,0,0.08)' }}>
+                  style={{ background: c.hex, boxShadow: on ? `0 0 0 2px var(--card), 0 0 0 4px ${c.hex}` : 'inset 0 0 0 1px rgba(0,0,0,0.08)' }}>
                   {on && <Icon name="check" size={18} strokeWidth={2.6} className="text-white" />}
                 </button>
               );
             })}
           </div>
-          <label className="mt-3 flex min-h-[40px] cursor-pointer items-center justify-between gap-2 rounded-md border border-[var(--line)] px-2.5 text-[13px] text-[var(--ink)] hover:bg-[var(--surface-2)]">
+          <label className="mt-3 flex min-h-[40px] cursor-pointer items-center justify-between gap-2 rounded-md border border-[var(--line)] px-2.5 text-[13px] text-[var(--text)] hover:bg-[var(--soft)]">
             <span className="inline-flex items-center gap-2">
-              <Icon name="palette" size={15} className="text-[var(--ink-muted)]" />
+              <Icon name="palette" size={15} className="text-[var(--quiet)]" />
               {custom ? 'Your own colour' : 'Pick your own colour'}
             </span>
             <input ref={own} type="color" defaultValue={custom ?? '#1d60d9'} aria-label="Pick your own colour"
@@ -138,18 +138,18 @@ export function ColourAvatar({ applicant, size = 34, accent = false }: {
           </label>
           {key && (
             <>
-              <label className="mt-3 flex flex-col gap-1 text-[12px] font-medium text-[var(--ink-muted)]">
+              <label className="mt-3 flex flex-col gap-1 text-[12px] font-medium text-[var(--quiet)]">
                 What this colour means to you
                 <input value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} maxLength={40}
                   onBlur={() => saveName(key, nameDraft)} onKeyDown={(e) => { if (e.key === 'Enter') { saveName(key, nameDraft); (e.target as HTMLInputElement).blur(); } }}
                   placeholder={`e.g. Ready to sign (now "${colourName(key)}")`}
-                  className="min-h-[38px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[14px] font-normal text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+                  className="min-h-[38px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 text-[14px] font-normal text-[var(--text)] outline-none focus:border-[var(--action)]" />
               </label>
               <button type="button" onClick={() => { pick(null); setOpen(false); }}
-                className="mt-2 text-[13px] font-medium text-[var(--link)] hover:underline">Remove {first}'s colour</button>
+                className="mt-2 text-[13px] font-medium text-[var(--action)] hover:underline">Remove {first}'s colour</button>
             </>
           )}
-          <p className="m-0 mt-2.5 text-[12px] leading-snug text-[var(--ink-muted)]">Only you see your colours.</p>
+          <p className="m-0 mt-2.5 text-[12px] leading-snug text-[var(--quiet)]">Only you see your colours.</p>
         </div>,
         document.body,
       )}
@@ -162,7 +162,7 @@ export function ColourLegend({ colours, active, onPick }: { colours: ColourInUse
   if (colours.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
-      <span className="inline-flex items-center gap-1 text-[var(--ink-muted)]"><Icon name="palette" size={14} />Your colours</span>
+      <span className="inline-flex items-center gap-1 text-[var(--quiet)]"><Icon name="palette" size={14} />Your colours</span>
       {colours.map((c) => {
         const on = active === c.key;
         return (
@@ -170,13 +170,13 @@ export function ColourLegend({ colours, active, onPick }: { colours: ColourInUse
             title={on ? 'Show everyone again' : `Show only ${c.name}`}
             className="inline-flex min-h-[32px] items-center gap-1.5 rounded border px-2.5 py-0.5 transition-colors"
             style={{
-              borderColor: on ? c.hex : 'var(--line-strong)',
-              background: on ? `color-mix(in srgb, ${c.hex} 16%, var(--surface))` : 'var(--surface)',
-              color: 'var(--ink)',
+              borderColor: on ? c.hex : 'var(--edge)',
+              background: on ? `color-mix(in srgb, ${c.hex} 16%, var(--card))` : 'var(--card)',
+              color: 'var(--text)',
             }}>
             <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: c.hex }} />
             {c.name}
-            <span className="tabular-nums text-[var(--ink-muted)]">{c.count}</span>
+            <span className="tabular-nums text-[var(--quiet)]">{c.count}</span>
           </button>
         );
       })}
@@ -191,10 +191,10 @@ export function ShadeSelect() {
   const patch = usePatchMySettings();
   const mode = shadingOf(settings.pipelineShading);
   return (
-    <label className="inline-flex items-center gap-1.5 text-[var(--ink-muted)]">
+    <label className="inline-flex items-center gap-1.5 text-[var(--quiet)]">
       Shade
       <select value={mode} onChange={(e) => { const v = shadingOf(e.target.value); patch.mutate(() => ({ pipelineShading: v })); }}
-        aria-label="Shade the rows by" className="h-8 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 text-[13px] text-[var(--ink)]">
+        aria-label="Shade the rows by" className="h-8 rounded-md border border-[var(--edge)] bg-[var(--card)] px-1.5 text-[13px] text-[var(--text)]">
         {(Object.keys(SHADING_WORDS) as Shading[]).map((k) => <option key={k} value={k}>{SHADING_WORDS[k]}</option>)}
       </select>
     </label>

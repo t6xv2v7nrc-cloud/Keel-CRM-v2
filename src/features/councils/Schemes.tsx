@@ -10,7 +10,7 @@ import type { CouncilScheme } from '../../lib/councils';
 import { useCouncilSchemes, useSaveScheme, useSettings } from '../../lib/hooks';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
+const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
 
 /** Procurement and landlord schemes: register once per council. Focus boroughs first, then the wish-list, each shown even before it is set up. */
 export function SchemesView() {
@@ -30,7 +30,7 @@ export function SchemesView() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="m-0 flex-1 basis-[240px] text-[14px] text-[var(--ink-muted)]">
+        <p className="m-0 flex-1 basis-[240px] text-[14px] text-[var(--quiet)]">
           {registered} of {schemes.length} {schemes.length === 1 ? 'scheme' : 'schemes'} registered. Register once per council; the route mailbox is where listings for that scheme go.
         </p>
         <Button className={small} onClick={() => setAdding('')}><Icon name="plus" size={14} />Add a scheme</Button>
@@ -38,11 +38,11 @@ export function SchemesView() {
       {adding !== null && <SchemeEditor scheme={null} council={adding} onDone={() => setAdding(null)} />}
       {groups.missing.length > 0 && (
         <Card className="flex flex-col gap-2 p-4">
-          <div className="text-[14px] font-medium text-[var(--ink)]">Not set up yet</div>
+          <div className="text-[14px] font-medium text-[var(--text)]">Not set up yet</div>
           <div className="flex flex-wrap gap-1.5">
             {groups.missing.map((b) => (
               <button key={b} type="button" onClick={() => setAdding(b)}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
+                className="inline-flex min-h-[36px] items-center gap-1 rounded border border-[var(--edge)] bg-[var(--card)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)]">
                 <Icon name="plus" size={12} />{focusRank(b) === 0 ? '★ ' : ''}{b}
               </button>
             ))}
@@ -67,9 +67,9 @@ function SchemeCard({ s }: { s: CouncilScheme }) {
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2 px-4 py-3">
         <div className="min-w-0 flex-1 basis-[240px]">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[16px] font-semibold text-[var(--ink)]">{focus ? '★ ' : ''}{s.council}</span>
-            {s.scheme_name && <span className="text-[14px] text-[var(--ink-muted)]">{s.scheme_name}</span>}
-            <span className={`rounded px-1.5 py-0.5 text-[12px] font-semibold ${s.registered ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'keel-flag'}`}>
+            <span className="text-[16px] font-semibold text-[var(--text)]">{focus ? '★ ' : ''}{s.council}</span>
+            {s.scheme_name && <span className="text-[14px] text-[var(--quiet)]">{s.scheme_name}</span>}
+            <span className={`rounded px-1.5 py-0.5 text-[12px] font-semibold ${s.registered ? 'bg-[var(--soft)] text-[var(--text)]' : 'keel-flag'}`}>
               {s.registered ? `Registered${s.registered_on ? ` ${shortDate(s.registered_on)}` : ''}` : 'Not registered'}
             </span>
           </div>
@@ -99,7 +99,7 @@ function SchemeCard({ s }: { s: CouncilScheme }) {
 }
 
 function Row({ k, children }: { k: string; children: ReactNode }) {
-  return <div className="flex min-w-0 gap-1.5"><dt className="shrink-0 text-[var(--ink-muted)]">{k}:</dt><dd className="m-0 min-w-0 text-[var(--ink)]">{children}</dd></div>;
+  return <div className="flex min-w-0 gap-1.5"><dt className="shrink-0 text-[var(--quiet)]">{k}:</dt><dd className="m-0 min-w-0 text-[var(--text)]">{children}</dd></div>;
 }
 
 function SchemeEditor({ scheme, council, onDone }: { scheme: CouncilScheme | null; council: string; onDone: () => void }) {
@@ -130,7 +130,7 @@ function SchemeEditor({ scheme, council, onDone }: { scheme: CouncilScheme | nul
     });
   };
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--soft)] p-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Council"><input value={f.council} onChange={(e) => set('council')(e.target.value)} placeholder="e.g. Islington" className={box} /></Field>
         <Field label="Scheme name"><input value={f.scheme_name} onChange={(e) => set('scheme_name')(e.target.value)} placeholder="e.g. Private sector lettings" className={box} /></Field>
@@ -140,8 +140,8 @@ function SchemeEditor({ scheme, council, onDone }: { scheme: CouncilScheme | nul
         <Field label="Most it pays (£)"><input inputMode="decimal" value={f.max_incentive} onChange={(e) => set('max_incentive')(e.target.value)} placeholder="e.g. 5000" className={`${box} tabular-nums`} /></Field>
         <Field label="Incentive terms" wide><input value={f.incentive_terms} onChange={(e) => set('incentive_terms')(e.target.value)} placeholder="What they pay, to whom, and when" className={box} /></Field>
         <Field label="Documents needed" wide><input value={f.documents_required} onChange={(e) => set('documents_required')(e.target.value)} placeholder="e.g. gas, EICR, EPC, licence, landlord ID" className={box} /></Field>
-        <label className="flex items-center gap-2 text-[14px] text-[var(--ink)]">
-          <input type="checkbox" checked={f.registered} onChange={(e) => set('registered')(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" /> Registered with this scheme
+        <label className="flex items-center gap-2 text-[14px] text-[var(--text)]">
+          <input type="checkbox" checked={f.registered} onChange={(e) => set('registered')(e.target.checked)} className="h-4 w-4 accent-[var(--action)]" /> Registered with this scheme
         </label>
         {f.registered && <Field label="Registered on"><input type="date" value={f.registered_on} onChange={(e) => set('registered_on')(e.target.value)} className={box} /></Field>}
         <Field label="Last contact"><input type="date" value={f.last_contact} onChange={(e) => set('last_contact')(e.target.value)} className={box} /></Field>
@@ -158,9 +158,9 @@ function SchemeEditor({ scheme, council, onDone }: { scheme: CouncilScheme | nul
 function Field({ label, hint, wide = false, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
   return (
     <label className={`flex min-w-0 flex-col gap-1 ${wide ? 'sm:col-span-2' : ''}`}>
-      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
       {children}
-      {hint && <span className="text-[12px] text-[var(--ink-muted)]">{hint}</span>}
+      {hint && <span className="text-[12px] text-[var(--quiet)]">{hint}</span>}
     </label>
   );
 }

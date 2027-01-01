@@ -1,8 +1,7 @@
 import { Children, createContext, isValidElement, useContext, useMemo, useState } from 'react';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { Icon } from './Icon';
-import type { IconName } from './Icon';
-import { Help } from './Help';
+import { useHelpFor } from '../../lib/helpHere';
 import { CountBadge } from './CountBadge';
 import type { CardBadge } from './CountBadge';
 import type { HelpTopic } from '../../lib/help';
@@ -44,19 +43,13 @@ function FoldingCard({ fold, startsFolded = false, className = '', children, ...
   );
 }
 
-export function CardHeader({
-  title,
-  sub,
-  icon,
-  help,
-  badge,
-  children,
-  open,
-  onToggle,
-}: {
+/** A card's title. One that opens is a row in a list (its count, its title, a line that says what is inside, a blue chevron)
+ *  with no box round it; one that only tells you something has neither count column nor chevron. */
+export function CardHeader({ title, sub, late, help, badge, children, open, onToggle }: {
   title: string;
   sub?: ReactNode;
-  icon?: IconName;
+  /** what is late inside, in words ("2 late"), in red before the sub. With a late count and no words of its own, it says Late */
+  late?: ReactNode;
   help?: HelpTopic;
   /** shown only when the count is above 0, folded or open, so a folded card still says it wants you */
   badge?: CardBadge;
@@ -66,40 +59,44 @@ export function CardHeader({
   open?: boolean;
   onToggle?: () => void;
 }) {
+  useHelpFor(help);
   const ctx = useContext(FoldContext);
   const toggle = onToggle ?? ctx?.toggle;
   const isOpen = onToggle ? !!open : ctx ? ctx.open : true;
-  const heading = (
-    <>
-      {icon && <Icon name={icon} size={18} className="shrink-0 text-[var(--accent)]" />}
-      <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{title}</h3>
-      <CountBadge badge={badge} />
-    </>
+  const red = late ?? (badge?.late && badge.count > 0 ? 'Late' : null);
+  const count = badge && badge.count > 0 ? badge : undefined;
+  const words = (red || sub) && (
+    <span className="block text-[14px] leading-snug text-[var(--quiet)]">
+      {red && <span className="keel-late">{red}</span>}{red && sub ? ', ' : ''}{sub}
+    </span>
   );
+  if (!toggle) {
+    return (
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 px-4 pb-0.5 pt-3 sm:px-5">
+        <h3 className="m-0 text-[17px] font-semibold text-[var(--text)]">{title}</h3>
+        <CountBadge badge={count} />
+        {words && <span className="min-w-0">{words}</span>}
+        {children && <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">{children}</div>}
+      </div>
+    );
+  }
+  const rise = (el: HTMLElement) => { if (onToggle && !isOpen) el.closest('.keel-pane')?.classList.add('keel-unfolded'); };
   return (
-    <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-2 px-4 sm:px-5 ${toggle && !isOpen ? 'cursor-pointer py-3' : 'pb-0.5 pt-3'}`}
-      // folded, the whole row opens it (not only the title), so it is easy to hit on a phone
-      onClick={toggle && !isOpen ? (e) => {
-        if ((e.target as HTMLElement).closest('button, a, input, select, textarea, label')) return;
-        if (onToggle) e.currentTarget.closest('.rounded-lg')?.classList.add('keel-unfolded');
-        toggle();
-      } : undefined}>
-      {toggle ? (
-        <button type="button" aria-expanded={isOpen} title={isOpen ? `Fold ${title} away` : `Open ${title}`}
-          onClick={(e) => {
-            // a card folded by its own useFold (the client page): what opens rises into place too
-            if (onToggle && !isOpen) e.currentTarget.closest('.rounded-lg')?.classList.add('keel-unfolded');
-            toggle();
-          }}
-          className="-my-1 -ml-1.5 flex min-h-[36px] items-center gap-2.5 rounded-md px-1.5 text-left hover:bg-[var(--surface-2)]">
-          <Icon name="chevronDown" size={16} className={`shrink-0 text-[var(--ink-muted)] transition-transform ${isOpen ? '' : '-rotate-90'}`} />
-          {heading}
-        </button>
-      ) : heading}
-      {help && <Help topic={help} />}
-      {sub && <span className="min-w-0 text-[14px] text-[var(--ink-muted)]">{sub}</span>}
-      {/* on a phone the buttons drop under the title rather than push the page wider; folded away, they are hidden */}
-      {children && (!toggle || isOpen) && <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">{children}</div>}
+    <div className="keel-fold">
+      <button type="button" aria-expanded={isOpen} title={isOpen ? `Fold ${title} away` : `Open ${title}`}
+        onClick={(e) => { rise(e.currentTarget); toggle(); }}
+        className="flex min-h-[58px] w-full items-center gap-1.5 py-2.5 text-left hover:bg-[var(--soft)]">
+        <span className="w-[42px] shrink-0 text-[20px] font-bold leading-none tabular-nums text-[var(--text)]" style={{ fontFamily: 'var(--font-display)' }}>
+          {count && <span key={count.count} className="keel-bump inline-block" title={`${count.count} ${count.what}`}><span aria-hidden>{count.count > 99 ? '99+' : count.count}</span><span className="sr-only">{`${count.count} ${count.what}, `}</span></span>}
+        </span>
+        <span className="min-w-0 flex-1">
+          <h3 className="m-0 text-[16px] font-semibold leading-snug text-[var(--text)]" style={{ fontFamily: 'var(--font-body)' }}>{title}</h3>
+          {words}
+        </span>
+        <Icon name="chevronDown" size={19} strokeWidth={2.1} className={`mr-0.5 shrink-0 text-[var(--action)] transition-transform ${isOpen ? 'rotate-180' : '-rotate-90'}`} />
+      </button>
+      {/* its buttons, once it is open */}
+      {children && isOpen && <div className="flex max-w-full flex-wrap items-center gap-2 pb-3 sm:pl-12">{children}</div>}
     </div>
   );
 }

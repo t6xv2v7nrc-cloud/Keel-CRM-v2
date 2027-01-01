@@ -14,7 +14,7 @@ export function OutreachChip({ applicant: a }: { applicant: Applicant }) {
   if (!st || st.status === 'sent' || st.status === 'replied') return null;
   return (
     <span title={`WhatsApp outreach: ${st.words}`}
-      className={`text-[13px] ${st.status === 'no_reply' ? 'keel-due font-medium' : 'text-[var(--ink-muted)]'}`}>
+      className={`text-[13px] ${st.status === 'no_reply' ? 'keel-due font-medium' : 'text-[var(--quiet)]'}`}>
       {OUTREACH_WORDS[st.status]}{st.status === 'no_reply' && st.days !== null ? ` for ${st.days} ${st.days === 1 ? 'day' : 'days'}` : ''}
     </span>
   );
@@ -35,10 +35,10 @@ export function OutreachRow({ applicant: a }: { applicant: Applicant }) {
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   return (
-    <div className="flex flex-col gap-1.5 rounded-md bg-[var(--surface-2)] px-3 py-2">
-      <div className="text-[14px] text-[var(--ink)]">
+    <div className="flex flex-col gap-1.5 rounded-md bg-[var(--soft)] px-3 py-2">
+      <div className="text-[14px] text-[var(--text)]">
         <span className="font-medium">WhatsApp outreach:</span> {st ? st.words : `not messaged from Keel yet`}
-        {lostOn && <span className="text-[var(--ink-muted)]"> · moves to Lost on {shortDate(lostOn)} unless {first} answers</span>}
+        {lostOn && <span className="text-[var(--quiet)]"> · moves to Lost on {shortDate(lostOn)} unless {first} answers</span>}
       </div>
       <div role="group" aria-label="What came of messaging them" className="flex flex-wrap gap-1.5">
         {OUTREACH_STATUSES.map((s) => {
@@ -46,8 +46,8 @@ export function OutreachRow({ applicant: a }: { applicant: Applicant }) {
           return (
             <button key={s} type="button" aria-pressed={on} disabled={set.isPending || on} onClick={() => pick(s)}
               className={`inline-flex min-h-[32px] items-center rounded border px-3 text-[13px] font-medium ${on
-                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
-                : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+                ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]'
+                : 'border-[var(--edge)] bg-[var(--card)] text-[var(--quiet)] hover:text-[var(--text)]'}`}>
               {OUTREACH_WORDS[s]}
             </button>
           );
@@ -83,19 +83,19 @@ export function OutreachPaste({ applicants, onClose }: { applicants: Applicant[]
   });
   return (
     <Card>
-      <CardHeader icon="chat" title="WhatsApp outreach results" help="outreach" sub={sub}>
+      <CardHeader title="WhatsApp outreach results" help="outreach" sub={sub}>
         <button type="button" onClick={onClose} aria-label="Close outreach results" title="Close"
-          className="grid h-9 w-9 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={17} /></button>
+          className="grid h-9 w-9 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]"><Icon name="x" size={17} /></button>
       </CardHeader>
       <div className="flex flex-col gap-3 px-5 py-4">
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} aria-label="Names or mobile numbers, one a line"
           placeholder={'One client a line: a mobile number, a name, or both\n07700 900123\nFirst Last'}
-          className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+          className="w-full rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-[14px] text-[var(--ink)]">
+          <label className="flex items-center gap-2 text-[14px] text-[var(--text)]">
             Mark them
             <select value={status} onChange={(e) => setStatus(e.target.value as OutreachStatus)}
-              className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+              className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
               {OUTREACH_STATUSES.map((s) => <option key={s} value={s}>{OUTREACH_WORDS[s]}</option>)}
             </select>
           </label>
@@ -103,7 +103,7 @@ export function OutreachPaste({ applicants, onClose }: { applicants: Applicant[]
             {read.matched.length ? `Mark ${read.matched.length} ${read.matched.length === 1 ? 'client' : 'clients'} ${OUTREACH_WORDS[status].toLowerCase()}` : 'Mark them'}
           </Button>
         </div>
-        {names.length > 0 && <p className="m-0 text-[13px] text-[var(--ink-muted)]">Found: {names.slice(0, 12).join(', ')}{names.length > 12 ? ` and ${names.length - 12} more` : ''}.</p>}
+        {names.length > 0 && <p className="m-0 text-[13px] text-[var(--quiet)]">Found: {names.slice(0, 12).join(', ')}{names.length > 12 ? ` and ${names.length - 12} more` : ''}.</p>}
         {read.unmatched.length > 0 && (
           <p className="keel-due m-0 text-[13px]">
             Not found, or more than one client fits: {read.unmatched.slice(0, 8).join('; ')}{read.unmatched.length > 8 ? ` and ${read.unmatched.length - 8} more` : ''}.

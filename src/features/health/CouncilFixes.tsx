@@ -14,7 +14,7 @@ import { shortDate } from '../../lib/format';
 import { Line, Quiet } from './pieces';
 import { box, small, useSaid } from './styles';
 
-const link = 'text-[13px] font-medium text-[var(--link)] underline-offset-2 hover:underline';
+const link = 'text-[13px] font-medium text-[var(--action)] underline-offset-2 hover:underline';
 const listOf = (council: string) => `/councils?tab=officers&council=${encodeURIComponent(council)}`;
 
 /** A council with homes and nobody Keel may email: its lettings mailbox answers both. */
@@ -80,10 +80,10 @@ export function ListedTwiceFix({ officers }: { officers: OfficerRecord[] }) {
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
       {officers.map((o) => (
-        <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-l-2 border-[var(--line-strong)] pl-3 text-[13px]">
+        <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-l-2 border-[var(--edge)] pl-3 text-[13px]">
           <span className="min-w-0 flex-1 basis-[200px]">
-            <span className="block break-words text-[14px] text-[var(--ink)]">{[o.name, o.email].filter(Boolean).join(', ') || 'No name'}</span>
-            <span className="text-[var(--ink-muted)]">{[o.council, o.title, o.phone, o.opted_in_at ? `opted in ${shortDate(o.opted_in_at)}` : null].filter(Boolean).join(', ')}</span>
+            <span className="block break-words text-[14px] text-[var(--text)]">{[o.name, o.email].filter(Boolean).join(', ') || 'No name'}</span>
+            <span className="text-[var(--quiet)]">{[o.council, o.title, o.phone, o.opted_in_at ? `opted in ${shortDate(o.opted_in_at)}` : null].filter(Boolean).join(', ')}</span>
           </span>
           <Button type="button" className={small} disabled={busy} onClick={() => void keep(o)}>Keep this one</Button>
         </li>

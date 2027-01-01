@@ -33,20 +33,20 @@ export function PushCard() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   return (
     <Card id="notifications" fold="settings.notifications" startsFolded className="scroll-mt-[var(--land)]">
-      <CardHeader icon="bell" title="Notifications on this device" help="notifications" sub={state ? WORDS[state.kind] : 'Checking…'} />
+      <CardHeader title="Notifications on this device" help="notifications" sub={state ? WORDS[state.kind] : 'Checking…'} />
       <div className="flex flex-col gap-3 p-5 text-[15px]">
-        <p className="m-0 text-[var(--ink-muted)]">When Keel is closed, a notification tells you when something needs you. The bell at the top shows the same while Keel is open.</p>
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[14px] text-[var(--ink)]">
+        <p className="m-0 text-[var(--quiet)]">When Keel is closed, a notification tells you when something needs you. The bell at the top shows the same while Keel is open.</p>
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[14px] text-[var(--text)]">
           {[
             ['inbox', 'Something new in the Bin, like a nomination from Outlook'],
             ['mail', 'A nomination waiting on its first reply, and officers emailing about a client'],
             ['calendar', 'A viewing within the hour, then asking how it went'],
             ['clock', 'A client back from ice, and a short summary each working morning'],
           ].map(([icon, words]) => (
-            <li key={words} className="flex items-start gap-2"><Icon name={icon as 'inbox'} size={15} className="mt-[3px] text-[var(--accent)]" />{words}</li>
+            <li key={words} className="flex items-start gap-2"><Icon name={icon as 'inbox'} size={15} className="mt-[3px] text-[var(--quiet)]" />{words}</li>
           ))}
         </ul>
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]">First names and short addresses only, as they can show on a locked screen.</p>
+        <p className="m-0 text-[13px] text-[var(--quiet)]">First names and short addresses only, as they can show on a locked screen.</p>
 
         {state?.kind === 'unsupported' && (
           <div className="keel-note text-[14px]">

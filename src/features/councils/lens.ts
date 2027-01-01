@@ -22,5 +22,5 @@ export const stepRanges = (max: number): Array<{ step: number; words: string }> 
   return out;
 };
 export const STATE_COLOUR: Record<CouncilState, string> = {
-  waiting: 'var(--viz-late)', talking: 'var(--viz-in)', no_reply: 'var(--viz-due)', quiet: 'var(--viz-none)', none: 'var(--surface)',
+  waiting: 'var(--chart-late)', talking: 'var(--chart-in)', no_reply: 'var(--chart-due)', quiet: 'var(--chart-none)', none: 'var(--card)',
 };

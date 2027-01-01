@@ -62,21 +62,32 @@ a, button, input, select, textarea, label, summary { touch-action: manipulation;
   html, body { overscroll-behavior: none; }
 }
 
-/* The strip under an iPhone's clock. index.html leaves out viewport-fit=cover, so the page sits below
-   the clock and iOS 26 fills the strip with the colour of the sticky top bar (a solid fill, no frosted
-   blur). Where iOS paints the page's own background there instead (older iPhones, the full-screen map),
-   that is navy too; the pages themselves are painted light by the app's frame (App.tsx). */
-html { background: var(--bar); }
+/* The strip under an iPhone's clock. index.html leaves out viewport-fit=cover, so the page sits below the clock and iOS 26
+   fills the strip with the colour of the sticky top bar (a solid fill, no frosted blur). The clock's figures are white in
+   the app on his home screen, and that was fixed when it was put there, so a white bar would hide them: there the bar keeps
+   a thin navy edge at the very top for iOS to copy, and the paper starts under it. In a browser it is paper all the way up. */
+html { background: var(--page); }
 @media print { html { background: #FFFFFF; } }
 
-/* The top bar starts below the clock at every width (the safe area is 0 unless a page asks for cover). */
-.keel-bar { padding-top: calc(env(safe-area-inset-top) + 6px); }
-@media (min-width: 64rem) { .keel-bar { padding-top: calc(env(safe-area-inset-top) + 8px); } }
+.keel-bar { background: var(--page); color: var(--text); }
+.keel-bar-row { min-height: 56px; }
+/* the logo in the ink of the paper it is on */
+.keel-logo-paper { display: block; }
+.keel-logo-navy { display: none; }
+[data-theme='dark'] .keel-logo-paper { display: none; }
+[data-theme='dark'] .keel-logo-navy { display: block; }
+@media (min-width: 64rem) { .keel-bar-row { min-height: 64px; } }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    html { background: var(--strip); }
+    .keel-bar { background: var(--strip); padding-top: calc(env(safe-area-inset-top) + 8px); }
+  }
+}
 
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--page);
+  color: var(--text);
   font-family: var(--font-body);
   font-size: var(--text-sm);
   line-height: 1.5;
@@ -86,36 +97,17 @@ body {
 h1, h2, h3 { font-family: var(--font-display); }
 
 /* The app's frame (Shell.tsx): one flat page colour, nothing behind it */
-.keel-frame { position: relative; isolation: isolate; background: var(--paper); }
+.keel-frame { position: relative; isolation: isolate; background: var(--page); }
 
-/* What wants attention (31 December 2026, his look brief): a plain background, dark words, and one solid gold mark. Never a
-   cream, pale yellow or brown patch, and never colour alone: the words say it too ("Late by 3 days").
-   keel-note is a sentence to read, keel-due is a few words on a line, keel-flag is a small tag. The first icon inside turns
-   into the mark; with no icon a gold square is put there. */
-.keel-note, .keel-due { color: var(--ink); }
-.keel-note.border { background: var(--surface); }
-.keel-flag { background: var(--chip-bg); color: var(--ink); }
-.keel-mark, svg.keel-due, .keel-note > svg:first-child, .keel-due > svg:first-child, .keel-flag > svg:first-child {
-  box-sizing: content-box;
-  flex: none;
-  padding: 2px;
-  border-radius: 2px;
-  background: var(--gold);
-  color: var(--on-gold);
-}
-.keel-due:not(svg, .keel-mark)::before, .keel-flag::before, .keel-note::before {
-  content: '';
-  display: inline-block;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 2px;
-  background: var(--gold);
-}
-.keel-note:not(.flex)::before { width: 10px; height: 10px; margin-right: 8px; }
-.keel-due.flex::before, .keel-due.inline-flex::before, .keel-note.flex::before, .keel-flag.inline-flex::before { margin-right: 0; }
-.keel-due:has(> svg:first-child, .keel-mark)::before, .keel-flag:has(> svg:first-child)::before, .keel-note:has(> svg:first-child, .keel-mark)::before { display: none; }
+/* What wants attention. Late is red ink and always says so in words ("Late by 3 days"): keel-late. Everything else worth
+   noticing is black ink: keel-note is a sentence, with a line down its margin as you would mark a page; keel-due is a few
+   words on a line; keel-flag is a small tag; keel-mark is the icon before one. */
+.keel-late { color: var(--late); font-weight: 600; }
+.keel-due { color: var(--text); font-weight: 500; }
+.keel-flag { background: var(--soft); color: var(--text); }
+.keel-mark { flex: none; color: var(--text); }
+.keel-note { color: var(--text); padding-left: 14px; box-shadow: inset 2px 0 0 var(--text); }
+.keel-note > svg:first-child { flex: none; }
 
 /* A provider's colour as a dot (lib/providerColours.ts): lifted a little on the dark page, where the deeper ones would sink */
 .keel-provider-dot { background: var(--p); }
@@ -124,16 +116,45 @@ h1, h2, h3 { font-family: var(--font-display); }
 /* "Needs info" and "Missing: ...": small tags that open the message asking for it, with room round them for a thumb */
 .keel-ask::after { content: ''; position: absolute; inset: -9px -4px; }
 
+/* Every page is the same width and starts on the same line as the logo. Words that would run too long keep a width of their
+   own inside it (keel-narrow) */
+@layer components {
+  .keel-wide { width: 100%; max-width: 1208px; margin-inline: auto; padding: 16px 16px 96px; }
+  @media (min-width: 40rem) { .keel-wide { padding: 24px 24px 96px; } }
+  .keel-bar-row { width: 100%; max-width: 1208px; margin-inline: auto; padding-inline: 16px; }
+  @media (min-width: 40rem) { .keel-bar-row { padding-inline: 24px; } }
+  .keel-narrow > :not(header) { max-width: 980px; }
+}
+/* a page's title, its buttons and its one "?": the buttons drop under the title on a phone */
+.keel-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; grid-template-areas: 'title help' 'sub sub' 'acts acts'; align-items: start; }
+.keel-head > [class*='grid-area:acts'] { margin-top: 12px; }
+@media (min-width: 48rem) {
+  .keel-head { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 18px; grid-template-areas: 'title acts help' 'sub sub sub'; }
+  .keel-head > [class*='grid-area:acts'] { margin-top: 0; justify-content: flex-end; }
+}
+/* Home: the one thing first, then the list, then the figures; on a computer the list is beside them. More on Home stands
+   under the list, and what it opens is full width below */
+.keel-home { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 28px; grid-template-areas: 'first' 'list' 'paste' 'figures' 'more'; }
+@media (min-width: 48rem) { .keel-home { grid-template-areas: 'first' 'list' 'figures' 'more'; } }
+@media (min-width: 64rem) {
+  .keel-home { grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 50px; grid-template-areas: 'first list' 'figures list' '. more'; }
+}
+/* a list of cards that open: one ruled line at the top, and no gaps between the rows */
+.keel-rows { display: flex; flex-direction: column; }
+
 /* ── Surfaces ────────────────────────────────────────────────────
    Solid, all of them (31 December 2026, his look brief): no blur, no haze, no grain, no see-through. */
 @layer components {
   /* a card lying on the page */
-  .keel-pane { background: var(--surface); border: 1px solid var(--line); }
+  .keel-pane { background: var(--card); border: 1px solid var(--line); }
+  /* one that opens is a row in a list, with a line under it and no box: nothing is a box in a box */
+  .keel-pane:has(> .keel-fold) { background: transparent; border-width: 0 0 1px; border-radius: 0; overflow: visible; }
+  .keel-pane:has(> .keel-fold) > :not(.keel-fold) { padding-inline: 0; }
   /* what floats over the page: pop-ups, sheets, toasts, the search box */
-  .keel-float { background: var(--surface); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); }
+  .keel-float { background: var(--card); color: var(--text); border: 1px solid var(--edge); box-shadow: var(--shadow-pop); }
 }
 
-/* On a phone the pages sit in a solid navy dock at the bottom, by your thumb; the page scrolls behind it. */
+/* On a phone the pages sit in a dock at the bottom, by your thumb: paper with a thin black outline. The page scrolls behind it. */
 .keel-dock {
   position: fixed;
   z-index: 40;
@@ -142,17 +163,12 @@ h1, h2, h3 { font-family: var(--font-display); }
   bottom: calc(env(safe-area-inset-bottom) + var(--dock-lift));
   max-width: 520px;
   margin-inline: auto;
-  padding: 5px;
   border-radius: 2px;
-  color: #FFFFFF;
-  background: var(--bar);
-  border: 1px solid rgb(255 255 255 / 0.16);
-  box-shadow: var(--shadow-pop);
+  background: var(--page);
+  border: 1px solid var(--text);
 }
-/* the paler patch over the page you are on, which glides to the next one */
+/* the pen line under the page you are on, which glides to the next one */
 .keel-lens {
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.13);
   transition: transform 380ms var(--ease-spring), opacity var(--dur) ease;
 }
 /* what the dock takes up, for the things that stay at the bottom of the screen; and where a card lands under the bar */
@@ -168,9 +184,6 @@ h1, h2, h3 { font-family: var(--font-display); }
   .keel-frame > main { padding-bottom: var(--dock); }
 }
 .keel-map-full .keel-dock { display: none; }
-
-/* The sign-in pages: plain navy behind the card */
-.keel-door { background: var(--bar); }
 
 /* Accessibility floor (§7.4) */
 :focus-visible, input[type='time']:focus, input[type='date']:focus, input[type='datetime-local']:focus {
@@ -198,10 +211,10 @@ h1, h2, h3 { font-family: var(--font-display); }
   /* a square tick box that looks the same on a phone and a computer (the browser's own is rounded) */
   input[type='checkbox'] {
     appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex-shrink: 0; width: 16px; height: 16px; margin: 0;
-    vertical-align: -2px; background: var(--surface); border: 1.5px solid var(--ink-muted); border-radius: 2px; cursor: pointer;
+    vertical-align: -2px; background: var(--card); border: 1.5px solid var(--quiet); border-radius: 2px; cursor: pointer;
   }
-  input[type='checkbox']:checked, input[type='checkbox']:indeterminate { background: var(--accent); border-color: var(--accent); }
-  input[type='checkbox']::before { content: ''; width: 10px; height: 10px; transform: scale(0); background: var(--on-accent); clip-path: polygon(14% 46%, 0 62%, 40% 100%, 100% 16%, 84% 2%, 38% 68%); }
+  input[type='checkbox']:checked, input[type='checkbox']:indeterminate { background: var(--action); border-color: var(--action); }
+  input[type='checkbox']::before { content: ''; width: 10px; height: 10px; transform: scale(0); background: var(--on-action); clip-path: polygon(14% 46%, 0 62%, 40% 100%, 100% 16%, 84% 2%, 38% 68%); }
   input[type='checkbox']:checked::before { transform: none; }
   input[type='checkbox']:indeterminate::before { transform: none; clip-path: inset(40% 0); }
   input[type='checkbox']:disabled { opacity: 0.5; cursor: default; }
@@ -239,7 +252,7 @@ h1, h2, h3 { font-family: var(--font-display); }
 .keel-section:has(> .keel-tiles:empty) { display: none; }
 
 /* loading: plain bars where the content will be */
-.keel-skeleton { border-radius: 2px; background: var(--paper-2); }
+.keel-skeleton { border-radius: 2px; background: var(--track); }
 
 .keel-bump { animation: keel-bump 420ms var(--ease-spring); }
 .keel-ring { animation: keel-ring 900ms ease-in-out; transform-origin: 50% 15%; }
@@ -253,18 +266,17 @@ h1, h2, h3 { font-family: var(--font-display); }
   }
 }
 
-/* An invoice reads like paper in either theme, on screen and when printed. */
+/* An invoice reads like paper in either theme, on screen and when printed, in the colours it has always had. */
 .invoice-sheet {
-  --surface: #FFFFFF;
-  --surface-2: #F4F7FA;
-  --ink: #0A2342;
-  --ink-muted: #4B5D78;
+  --card: #FFFFFF;
+  --soft: #F4F7FA;
+  --text: #0A2342;
+  --quiet: #4B5D78;
   --line: rgba(11, 35, 66, 0.12);
-  --line-strong: rgba(11, 35, 66, 0.24);
-  --accent: #1D60D9;
-  --accent-ink: #1A55C0;
-  background: var(--surface);
-  color: var(--ink);
+  --edge: rgba(11, 35, 66, 0.24);
+  --action: #1D60D9;
+  background: var(--card);
+  color: var(--text);
 }
 
 @media print {

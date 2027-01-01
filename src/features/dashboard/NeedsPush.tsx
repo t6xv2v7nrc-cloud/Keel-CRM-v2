@@ -9,7 +9,7 @@ import type { Applicant } from '../../lib/types';
 
 const FEW = 8;
 const chip = (on: boolean) => `inline-flex min-h-[32px] items-center gap-1 rounded border px-2.5 text-[13px] font-medium ${on
-  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
+  ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--quiet)] hover:text-[var(--text)]'}`;
 
 /** Home: every client who needs someone, once each, with all the reasons and the one thing to do (lib/workQueue.ts). */
 export function NeedsPush({ applicants }: { applicants: Applicant[] }) {
@@ -41,9 +41,9 @@ export function NeedsPush({ applicants }: { applicants: Applicant[] }) {
   const shown = all ? rows : rows.slice(0, FEW);
   return (
     <Card fold="home.v2.push" startsFolded>
-      <CardHeader icon="alert" title="Needs a push" help="needsPush" sub={everyone ? `${everyone} ${everyone === 1 ? 'client' : 'clients'}${pressing ? `, ${pressing} pressing` : ''}` : 'Everyone is moving'}
+      <CardHeader title="Needs a push" help="needsPush" late={pressing ? `${pressing} pressing` : undefined} sub={everyone ? `${pressing ? 'of ' : ''}${everyone} ${everyone === 1 ? 'client' : 'clients'}` : 'Everyone is moving'}
         badge={{ count: pressing, late: true, what: 'waiting on Keel or past their date' }} />
-      <div className="flex flex-col gap-3 px-4 py-3 sm:px-5">
+      <div className="flex flex-col gap-3 pb-5 pt-1">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Why">
           <button type="button" aria-pressed={reason === 'all'} className={chip(reason === 'all')} onClick={() => { setReason('all'); setAll(false); }}>All {pushRows(theirs, 'all').length}</button>
           {PUSH_REASONS.map((r) => {
@@ -51,38 +51,38 @@ export function NeedsPush({ applicants }: { applicants: Applicant[] }) {
             return n ? <button key={r.key} type="button" aria-pressed={reason === r.key} className={chip(reason === r.key)} onClick={() => { setReason(reason === r.key ? 'all' : r.key); setAll(false); }}>{r.label} {n}</button> : null;
           })}
           {owners.length > 1 && (
-            <select value={whose} onChange={(e) => setWhose(e.target.value)} aria-label="Whose clients" className="min-h-[32px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--ink)]">
+            <select value={whose} onChange={(e) => setWhose(e.target.value)} aria-label="Whose clients" className="min-h-[32px] max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[13px] text-[var(--text)]">
               <option value="any">Everyone's clients</option>
               {owners.map((o) => <option key={o ?? 'none'} value={o ?? 'none'}>{o === null ? 'Nobody\'s' : o === people.meId ? 'Mine' : people.nameOf(o) ?? 'Someone\'s'}</option>)}
             </select>
           )}
         </div>
         {reason === 'cold' && cold.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--ink)]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[var(--text)]">
             <span className="min-w-0 flex-1 basis-[200px]">Nothing for {activeSettings().coldAfterDays} days or more. Check in with the ones worth it, then close the rest.</span>
             <Button className="min-h-0 px-3 py-1.5 text-[13px]" busy={markCold.isPending} onClick={closeCold}>Move {cold.length} to Lost</Button>
           </div>
         )}
         {rows.length === 0 ? (
-          <p className="m-0 flex items-center gap-2 py-1 text-[15px] text-[var(--ink-muted)]"><Icon name="check" size={15} className="text-[var(--accent)]" />Nobody here needs chasing.</p>
+          <p className="m-0 flex items-center gap-2 py-1 text-[15px] text-[var(--quiet)]"><Icon name="check" size={15} className="text-[var(--good)]" />Nobody here needs chasing.</p>
         ) : (
-          <ul className="m-0 grid list-none gap-x-8 divide-y divide-[var(--line)] p-0 md:grid-cols-2 md:divide-y-0">
+          <ul className="m-0 grid list-none gap-x-8 divide-y divide-[var(--line)] p-0 @2xl:grid-cols-2 @2xl:divide-y-0">
             {shown.map((r) => (
               <li key={r.applicant.id} className="min-w-0">
-                <Link to={`/applicants/${r.applicant.id}#${r.action.card}`} className="flex items-start gap-3 rounded-md px-1 py-2 hover:bg-[var(--surface-2)]">
-                  <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: r.pressing ? 'var(--gold)' : 'var(--line-strong)' }} />
+                <Link to={`/applicants/${r.applicant.id}#${r.action.card}`} className="flex items-start gap-3 rounded-md px-1 py-2 hover:bg-[var(--soft)]">
+                  <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: r.pressing ? 'var(--late)' : 'var(--edge)' }} />
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline gap-2"><span className="truncate text-[15px] font-medium text-[var(--ink)]">{r.applicant.full_name}</span>
-                      <span className="ml-auto shrink-0 text-[12px] text-[var(--ink-muted)]">{r.applicant.assigned_to ? people.whoOf(r.applicant.assigned_to) === 'you' ? 'yours' : people.nameOf(r.applicant.assigned_to) : 'nobody\'s'}</span></span>
-                    <span className="block text-[14px] text-[var(--accent-ink)]">{r.action.words}</span>
-                    <span className="block text-[13px] text-[var(--ink-muted)]">{r.reasons.map((x) => x.words).join(' · ')}</span>
+                    <span className="flex items-baseline gap-2"><span className="truncate text-[15px] font-medium text-[var(--text)]">{r.applicant.full_name}</span>
+                      <span className="ml-auto shrink-0 text-[12px] text-[var(--quiet)]">{r.applicant.assigned_to ? people.whoOf(r.applicant.assigned_to) === 'you' ? 'yours' : people.nameOf(r.applicant.assigned_to) : 'nobody\'s'}</span></span>
+                    <span className="block text-[14px] text-[var(--action)]">{r.action.words}</span>
+                    <span className="block text-[13px] text-[var(--quiet)]">{r.reasons.map((x) => x.words).join(' · ')}</span>
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
         )}
-        {rows.length > FEW && <button type="button" onClick={() => setAll((v) => !v)} className="self-start text-[13px] text-[var(--link)] hover:underline">{all ? 'Show fewer' : `Show all ${rows.length}`}</button>}
+        {rows.length > FEW && <button type="button" onClick={() => setAll((v) => !v)} className="self-start text-[13px] text-[var(--action)] hover:underline">{all ? 'Show fewer' : `Show all ${rows.length}`}</button>}
       </div>
     </Card>
   );

@@ -19,9 +19,9 @@ export function BusinessDetailsCard({ draft, set }: { draft: AppSettings; set: <
   const missing = missingBusiness(draft.business);
   return (
     <Card id="business" fold="settings.business" startsFolded className="scroll-mt-[var(--land)]">
-      <CardHeader icon="file" title="Business details" sub={missing.length ? `${missing.length} still to add` : 'All filled in'} help="mailer" />
+      <CardHeader title="Business details" sub={missing.length ? `${missing.length} still to add` : 'All filled in'} help="mailer" />
       <div className="flex flex-col gap-4 p-5">
-        <p className="m-0 text-[15px] text-[var(--ink-muted)]">
+        <p className="m-0 text-[15px] text-[var(--quiet)]">
           Printed at the foot of every property alert and digest, every invoice, and under email signatures. Leave a box blank until Keel has joined: blank ones are left out.
         </p>
         {missing.length > 0 && (
@@ -46,10 +46,10 @@ function Text({ label, value, placeholder, hint, onChange }: { label: string; va
   useEffect(() => setV(value), [value]);
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
       <input value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== value && onChange(v.trim())}
-        className="h-10 w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
-      {hint && <span className="text-[12px] text-[var(--ink-muted)]">{hint}</span>}
+        className="h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
+      {hint && <span className="text-[12px] text-[var(--quiet)]">{hint}</span>}
     </label>
   );
 }

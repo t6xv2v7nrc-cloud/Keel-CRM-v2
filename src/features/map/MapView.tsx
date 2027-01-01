@@ -28,7 +28,7 @@ const PropertyMap = lazy(() => import('./PropertyMap'));
 
 export function LazyMap(props: PropertyMapProps) {
   return (
-    <Suspense fallback={<div className="grid place-items-center rounded bg-[var(--paper-2)] text-[13px] text-[var(--ink-muted)]" style={{ height: props.height ?? 480 }}>Loading the map…</div>}>
+    <Suspense fallback={<div className="grid place-items-center rounded bg-[var(--soft)] text-[13px] text-[var(--quiet)]" style={{ height: props.height ?? 480 }}>Loading the map…</div>}>
       <PropertyMap {...props} />
     </Suspense>
   );
@@ -37,9 +37,9 @@ export function LazyMap(props: PropertyMapProps) {
 /** What the shading on a client's map means. */
 export function AreaKey() {
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--ink-muted)]">
-      <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-4 rounded-sm bg-[var(--accent)] opacity-40" /> Places they named</span>
-      <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-4 rounded-sm bg-[var(--accent)] opacity-15" /> Wider area</span>
+    <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--quiet)]">
+      <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-4 rounded-sm bg-[var(--chart)] opacity-40" /> Places they named</span>
+      <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-4 rounded-sm bg-[var(--chart)] opacity-15" /> Wider area</span>
     </span>
   );
 }
@@ -77,29 +77,29 @@ export function MapFilters({ choices, applicants, providers }: { choices: MapCho
   return (
     <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
       <label className="flex min-w-0 flex-1 basis-[220px] flex-col gap-1">
-        <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">Homes for one client <Help topic="map" /></span>
-        <span className="flex min-h-[40px] items-center gap-2 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 focus-within:border-[var(--accent)]">
-          <Icon name="user" size={16} className="shrink-0 text-[var(--ink-muted)]" />
+        <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--quiet)]">Homes for one client <Help topic="map" /></span>
+        <span className="flex min-h-[40px] items-center gap-2 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 focus-within:border-[var(--action)]">
+          <Icon name="user" size={16} className="shrink-0 text-[var(--quiet)]" />
           <input list="keel-map-clients" value={choices.client} onChange={(e) => choices.setClient(e.target.value)} placeholder="Type their name"
-            className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--ink)] outline-none" />
-          {choices.client && <button type="button" onClick={() => choices.setClient('')} aria-label="Clear client" className="grid h-8 w-8 shrink-0 place-items-center text-[var(--ink-muted)] hover:text-[var(--ink)]"><Icon name="x" size={14} /></button>}
+            className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text)] outline-none" />
+          {choices.client && <button type="button" onClick={() => choices.setClient('')} aria-label="Clear client" className="grid h-8 w-8 shrink-0 place-items-center text-[var(--quiet)] hover:text-[var(--text)]"><Icon name="x" size={14} /></button>}
           <datalist id="keel-map-clients">{active.map((a) => <option key={a.id} value={a.full_name} />)}</datalist>
         </span>
       </label>
       {offices > 0 && (
-        <label className="flex min-h-[44px] items-center gap-2 text-[14px] text-[var(--ink)]">
-          <input type="checkbox" checked={choices.offices} onChange={(e) => choices.setOffices(e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
+        <label className="flex min-h-[44px] items-center gap-2 text-[14px] text-[var(--text)]">
+          <input type="checkbox" checked={choices.offices} onChange={(e) => choices.setOffices(e.target.checked)} className="h-5 w-5 accent-[var(--action)]" />
           Providers&apos; offices ({offices})
         </label>
       )}
       {canEditTeam && offices < switchedOn && (
-        <Link to="/settings?tab=providers" className="inline-flex min-h-[44px] items-center text-[13px] text-[var(--link)] hover:underline">
+        <Link to="/settings?tab=providers" className="inline-flex min-h-[44px] items-center text-[13px] text-[var(--action)] hover:underline">
           {offices ? `Add the other ${switchedOn - offices === 1 ? 'office' : `${switchedOn - offices} offices`}` : 'Add providers\' offices'}
         </Link>
       )}
       {count > 0 && (
-        <label className="flex min-h-[44px] items-center gap-2 text-[14px] text-[var(--ink)]">
-          <input type="checkbox" checked={choices.officers} onChange={(e) => choices.setOfficers(e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
+        <label className="flex min-h-[44px] items-center gap-2 text-[14px] text-[var(--text)]">
+          <input type="checkbox" checked={choices.officers} onChange={(e) => choices.setOfficers(e.target.checked)} className="h-5 w-5 accent-[var(--action)]" />
           Housing officers ({count})
         </label>
       )}
@@ -170,10 +170,10 @@ export function MapView({ properties, everyone, borough, onBorough, provider, on
   return (
     <div className="flex flex-col gap-3">
       {focus && (
-        <div className="flex items-center gap-x-4 rounded-md bg-[var(--accent-soft)] py-1 pl-3 pr-1 text-[13px] text-[var(--accent-ink)]">
+        <div className="flex items-center gap-x-4 rounded-md bg-[var(--soft)] py-1 pl-3 pr-1 text-[13px] text-[var(--text)]">
           <span className="min-w-0 flex-1"><strong>{everywhere.length} of {properties.length}</strong> homes suit <strong>{focus.full_name}</strong> · {clientAreas(focus).label}</span>
           <span className="hidden md:block"><AreaKey /></span>
-          <button type="button" onClick={() => choices.setClient('')} aria-label="Show every home" title="Show every home" className="grid h-10 w-10 shrink-0 place-items-center rounded-md hover:bg-[var(--surface)]"><Icon name="x" size={16} /></button>
+          <button type="button" onClick={() => choices.setClient('')} aria-label="Show every home" title="Show every home" className="grid h-10 w-10 shrink-0 place-items-center rounded-md hover:bg-[var(--card)]"><Icon name="x" size={16} /></button>
         </div>
       )}
 
@@ -193,17 +193,17 @@ export function MapView({ properties, everyone, borough, onBorough, provider, on
         <div className="flex flex-col gap-4">{here.map((p) => <div key={p.id} id={`map-card-${p.id}`} className="scroll-mt-[var(--land)]">{renderCard(p)}</div>)}</div>
       )}
       {!borough && !here.length && !picked && (
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+        <p className="m-0 text-[13px] text-[var(--quiet)]">
           Tap a borough to see its homes: the number is how many, darker means more, and the bar under it is whose they are. Tap a provider to see only theirs. Borough outlines contain OS and ONS data &copy; Crown copyright.
         </p>
       )}
       {officers && officers.unplaced.length > 0 && (
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]" title={officers.unplaced.map((o) => o.name).join('\n')}>
+        <p className="m-0 text-[13px] text-[var(--quiet)]" title={officers.unplaced.map((o) => o.name).join('\n')}>
           {officers.unplaced.length} housing {officers.unplaced.length === 1 ? 'officer has' : 'officers have'} no council recorded, so {officers.unplaced.length === 1 ? 'is' : 'are'} not on the map (add it on Councils).
         </p>
       )}
       {!borough && unplaced.length > 0 && (
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]" title={unplaced.map((p) => p.address_line).join('\n')}>
+        <p className="m-0 text-[13px] text-[var(--quiet)]" title={unplaced.map((p) => p.address_line).join('\n')}>
           {unplaced.length} {unplaced.length === 1 ? 'home has' : 'homes have'} no postcode, so {unplaced.length === 1 ? 'it has' : 'they have'} no pin. Open {unplaced.length === 1 ? 'its' : 'their'} borough or the list to see {unplaced.length === 1 ? 'it' : 'them'}.
         </p>
       )}
@@ -225,29 +225,29 @@ function BoroughSheet({ name, homes, counts, focus, providers, onClose, onBoroug
   const who = focus ? ` that ${homes.length === 1 ? 'suits' : 'suit'} ${firstName(focus)}` : '';
   return (
     <div className="flex flex-col">
-      <div className="sticky top-0 z-10 flex items-center gap-1 border-b border-[var(--line)] bg-[var(--surface)] py-2 pl-4 pr-2">
+      <div className="sticky top-0 z-10 flex items-center gap-1 border-b border-[var(--line)] bg-[var(--card)] py-2 pl-4 pr-2">
         <div className="min-w-0 flex-1">
-          <h2 className="m-0 truncate text-[15px] font-semibold leading-tight text-[var(--ink)]">{name}</h2>
-          <div className="truncate text-[13px] text-[var(--ink-muted)]">
+          <h2 className="m-0 truncate text-[15px] font-semibold leading-tight text-[var(--text)]">{name}</h2>
+          <div className="truncate text-[13px] text-[var(--quiet)]">
             {homes.length} {homes.length === 1 ? 'home' : 'homes'}{who}{rents.length > 0 && ` · ${poundsRounded(rents[0])}${rents.length > 1 && rents[rents.length - 1] !== rents[0] ? ` to ${poundsRounded(rents[rents.length - 1])}` : ''}`}
           </div>
         </div>
         {homes.length > 0 && !focus && (
-          <button type="button" onClick={onList} className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-[var(--link)] hover:bg-[var(--surface-2)]">
+          <button type="button" onClick={onList} className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-[var(--action)] hover:bg-[var(--soft)]">
             <Icon name="list" size={15} />As a list
           </button>
         )}
-        <button type="button" onClick={onClose} aria-label={`Close ${name}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={18} /></button>
+        <button type="button" onClick={onClose} aria-label={`Close ${name}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]"><Icon name="x" size={18} /></button>
       </div>
       {homes.length === 0 && (
-        <div className="flex flex-col gap-2 px-4 py-3 text-[14px] text-[var(--ink)]">
+        <div className="flex flex-col gap-2 px-4 py-3 text-[14px] text-[var(--text)]">
           <p className="m-0">None of the homes you are showing are in {name}.{near.length > 0 && ' The nearest are in:'}</p>
           {near.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {near.map((b) => (
                 <button key={b.name} type="button" onClick={() => onBorough(b.name)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
-                  {b.name}<span className="text-[12px] font-semibold text-[var(--ink-muted)]">{b.n}</span>
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[var(--edge)] bg-[var(--card)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)]">
+                  {b.name}<span className="text-[12px] font-semibold text-[var(--quiet)]">{b.n}</span>
                 </button>
               ))}
             </div>
@@ -259,18 +259,18 @@ function BoroughSheet({ name, homes, counts, focus, providers, onClose, onBoroug
           const lha = lhaCheck(p);
           return (
             <li key={p.id}>
-              <button type="button" onClick={() => onHome(p)} className="flex min-h-[56px] w-full items-center gap-2 px-4 py-2 text-left hover:bg-[var(--surface-2)]">
+              <button type="button" onClick={() => onHome(p)} className="flex min-h-[56px] w-full items-center gap-2 px-4 py-2 text-left hover:bg-[var(--soft)]">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-medium text-[var(--ink)]">{p.address_line}</span>
-                  <span className="block text-[13px] text-[var(--ink-muted)]">
-                    <strong className="text-[var(--ink)]">{rentShown(p)}</strong> · {p.property_type || 'Type not stated'}
+                  <span className="block truncate text-[14px] font-medium text-[var(--text)]">{p.address_line}</span>
+                  <span className="block text-[13px] text-[var(--quiet)]">
+                    <strong className="text-[var(--text)]">{rentShown(p)}</strong> · {p.property_type || 'Type not stated'}
                     {lha && lha.status !== 'unknown' && <> · <span className={lha.status === 'over' ? 'text-[var(--danger)]' : ''}>{lhaWords(lha)}</span></>}
                     {p.status === 'under_offer' && ' · Under offer'}
                     {p.not_ready_at && <span className="font-medium text-[var(--danger)]"> · Not ready</span>}
                   </span>
                 </span>
-                <span className="shrink-0 text-[12px] font-medium text-[var(--ink-muted)]"><ProviderTag look={lookOf(p, providers)} /></span>
-                <Icon name="chevronRight" size={16} className="shrink-0 text-[var(--ink-muted)]" />
+                <span className="shrink-0 text-[12px] font-medium text-[var(--quiet)]"><ProviderTag look={lookOf(p, providers)} /></span>
+                <Icon name="chevronRight" size={16} className="shrink-0 text-[var(--quiet)]" />
               </button>
             </li>
           );
@@ -292,28 +292,28 @@ function PlaceSheet({ properties, matches, providers, focus, onClose, onCard, ba
   const place = placeKey(properties[0]);
   const directions = (to: string, icon = false) => (
     <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to)}`} target="_blank" rel="noreferrer" aria-label="Directions" title="Directions"
-      className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)] ${icon ? 'w-10' : 'px-3'}`}>
+      className={`inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)] ${icon ? 'w-10' : 'px-3'}`}>
       <Icon name="route" size={15} />{!icon && 'Directions'}
     </a>
   );
   const open = (id: string, words: string) => (
     <button type="button" onClick={() => onCard(id)}
-      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 text-[13px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)]">
+      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md bg-[var(--action)] px-3 text-[13px] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)]">
       {words}<Icon name="arrowRight" size={15} />
     </button>
   );
-  const closeButton = <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={18} /></button>;
+  const closeButton = <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]"><Icon name="x" size={18} /></button>;
   return (
     <div className="flex flex-col">
       {back && (
-        <button type="button" onClick={onClose} className="flex min-h-[40px] items-center gap-1 border-b border-[var(--line)] px-3 text-left text-[13px] font-medium text-[var(--link)] hover:bg-[var(--surface-2)]">
+        <button type="button" onClick={onClose} className="flex min-h-[40px] items-center gap-1 border-b border-[var(--line)] px-3 text-left text-[13px] font-medium text-[var(--action)] hover:bg-[var(--soft)]">
           <Icon name="chevronLeft" size={15} />{back}
         </button>
       )}
       {many && (
-        <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-4 py-1.5">
-          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[var(--ink)]">
-            {properties.length} homes here<span className="font-normal text-[var(--ink-muted)]">{place ? ` · ${place}` : ''}{place && POSTCODE_PLACES[place.split(' ')[0]] ? `, ${POSTCODE_PLACES[place.split(' ')[0]]}` : ''}</span>
+        <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--card)] px-4 py-1.5">
+          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[var(--text)]">
+            {properties.length} homes here<span className="font-normal text-[var(--quiet)]">{place ? ` · ${place}` : ''}{place && POSTCODE_PLACES[place.split(' ')[0]] ? `, ${POSTCODE_PLACES[place.split(' ')[0]]}` : ''}</span>
           </span>
           {place && directions(place, true)}
           {closeButton}
@@ -328,15 +328,15 @@ function PlaceSheet({ properties, matches, providers, focus, onClose, onCard, ba
             <li key={p.id} className="flex flex-col gap-2 px-4 py-3">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-semibold leading-snug text-[var(--ink)]">{p.address_line}</div>
-                  <div className="mt-0.5 text-[14px] text-[var(--ink)]">
-                    <strong>{rentShown(p)}</strong> <span className="text-[var(--ink-muted)]">· {p.property_type || 'Type not stated'}{p.available_from ? ` · free ${shortDate(p.available_from)}` : ''}</span>
+                  <div className="text-[15px] font-semibold leading-snug text-[var(--text)]">{p.address_line}</div>
+                  <div className="mt-0.5 text-[14px] text-[var(--text)]">
+                    <strong>{rentShown(p)}</strong> <span className="text-[var(--quiet)]">· {p.property_type || 'Type not stated'}{p.available_from ? ` · free ${shortDate(p.available_from)}` : ''}</span>
                   </div>
                 </div>
                 {many ? open(p.id, 'Open') : closeButton}
               </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--ink-muted)]">
-                <span className={`inline-flex rounded px-1.5 py-0.5 text-[12px] font-semibold ${lha?.status === 'over' ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : lha ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--chip-bg)] text-[var(--chip-fg)]'}`}>{lha ? lhaWords(lha) : 'LHA not worked out'}</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--quiet)]">
+                <span className={`inline-flex rounded px-1.5 py-0.5 text-[12px] font-semibold ${lha?.status === 'over' ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : lha ? 'bg-[var(--soft)] text-[var(--text)]' : 'bg-[var(--soft)] text-[var(--text)]'}`}>{lha ? lhaWords(lha) : 'LHA not worked out'}</span>
                 <ProviderTag look={lookOf(p, providers)} long />
                 {p.status === 'void' && availabilityOf(p) !== 'confirmed' && <span className="keel-due">Not confirmed for {daysSinceConfirmed(p)} days</span>}
                 {p.not_ready_at && <span className="font-semibold text-[var(--danger)]">Not ready to send{p.not_ready_note ? `: ${p.not_ready_note}` : ''}</span>}
@@ -345,8 +345,8 @@ function PlaceSheet({ properties, matches, providers, focus, onClose, onCard, ba
                 {open(p.id, 'Open the home')}
                 {directions([p.address_line, p.postcode].filter(Boolean).join(', '))}
                 {!focus && best && (
-                  <span className="min-w-0 text-[13px] text-[var(--ink-muted)]">
-                    Suits {fits.length === 1 ? '' : `${fits.length}, best `}<Link to={`/applicants/${best.id}`} className="font-medium text-[var(--link)] hover:underline">{fits.length === 1 ? best.full_name : firstName(best)}</Link>
+                  <span className="min-w-0 text-[13px] text-[var(--quiet)]">
+                    Suits {fits.length === 1 ? '' : `${fits.length}, best `}<Link to={`/applicants/${best.id}`} className="font-medium text-[var(--action)] hover:underline">{fits.length === 1 ? best.full_name : firstName(best)}</Link>
                   </span>
                 )}
               </div>}
@@ -363,21 +363,21 @@ function OfficeSheet({ office, homes, where, only, onOnly, onClose }: {
   office: Office; homes: number; where: string | null; only: boolean; onOnly: (key: string | null) => void; onClose: () => void;
 }) {
   const p = office.provider;
-  const link = 'inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]';
+  const link = 'inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)]';
   return (
     <div className="flex flex-col gap-2 px-4 py-3">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="m-0 text-[15px] font-semibold leading-snug text-[var(--ink)]"><ProviderTag look={office.look} long /></h2>
-          <div className="mt-0.5 text-[14px] text-[var(--ink)]">{office.address}</div>
-          <div className="text-[13px] text-[var(--ink-muted)]">Their office{p.contact_first_name ? ` · ask for ${p.contact_first_name}` : ''} · {homes} {homes === 1 ? 'home' : 'homes'} shown{where ? ` in ${where}` : ''}</div>
+          <h2 className="m-0 text-[15px] font-semibold leading-snug text-[var(--text)]"><ProviderTag look={office.look} long /></h2>
+          <div className="mt-0.5 text-[14px] text-[var(--text)]">{office.address}</div>
+          <div className="text-[13px] text-[var(--quiet)]">Their office{p.contact_first_name ? ` · ask for ${p.contact_first_name}` : ''} · {homes} {homes === 1 ? 'home' : 'homes'} shown{where ? ` in ${where}` : ''}</div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={18} /></button>
+        <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]"><Icon name="x" size={18} /></button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {(homes > 0 || only) && (
           <button type="button" onClick={() => onOnly(only ? null : p.id)}
-            className="inline-flex min-h-[40px] shrink-0 items-center rounded-md bg-[var(--accent)] px-3 text-[13px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)]">
+            className="inline-flex min-h-[40px] shrink-0 items-center rounded-md bg-[var(--action)] px-3 text-[13px] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)]">
             {only ? 'Show everyone\'s homes' : `Only ${office.look.tag}'s homes`}
           </button>
         )}
@@ -393,15 +393,15 @@ function OfficeSheet({ office, homes, where, only, onOnly, onClose }: {
 function CouncilSheet({ place, onClose, onMore }: { place: OfficerPlace; onClose: () => void; onMore: () => void }) {
   return (
     <div className="flex flex-col">
-      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-4 py-2">
-        <Icon name="users" size={16} className="text-[var(--accent-ink)]" />
-        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--ink-muted)]">
+      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--card)] px-4 py-2">
+        <Icon name="users" size={16} className="text-[var(--text)]" />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--quiet)]">
           {place.council} · {place.officers.length} {place.officers.length === 1 ? 'officer' : 'officers'}, {place.sendable} can be emailed
         </span>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]"><Icon name="x" size={18} /></button>
+        <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]"><Icon name="x" size={18} /></button>
       </div>
       <OfficerList place={place} />
-      <div className="px-4 pb-3"><button type="button" onClick={onMore} className="min-h-[40px] text-[13px] text-[var(--link)] hover:underline">Show under the map</button></div>
+      <div className="px-4 pb-3"><button type="button" onClick={onMore} className="min-h-[40px] text-[13px] text-[var(--action)] hover:underline">Show under the map</button></div>
     </div>
   );
 }
@@ -411,9 +411,9 @@ function CouncilOfficers({ place }: { place: OfficerPlace }) {
   const n = place.officers.length;
   return (
     <Card>
-      <CardHeader icon="users" title={`${place.focus === 0 ? '★ ' : ''}${place.council}`} help="officers"
+      <CardHeader title={`${place.focus === 0 ? '★ ' : ''}${place.council}`} help="officers"
         sub={`${n} housing ${n === 1 ? 'officer' : 'officers'}, ${place.sendable} can be emailed`}>
-        <Link to="/councils?tab=officers" className="text-[13px] text-[var(--link)] hover:underline">Open Councils</Link>
+        <Link to="/councils?tab=officers" className="text-[13px] text-[var(--action)] hover:underline">Open Councils</Link>
       </CardHeader>
       <OfficerList place={place} />
     </Card>
@@ -428,13 +428,13 @@ function OfficerList({ place }: { place: OfficerPlace }) {
           <li key={o.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
             <div className="min-w-0 flex-1 basis-[220px]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[15px] font-medium text-[var(--ink)]">{o.name}</span>
+                <span className="text-[15px] font-medium text-[var(--text)]">{o.name}</span>
                 <span className="rounded px-1.5 py-0.5 text-[12px] font-semibold"
-                  style={o.sendable ? { background: 'var(--accent-soft)', color: 'var(--accent-ink)' } : { background: 'var(--chip-bg)', color: 'var(--chip-fg)' }}>
+                  style={o.sendable ? { background: 'var(--soft)', color: 'var(--good)' } : { background: 'var(--soft)', color: 'var(--text)' }}>
                   {o.words}
                 </span>
               </div>
-              <div className="text-[13px] text-[var(--ink-muted)]">
+              <div className="text-[13px] text-[var(--quiet)]">
                 {[
                   o.clients ? `${o.clients} ${o.clients === 1 ? 'client' : 'clients'} referred${o.active ? `, ${o.active} still being housed` : ''}` : 'No clients referred yet',
                   o.lastSent ? `last sent ${shortDate(o.lastSent)}` : null,
@@ -444,13 +444,13 @@ function OfficerList({ place }: { place: OfficerPlace }) {
             {/* nobody who left is called or written to; nor is a bounced address */}
             {o.phone && o.status !== 'left' && (
               <a href={`tel:${o.phone}`} aria-label={`Call ${o.name}`} title={`Call ${o.name} (${o.phone})`}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-[var(--line)] text-[var(--ink-muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]">
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-[var(--line)] text-[var(--quiet)] hover:border-[var(--edge)] hover:text-[var(--text)]">
                 <Icon name="phone" size={15} />
               </a>
             )}
             {o.email && o.status !== 'left' && o.status !== 'bounced' && (
               <a href={`mailto:${o.email}`} aria-label={`Email ${o.name}`} title={`Email ${o.name} (${o.email})`}
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-[var(--line)] text-[var(--ink-muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]">
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-[var(--line)] text-[var(--quiet)] hover:border-[var(--edge)] hover:text-[var(--text)]">
                 <Icon name="mail" size={15} />
               </a>
             )}

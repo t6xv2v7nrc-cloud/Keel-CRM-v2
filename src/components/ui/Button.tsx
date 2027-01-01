@@ -4,16 +4,16 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'brass';
 
 const styles: Record<Variant, string> = {
   primary:
-    'bg-[var(--accent)] text-[var(--on-accent)] border border-[var(--accent)] hover:bg-[var(--accent-strong)] hover:border-[var(--accent-strong)]',
+    'bg-[var(--action)] text-[var(--on-action)] border border-[var(--action)] hover:bg-[var(--action-hover)] hover:border-[var(--action-hover)]',
   secondary:
-    'bg-[var(--surface)] text-[var(--ink)] border border-[var(--line-strong)] hover:border-[var(--accent)]',
+    'bg-[var(--card)] text-[var(--action)] border border-[var(--edge)] hover:border-[var(--action)]',
   ghost:
-    'bg-transparent text-[var(--ink-muted)] border border-transparent hover:text-[var(--ink)] hover:border-[var(--line)]',
+    'bg-transparent text-[var(--action)] border border-transparent hover:bg-[var(--soft)]',
   danger:
     'bg-transparent text-[var(--danger)] border border-[var(--danger)] hover:bg-[var(--danger-soft)]',
   // same as primary now there is one accent; kept so existing call sites work
   brass:
-    'bg-[var(--accent)] text-[var(--on-accent)] border border-[var(--accent)] hover:bg-[var(--accent-strong)] hover:border-[var(--accent-strong)]',
+    'bg-[var(--action)] text-[var(--on-action)] border border-[var(--action)] hover:bg-[var(--action-hover)] hover:border-[var(--action-hover)]',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -22,8 +22,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   busy?: boolean;
 }
 
-/** Buttons say what they do ("Confirm and update [client]", not "Submit"). They lift a little under the pointer, give
- *  under a press (index.css), and spin while busy. */
+/** Buttons say what they do ("Confirm and update [client]", not "Submit"). Blue is what you can press: one filled button a page, the
+ *  next thing to do; the rest are outlined. They give under a press (index.css) and spin while busy. */
 // A size given in className (a small button's "min-h-0 px-3 py-1.5 text-[13px]") replaces the standard one rather than
 // fighting it, which the stylesheet's order would otherwise decide. Small buttons are 44px tall on touch screens.
 const SIZE: Array<[RegExp, string]> = [
@@ -33,10 +33,9 @@ const sizeFor = (className: string) => SIZE.map(([given, standard]) => (given.te
   + (/(^|\s)min-h-/.test(className) ? ' pointer-coarse:min-h-[44px]' : '');
 
 export function Button({ variant = 'secondary', className = '', busy = false, disabled, children, ...rest }: ButtonProps) {
-  const lifts = variant === 'primary' || variant === 'secondary' || variant === 'brass';
   return (
     <button
-      className={`inline-flex ${sizeFor(className)} cursor-pointer items-center justify-center gap-2 font-medium transition-all duration-200 ease-[var(--ease-out)] disabled:cursor-not-allowed disabled:opacity-40 rounded-md ${lifts ? 'enabled:hover:-translate-y-px' : ''} ${styles[variant]} ${className}`}
+      className={`inline-flex ${sizeFor(className)} cursor-pointer items-center justify-center gap-2 font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 rounded-md ${styles[variant]} ${className}`}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       {...rest}

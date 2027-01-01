@@ -15,13 +15,13 @@ import type { Property } from '../../lib/types';
 // Keel Mailer. The composer itself is MailerPage.tsx.
 
 export const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-export const tick = 'mt-[3px] h-4 w-4 shrink-0 accent-[var(--accent)]';
+export const tick = 'mt-[3px] h-4 w-4 shrink-0 accent-[var(--action)]';
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // "On leave until 20 Nov 2026" reads "on leave until 20 Nov 2026" mid-sentence: only the first letter drops
 export const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export const TONES = {
-  chip: { background: 'var(--chip-bg)', color: 'var(--chip-fg)' },
-  good: { background: 'var(--good-bg)', color: 'var(--good-fg)' },
+  chip: { background: 'var(--soft)', color: 'var(--text)' },
+  good: { background: 'var(--soft)', color: 'var(--good)' },
   danger: { background: 'var(--danger-soft)', color: 'var(--danger)' },
 } as const;
 
@@ -39,18 +39,18 @@ export function BeforeYouSend({ why, missing }: { why: string | null; missing: s
       {why && (
         <li className="flex items-start gap-2.5 text-[14px]">
           <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}><Icon name="x" size={12} strokeWidth={3} /></span>
-          <span className="min-w-0 text-[var(--ink)]">
+          <span className="min-w-0 text-[var(--text)]">
             <strong className="font-semibold">Load the gov.uk LHA rates.</strong> Nothing can be sent until then, so an email never quotes the built-in figures.{' '}
-            <Link to="/settings?tab=team#lha" className="font-medium text-[var(--link)] hover:underline">Team settings, LHA rates</Link>
+            <Link to="/settings?tab=team#lha" className="font-medium text-[var(--action)] hover:underline">Team settings, LHA rates</Link>
           </span>
         </li>
       )}
       {missing.length > 0 && (
         <li className="flex items-start gap-2.5 text-[14px]">
           <Icon name="alert" size={16} className="keel-mark mt-0.5" />
-          <span className="min-w-0 text-[var(--ink)]">
+          <span className="min-w-0 text-[var(--text)]">
             <strong className="font-semibold">Business details for the footer.</strong> Still to add: {missing.join(', ')}. Emails go without them until then.{' '}
-            <Link to="/settings?tab=team#business" className="font-medium text-[var(--link)] hover:underline">Business details</Link>
+            <Link to="/settings?tab=team#business" className="font-medium text-[var(--action)] hover:underline">Business details</Link>
           </span>
         </li>
       )}
@@ -59,9 +59,9 @@ export function BeforeYouSend({ why, missing }: { why: string | null; missing: s
   const sub = why ? 'Nothing can be sent yet' : `${plural(missing.length, 'detail')} to add`;
   // the LHA rates hold everything back, so that card stays open; the footer alone can be folded away
   return why ? (
-    <Card><CardHeader icon="flag" title="Before you send" sub={sub} />{items}</Card>
+    <Card><CardHeader title="Before you send" sub={sub} />{items}</Card>
   ) : (
-    <Card fold="mailer.before" startsFolded><CardHeader icon="flag" title="Before you send" sub={sub} />{items}</Card>
+    <Card fold="mailer.before" startsFolded><CardHeader title="Before you send" sub={sub} />{items}</Card>
   );
 }
 
@@ -83,7 +83,7 @@ export function WhatsAppVersion({ kind, to, off, subject, text, properties, disa
     { to: who.map(({ officer, number }) => ({ officer, address: `+${number}` })), kind, subject, properties, channel: 'whatsapp' },
     { onSuccess: () => setDone((d) => new Set(d).add(key)), onError: (e) => toast((e as Error).message, 'danger') },
   );
-  const link = 'inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-1.5 text-[14px] font-medium text-[var(--accent-ink)] hover:border-[var(--accent)]';
+  const link = 'inline-flex items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 py-1.5 text-[14px] font-medium text-[var(--action)] hover:border-[var(--action)]';
   // copied to paste into a chat or group: noted on the properties like Pick a chat or group
   const copy = async () => {
     const ok = await copyText(group);
@@ -93,16 +93,16 @@ export function WhatsAppVersion({ kind, to, off, subject, text, properties, disa
   };
 
   return (
-    <div className="mt-1 flex flex-col gap-2 rounded-md border border-[var(--line)] bg-[var(--surface)]">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex items-center gap-2 px-3 py-2.5 text-left text-[14px] font-medium text-[var(--ink)]">
-        <Icon name="chat" size={15} className="text-[var(--accent)]" />Or send it on WhatsApp
-        <span className="ml-auto flex items-center gap-1 text-[13px] font-normal text-[var(--ink-muted)]">
+    <div className="mt-1 flex flex-col gap-2 rounded-md border border-[var(--line)] bg-[var(--card)]">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex items-center gap-2 px-3 py-2.5 text-left text-[14px] font-medium text-[var(--text)]">
+        <Icon name="chat" size={15} className="text-[var(--quiet)]" />Or send it on WhatsApp
+        <span className="ml-auto flex items-center gap-1 text-[13px] font-normal text-[var(--quiet)]">
           {people.length > 0 && <span className="hidden sm:inline">{people.length} with a mobile</span>}<Icon name="chevronDown" size={14} className={open ? 'rotate-180' : ''} />
         </span>
       </button>
       {open && (
         <div className="flex flex-col gap-2 border-t border-[var(--line)] px-3 pb-3 pt-2">
-          <div className="max-h-[220px] overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-[var(--surface-2)] px-3 py-2 text-[13px] leading-relaxed text-[var(--ink)]">{group}</div>
+          <div className="max-h-[220px] overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-[var(--soft)] px-3 py-2 text-[13px] leading-relaxed text-[var(--text)]">{group}</div>
           <div className="flex flex-wrap gap-2">
             {people.map(({ officer, number }) => {
               const key = String(officer.id);
@@ -121,10 +121,10 @@ export function WhatsAppVersion({ kind, to, off, subject, text, properties, disa
             <Button className={small} onClick={copy}><Icon name={done.has('copy') ? 'check' : 'file'} size={14} />Copy the message</Button>
           </div>
           {group.length > 3000 && (
-            <p className="m-0 text-[12px] text-[var(--ink-muted)]">A long message: if WhatsApp opens without it, copy it and paste it into the chat.</p>
+            <p className="m-0 text-[12px] text-[var(--quiet)]">A long message: if WhatsApp opens without it, copy it and paste it into the chat.</p>
           )}
-          {wa.left.length > 0 && <p className="m-0 text-[12px] text-[var(--ink-muted)]">Not on WhatsApp from here: {wa.left.map(({ officer, why }) => `${officer.name ?? 'Officer'} (${lower(why)})`).join(', ')}.</p>}
-          <p className="m-0 text-[12px] text-[var(--ink-muted)]">Each officer you open it for is recorded as sent to, like the email. A chat or group you pick, or a copy, is noted on the properties.</p>
+          {wa.left.length > 0 && <p className="m-0 text-[12px] text-[var(--quiet)]">Not on WhatsApp from here: {wa.left.map(({ officer, why }) => `${officer.name ?? 'Officer'} (${lower(why)})`).join(', ')}.</p>}
+          <p className="m-0 text-[12px] text-[var(--quiet)]">Each officer you open it for is recorded as sent to, like the email. A chat or group you pick, or a copy, is noted on the properties.</p>
         </div>
       )}
     </div>
@@ -144,9 +144,9 @@ export function OldMailer({ list, canSend, mailing }: { list: Sendable[]; canSen
   };
   return (
     <Card fold="mailer.old" startsFolded>
-      <CardHeader icon="file" title="Still using the old Keel Mailer?" sub="Copy a clean list for its Restore box" />
+      <CardHeader title="Still using the old Keel Mailer?" sub="Copy a clean list for its Restore box" />
       <div className="flex flex-col gap-3 px-5 py-4">
-        <p className="m-0 text-[14px] text-[var(--ink)]">
+        <p className="m-0 text-[14px] text-[var(--text)]">
           Sending from here is the safe way: Keel checks every property and every address as it writes the email. If you still use the separate Keel Mailer, this copies only the properties ready to send and the officers who can be emailed, for its Restore data box.
         </p>
         <p className="keel-note m-0 text-[13px]">
@@ -154,7 +154,7 @@ export function OldMailer({ list, canSend, mailing }: { list: Sendable[]; canSen
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button className={small} disabled={!canSend || ok.length === 0} onClick={copy}><Icon name="file" size={14} />Copy for the Keel Mailer</Button>
-          <span className="text-[13px] text-[var(--ink-muted)]">{plural(ok.length, 'property', 'properties')}, {plural(mailing.addresses.length, 'address', 'addresses')}</span>
+          <span className="text-[13px] text-[var(--quiet)]">{plural(ok.length, 'property', 'properties')}, {plural(mailing.addresses.length, 'address', 'addresses')}</span>
         </div>
       </div>
     </Card>
