@@ -48,7 +48,7 @@ check('the clip is in the page\'s own measure', clipOf([[10, 20], [30.04, 40]], 
 // ── the lines ─────────────────────────────────────────────────────
 const drawn = (p: number, lines: number) => {
   const strokes: Array<{ ink: string; width: number; alpha: number }> = [];
-  const x = { clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() { strokes.push({ ink: String(x.strokeStyle), width: x.lineWidth, alpha: x.globalAlpha }); }, strokeStyle: '', lineWidth: 0, globalAlpha: 1, lineJoin: '' };
+  const x = { clearRect() {}, beginPath() {}, moveTo() {}, quadraticCurveTo() {}, stroke() { strokes.push({ ink: String(x.strokeStyle), width: x.lineWidth, alpha: x.globalAlpha }); }, strokeStyle: '', lineWidth: 0, globalAlpha: 1, lineJoin: '' };
   flowLines(x as unknown as CanvasRenderingContext2D, 390, 844, { cx: 195, cy: 814, r: 600, k: 1, p }, { blue: 'blue', black: 'black', green: 'green' }, lines);
   return strokes;
 };
@@ -63,7 +63,7 @@ check('never drawn more than twice as sharp as it needs', sharpness(LINES, 3) ==
 check('the time never changes with the device', (play.match(/FLOW_MS/g) ?? []).length >= 2 && !/FLOW_MS \*/.test(play));
 
 // ── what it may not do ────────────────────────────────────────────
-check('one canvas, made once and hidden when idle', (pages.match(/<canvas/g) ?? []).length === 1 && /<canvas ref=\{lines\} aria-hidden hidden/.test(pages) && !/createElement\('canvas'\)/.test(play));
+check('one canvas, made once and hidden when idle', (play.match(/createElement\('canvas'\)/g) ?? []).length === 1 && /if \(!canvas\) \{/.test(play) && /on\.hidden = true/.test(play) && !/<canvas/.test(pages));
 const css = src('src/index.css');
 check('it is never in the way of a tap', /\.keel-flow \{[^}]*pointer-events: none;/.test(css));
 check('it is under the top bar and the dock, which do not move', /\.keel-flow \{[^}]*z-index: 20;/.test(css));

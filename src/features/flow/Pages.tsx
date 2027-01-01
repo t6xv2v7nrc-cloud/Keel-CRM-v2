@@ -21,13 +21,13 @@ export function Pages({ screens }: { screens: (l: Location) => ReactNode }) {
     const moved = view.now.pathname !== location.pathname, flowed = moved && !!askedFor(location.pathname);
     setView(moved ? { now: location, leaving: flowed ? view.now : null, flowed } : { ...view, now: location });
   }
-  const page = useRef<HTMLDivElement>(null), old = useRef<HTMLDivElement>(null), lines = useRef<HTMLCanvasElement>(null);
+  const page = useRef<HTMLDivElement>(null), old = useRef<HTMLDivElement>(null);
   const over = useCallback(() => setView((v) => (v.leaving ? { ...v, leaving: null } : v)), []);
   useLayoutEffect(() => holdPages(() => page.current), []);
   const { leaving } = view;
   useLayoutEffect(() => {
     if (!leaving) return;
-    return play({ page: page.current, old: old.current, canvas: lines.current, to: view.now.pathname, over });
+    return play({ page: page.current, old: old.current, to: view.now.pathname, over });
   }, [leaving, view.now.pathname, over]);
 
   return (
@@ -40,7 +40,6 @@ export function Pages({ screens }: { screens: (l: Location) => ReactNode }) {
           <Screen location={leaving} screens={screens} fixed />
         </div>
       )}
-      <canvas ref={lines} aria-hidden hidden className="keel-flow" />
     </>
   );
 }

@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Icon } from '../../components/ui';
+import { Drawing, Icon } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import type { Notice, NoticeKind } from '../../lib/notifications';
 import { timeAgo } from '../../lib/format';
+import { useMoment } from '../../lib/momentNow';
+import type { Moment } from '../../lib/moments';
 import { useNotices } from './useNotices';
 
 const ICON: Record<NoticeKind, IconName> = {
   bin: 'inbox', reply: 'mail', outcome: 'mail', record: 'clock', viewing: 'calendar', steps: 'flag', overdue: 'pound',
   officer_email: 'mail', email: 'chat', ice: 'clock', hot: 'bolt', task: 'check', paid: 'pound',
 };
+
+/** What is drawn in its pop-up, once (moments.ts): someone new in the Bin. */
+const DRAWN: Partial<Record<NoticeKind, Moment>> = { bin: 'client' };
 
 /** The bell in the top bar: how many things need you, and the list. New ones pop up briefly while you work. */
 export function Notifications() {
@@ -118,13 +123,16 @@ export function Notifications() {
 /** One pop-up, gone by itself after five seconds (each on its own clock, so several never queue up). */
 function Pop({ notice: n, onOpen, onGone }: { notice: Notice; onOpen: () => void; onGone: (id: string) => void }) {
   useEffect(() => { const t = setTimeout(() => onGone(n.id), 5000); return () => clearTimeout(t); }, [n.id, onGone]);
+  const draw = DRAWN[n.kind] ?? null, how = useMoment(draw);
   return (
     <div className="pointer-events-auto flex items-start gap-3 keel-float rounded-xl p-3"
       style={{ animation: 'keel-slide-in var(--dur-slow) var(--ease-spring) both' }}>
-      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded ${n.urgent ? 'text-[var(--late)]' : 'bg-[var(--soft)] text-[var(--text)]'}`}>
-        <Icon name={ICON[n.kind]} size={15} />
-      </span>
-      <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
+      {draw && how ? <Drawing moment={draw} how={how} className="-my-1 w-[96px]" /> : (
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded ${n.urgent ? 'text-[var(--late)]' : 'bg-[var(--soft)] text-[var(--text)]'}`}>
+          <Icon name={ICON[n.kind]} size={15} />
+        </span>
+      )}
+      <button type="button" onClick={onOpen} className={`min-w-0 flex-1 text-left ${draw && how ? 'self-center' : ''}`}>
         <span className="block text-[14px] font-semibold leading-snug text-[var(--text)]">{n.title}</span>
         {n.detail && <span className="mt-0.5 block truncate text-[13px] text-[var(--quiet)]">{n.detail}</span>}
       </button>

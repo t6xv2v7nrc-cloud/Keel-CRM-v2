@@ -45,6 +45,15 @@ export interface Inks { blue: string; black: string; green: string }
 /** mostly blue ink, some black, a little green */
 const order = (i: Inks) => [i.blue, i.black, i.blue, i.green];
 
+/** One line through all its points, curved from the middle of one step to the middle of the next: no corners however big it gets. */
+function smooth(x: CanvasRenderingContext2D, points: readonly Point[]) {
+  x.moveTo((points[0][0] + points[1][0]) / 2, (points[0][1] + points[1][1]) / 2);
+  for (let i = 1; i < points.length; i += 1) {
+    const at = points[i], to = points[i + 1] ?? points[1]; // the last point is the first again
+    x.quadraticCurveTo(at[0], at[1], (at[0] + to[0]) / 2, (at[1] + to[1]) / 2);
+  }
+}
+
 /** The contour lines, drawn on a clear canvas: gaps widen as they trail behind the edge, every fourth is thick, and they fade
  *  over the last third. */
 export function flowLines(x: CanvasRenderingContext2D, w: number, h: number, at: { cx: number; cy: number; r: number; k: number; p: number }, inks: Inks, lines = LINES) {
@@ -61,7 +70,7 @@ export function flowLines(x: CanvasRenderingContext2D, w: number, h: number, at:
     x.strokeStyle = ink[m % 4];
     x.lineWidth = m % 4 === 0 ? 3 : 1.3;
     x.beginPath();
-    outline(cx, cy, q, k - n * 0.07).forEach((v, i) => (i ? x.lineTo(v[0], v[1]) : x.moveTo(v[0], v[1])));
+    smooth(x, outline(cx, cy, q, k - n * 0.07));
     x.stroke();
   }
   x.globalAlpha = 1;

@@ -44,7 +44,7 @@ export function useMoment(moment: Moment | null, shown = false): How | null {
     const how = moment && (shown ? asShown(moment) : playsNow(moment));
     if (!moment || !how) return;
     const id = take(moment);
-    setMine({ id, how });
+    setMine({ id, how }); // eslint-disable-line react-hooks/set-state-in-effect -- the floor is only known once it is on the page
     return () => leave(id);
   }, [moment, shown]);
   const has = useSyncExternalStore(watch, () => floor?.id ?? null);

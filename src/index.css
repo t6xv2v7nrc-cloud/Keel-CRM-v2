@@ -282,6 +282,9 @@ h1, h2, h3 { font-family: var(--font-display); }
 @keyframes keel-slide-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @keyframes keel-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes keel-bump { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes keel-draw { from { stroke-dashoffset: 1; opacity: 0; } 3% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes keel-wave { to { transform: rotate(-13deg); } }
+@keyframes keel-sail { from { transform: translate(-52px, 3px) rotate(-3deg); } 50% { transform: translate(-20px, -2px) rotate(2deg); } to { transform: none; } }
 @keyframes keel-new-pop { from { transform: scale(0.3); } 60% { transform: scale(1.3); } to { transform: scale(1); } }
 @keyframes keel-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(7deg); } 80% { transform: rotate(-4deg); } }
 @keyframes keel-spin { to { transform: rotate(360deg); } }
@@ -315,6 +318,15 @@ h1, h2, h3 { font-family: var(--font-display); }
 .keel-page.is-flowed { animation: none; }
 .keel-flow { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; pointer-events: none; }
 .keel-flow[hidden] { display: none; }
+.keel-flow.is-over { z-index: 961; }  /* behind the banknote, over everything else but the toasts (MoneyInScreen.tsx) */
+/* the pen moments (ui/Drawing.tsx): each stroke is drawn once, in its turn (--w) and for as long as a hand takes (--d) */
+.keel-ink { display: block; flex-shrink: 0; height: auto; overflow: visible; }
+.keel-ink path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.keel-stroke { stroke-dasharray: 1 1; animation: keel-draw var(--d) var(--w) cubic-bezier(0.5, 0.1, 0.4, 1) both; }
+.keel-ink-new { transform-box: fill-box; transform-origin: center; animation: keel-new-pop 450ms var(--w) cubic-bezier(0.3, 1.7, 0.5, 1) both; }
+.keel-ink-wave { transform-origin: 118px 92px; animation: keel-wave 450ms var(--w) ease-in-out 4 alternate; }
+.keel-ink-sail { animation: keel-sail 2600ms var(--w) ease-in-out both; }
+.keel-ink.is-finished * { animation: none; }
 /* a map gone full screen has the whole screen */
 .keel-map-full .keel-bar { display: none; }
 .keel-rise { animation: keel-rise var(--dur-slow) var(--ease-out) both; }
@@ -375,6 +387,7 @@ div:first-child > .keel-unit { border-top: 0; padding-top: 4px; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  .keel-ink * { animation: none !important; }  /* a drawing is simply there, finished */
 }
 
 /* An invoice reads like paper in either theme, on screen and when printed, in the colours it has always had. */

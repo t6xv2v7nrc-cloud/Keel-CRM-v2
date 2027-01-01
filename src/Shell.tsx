@@ -28,6 +28,7 @@ import { showGettingStarted, WhatsNewPage } from './features/guide/Guide';
 import { useMoreItems } from './features/more/useMoreItems';
 import { MAIN, menuFresh, menuTotal, placeAt } from './lib/places';
 import { Logo } from './components/Logo';
+import { MoneyInScreen } from './features/flow/MoneyInScreen';
 import { Pages } from './features/flow/Pages';
 import { flowFrom } from './features/flow/flowPlay';
 import { setMovement } from './lib/momentNow';
@@ -192,6 +193,7 @@ export default function Shell() {
       <ViewingChangeHost />
       <StageAskHost />
       <AskInfoHost />
+      <MoneyInScreen />
     </div>
     </NoticesProvider>
   );

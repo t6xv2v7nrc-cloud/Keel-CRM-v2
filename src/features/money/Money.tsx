@@ -16,6 +16,7 @@ import {
   STATUS_LABEL, STATUSES, totals, usualFee,
 } from '../../lib/money';
 import type { MoneyStep, ReceivableDraft } from '../../lib/money';
+import { moneyIn } from '../../lib/momentNow';
 import { DEAL_LABEL, shortAddress } from '../../lib/progress';
 import { councilOf } from '../../lib/search';
 import { waLink } from '../../lib/whatsapp';
@@ -65,9 +66,13 @@ export function useMoneyActions(r: Receivable, provider: Provider | null, client
   const save = useSaveReceivable();
   const { myName } = usePeople();
   const { toast } = useToast();
+  const { partOf } = useKeelParts();
   const set = (status: ReceivableStatus, extra: Partial<Receivable> = {}, done = STATUS_LABEL[status]) =>
     save.mutate({ draft: { ...r, ...extra, status }, was: r }, {
-      onSuccess: () => toast(`${KIND_LABEL[r.kind]} from ${r.payer}: ${done.toLowerCase()}`, 'success'),
+      onSuccess: () => {
+        toast(`${KIND_LABEL[r.kind]} from ${r.payer}: ${done.toLowerCase()}`, 'success');
+        if (status === 'paid' && r.status !== 'paid') moneyIn(partOf(r).keel);
+      },
       onError: (e) => toast((e as Error).message, 'danger'),
     });
   const signedUp = () => {
@@ -239,6 +244,7 @@ export function ReceivableForm({ initial, was = null, council, onDone }: { initi
   const save = useSaveReceivable();
   const remove = useDeleteReceivable();
   const { toast } = useToast();
+  const { partOf } = useKeelParts();
   const [d, setD] = useState<ReceivableDraft>(initial);
   const [dueByHand, setDueByHand] = useState(Boolean(was)); // an existing due date is left alone unless what it counts from changes
   // an incentive that came with a housing officer's referral is owed on sign up; any other is claimed from the council
@@ -279,7 +285,11 @@ export function ReceivableForm({ initial, was = null, council, onDone }: { initi
   };
 
   const submit = () => save.mutate({ draft: d, was }, {
-    onSuccess: () => { toast(was ? 'Saved' : `${KIND_LABEL[d.kind]} added to Finances`, 'success'); onDone(); },
+    onSuccess: () => {
+      toast(was ? 'Saved' : `${KIND_LABEL[d.kind]} added to Finances`, 'success');
+      if (was && was.status !== 'paid' && d.status === 'paid') moneyIn(partOf({ ...was, ...d }).keel);
+      onDone();
+    },
     onError: (e) => toast((e as Error).message, 'danger'),
   });
 

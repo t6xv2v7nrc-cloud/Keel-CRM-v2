@@ -17,6 +17,7 @@ export type { IconName } from './Icon';
 export { Avatar, CountUp, DayBars, Donut, Empty, Legend, Meter, PageHeader, PageSkeleton, Sparkline, StatTile, UpdateNote, UrgentChip } from './Visuals';
 export type { DayBar, Slice } from './Visuals';
 export { Help, PageHelp } from './Help';
+export { Drawing } from './Drawing';
 export { PenBoat, PenBox, PenPicture, PenRing, PenRule, PenUnderline } from './Pen';
 export type { Ink } from './Pen';
 export { Tabs, WordSelect } from './Tabs';
