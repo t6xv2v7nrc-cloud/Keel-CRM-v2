@@ -38,23 +38,25 @@ export function Avatar({ name, size = 36, accent = false, colour = null }: { nam
 
 /** Every page's title: on the same starting line, with no icon before it, a pen line under it, the page's buttons and its
  *  one "?" at the far end. `after` sits beside the title (a star, a tag). */
-export function PageHeader({ title, sub, help, tip, children, after, above }: {
+export function PageHeader({ title, sub, help, tip, children, after, above, instead }: {
   title: string; sub?: ReactNode; help?: HelpTopic; tip?: TipId; children?: ReactNode; after?: ReactNode; above?: ReactNode;
+  /** on a phone, when one part of the page has the screen to itself (an open bucket): its name, its line and the way back */
+  instead?: { title: string; sub?: ReactNode; above: ReactNode };
 }) {
   return (
     <header className="flex flex-col gap-1">
-      {above}
+      {above}{instead && <div className="sm:hidden">{instead.above}</div>}
       <div className="keel-head">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 [grid-area:title]">
           <div className="min-w-0">
-            <h1 className="m-0 -ml-px text-[30px] font-bold leading-[1.15] text-[var(--text)] [overflow-wrap:anywhere] lg:text-[36px]">{title}</h1>
+            <h1 className="m-0 -ml-px text-[30px] font-bold leading-[1.15] text-[var(--text)] [overflow-wrap:anywhere] lg:text-[36px]">{instead ? <><span className="max-sm:hidden">{title}</span><span className="sm:hidden">{instead.title}</span></> : title}</h1>
             <PenUnderline className="mt-0.5" />
           </div>
           {after}
         </div>
         <div className="pt-1 [grid-area:help] lg:pt-1.5"><PageHelp topic={help} tip={tip} title={title} /></div>
-        {sub && <div className="mt-1.5 text-[15px] leading-snug text-[var(--quiet)] [grid-area:sub]">{sub}</div>}
-        {children && <div className="flex flex-wrap items-center gap-2.5 [grid-area:acts]">{children}</div>}
+        {(sub || instead?.sub) && <div className="mt-1.5 text-[15px] leading-snug text-[var(--quiet)] [grid-area:sub]">{instead ? <><div className="max-sm:hidden">{sub}</div><div className="sm:hidden">{instead.sub}</div></> : sub}</div>}
+        {children && <div className={`flex flex-wrap items-center gap-2.5 [grid-area:acts] ${instead ? 'max-sm:hidden' : ''}`}>{children}</div>}
       </div>
     </header>
   );

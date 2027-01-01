@@ -1038,14 +1038,14 @@ function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, openReques
   );
 }
 
-/** A folded card in a line: its LHA, anything red or held back, and how many clients fit or are in play. */
+/** A folded card in a line: its LHA, anything red or held back, and how many clients fit or are going for it. */
 function FoldedSummary({ p, matches, deals, top }: { p: Property; matches: RuledMatch[]; deals: Deal[]; top?: { item: RuledMatch; prospect: Prospect } }) {
   const flags = checksFor(p).flags.filter((f) => f.tone === 'grey' || (f.tone === 'red' && f.key !== 'over_lha'));
   const strong = matches.filter((m) => m.strength === 'strong').length;
   const going = deals.filter(isGoing).length;
   const words = [
     isAvailable(p) ? (matches.length ? `${matches.length} ${matches.length === 1 ? 'client fits' : 'clients fit'}${strong ? `, ${strong} strong` : ''}` : 'No matching clients yet') : null,
-    going ? `${going} in play` : null,
+    going ? `${going} going for it` : null,
     isAvailable(p) && top ? `best bet ${top.item.applicant.full_name.split(' ')[0]}, ${chanceWords(top.prospect)}${top.prospect.expected ? `, ≈${money(top.prospect.expected)}` : ''}` : null,
   ].filter(Boolean);
   return (
@@ -1091,7 +1091,7 @@ function InPlay({ deals, names }: { deals: Deal[]; names: Map<string, string> })
   if (going.length === 0) return null;
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
-      <span className="text-[var(--quiet)]">In play:</span>
+      <span className="text-[var(--quiet)]">Going for it:</span>
       {going.map((d) => (
         <Link key={d.id} to={`/applicants/${d.applicant_id}`} className="inline-flex items-center gap-1.5 hover:underline">
           <span className="text-[var(--text)]">{(names.get(d.applicant_id) ?? 'A client').split(' ')[0]}</span>

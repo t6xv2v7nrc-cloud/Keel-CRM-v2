@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { gapsOf } from '../../lib/prospects';
 import { useApplicants, useCalls, useContactLines, useDeals, useKeptEmails, useLastContacts, useLostLines, useMerges, useNotDuplicates, useOfficers, usePatchMySettings, usePeople, useSettings } from '../../lib/hooks';
-import { Button, Card, Help, Icon, Menu, PageHeader, PageSkeleton, useLandOn } from '../../components/ui';
+import { Button, Card, CountBadge, Help, Icon, Menu, PageHeader, PageSkeleton, PenRing, Ruled, Tabs, useLandOn, WORD_LINK } from '../../components/ui';
 import { HousingOfficersBox } from './Officers';
 import { DuplicatesBox } from './Duplicates';
 import { EmailsToFixBox } from './EmailsToFix';
@@ -23,7 +23,7 @@ import {
 } from '../../lib/search';
 import type { BenefitKey, PipelineFilters, SortKey, StageFilter } from '../../lib/search';
 import { clientCounts, countWords } from '../../lib/counts';
-import { bucketsOf, isBucket } from '../../lib/buckets';
+import { BUCKET_LABEL, BUCKETS, bucketsOf, isBucket } from '../../lib/buckets';
 import type { BucketKey, Placed } from '../../lib/buckets';
 import { realContacts, triesOf } from '../../lib/warmUp';
 import { bucketsCanShow, viewOf, visitView, withView } from '../../lib/pipelineView';
@@ -34,6 +34,7 @@ import { triageOf } from '../../lib/triage';
 import type { Triage } from '../../lib/triage';
 import { Classic } from './Classic';
 import { Buckets } from './Buckets';
+import { Tub } from './Tubs';
 import { HOUSED_STAGES, SORT_OPTIONS, STAGE_LABEL } from './words';
 
 const stageWords = (s: StageFilter) => (s === 'active' ? 'Active' : s === 'iced' ? 'On ice' : s === 'housed' ? 'Housed' : s === 'all' ? 'All stages' : STAGE_LABEL[s]);
@@ -129,6 +130,8 @@ export function PipelinePage() {
   const [numbersOpen, setNumbersOpen] = useState(false);
   const mine: PipelineView = settings.pipelineView === 'classic' ? 'classic' : 'buckets';
   const view = viewOf(filters, visit, mine);
+  // the bucket that is open; the On ice stage is the same people as its bucket
+  const openBucket = bucket ?? (filters.stage === 'iced' && !pick ? 'ice' : null);
   const warming = view === 'buckets' && !!warm; // one client to look at, and nothing else to choose
   const [moreOpen, setMoreOpen] = useState(false);
   // the box open from Tools, or from a link (?duplicates=1, ?emails=1, ?officers=1, ?outreach=1): one at a time
@@ -140,6 +143,9 @@ export function PipelinePage() {
   const dupes = useMemo(() => (notSame.ready ? duplicateGroups(applicants, notSame.pairs) : []), [applicants, notSame.pairs, notSame.ready]);
   const { merges } = useMerges(people.isOwner); // the last 30 days, which the owner can still undo
   const written = useRef(params.toString());
+  // the router makes a new setParams each time the address changes: kept here, so that going Back does not write the old one again
+  const go = useRef(setParams);
+  useEffect(() => { go.current = setParams; }, [setParams]);
 
   useEffect(() => {
     const s = params.toString();
@@ -164,9 +170,11 @@ export function PipelinePage() {
     if (warm && view === 'buckets') { next.set('bucket', 'cooled'); next.set('warm', warm); }
     const s = withView(next, visit, mine).toString();
     if (s === written.current) return;
+    const was = new URLSearchParams(written.current);
     written.current = s;
-    setParams(next, { replace: true });
-  }, [filters, sort, box, bucket, pick, warm, visit, view, mine, settingsLoading, setParams]);
+    // opening a bucket is a step: Back closes it, as it has the screen to itself on a phone
+    go.current(next, { replace: !(bucket && view === 'buckets' && !was.get('bucket') && !was.get('warm')) });
+  }, [filters, sort, box, bucket, pick, warm, visit, view, mine, settingsLoading]);
 
   const update = (patch: Partial<PipelineFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const clearAll = () => setFilters(DEFAULT_FILTERS);
@@ -318,32 +326,12 @@ export function PipelinePage() {
   useLandOn('pipeline-box', box === 'duplicates' || box === 'emails', !isLoading);
   if (isLoading || settingsLoading) return <PageSkeleton />;
 
-  return (
-    <div className="keel-wide flex flex-col gap-4">
-      <PageHeader title="Pipeline" help={view === 'buckets' ? 'buckets' : 'pipeline'} tip={view === 'buckets' ? 'buckets' : 'pipeline'} sub={<>{countWords(counts)} <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span></>}>
-        <ViewSwitch view={view} onPick={show} />
-        <Menu label="Tools" name="Pipeline" icon="cog" items={[
-          { key: 'duplicates', label: 'Duplicates', icon: 'layers', onPick: () => setBox('duplicates'), on: box === 'duplicates',
-            badge: { count: dupes.length, what: dupes.length === 1 ? 'person who may be here twice' : 'people who may be here twice' },
-            sub: dupes.length ? 'The same person twice: merge them' : merges.length ? 'None found. Undo a recent merge' : 'None found' },
-          { key: 'emails', label: 'Emails to fix', icon: 'mail', onPick: () => setBox('emails'), on: box === 'emails',
-            badge: { count: badEmails.length, what: badEmails.length === 1 ? 'address that would not arrive' : 'addresses that would not arrive' },
-            sub: badEmails.length ? 'Addresses that would not arrive' : 'All look right' },
-          { key: 'officers', label: 'Housing officers', icon: 'users', onPick: () => setBox('officers'), on: box === 'officers', sub: 'Who referred your clients, to copy' },
-          ...(applicants.some(hasOutreach) ? [{ key: 'outreach', label: 'Paste outreach results', icon: 'chat', onPick: () => setBox('outreach'), on: box === 'outreach', sub: 'Mark who replied on WhatsApp' }] : []),
-        ]} />
-      </PageHeader>
-
-      {box && <div id="pipeline-box" className="-mb-4 scroll-mt-[var(--land)]" />}
-      {box === 'duplicates' && <DuplicatesBox groups={dupes} applicants={applicants} onClose={() => setBox(null)} />}
-      {box === 'emails' && <EmailsToFixBox list={badEmails} onClose={() => setBox(null)} />}
-      {box === 'officers' && <HousingOfficersBox applicants={applicants} onClose={() => setBox(null)} />}
-      {box === 'outreach' && <OutreachPaste applicants={applicants} onClose={() => setBox(null)} />}
-
-      {!warming && <AwaitingReply applicants={applicants} contacts={contacts} />}
-
-      {/* Search, the stage as chips, and every other filter behind one Filters button */}
-      <div id="client-list" className={warming ? 'hidden' : 'flex scroll-mt-[var(--land)] flex-col gap-3'}>
+  // who is waiting for a reply, one line until it is opened
+  const awaiting = <AwaitingReply applicants={applicants} contacts={contacts} />;
+  // the search, the stages with how many are at each, and every other filter behind one Filters button
+  const finder = (
+    <div id="client-list" className="flex scroll-mt-[var(--land)] flex-col gap-3">
+        {view === 'buckets' && <h2 className="m-0 text-[20px] font-semibold text-[var(--text)] sm:sr-only">Find someone</h2>}
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-0 flex-1 basis-[200px]">
             <span className="sr-only">Search</span>
@@ -352,36 +340,19 @@ export function PipelinePage() {
               type="search"
               value={filters.q}
               onChange={(e) => update({ q: e.target.value })}
-              placeholder='Search name, phone, area or notes. Quotes for a phrase: "north finchley"'
-              className="min-h-[44px] w-full rounded-lg border border-[var(--edge)] bg-[var(--card)] pl-10 pr-3 text-[15px] text-[var(--text)] outline-none transition-colors focus:border-[var(--action)]"
+              placeholder="Name, phone or area"
+              className="min-h-[44px] w-full rounded-lg border border-[var(--edge)] bg-[var(--card)] pl-10 pr-3 text-[16px] text-[var(--text)] outline-none transition-colors focus:border-[var(--action)]"
             />
           </label>
           <Button aria-expanded={showMore} onClick={() => setMoreOpen((v) => !v)} className={showMore ? 'border-[var(--text)]' : ''}>
             <Icon name="sliders" size={16} />Filters
-            {panelInUse > 0 && (
-              <span className="grid h-5 min-w-5 place-items-center rounded bg-[var(--action)] px-1.5 text-[11px] font-bold text-[var(--on-action)]">{panelInUse}</span>
-            )}
+            <CountBadge badge={{ count: panelInUse, what: panelInUse === 1 ? 'filter on' : 'filters on' }} />
           </Button>
         </div>
 
         {/* in Buckets on a phone the stages wait with the other filters, so the buckets themselves are in view */}
-        <div role="group" aria-label="Stage" className={`flex-wrap gap-1.5 ${view === 'buckets' && !showMore ? 'hidden sm:flex' : 'flex'}`}>
-          {stageChips.map((key) => {
-            const on = filters.stage === key || (key === 'housed' && inHoused);
-            return (
-              <button key={key} type="button" aria-pressed={on} onClick={() => update({ stage: key })}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[14px] font-medium transition-colors"
-                style={{
-                  borderColor: on ? 'var(--text)' : 'var(--line)',
-                  background: on ? 'var(--picked)' : 'var(--card)',
-                  color: on ? 'var(--text)' : 'var(--text)',
-                }}>
-                {key === 'all' ? 'All' : stageWords(key)}
-                <span className="text-[12px] font-semibold" style={{ color: on ? 'var(--text)' : 'var(--quiet)', opacity: on ? 0.85 : 1 }}>{countOf(key)}</span>
-              </button>
-            );
-          })}
-        </div>
+        <Tabs label="Stage" value={filters.stage} onPick={(key) => update({ stage: key })} className={view === 'buckets' && !showMore ? 'max-sm:hidden' : ''}
+          options={stageChips.map((key) => ({ key, label: key === 'all' ? 'All' : stageWords(key), count: countOf(key), on: filters.stage === key || (key === 'housed' && inHoused) }))} />
         {housedChips.length > 1 && (
           <div role="group" aria-label="Housed" className="keel-rise flex flex-wrap items-center gap-1.5 text-[13px] text-[var(--quiet)]">
             Housed is made up of
@@ -481,30 +452,59 @@ export function PipelinePage() {
           </Card>
         )}
       </div>
+  );
+  // on a phone an open bucket is a page of its own: its name, how many, and the way back
+  const shownBucket = view === 'buckets' && !warming ? openBucket : null;
+  const inIt = shownBucket ? placed.filter((p) => p.bucket === shownBucket) : [];
+  const lateInIt = inIt.filter((p) => p.late).length;
+  const instead = shownBucket ? {
+    title: BUCKET_LABEL[shownBucket],
+    above: <button type="button" onClick={() => { if (bucket) setBucket(null); else update({ stage: 'active' }); }} className={`${WORD_LINK} -ml-1`}><Icon name="chevronLeft" size={18} strokeWidth={2.1} />All buckets</button>,
+    sub: (
+      <span className="flex items-center gap-4">
+        <Tub bucket={shownBucket} n={inIt.length} most={Math.max(...BUCKETS.map((b) => placed.filter((p) => p.bucket === b.key).length))} className="h-[62px] !w-[120px] shrink-0" />
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px]"><strong className="font-semibold text-[var(--text)]">{inIt.length} {inIt.length === 1 ? 'client' : 'clients'}</strong>{lateInIt > 0 && <PenRing className="font-semibold">{lateInIt} late</PenRing>}</span>
+      </span>
+    ),
+  } : undefined;
+
+  return (
+    <div className="keel-wide flex flex-col gap-5">
+      <PageHeader title="Pipeline" instead={instead} help={view === 'buckets' ? 'buckets' : 'pipeline'} tip={view === 'buckets' ? 'buckets' : 'pipeline'} sub={<>{countWords(counts)} <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span></>}>
+        <Tabs label="See the Pipeline as" value={view} options={[{ key: 'buckets', label: 'Buckets' }, { key: 'classic', label: 'Classic' }]} onPick={show} className="mr-auto sm:mr-3" />
+        <Menu label="Tools" name="Pipeline" icon="cog" items={[
+          { key: 'duplicates', label: 'Duplicates', icon: 'layers', onPick: () => setBox('duplicates'), on: box === 'duplicates',
+            badge: { count: dupes.length, what: dupes.length === 1 ? 'person who may be here twice' : 'people who may be here twice' },
+            sub: dupes.length ? 'The same person twice: merge them' : merges.length ? 'None found. Undo a recent merge' : 'None found' },
+          { key: 'emails', label: 'Emails to fix', icon: 'mail', onPick: () => setBox('emails'), on: box === 'emails',
+            badge: { count: badEmails.length, what: badEmails.length === 1 ? 'address that would not arrive' : 'addresses that would not arrive' },
+            sub: badEmails.length ? 'Addresses that would not arrive' : 'All look right' },
+          { key: 'officers', label: 'Housing officers', icon: 'users', onPick: () => setBox('officers'), on: box === 'officers', sub: 'Who referred your clients, to copy' },
+          ...(applicants.some(hasOutreach) ? [{ key: 'outreach', label: 'Paste outreach results', icon: 'chat', onPick: () => setBox('outreach'), on: box === 'outreach', sub: 'Mark who replied on WhatsApp' }] : []),
+        ]} />
+      </PageHeader>
+
+      {box && <div id="pipeline-box" className="-mb-4 scroll-mt-[var(--land)]" />}
+      {box === 'duplicates' && <DuplicatesBox groups={dupes} applicants={applicants} onClose={() => setBox(null)} />}
+      {box === 'emails' && <EmailsToFixBox list={badEmails} onClose={() => setBox(null)} />}
+      {box === 'officers' && <HousingOfficersBox applicants={applicants} onClose={() => setBox(null)} />}
+      {box === 'outreach' && <OutreachPaste applicants={applicants} onClose={() => setBox(null)} />}
 
       {view === 'classic' ? (
+        <>
+          {finder}
+          <Ruled>{awaiting}</Ruled>
         <Classic applicants={applicants} scoped={scoped} shown={shown} terms={terms} filters={filters} update={update} setFilters={setFilters} clearAll={clearAll} pills={pills}
           scopeCount={scopeCount} scopeLabel={scopeLabel} elsewhere={elsewhere} starred={starred} starredCount={starredCount} sort={sort} setSort={setSort}
           contacts={contacts} last={last} triaged={triaged} tx={tx} progressOf={progressOf} lostWhy={lostWhy} />
+        </>
       ) : (
-        <Buckets placed={placed} total={scopeCount} totalWords={everyone ? 'still being housed' : scopeLabel} searching={terms.length > 0} open={bucket ?? (filters.stage === 'iced' && !pick ? 'ice' : null)} onOpen={(b) => { setBucket(b); setPick(null); }}
+        <Buckets awaiting={awaiting} finder={finder} placed={placed} total={scopeCount} totalWords={everyone ? 'still being housed' : scopeLabel} searching={terms.length > 0} open={openBucket} onOpen={(b) => { setBucket(b); setPick(null); }}
           pick={bucket ? null : pick} onPick={(k) => { setPick(k); setBucket(null); }} numbers={numbers} onNumbers={setNumbersOpen} triaged={triaged}
           pills={pills} setFilters={setFilters} clearAll={clearAll} elsewhere={elsewhere} onElsewhere={() => update({ stage: 'all' })}
           starredCount={filters.starred ? 0 : starredCount} onStarred={() => update({ starred: true })}
           warm={warm} onWarm={(id) => { setWarm(id); setBucket('cooled'); }} warmWith={{ find: (id) => applicants.find((a) => a.id === id), placedOf: (id) => buckets?.of.get(id), lines, tx }} />
       )}
-    </div>
-  );
-}
-
-/** Buckets or Classic, for this person. */
-function ViewSwitch({ view, onPick }: { view: PipelineView; onPick: (v: PipelineView) => void }) {
-  return (
-    <div role="group" aria-label="See the Pipeline as" className="flex rounded-md border border-[var(--edge)] bg-[var(--card)] p-0.5">
-      {([['buckets', 'Buckets'], ['classic', 'Classic']] as const).map(([v, label]) => (
-        <button key={v} type="button" aria-pressed={view === v} onClick={() => onPick(v)}
-          className={`min-h-[38px] rounded px-3.5 text-[14px] font-medium transition-colors pointer-coarse:min-h-[44px] ${view === v ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>{label}</button>
-      ))}
     </div>
   );
 }

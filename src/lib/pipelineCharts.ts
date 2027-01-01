@@ -65,9 +65,9 @@ export function groupsOf(placed: Placed[], by: GroupBy): Group[] {
 
 // ── The bubble map: where each dot goes ─────────────────────────────
 
-export interface Dot { p: Placed; x: number; y: number; r: number; /** the gold ring's middle, when something is late */ ring: number | null }
+export interface Dot { p: Placed; x: number; y: number; r: number; /** the red ring's middle, when something is late */ ring: number | null }
 export interface Bubble { group: Group; /** its column on the map */ left: number; width: number; /** the top of its dots, and the line its name starts on */ top: number; foot: number; dots: Dot[] }
-export interface BubbleMap { width: number; height: number; bubbles: Bubble[] }
+export interface BubbleMap { width: number; height: number; /** the radius of the smallest dot */ size: number; bubbles: Bubble[] }
 
 const SMALL = 4.5, BIG = 7, RING_GAP = 1, RING = 1.75, APART = 1.75;
 export const LABEL_HEIGHT = 42;
@@ -106,8 +106,9 @@ export function pack(people: Placed[]): { dots: Dot[]; radius: number } {
   return { dots, radius };
 }
 
-/** Every group in rows across the width, its name under it. Drawn smaller when there are too many to fit the height. */
-export function layBubbles(groups: Group[], width: number, maxHeight = 330): BubbleMap {
+/** Every group in rows across the width, its name under it: up to `biggest` times their size where there is room, and
+ *  smaller when there are too many to fit the height. */
+export function layBubbles(groups: Group[], width: number, maxHeight = 330, biggest = 1): BubbleMap {
   const packed = groups.map((g) => ({ group: g, ...pack(g.people) }));
   const gap = 10, label = width < 480 ? 98 : 118;
   const lay = (k: number): BubbleMap => {
@@ -132,9 +133,9 @@ export function layBubbles(groups: Group[], width: number, maxHeight = 330): Bub
       }
       y += high + LABEL_HEIGHT + 12;
     }
-    return { width, height: Math.max(0, y - 12), bubbles };
+    return { width, height: Math.max(0, y - 12), size: SMALL * k, bubbles };
   };
-  let k = 1;
+  let k = biggest;
   let map = lay(k);
   while (k > 0.5 && (map.height > maxHeight || packed.some((g) => 2 * g.radius * k > width))) { k *= 0.94; map = lay(k); }
   return map;

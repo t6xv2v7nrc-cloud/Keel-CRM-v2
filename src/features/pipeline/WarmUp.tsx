@@ -37,7 +37,6 @@ import { caseworkAddress, mailtoLink } from '../../lib/viewings';
 import { closeCheck, DRAFTS, officerQuietEmail, officerTold, STANDINGS, stockFor, sureAbout, tryNote, tryWhat, warmUp, warmUpText } from '../../lib/warmUp';
 import type { DraftKind, Line, Stock, WarmStep, WarmUp as Warm } from '../../lib/warmUp';
 import { propertiesText, waNumber } from '../../lib/whatsapp';
-import { tierMark } from './tierMark';
 
 export interface WarmUpProps {
   /** everyone to go through, in the order of the list; kept as it was when this opened, so "3 of 66" stays true */
@@ -112,7 +111,7 @@ function One({ a, placed, lines, tx, next, onNext }: { a: Applicant; placed: Pla
         <div>
           <h2 className="m-0 text-[20px] font-semibold leading-tight text-[var(--text)]"><Link to={`/applicants/${a.id}`} className="text-[var(--text)] hover:underline pointer-coarse:inline-block pointer-coarse:py-2.5">{a.full_name}</Link></h2>
           <p className="m-0 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[var(--quiet)]">
-            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5" style={{ background: tierMark(tier) }} />{tierLabel(tier)}</span>
+            <span className={tier <= 1 ? 'font-semibold text-[var(--text)]' : ''}>{tierLabel(tier)}</span>
             {council && <span>{council}</span>}
             <span>{w.quiet.words}</span>
           </p>
@@ -172,7 +171,7 @@ function Step({ s, children }: { s: WarmStep; children: ReactNode }) {
   return (
     <li className="flex gap-3 border-t border-[var(--line)] py-3 first:border-t-0">
       <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center border" title={MARK[s.state]}
-        style={{ borderColor: s.state === 'todo' ? 'var(--quiet)' : 'var(--action)', background: s.state === 'done' ? 'var(--action)' : 'transparent', color: s.state === 'done' ? 'var(--on-action)' : 'var(--action)' }}>
+        style={{ borderColor: s.state === 'done' ? 'var(--good)' : 'var(--edge)', background: s.state === 'done' ? 'var(--good)' : 'transparent', color: s.state === 'done' ? 'var(--page)' : 'var(--text)' }}>
         {s.state !== 'todo' && <Icon name={s.state === 'done' ? 'check' : 'clock'} size={13} strokeWidth={3} />}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">

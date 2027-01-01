@@ -170,7 +170,7 @@ function LogCard() {
           <option value="people">Everyone</option>
           {people.members.map((m) => <option key={m.id} value={m.id}>{m.id === people.meId ? 'Me' : people.nameOf(m.id)}</option>)}
           <option value="serious">Deleted, erased or taken out</option>
-          <option value="">Everyone, and Keel itself</option>
+          <option value="">Everyone, and what Keel did by itself</option>
         </select>
       </CardHeader>
       {!ready ? <div className="p-5"><UpdateNote file="0048_audit_log.sql" title="The log needs a one-off database update." /></div>

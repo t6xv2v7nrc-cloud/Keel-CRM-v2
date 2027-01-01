@@ -139,8 +139,50 @@ h1, h2, h3 { font-family: var(--font-display); }
 @media (min-width: 64rem) {
   .keel-home { grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 50px; grid-template-areas: 'first list' 'figures list' '. more'; }
 }
+/* the Pipeline's buckets (Tubs.tsx): on a phone Do today lies across the top with its button under it, then two and two, then
+   On ice across the foot; three across on a tablet, six on a computer, the button under them */
+.keel-tubs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; row-gap: 16px; }
+.keel-tub { display: flex; flex-direction: column; min-width: 0; text-align: center; color: var(--text); }
+.keel-tub-art { display: block; height: 74px; }
+.keel-tub-words { display: flex; flex-direction: column; align-items: center; min-width: 0; padding-top: 2px; }
+.keel-tub-number { display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.keel-tub-number { position: relative; gap: 8px; }
+.keel-tub-number strong { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.keel-tub-name { display: inline-flex; align-items: center; gap: 3px; margin-right: -12px; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.keel-tub-hint { max-width: 22ch; font-size: 13.5px; line-height: 1.35; color: var(--quiet); text-wrap: balance; }
+.keel-tub:hover .keel-tub-name, .keel-tub[aria-expanded='true'] .keel-tub-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.keel-tubs-start, .keel-tubs-foot, .keel-tub.is-today, .keel-tub.is-ice { grid-column: 1 / -1; }
+.keel-tubs-start { order: -1; }
+.keel-tubs-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+@media (max-width: 39.98rem) {
+  .keel-tub.is-today { order: -2; }
+  .keel-tub.is-today, .keel-tub.is-ice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 18px; align-items: center; text-align: left; }
+  .keel-tub.is-today .keel-tub-art { height: 92px; }
+  .keel-tub.is-ice .keel-tub-art { height: 52px; }
+  .keel-tub:is(.is-today, .is-ice) .keel-tub-words { align-items: flex-start; }
+  .keel-tub.is-today .keel-tub-number strong { font-size: 40px; }
+  .keel-tub.is-today .keel-tub-name { font-size: 18px; }
+}
+@media (min-width: 40rem) {
+  .keel-tubs { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 22px; row-gap: 26px; }
+  .keel-tub.is-today, .keel-tub.is-ice { grid-column: auto; }
+  /* the ring hangs beside the number, which stays in the middle of its tub */
+  .keel-tub-number strong + * { position: absolute; left: calc(100% + 6px); }
+  .keel-tubs-start { order: 1; grid-column: 1 / span 2; }
+  .keel-tubs-foot { order: 2; grid-column: 3 / -1; justify-content: flex-end; }
+  .keel-tub-art { height: 92px; }
+}
+@media (min-width: 64rem) {
+  .keel-tubs { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 30px; }
+  .keel-tubs-start { grid-column: 1 / span 3; }
+  .keel-tubs-foot { grid-column: 4 / -1; }
+  .keel-tub-number strong { font-size: 34px; }
+}
 /* a list of cards that open: one ruled line at the top, and no gaps between the rows */
 .keel-rows { display: flex; flex-direction: column; }
+/* room for the counts at the start of its rows, unless none of them has one */
+.keel-rows:not(:has(.keel-count > *)) .keel-count { display: none; }
+@media (min-width: 40rem) { .keel-fold-acts { padding-left: 48px; } .keel-rows:not(:has(.keel-count > *)) .keel-fold-acts { padding-left: 0; } }
 
 /* ── Surfaces ────────────────────────────────────────────────────
    Solid, all of them (31 December 2026, his look brief): no blur, no haze, no grain, no see-through. */

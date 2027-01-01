@@ -1,11 +1,12 @@
-// The pictures on the Buckets Pipeline (pipelineCharts.ts): the bar of where everyone is, the bubble map, and the charts
-// under Numbers. Drawn by hand on the --chart-* tokens; every number is also in the Figures view, and a tap shows the people.
+// The pictures on the Buckets Pipeline (pipelineCharts.ts): everyone in dots, and the charts under Numbers; the buckets
+// themselves are in Tubs.tsx. Drawn by hand on the --chart-* tokens; every number is also in the Figures view, and a tap shows the people.
 // The dots never move by themselves: the same people always land in the same places.
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card } from '../../components/ui';
+import { Button, Card, CardHeader, Tabs, WORD_LINK } from '../../components/ui';
+import { useFold } from '../../lib/collapse';
 import { BUCKETS, tierSplit } from '../../lib/buckets';
 import type { BucketKey, Placed } from '../../lib/buckets';
 import { FLOWS, GROUPINGS, groupsOf, LABEL_HEIGHT, layBubbles, missingBars, quietBars, tapOf, WARM_KEYS } from '../../lib/pipelineCharts';
@@ -14,25 +15,18 @@ import { grouped } from '../../lib/format';
 import { effectiveTier } from '../../lib/search';
 import { tierLabel, tierNumbers } from '../../lib/tiering';
 import { small } from '../health/styles';
-import { bucketMark, tierMark } from './tierMark';
+import { tierMark } from './tierMark';
 
 const shortTier = (t: number) => tierLabel(t).split(':')[0].trim();
+/** the smallest dot a number can be read in */
+const WRITTEN = 6.6;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ── Shared: the switch and the Figures table ────────────────────────
 
-export function Pills<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: ReadonlyArray<readonly [T, string]>; onPick: (v: T) => void }) {
-  return (
-    <div role="group" aria-label={label} className="flex max-w-full rounded border border-[var(--edge)] bg-[var(--card)] p-0.5">
-      {options.map(([v, words]) => (
-        <button key={v} type="button" aria-pressed={value === v} onClick={() => onPick(v)}
-          className={`rounded px-2.5 py-1 text-[13px] font-medium sm:px-3 pointer-coarse:min-h-[44px] ${value === v ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>{words}</button>
-      ))}
-    </div>
-  );
-}
+/** Pictures or figures, for every picture on the page at once. */
 export const FiguresSwitch = ({ figures, onFigures }: { figures: boolean; onFigures: (v: boolean) => void }) =>
-  <Pills label="Show as" value={figures ? 'figures' : 'charts'} options={[['charts', 'Charts'], ['figures', 'Figures']]} onPick={(v) => onFigures(v === 'figures')} />;
+  <button type="button" aria-pressed={figures} onClick={() => onFigures(!figures)} className={`${WORD_LINK} shrink-0`}>{figures ? 'Show as pictures' : 'Show as figures'}</button>;
 
 function Table({ head, rows }: { head: ReactNode[]; rows: Array<{ key: string; name: string; onOpen?: () => void; cells: ReactNode[] }> }) {
   return (
@@ -55,44 +49,29 @@ const dash = (n: number) => (n ? grouped(n) : <span className="text-[var(--quiet
 
 // ── Where everyone is ───────────────────────────────────────────────
 
-/** One bar across the page, split by bucket. The tiles under it carry the same marks, so they are its key. */
-export function WhereBar({ placed, open, onOpen, figures }: { placed: Placed[]; open: BucketKey | null; onOpen: (b: BucketKey) => void; figures: boolean }) {
-  const parts = BUCKETS.map((b) => ({ ...b, list: placed.filter((p) => p.bucket === b.key) }));
-  if (figures) {
-    const tiers = tierNumbers();
-    return (
-      <Table head={['', 'Clients', 'Late', ...tiers.map((t) => <span key={t} title={tierLabel(t)}><span className="hidden sm:inline">{shortTier(t)}</span><span className="sm:hidden">T{t}</span></span>)]}
-        rows={parts.map((b) => {
-          const split = new Map(tierSplit(b.list).map((t) => [t.tier, t.n]));
-          return { key: b.key, name: b.label, onOpen: () => onOpen(b.key), cells: [<strong key="n" className="font-semibold">{grouped(b.list.length)}</strong>, dash(b.list.filter((p) => p.late).length), ...tiers.map((t) => dash(split.get(t) ?? 0))] };
-        })} />
-    );
-  }
-  if (!placed.length) return null;
+/** The buckets in figures: how many, how many late, and how many of each tier. */
+export function WhereTable({ placed, onOpen }: { placed: Placed[]; onOpen: (b: BucketKey) => void }) {
+  const tiers = tierNumbers();
   return (
-    <div role="group" aria-label="Where everyone is" className="flex h-9 w-full gap-[2px] pointer-coarse:h-11">
-      {parts.filter((b) => b.list.length).map((b) => {
-        const share = b.list.length / placed.length, words = `${b.label}: ${grouped(b.list.length)} of ${grouped(placed.length)}`;
-        return (
-          <button key={b.key} type="button" onClick={() => onOpen(b.key)} aria-label={words} aria-pressed={open === b.key} title={words}
-            className="relative flex min-w-[6px] items-center justify-center overflow-hidden rounded text-[13px] font-semibold tabular-nums outline-offset-2 hover:brightness-110"
-            style={{ flex: `${b.list.length} 1 0`, background: bucketMark(b.key).fill, color: bucketMark(b.key).ink, border: bucketMark(b.key).edge ? '1px solid var(--chart-axis)' : undefined }}>
-            {share >= 0.09 && grouped(b.list.length)}
-          </button>
-        );
-      })}
-    </div>
+    <Table head={['', 'Clients', 'Late', ...tiers.map((t) => <span key={t} title={tierLabel(t)}><span className="hidden sm:inline">{shortTier(t)}</span><span className="sm:hidden">T{t}</span></span>)]}
+      rows={BUCKETS.map((b) => {
+        const list = placed.filter((p) => p.bucket === b.key), split = new Map(tierSplit(list).map((t) => [t.tier, t.n]));
+        return { key: b.key, name: b.label, onOpen: () => onOpen(b.key), cells: [<strong key="n" className="font-semibold">{grouped(list.length)}</strong>, dash(list.filter((p) => p.late).length), ...tiers.map((t) => dash(split.get(t) ?? 0))] };
+      })} />
   );
 }
 
 // ── The bubble map ──────────────────────────────────────────────────
 
+/** on a computer everyone in dots starts open; on a phone it waits behind its row */
+const roomy = () => typeof window !== 'undefined' && window.matchMedia('(min-width: 64rem)').matches;
 const touch = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
 export function BubbleMapCard({ placed, by, onBy, figures, onFigures, onTap, on }: {
   placed: Placed[]; by: GroupBy; onBy: (by: GroupBy) => void; figures: boolean; onFigures: (v: boolean) => void;
   onTap: (t: ReturnType<typeof tapOf>) => void; /** the group whose people are showing */ on: string | null;
 }) {
+  const fold = useFold('pipeline.dots', roomy());
   const box = useRef<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -103,9 +82,10 @@ export function BubbleMapCard({ placed, by, onBy, figures, onFigures, onTap, on 
     const ro = new ResizeObserver(read);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [fold.open]);
   const groups = useMemo(() => groupsOf(placed, by), [placed, by]);
-  const map = useMemo(() => (width > 0 && !figures ? layBubbles(groups, width, width < 480 ? 460 : 330) : null), [groups, width, figures]);
+  const map = useMemo(() => (width > 0 && !figures ? layBubbles(groups, width, width < 480 ? 700 : 330, width < 480 ? 1.5 : 1.8) : null), [groups, width, figures]);
+  const written = !!map && map.size >= WRITTEN;
   const [tip, setTip] = useState<Dot | null>(null);
   const [near] = useState(touch);
   const go = useNavigate();
@@ -118,15 +98,13 @@ export function BubbleMapCard({ placed, by, onBy, figures, onFigures, onTap, on 
     return null;
   };
   return (
-    <Card className="flex flex-col gap-4 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1 basis-[220px]">
-          <h2 className="m-0 text-[17px] font-semibold text-[var(--text)]">Everyone, by {by === 'lha' ? 'LHA area' : label.toLowerCase()}</h2>
-          <p className="m-0 text-[13px] text-[var(--quiet)]">{near ? 'One dot is one client. Tap a group to see who is in it' : 'One dot is one client. Click one to open them, or a name to see the group'}</p>
-        </div>
-        <Pills label="Group by" value={by} options={GROUPINGS.map((g) => [g.key, g.label] as const)} onPick={onBy} />
-        <FiguresSwitch figures={figures} onFigures={onFigures} />
-      </div>
+    <Card>
+      <CardHeader title={fold.open ? `Everyone, by ${by === 'lha' ? 'LHA area' : label.toLowerCase()}` : 'Everyone in dots'} open={fold.open} onToggle={fold.toggle}
+        sub={fold.open ? 'One dot is one client' : 'By bucket, tier, council or LHA area'}>
+        <Tabs label="Group by" small value={by} options={GROUPINGS.map((g) => ({ key: g.key, label: g.label }))} onPick={onBy} className="max-sm:w-full" />
+        <span className="sm:ml-auto"><FiguresSwitch figures={figures} onFigures={onFigures} /></span>
+      </CardHeader>
+      {fold.open && (<div className="flex flex-col gap-4 pb-5 pt-1">
       {figures && (
         <Table head={[label, 'Clients', 'Late', 'From an officer']} rows={groups.map((g) => ({ key: g.key, name: g.label, onOpen: () => open(g.key), cells: [<strong key="n" className="font-semibold">{grouped(g.people.length)}</strong>, dash(g.late), dash(g.officer)] }))} />
       )}
@@ -145,11 +123,13 @@ export function BubbleMapCard({ placed, by, onBy, figures, onFigures, onTap, on 
               {map.bubbles.map((b) => (
                 <g key={b.group.key}>
                   {b.dots.map((d) => {
-                    const t = effectiveTier(d.p.applicant);
+                    const t = effectiveTier(d.p.applicant), first = t <= 1;
+                    // big enough to read: the tier is written in the dot, tier 1 filled in; else the shades in the key
                     return (
                       <g key={d.p.applicant.id}>
-                        {d.ring !== null && <circle cx={d.x} cy={d.y} r={d.ring} fill="none" stroke="var(--late)" strokeWidth={1.75 * (d.r / (d.r > 5 ? 7 : 4.5) || 1)} />}
-                        <circle data-id={d.p.applicant.id} cx={d.x} cy={d.y} r={d.r} fill={tierMark(t)} stroke={tierMark(t) === 'var(--chart-none)' ? 'var(--chart-edge)' : 'none'} strokeWidth={0.75} className={near ? '' : 'cursor-pointer'} />
+                        {d.ring !== null && <circle cx={d.x} cy={d.y} r={d.ring} fill="none" stroke="var(--late)" strokeWidth={1.75 * (d.r / (d.p.applicant.officer_name ? 7 : 4.5) || 1)} />}
+                        <circle data-id={d.p.applicant.id} cx={d.x} cy={d.y} r={written ? d.r - 0.5 : d.r} fill={written ? (first ? 'var(--text)' : 'var(--card)') : tierMark(t)} stroke={written ? (first ? 'none' : 'var(--edge)') : tierMark(t) === 'var(--chart-none)' ? 'var(--chart-edge)' : 'none'} strokeWidth={written ? 1 : 0.75} className={near ? '' : 'cursor-pointer'} />
+                        {written && <text x={d.x} y={d.y} dy="0.36em" textAnchor="middle" fontSize={Math.min(12, d.r * 1.3)} fontWeight={600} fill={first ? 'var(--page)' : 'var(--text)'} pointerEvents="none">{t}</text>}
                       </g>
                     );
                   })}
@@ -161,10 +141,10 @@ export function BubbleMapCard({ placed, by, onBy, figures, onFigures, onTap, on 
             {map.bubbles.map((b) => (
               <button key={b.group.key} type="button" onClick={() => open(b.group.key)} aria-pressed={on === b.group.key}
                 aria-label={`${b.group.label}: ${grouped(b.group.people.length)} ${b.group.people.length === 1 ? 'client' : 'clients'}${b.group.late ? `, ${b.group.late} late` : ''}`}
-                className="absolute flex flex-col items-center justify-end rounded px-0.5 text-center text-[13px] leading-tight text-[var(--text)] hover:underline"
+                className="absolute flex flex-col items-center justify-end rounded px-0.5 text-center text-[14px] font-semibold leading-tight text-[var(--action)] hover:underline"
                 style={{ left: b.left, width: b.width, top: near ? b.top : b.foot, height: (near ? b.foot - b.top : 0) + LABEL_HEIGHT }}>
                 <span className={`flex w-full flex-col items-center justify-start overflow-hidden pt-1 ${on === b.group.key ? 'text-[var(--text)]' : ''}`} style={{ height: LABEL_HEIGHT }}>
-                  <span className="line-clamp-2 max-w-full"><strong className="font-semibold tabular-nums">{grouped(b.group.people.length)}</strong> {b.group.label}</span>
+                  <span className="line-clamp-2 max-w-full"><span className="tabular-nums">{grouped(b.group.people.length)}</span> {b.group.label}</span>
                 </span>
               </button>
             ))}
@@ -172,14 +152,17 @@ export function BubbleMapCard({ placed, by, onBy, figures, onFigures, onTap, on 
           </>
         )}
       </div>
-      {!figures && placed.length > 0 && (
-        <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-[13px] text-[var(--quiet)]" aria-label="Key">
-          {tierSplit(placed).map(({ tier }) => <Key key={tier} words={shortTier(tier)}><circle cx={7} cy={7} r={4.5} fill={tierMark(tier)} stroke={tierMark(tier) === 'var(--chart-none)' ? 'var(--chart-edge)' : 'none'} strokeWidth={0.75} /></Key>)}
-          <Key words="Ring: something is late"><circle cx={7} cy={7} r={5.5} fill="none" stroke="var(--late)" strokeWidth={2} /></Key>
-          <Key words="Bigger: a housing officer referred them"><circle cx={7} cy={7} r={6.5} fill="none" stroke="var(--quiet)" strokeWidth={1.25} /></Key>
-        </ul>
-      )}
+      {!figures && placed.length > 0 && (written
+        ? <p className="m-0 text-[14px] text-[var(--quiet)]">The number in a dot is the tier. <span className="keel-late">Red ring: late.</span> Bigger dot: a housing officer sent them.</p>
+        : (
+          <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0 text-[13px] text-[var(--quiet)]" aria-label="Key">
+            {tierSplit(placed).map(({ tier }) => <Key key={tier} words={shortTier(tier)}><circle cx={7} cy={7} r={4.5} fill={tierMark(tier)} stroke={tierMark(tier) === 'var(--chart-none)' ? 'var(--chart-edge)' : 'none'} strokeWidth={0.75} /></Key>)}
+            <Key words="Red ring: late"><circle cx={7} cy={7} r={5.5} fill="none" stroke="var(--late)" strokeWidth={2} /></Key>
+            <Key words="Bigger: a housing officer sent them"><circle cx={7} cy={7} r={6.5} fill="none" stroke="var(--quiet)" strokeWidth={1.25} /></Key>
+          </ul>
+        ))}
       {placed.length === 0 && <p className="m-0 text-[14px] text-[var(--quiet)]">Nobody matches the search and filters.</p>}
+      </div>)}
     </Card>
   );
 }
@@ -208,7 +191,7 @@ export function NumbersCard({ placed, weeks, warm, figures, onPick, on, onAsk }:
   const missing = useMemo(() => missingBars(placed), [placed]);
   const most = Math.max(1, ...quiet.map((b) => b.people.length)), mostMissing = missing[0]?.people.length ?? 1, tried = warm.tried.length;
   return (
-    <div className="flex flex-col gap-7 p-4 sm:p-5">
+    <div className="flex flex-col gap-8 pb-6 pt-2">
       <div className="grid gap-x-10 gap-y-7 lg:grid-cols-2">
         <Section title="How long they have been quiet" sub="Since either of you was last in touch">
           {figures ? <Table head={['', 'Clients']} rows={quiet.map((b) => ({ key: b.key, name: b.label, onOpen: () => onPick(`quiet:${b.key}`), cells: [dash(b.people.length)] }))} />
@@ -259,13 +242,13 @@ function Row({ label, n, share, on, onClick }: { label: string; n: number; share
     <button type="button" onClick={onClick} aria-pressed={on} disabled={n === 0}
       className={`flex min-h-[46px] w-full flex-col justify-center gap-1.5 rounded px-2 py-1.5 text-left enabled:hover:bg-[var(--soft)] ${on ? 'bg-[var(--picked)]' : ''}`}>
       <span className="flex w-full items-baseline gap-2 text-[14px] text-[var(--text)]"><span className="min-w-0 flex-1 truncate">{label}</span><strong className="font-semibold tabular-nums">{grouped(n)}</strong></span>
-      <span aria-hidden className="block h-2 w-full bg-[var(--chart-grid)]"><span className="block h-full bg-[var(--chart-in)]" style={{ width: n ? `${Math.max(1, share * 100)}%` : 0 }} /></span>
+      <span aria-hidden className="block h-2 w-full bg-[var(--chart-grid)]"><span className="block h-full bg-[var(--chart)]" style={{ width: n ? `${Math.max(1, share * 100)}%` : 0 }} /></span>
     </button>
   );
 }
 
 // came in goes up from the line, housed and closed go down from it, so the side says which it is as well as the colour
-const FLOW_FILL: Record<Flow, string> = { came: 'var(--chart-in)', housed: 'var(--text)', closed: 'var(--chart-edge)' };
+const FLOW_FILL: Record<Flow, string> = { came: 'var(--chart)', housed: 'var(--good)', closed: 'var(--chart-none)' };
 const STRIPES = 'repeating-linear-gradient(135deg, var(--chart-edge) 0 2px, transparent 2px 6px)';
 const UP = 96, DOWN = 72, ONE_GO = 22;
 

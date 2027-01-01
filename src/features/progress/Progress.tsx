@@ -120,9 +120,9 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
   // what is owed here: the first reply to their officer, viewings to record, outcomes to send back (before 0022, recording only)
   const owedHere = useMemo(() => responsesDue([applicant], all).filter((i) => outcomes || i.kind === 'record'), [applicant, all, outcomes]);
   const owedLate = owedHere.some((i) => i.overdue);
-  // folded away, the header still says where things stand: "1 in play · West Green Road: Viewing today, 4pm"
+  // folded away, the header still says where things stand: "going for 1 · West Green Road: Viewing today, 4pm"
   const summary = [
-    inPlay.length ? `${inPlay.length} in play` : null,
+    inPlay.length ? `going for ${inPlay.length}` : null,
     !fold.open && live[0] ? `${short(live[0].address)}: ${dealWords(live[0])}` : null,
     !fold.open && stuck !== null ? `stuck ${stuck}d` : null,
   ].filter(Boolean).join(' · ') || undefined;
@@ -165,7 +165,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
 
         {ready && live.length === 0 && !adding && (
           <p className="m-0 text-[13px] text-[var(--quiet)]">
-            No properties in play yet. Sending one on WhatsApp puts it here, or use Add a property to line one up without sending it.
+            They are not going for any home yet. Sending one on WhatsApp puts it here, or use Add a property to line one up without sending it.
           </p>
         )}
 

@@ -1,28 +1,28 @@
 // The Pipeline as buckets (31 December 2026, his brief): everyone still being housed in exactly one of six (buckets.ts), a
-// tile each, one opened at a time full width underneath. A card says who, their tier, how long it has been quiet, why they
-// are here and the one thing to do. Never notes, health or an address: only what `Placed` carries.
+// pen tub each (Tubs.tsx), one opened at a time: under the tubs on a computer, with the screen to itself on a phone. A row
+// says who, their tier, how long it has been quiet, why they are here and the one thing to do. Never notes, health or an address: only what `Placed` carries.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Card, CardHeader, Empty, Icon, useShowMore } from '../../components/ui';
+import { Button, Card, CardHeader, Empty, Icon, MAIN_BUTTON, PenRule, Ruled, useShowMore, WORD_LINK } from '../../components/ui';
 import { askForInfo, askOneByOne } from '../applicants/AskInfo';
 import { useSetIce } from '../../lib/hooks';
 import { effectiveTier, isHoused } from '../../lib/search';
 import type { PipelineFilters } from '../../lib/search';
 import { tierLabel } from '../../lib/tiering';
-import { BUCKETS, bucketHint, BUCKET_LABEL, mainButton, sortPlaced, tierSplit } from '../../lib/buckets';
+import { BUCKETS, BUCKET_LABEL, mainButton, sortPlaced, startWith } from '../../lib/buckets';
 import type { BucketKey, BucketSort, Placed } from '../../lib/buckets';
 import { heatOf } from '../../lib/triage';
 import type { Triage } from '../../lib/triage';
-import { small, useSaid } from '../health/styles';
+import { useSaid } from '../health/styles';
 import { gapsOf } from '../../lib/prospects';
 import { groupingOf, pickOf } from '../../lib/pipelineCharts';
 import type { GroupBy, WarmKey, Week } from '../../lib/pipelineCharts';
 import { useFold } from '../../lib/collapse';
 import type { Applicant } from '../../lib/types';
-import { bucketMark, tierMark } from './tierMark';
-import { BubbleMapCard, FiguresSwitch, NumbersCard, WhereBar } from './Pictures';
+import { BubbleMapCard, FiguresSwitch, NumbersCard, WhereTable } from './Pictures';
+import { Tubs } from './Tubs';
 import { WarmUp } from './WarmUp';
 import type { WarmUpProps } from './WarmUp';
 
@@ -53,6 +53,9 @@ export interface BucketsProps {
   /** what the charts under Numbers need, worked out only while they are open */
   numbers: { weeks: Week[]; warm: Record<WarmKey, string[]> };
   onNumbers: (open: boolean) => void;
+  /** who is waiting for a reply, and the search with its filters: under the buckets, which come first */
+  awaiting: ReactNode;
+  finder: ReactNode;
 }
 
 const NOBODY: Record<BucketKey, string> = {
@@ -61,7 +64,7 @@ const NOBODY: Record<BucketKey, string> = {
 };
 const people = (n: number) => `${n} ${n === 1 ? 'client' : 'clients'}`;
 
-export function Buckets({ placed, total, totalWords, searching, open, onOpen, triaged, pills, setFilters, clearAll, elsewhere, onElsewhere, starredCount, onStarred, warm, onWarm, warmWith, pick, onPick, numbers, onNumbers }: BucketsProps) {
+export function Buckets({ placed, total, totalWords, searching, open, onOpen, triaged, pills, setFilters, clearAll, elsewhere, onElsewhere, starredCount, onStarred, warm, onWarm, warmWith, pick, onPick, numbers, onNumbers, awaiting, finder }: BucketsProps) {
   const [sort, setSort] = useState<BucketSort>('best');
   const heat = (a: Placed['applicant']) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; };
   const held = useMemo(() => {
@@ -70,7 +73,6 @@ export function Buckets({ placed, total, totalWords, searching, open, onOpen, tr
     return m;
   }, [placed]);
   const narrowed = pills.length > 0;
-  const tiers = tierSplit(placed);
   const [figures, setFigures] = useState(false);
   const [by, setBy] = useState<GroupBy>(() => groupingOf(pick) ?? 'bucket');
   const fold = useFold('pipeline.numbers', false);
@@ -83,6 +85,8 @@ export function Buckets({ placed, total, totalWords, searching, open, onOpen, tr
     if (!tapped.current || !(open || picked)) return;
     tapped.current = false;
     const el = under.current, top = el?.getBoundingClientRect().top ?? 0;
+    // on a phone an open bucket has the screen to itself: from the top
+    if (open && window.matchMedia('(max-width: 39.98rem)').matches) { window.scrollTo(0, 0); return; }
     if (!el || (top >= 0 && top < window.innerHeight * 0.55)) return; // already in view
     el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [open, picked]);
@@ -96,95 +100,81 @@ export function Buckets({ placed, total, totalWords, searching, open, onOpen, tr
 
   if (warm) return <WarmUp order={sortPlaced(held.get('cooled')!, sort, heat).map((p) => p.applicant.id)} at={warm} onAt={onWarm} onBack={() => onWarm(null)} {...warmWith} />;
 
+  const first = startWith(held);
+  const hidden = open ? 'max-sm:hidden' : ''; // on a phone an open bucket is a page of its own
+  const showing = narrowed || starredCount > 0 || elsewhere > 0;
+  const shown = showing && (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[var(--quiet)]" aria-live="polite">
+      {narrowed && <span>Showing <strong className="text-[var(--text)]">{placed.length}</strong> of {total} {totalWords}</span>}
+      {starredCount > 0 && (
+        <button type="button" onClick={onStarred} className="inline-flex min-h-[32px] items-center gap-1.5 font-semibold text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">
+          <Icon name="star" size={14} filled />{starredCount} starred
+        </button>
+      )}
+      {elsewhere > 0 && <button type="button" onClick={onElsewhere} className="min-h-[32px] font-semibold text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">{elsewhere} more in other stages</button>}
+      {pills.map((p) => (
+        <button key={p.label} type="button" onClick={() => setFilters(p.remove)} aria-label={`Remove filter ${p.label}`}
+          className="inline-flex min-h-[32px] items-center gap-1.5 rounded border border-[var(--edge)] bg-[var(--card)] px-2.5 font-medium text-[var(--text)] hover:bg-[var(--soft)] pointer-coarse:min-h-[44px]">
+          {p.label}<Icon name="x" size={13} className="text-[var(--action)]" />
+        </button>
+      ))}
+      {narrowed && <button type="button" onClick={clearAll} className="min-h-[32px] font-semibold text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">Clear all</button>}
+    </div>
+  );
+
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--quiet)]" aria-live="polite">
-        <span>{narrowed ? <>Showing <strong className="text-[var(--text)]">{placed.length}</strong> of {total} {totalWords}</> : <><strong className="text-[var(--text)]">{total}</strong> {totalWords}</>}</span>
-        {starredCount > 0 && (
-          <button type="button" onClick={onStarred} className="inline-flex min-h-[32px] items-center gap-1 text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">
-            <Icon name="star" size={13} filled className="text-[var(--action)]" />{starredCount} starred
-          </button>
-        )}
-        {elsewhere > 0 && <button type="button" onClick={onElsewhere} className="min-h-[32px] text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">{elsewhere} more in other stages</button>}
-        {pills.map((p) => (
-          <button key={p.label} type="button" onClick={() => setFilters(p.remove)} aria-label={`Remove filter ${p.label}`}
-            className="inline-flex min-h-[32px] items-center gap-1.5 rounded border border-[var(--action)] bg-[var(--card)] px-2.5 text-[var(--action)] hover:bg-[var(--soft)] pointer-coarse:min-h-[44px]">
-            {p.label}<Icon name="x" size={12} />
-          </button>
-        ))}
-        {narrowed && <button type="button" onClick={clearAll} className="min-h-[32px] text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">Clear all</button>}
-        <span className="ml-auto"><FiguresSwitch figures={figures} onFigures={setFigures} /></span>
+      <div className={`keel-rise flex flex-col gap-5 ${hidden}`}>
+        {figures && <WhereTable placed={placed} onOpen={openBucket} />}
+        {figures
+          ? <div className="flex flex-wrap items-center justify-between gap-4"><Start first={first} open={open} onOpen={openBucket} /><FiguresSwitch figures onFigures={setFigures} /></div>
+          : <Tubs held={held} open={open} onOpen={openBucket} start={first && !open ? <Start first={first} open={open} onOpen={openBucket} /> : null}
+              foot={<><span className="text-[15px] text-[var(--quiet)]"><strong className="font-semibold text-[var(--text)]">{placed.length}</strong> {narrowed ? `of ${total} ${totalWords}` : totalWords}</span><FiguresSwitch figures={false} onFigures={setFigures} /></>} />}
       </div>
-
-      {/* a search is for someone: who it found comes first, above the buckets */}
-      {!open && searching && <BucketList key="found" bucket={null} list={placed} triaged={triaged} narrowed={narrowed} onClear={clearAll} sort={sort} onSort={setSort} onWarm={onWarm} />}
-
-      <WhereBar placed={placed} open={open} onOpen={openBucket} figures={figures} />
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {BUCKETS.map((b) => (
-          <Tile key={b.key} bucket={b.key} list={held.get(b.key)!} on={open === b.key} onClick={() => openBucket(b.key)} />
-        ))}
-      </div>
-
-      {tiers.length > 0 && (
-        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--quiet)]">
-          The thin bars are tiers: {tiers.map(({ tier }) => <TierKey key={tier} tier={tier} />)}
-        </p>
-      )}
 
       <div ref={open ? under : undefined} className="scroll-mt-[var(--land)]">
         {open && <BucketList key={open} bucket={open} list={held.get(open)!} triaged={triaged} narrowed={narrowed} onClose={() => onOpen(null)} onClear={clearAll} sort={sort} onSort={setSort} onWarm={onWarm} />}
       </div>
 
-      <BubbleMapCard placed={placed} by={by} onBy={(k) => { setBy(k); if (groupingOf(pick)) onPick(null); }} figures={figures} onFigures={setFigures}
-        onTap={(t) => ('bucket' in t ? openBucket(t.bucket) : openPick(t.pick))} on={groupingOf(pick) === by ? pick!.slice(by.length + 1) : by === 'bucket' ? open : null} />
-      {picked?.under === 'map' && pickedList}
+      <div className={`flex flex-col gap-7 ${hidden}`}>
+        {awaiting && <Ruled>{awaiting}</Ruled>}
 
-      <Card>
-        <CardHeader title="Numbers" help="pipelineNumbers" open={fold.open} onToggle={fold.toggle} sub={fold.open ? undefined : 'How long quiet, what is missing, in and out, warm-ups'}>
-          <FiguresSwitch figures={figures} onFigures={setFigures} />
-        </CardHeader>
-        {fold.open && <NumbersCard placed={placed} {...numbers} figures={figures} onPick={openPick} on={pick}
-          onAsk={(gap) => askOneByOne(sortPlaced(placed.filter((p) => gapsOf(p.applicant).includes(gap)), 'best', heat).map((p) => p.applicant.id))} />}
-      </Card>
-      {picked?.under === 'numbers' && pickedList}
+        <div className="flex flex-col gap-3">
+          {finder}
+          {shown}
+        </div>
+
+        {/* a search is for someone: who it found comes straight under it */}
+        {!open && searching && <BucketList key="found" bucket={null} list={placed} triaged={triaged} narrowed={narrowed} onClear={clearAll} sort={sort} onSort={setSort} onWarm={onWarm} />}
+
+        <Ruled>
+          <BubbleMapCard placed={placed} by={by} onBy={(k) => { setBy(k); if (groupingOf(pick)) onPick(null); }} figures={figures} onFigures={setFigures}
+            onTap={(t) => ('bucket' in t ? openBucket(t.bucket) : openPick(t.pick))} on={groupingOf(pick) === by ? pick!.slice(by.length + 1) : by === 'bucket' ? open : null} />
+          {picked?.under === 'map' && pickedList}
+
+          <Card>
+            <CardHeader title="Numbers" help="pipelineNumbers" open={fold.open} onToggle={fold.toggle} sub="How long quiet, what is missing, in and out, warm-ups">
+              <FiguresSwitch figures={figures} onFigures={setFigures} />
+            </CardHeader>
+            {fold.open && <NumbersCard placed={placed} {...numbers} figures={figures} onPick={openPick} on={pick}
+              onAsk={(gap) => askOneByOne(sortPlaced(placed.filter((p) => gapsOf(p.applicant).includes(gap)), 'best', heat).map((p) => p.applicant.id))} />}
+          </Card>
+          {picked?.under === 'numbers' && pickedList}
+        </Ruled>
+      </div>
     </>
   );
 }
 
-/** A tier's mark and name; on a card the short one, so "Tier 4: families" is "Tier 4". */
-function TierKey({ tier, brief = false }: { tier: number; brief?: boolean }) {
-  return <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden className="h-2.5 w-2.5" style={{ background: tierMark(tier) }} />{brief ? tierLabel(tier).split(':')[0].trim() : tierLabel(tier)}</span>;
+/** The page's one filled button: it opens the bucket to start with. Not there while a bucket is open, whose first row has it. */
+function Start({ first, open, onOpen }: { first: ReturnType<typeof startWith>; open: BucketKey | null; onOpen: (b: BucketKey) => void }) {
+  if (!first || open) return null;
+  return <button type="button" onClick={() => onOpen(first.bucket)} className={`${MAIN_BUTTON} w-full sm:w-auto`}>{first.words}</button>;
 }
 
-function Tile({ bucket, list, on, onClick }: { bucket: BucketKey; list: Placed[]; on: boolean; onClick: () => void }) {
-  const late = bucket === 'today' ? list.filter((p) => p.late).length : 0;
-  const split = tierSplit(list);
-  return (
-    <button type="button" aria-expanded={on} onClick={onClick}
-      className="flex min-h-[124px] min-w-0 flex-col items-stretch rounded-lg border bg-[var(--card)] p-3.5 text-left transition-colors hover:border-[var(--action)] sm:p-4"
-      style={{ borderColor: on ? 'var(--text)' : 'var(--line)', boxShadow: on ? 'inset 0 0 0 1px var(--text)' : undefined }}>
-      <span className="flex items-center justify-between gap-2 text-[15px] font-semibold text-[var(--text)]">
-        <span className="flex min-w-0 items-center gap-2"><span aria-hidden className="h-3 w-3 shrink-0" style={{ background: bucketMark(bucket).fill }} />{BUCKET_LABEL[bucket]}</span>
-        <Icon name="chevronDown" size={16} className={`shrink-0 text-[var(--quiet)] transition-transform ${on ? 'rotate-180' : ''}`} />
-      </span>
-      <span className="mt-1 flex flex-wrap items-baseline gap-x-3">
-        <strong className={`text-[32px] font-bold leading-tight tabular-nums ${list.length ? 'text-[var(--text)]' : 'text-[var(--quiet)]'}`} style={{ fontFamily: 'var(--font-display)' }}>{list.length}</strong>
-        {late > 0 && <LateMark>{late} late</LateMark>}
-      </span>
-      <span className="mb-auto text-[13px] leading-snug text-[var(--quiet)]">{bucketHint(bucket)}</span>
-      <span role="img" aria-label={split.length ? split.map((t) => `${tierLabel(t.tier)}: ${t.n}`).join(', ') : 'Nobody'} title={split.map((t) => `${tierLabel(t.tier)}: ${t.n}`).join(', ')}
-        className="mt-2.5 flex h-2 w-full gap-[2px] overflow-hidden" style={{ background: split.length ? undefined : 'var(--chart-grid)' }}>
-        {split.map((t) => <span key={t.tier} className="h-full" style={{ flex: `${t.n} 1 0`, minWidth: 3, background: tierMark(t.tier) }} />)}
-      </span>
-    </button>
-  );
-}
-
-/** Late: a small gold mark and the word, never the colour alone. */
-function LateMark({ children }: { children: ReactNode }) {
-  return <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold text-[var(--text)]"><span aria-hidden className="h-2.5 w-2.5 rounded-full border-[3px] border-[var(--late)]" />{children}</span>;
+/** Tier 1 stands out in black ink; the rest are quiet. The short name: "Tier 4: families" is "Tier 4". */
+function Tier({ tier }: { tier: number }) {
+  return <span className={`whitespace-nowrap text-[14px] ${tier <= 1 ? 'font-semibold text-[var(--text)]' : 'text-[var(--quiet)]'}`}>{tierLabel(tier).split(':')[0].trim()}</span>;
 }
 
 function BucketList({ bucket, list, triaged, narrowed, onClose, onClear, sort: by, onSort: setBy, onWarm }: {
@@ -195,36 +185,38 @@ function BucketList({ bucket, list, triaged, narrowed, onClose, onClear, sort: b
   const { limit, more, ref, showAll } = useShowMore(sorted.length, 10, 20);
   const title = bucket ? BUCKET_LABEL[bucket] : 'Found';
   return (
-    <Card className="keel-rise overflow-hidden">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
-        <h2 className="m-0 min-w-0 flex-1 basis-[180px] text-[17px] font-semibold text-[var(--text)]">{title} <span className="pl-1 text-[15px] font-normal text-[var(--quiet)]">{people(sorted.length)}</span></h2>
-        {bucket === 'cooled' && sorted.length > 1 && <Button variant="primary" className={`${small} pointer-coarse:min-h-[44px]`} onClick={() => onWarm(sorted[0].applicant.id)}>Warm up all</Button>}
+    <section className="keel-rise flex flex-col" aria-label={title}>
+      {/* on a phone the page's own title says which bucket it is (PipelinePage.tsx) */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pb-2">
+        <h2 className={`m-0 min-w-0 flex-1 basis-[180px] text-[22px] font-semibold text-[var(--text)] ${bucket ? 'max-sm:hidden' : ''}`}>{title} <span className="pl-1 text-[15px] font-normal text-[var(--quiet)]">{people(sorted.length)}</span></h2>
         {sorted.length > 1 && (
-          <label className="order-last inline-flex items-center gap-2 text-[13px] text-[var(--quiet)] sm:order-none">
+          <label className="inline-flex items-center gap-1 text-[15px] text-[var(--quiet)]">
             Sort by
-            <select value={by} onChange={(e) => setBy(e.target.value as BucketSort)} className="h-9 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)] pointer-coarse:h-11">
+            <select value={by} onChange={(e) => setBy(e.target.value as BucketSort)} className="h-10 rounded-md bg-[var(--card)] px-1.5 text-[15px] font-semibold text-[var(--action)] pointer-coarse:h-11">
               <option value="best">Best bets first</option>
               <option value="quiet">Quiet longest</option>
             </select>
           </label>
         )}
-        {onClose && <button type="button" onClick={onClose} aria-label={`Close ${title}`} className="-mr-2 grid h-9 w-9 place-items-center rounded text-[var(--quiet)] hover:bg-[var(--soft)] pointer-coarse:h-11 pointer-coarse:w-11"><Icon name="x" size={16} /></button>}
+        {onClose && <button type="button" onClick={onClose} aria-label={`Close ${title}`} className="-mr-2 grid h-10 w-10 place-items-center rounded text-[var(--action)] hover:bg-[var(--soft)] max-sm:hidden pointer-coarse:h-11 pointer-coarse:w-11"><Icon name="x" size={18} /></button>}
       </div>
+      <PenRule />
+      {bucket === 'cooled' && sorted.length > 1 && <div className="border-b border-[var(--line)] py-4"><button type="button" className={`${MAIN_BUTTON} w-full sm:w-auto`} onClick={() => onWarm(sorted[0].applicant.id)}>Warm them up, one at a time</button></div>}
       {sorted.length === 0 ? (
         <Empty title={bucket ? `Nobody in ${BUCKET_LABEL[bucket]}` : 'Nobody found'} action={narrowed ? <Button onClick={onClear}>Clear the search and filters</Button> : undefined}>
           {narrowed ? 'Nobody here matches the search and filters.' : bucket ? NOBODY[bucket] : undefined}
         </Empty>
       ) : (
         <ul className="m-0 list-none p-0">
-          {sorted.slice(0, limit).map((p) => <ClientCard key={p.applicant.id} p={p} next={triaged.get(p.applicant.id)?.next ?? null} showBucket={!bucket} onWarm={onWarm} />)}
+          {sorted.slice(0, limit).map((p, i) => <ClientRow key={p.applicant.id} p={p} main={i === 0 && !!bucket && bucket !== 'cooled'} next={triaged.get(p.applicant.id)?.next ?? null} showBucket={!bucket} onWarm={onWarm} />)}
           {more && (
-            <li ref={ref} className="border-t border-[var(--line)] px-5 py-3 text-center text-[13px] text-[var(--quiet)]">
-              Showing {limit} of {sorted.length}. <button type="button" onClick={showAll} className="min-h-[32px] font-medium text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">Show all {sorted.length}</button>
+            <li ref={ref} className="py-3 text-[14px] text-[var(--quiet)]">
+              Showing {limit} of {sorted.length}. <button type="button" onClick={showAll} className="min-h-[32px] font-semibold text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">Show all {sorted.length}</button>
             </li>
           )}
         </ul>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -238,42 +230,47 @@ function PickedList({ title, ids, ask, find, placedOf, triaged, heat, onWarm, on
   const { limit, more, ref, showAll } = useShowMore(here.length + rest.length, 10, 20);
   const total = here.length + rest.length;
   return (
-    <Card className="keel-rise overflow-hidden">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
-        <h2 className="m-0 min-w-0 flex-1 basis-[180px] text-[17px] font-semibold text-[var(--text)]">{title} <span className="pl-1 text-[15px] font-normal text-[var(--quiet)]">{people(total)}</span></h2>
-        {ask && here.length > 1 && <Button variant="primary" className={`${small} pointer-coarse:min-h-[44px]`} onClick={() => askOneByOne(here.map((p) => p.applicant.id))}>Ask them one at a time</Button>}
-        <button type="button" onClick={onClose} aria-label={`Close ${title}`} className="-mr-2 grid h-9 w-9 place-items-center rounded text-[var(--quiet)] hover:bg-[var(--soft)] pointer-coarse:h-11 pointer-coarse:w-11"><Icon name="x" size={16} /></button>
+    <section className="keel-rise flex flex-col py-4" aria-label={title}>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pb-2">
+        <h2 className="m-0 min-w-0 flex-1 basis-[180px] text-[20px] font-semibold text-[var(--text)]">{title} <span className="pl-1 text-[15px] font-normal text-[var(--quiet)]">{people(total)}</span></h2>
+        {ask && here.length > 1 && <Button onClick={() => askOneByOne(here.map((p) => p.applicant.id))}>Ask them one at a time</Button>}
+        <button type="button" onClick={onClose} aria-label={`Close ${title}`} className="-mr-2 grid h-10 w-10 place-items-center rounded text-[var(--action)] hover:bg-[var(--soft)] pointer-coarse:h-11 pointer-coarse:w-11"><Icon name="x" size={18} /></button>
       </div>
+      <PenRule />
       {total === 0 ? <Empty title="Nobody here now">The search, the filters or a change since have left nobody in it.</Empty> : (
         <ul className="m-0 list-none p-0">
-          {here.slice(0, limit).map((p) => <ClientCard key={p.applicant.id} p={p} next={triaged.get(p.applicant.id)?.next ?? null} showBucket onWarm={onWarm} />)}
+          {here.slice(0, limit).map((p) => <ClientRow key={p.applicant.id} p={p} next={triaged.get(p.applicant.id)?.next ?? null} showBucket onWarm={onWarm} />)}
           {rest.slice(0, Math.max(0, limit - here.length)).map((a) => <PastRow key={a.id} a={a} />)}
           {more && (
-            <li ref={ref} className="border-t border-[var(--line)] px-5 py-3 text-center text-[13px] text-[var(--quiet)]">
-              Showing {limit} of {total}. <button type="button" onClick={showAll} className="min-h-[32px] font-medium text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">Show all {total}</button>
+            <li ref={ref} className="py-3 text-[14px] text-[var(--quiet)]">
+              Showing {limit} of {total}. <button type="button" onClick={showAll} className="min-h-[32px] font-semibold text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">Show all {total}</button>
             </li>
           )}
         </ul>
       )}
-    </Card>
+    </section>
   );
 }
 
 /** Someone no longer being housed, on a list from In and out or How warm-ups went. */
 function PastRow({ a }: { a: Applicant }) {
   return (
-    <li className="flex items-center gap-x-3 border-t border-[var(--line)] px-4 py-3 sm:px-5">
-      <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1.5fr)] md:items-center md:gap-x-5">
-        <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-semibold text-[var(--text)] hover:underline pointer-coarse:-my-2 pointer-coarse:py-2.5">{a.full_name}</Link>
-        <div className="text-[13px] text-[var(--quiet)]"><TierKey brief tier={effectiveTier(a)} /></div>
-        <div className="text-[14px] text-[var(--text)]">{isHoused(a) ? 'Housed' : 'Closed'}</div>
-      </div>
+    <li className={ROW}>
+      <Link to={`/applicants/${a.id}`} className={NAME}>{a.full_name}</Link>
+      <Tier tier={effectiveTier(a)} />
+      <span className="col-span-2 text-[14.5px] text-[var(--quiet)] md:col-span-1">{isHoused(a) ? 'Housed' : 'Closed'}</span>
     </li>
   );
 }
 
+// a row: who and their tier, why they are here, how long quiet, the one thing to do. One under the other on a phone
+const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 border-b border-[var(--line)] py-3.5 md:grid-cols-[minmax(0,1.1fr)_60px_minmax(0,1.5fr)_minmax(0,1.1fr)_200px] md:items-center md:py-2.5';
+const NAME = 'block truncate text-[16px] font-semibold text-[var(--text)] hover:underline pointer-coarse:-my-2 pointer-coarse:py-2.5';
+
 /** One client: who, their tier, how long it has been quiet, why they are here, and the one thing to do. */
-function ClientCard({ p, next, showBucket, onWarm }: { p: Placed; next: Triage['next']; showBucket: boolean; onWarm: (id: string) => void }) {
+function ClientRow({ p, next, main = false, showBucket, onWarm }: {
+  p: Placed; next: Triage['next']; /** the first of an open bucket: the page's one filled button */ main?: boolean; showBucket: boolean; onWarm: (id: string) => void;
+}) {
   const a = p.applicant;
   const go = useNavigate();
   const ice = useSetIce();
@@ -292,19 +289,20 @@ function ClientCard({ p, next, showBucket, onWarm }: { p: Placed; next: Triage['
   // in Cooled off the quiet is the reason, so the second line says the rest of it instead of repeating it
   const why = p.why === p.quiet.words ? 'No next step booked' : p.why;
   return (
-    <li className="flex items-center gap-x-3 border-t border-[var(--line)] px-4 py-3 sm:px-5">
-      <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1.5fr)] md:items-center md:gap-x-5">
-        <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-semibold text-[var(--text)] hover:underline pointer-coarse:-my-2 pointer-coarse:py-2.5">{a.full_name}</Link>
-        <div className="flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--quiet)]">
-          <TierKey brief tier={effectiveTier(a)} />
-          <span>{p.quiet.words}</span>
-        </div>
-        <div className="text-[14px] leading-snug text-[var(--text)]">
-          {p.late && <><LateMark>Late</LateMark>{' · '}</>}
-          <span>{showBucket && p.bucket !== 'missing' ? `${BUCKET_LABEL[p.bucket]}: ${why.charAt(0).toLowerCase()}${why.slice(1)}` : why}</span>
-        </div>
-      </div>
-      <Button className={`${small} shrink-0 whitespace-normal pointer-coarse:min-h-[44px] max-w-[132px] md:w-[180px] md:max-w-none`} busy={ice.isPending} onClick={act} aria-label={`${label}: ${a.full_name}`}>{label}</Button>
+    <li className={ROW}>
+      <Link to={`/applicants/${a.id}`} className={NAME}>{a.full_name}</Link>
+      <Tier tier={effectiveTier(a)} />
+      <span className="col-span-2 text-[14.5px] leading-snug text-[var(--text)] md:col-span-1">
+        {p.late && <><strong className="keel-late">Late.</strong>{' '}</>}
+        {showBucket && p.bucket !== 'missing' ? `${BUCKET_LABEL[p.bucket]}: ${why.charAt(0).toLowerCase()}${why.slice(1)}` : why}
+      </span>
+      <span className="col-span-2 text-[14px] text-[var(--quiet)] md:col-span-1">{p.quiet.words}</span>
+      <span className={`col-span-2 md:col-span-1 md:justify-self-end ${main ? 'mt-2 md:mt-0' : ''}`}>
+        <button type="button" disabled={ice.isPending} onClick={act} aria-label={`${label}: ${a.full_name}`}
+          className={main ? `${MAIN_BUTTON} w-full md:min-h-[44px] md:w-auto md:px-4 md:text-[15px]` : WORD_LINK}>
+          {label}{!main && <Icon name="arrowRight" size={17} className="shrink-0" />}
+        </button>
+      </span>
     </li>
   );
 }
