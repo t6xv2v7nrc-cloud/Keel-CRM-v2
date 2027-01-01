@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { CountBadge } from './CountBadge';
+import { NewBadge } from './NewBadge';
 import { menuTotal } from '../../lib/places';
 import type { MenuItem } from '../../lib/places';
 
@@ -30,8 +31,10 @@ export function Menu({ label, before, icon, items, className = '', name }: {
 }
 
 /** The menu behind any button of your own (More in the bar and the dock draw theirs differently). */
-export function MenuButton({ items, render }: {
+export function MenuButton({ items, render, onGo }: {
   items: MenuItem[];
+  /** a line that leads to a page was picked: the button it came from, and where to */
+  onGo?: (button: HTMLButtonElement | null, to: string) => void;
   render: (b: { ref: RefObject<HTMLButtonElement>; open: boolean; toggle: () => void }) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -39,7 +42,7 @@ export function MenuButton({ items, render }: {
   return (
     <>
       {render({ ref: button, open, toggle: () => setOpen((v) => !v) })}
-      {open && <Panel button={button} items={items} onClose={() => setOpen(false)} />}
+      {open && <Panel button={button} items={items} onGo={onGo} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -48,7 +51,9 @@ const GAP = 6, EDGE = 8, WIDTH = 304;
 
 /** The menu itself, at the end of the page so nothing on it can sit over it: under its button, or above it when there is
  *  more room there (the bar at the foot of a phone). */
-function Panel({ button, items, onClose }: { button: RefObject<HTMLButtonElement>; items: MenuItem[]; onClose: () => void }) {
+function Panel({ button, items, onGo, onClose }: {
+  button: RefObject<HTMLButtonElement>; items: MenuItem[]; onGo?: (button: HTMLButtonElement | null, to: string) => void; onClose: () => void;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number; width: number; max: number } | null>(null);
   const place = () => {
@@ -99,13 +104,13 @@ function Panel({ button, items, onClose }: { button: RefObject<HTMLButtonElement
     <div ref={panel} role="menu" onKeyDown={onKey}
       className="keel-pop keel-float fixed z-[950] flex flex-col overflow-y-auto rounded-lg py-1 print:hidden"
       style={at ? { left: at.left, top: at.top, bottom: at.bottom, width: at.width, maxHeight: at.max } : { visibility: 'hidden', left: 0, top: 0, width: WIDTH }}>
-      {items.map((item) => <Row key={item.key} item={item} onClose={onClose} />)}
+      {items.map((item) => <Row key={item.key} item={item} onClose={onClose} onGo={(to) => onGo?.(button.current, to)} />)}
     </div>,
     document.body,
   );
 }
 
-function Row({ item, onClose }: { item: MenuItem; onClose: () => void }) {
+function Row({ item, onClose, onGo }: { item: MenuItem; onClose: () => void; onGo: (to: string) => void }) {
   const row = `flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--soft)] focus-visible:bg-[var(--soft)] ${item.on ? 'shadow-[inset_3px_0_0_var(--text)]' : ''} ${item.danger ? 'mt-1 border-t border-[var(--line)]' : ''}`;
   const inside = (
     <>
@@ -115,10 +120,10 @@ function Row({ item, onClose }: { item: MenuItem; onClose: () => void }) {
         {item.sub && <span className="mt-0.5 block text-[13px] leading-snug text-[var(--quiet)]">{item.sub}</span>}
       </span>
       {item.note && <span className="shrink-0 text-[13px] font-semibold text-[var(--new)]">{item.note}</span>}
-      <CountBadge badge={item.badge} />
+      {item.fresh ? <NewBadge n={item.fresh} where={item.label} /> : <CountBadge badge={item.badge} />}
     </>
   );
-  const pick = () => { onClose(); item.onPick?.(); };
+  const pick = () => { onClose(); item.onPick?.(); if (item.to) onGo(item.to); };
   return item.to
     ? <Link role="menuitem" to={item.to} aria-current={item.on ? 'page' : undefined} className={row} onClick={pick}>{inside}</Link>
     : <button role="menuitem" type="button" className={row} onClick={pick}>{inside}</button>;

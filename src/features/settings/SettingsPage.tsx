@@ -18,6 +18,7 @@ import { BusinessDetailsCard } from './BusinessDetails';
 import { FocusBoroughs } from './FocusBoroughs';
 import { WhatsAppSettings } from './WhatsAppSettings';
 import { ProvidersTab } from './ProvidersTab';
+import { MovementCard } from './MovementCard';
 import { Row, Switch, Toggle, WhoNote } from './pieces';
 import { TeamTab } from './TeamTab';
 import { SecurityTab } from './SecurityTab';
@@ -143,6 +144,8 @@ function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
           </Row>
         </div>
       </Card>
+
+      <MovementCard movement={draft.movement} onPick={(v) => set('movement', v)} />
 
       <Card fold="settings.yourcalls" startsFolded>
         <CardHeader title="Your calls" sub="When to call someone again" help="logCall" />

@@ -13,7 +13,7 @@ export default async (req: Request): Promise<Response> => {
   if (error) return json({ error: NOT_READY }, 503);
   try {
     const sent = await send(db, (data ?? []) as Sub[], {
-      title: 'Notifications are on', body: 'Keel will tell you here when something needs you.', url: '/', tag: 'keel-test',
+      title: 'Notifications are on', body: 'Keel will tell you here when something needs you.', url: '/', tag: 'keel-test', n: 0,
     });
     return json({ sent });
   } catch (e) {

@@ -6,6 +6,7 @@ import {
 } from '../../lib/hooks';
 import { addDays, dayLabel, dayWord, todayIso } from '../../lib/calls';
 import { timeAgo, shortDate } from '../../lib/format';
+import { momentOf } from '../../lib/moments';
 import { matchesForApplicant } from '../../lib/matchRules';
 import {
   checklistProgress, DEAL_LABEL, DEAL_STEPS, isLive, isPlaced, needsChecklist, nextMove, shortAddress, stuckDays,
@@ -218,7 +219,7 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
         setPicked(null);
         toast([`${short(deal.address)}: ${extra.outcome === 'no_show' ? 'did not turn up' : DEAL_LABEL[to]}`, r.stage ? `${first(applicant.full_name)} is now at ${STAGE_NAME[r.stage]}` : null,
           r.step ? `Next step: ${r.step}` : null, r.fee ? `${r.fee} added to Finances` : null,
-          to === 'moved_in' ? 'Finish the sign-up on Finances' : null].filter(Boolean).join(', '), 'success');
+          to === 'moved_in' ? 'Finish the sign-up on Finances' : null].filter(Boolean).join(', '), 'success', { draw: momentOf(deal, to, extra.viewingAt) });
         // moved in: the client's Finances card opens on the sign-up step (partner, incentive, split, who invoices)
         if (to === 'moved_in') openCard(clientFold('finances'));
       },

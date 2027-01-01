@@ -4,7 +4,7 @@ import { usePeople, useProviders, useRequests, useSettings } from '../../lib/hoo
 import { CHANNEL_LABEL } from '../../lib/contacts';
 import type { LastContact } from '../../lib/contacts';
 import { NeedsBadge } from '../applicants/AskInfo';
-import { Card, Help, IceBadge, Icon, NewBadge, UrgentChip, useShowMore } from '../../components/ui';
+import { Card, Help, IceBadge, Icon, FreshWord, UrgentChip, useShowMore } from '../../components/ui';
 import { StarButton } from './Star';
 import { ColourAvatar, ColourLegend, ShadeSelect } from './Colour';
 import { colourHex, coloursInUse, shadeColour, shadeFor, shadingOf } from '../../lib/clientColours';
@@ -235,7 +235,7 @@ export function Classic({
                       <NeedsBadge applicant={a} contact={contacts.get(a.id)} />
                       {pilled.map((k) => (k === 'urgent' ? <UrgentChip key={k} reason={URGENCY_LABEL[a.urgency ?? '']} />
                         : k === 'ice' ? <IceBadge key={k} until={a.iced_until ? shortDate(a.iced_until) : null} />
-                          : k === 'new' ? <NewBadge key={k} /> : null))}
+                          : k === 'new' ? <FreshWord key={k} /> : null))}
                       {t && t.priority !== 'cool' && !inWords.includes('hot') && <PriorityChip priority={t.priority} score={t.score} title={t.next ? `Do next: ${t.next.words}` : undefined} />}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--quiet)]">

@@ -1,7 +1,7 @@
 import { Fragment, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Beside, Button, DoFirst, Help, Icon, MAIN_BUTTON, Menu, NewBadge, PageHeader, PenBox, PenRule, StageWords, UrgentChip, useToast } from '../../components/ui';
+import { Beside, Button, DoFirst, Help, Icon, MAIN_BUTTON, Menu, FreshWord, PageHeader, PenBox, PenRule, StageWords, UrgentChip, useToast } from '../../components/ui';
 import type { MenuItem } from '../../components/ui';
 import { useAssign, useCloseReferral, useDeals, useDeleteApplicant, useLastContacts, usePeople, useProviders, useRequests, useSetIce } from '../../lib/hooks';
 import { readCloseLine, reopenStage } from '../../lib/closeReferral';
@@ -59,7 +59,7 @@ export function ClientHeader({ applicant }: { applicant: Applicant }) {
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
           <NeedsBadge applicant={applicant} contact={lastContact} />
           {isUrgent(applicant) && <UrgentChip reason={URGENCY_LABEL[applicant.urgency ?? '']} showReason />}
-          {isFresh(applicant) && <NewBadge />}
+          {isFresh(applicant) && <FreshWord />}
           <span>{words.map(([key, node], i) => <Fragment key={key}>{i > 0 && ', '}{node}</Fragment>)}</span>
         </div>
       )} />

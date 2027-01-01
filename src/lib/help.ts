@@ -651,6 +651,17 @@ export const HELP = {
       'Marking one read (opening it, or Mark all as read) is remembered on this device. Anything new, like another item in the Bin or a viewing moved, comes back unread.',
       'Notifications on this device (Settings, My settings) send the same to your phone or computer when Keel is closed: something new in the Bin, a reply waiting, a viewing within the hour, officers\' emails, and a short summary each working morning. Each is sent once. Turn them on for each device you use; on an iPhone, open Keel from your Home Screen first.',
       'They carry first names and short addresses only, as they can show on a locked screen.',
+      'A red circle with a number on a tab is how many things there are new since you last opened it. Opening the tab clears it. Nothing is marked done by that, and the bell keeps its list. Red words still mean late. On More, the red number stands in for the quiet count until you open Finances, then the quiet count comes back.',
+      'Keel\'s icon shows the same total. On an iPhone that needs Keel on the Home Screen with notifications on. While Keel is closed each notification adds to it, and opening Keel puts the exact number back.',
+    ],
+  },
+  movement: {
+    title: 'Pen and movement',
+    body: [
+      'Full draws lines from the tab you tap to the next page, and a pen drawing when something good or new happens. Small keeps only the red numbers and the drawings on pop-ups. Off draws nothing. It is your own setting: your co-worker has theirs.',
+      'Each drawing plays once and stops. Money in covers the screen for about two seconds, with Keel\'s part of what was paid; tap anywhere to close it. Two never play at once: the bigger one is drawn and the other is an ordinary pop-up.',
+      'Nothing is drawn when a home falls through, a client is lost or put on ice, or money is late, and nothing old plays again when you open Keel.',
+      'Show me plays a drawing without changing anything. If your phone or computer has Reduce Motion on, pages change straight away and the drawings are simply there, finished.',
     ],
   },
   outlook: {

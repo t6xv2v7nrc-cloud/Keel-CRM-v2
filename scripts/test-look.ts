@@ -53,9 +53,11 @@ const creamy = (hex: string) => {
 const cream = all.filter((l) => !isNote(l.text) && !(l.file in OWN_COLOURS) && (l.text.match(/#[0-9a-fA-F]{6}\b/g) ?? []).some(creamy));
 check('no pale yellow and no brown', cream.length === 0, shown(cream));
 
-// 4 and 5. Sparkles and pulsing
+// 4 and 5. Sparkles and pulsing. The flow lines, the pen drawings and a red badge's pop (pen and flow, 1 January 2027) each play once
+// and stop; only the spinner on a busy button goes round, for as long as it is busy
 none('no sparkle', /sparkle|✨|🪄/i);
 none('nothing pulses', /keel-ping|animate-(?:ping|pulse|bounce)/);
+none('nothing loops but the busy spinner', /^(?!\.keel-spin \{).*\binfinite\b|repeatCount="indefinite"/);
 
 // 6. One typeface
 none('no code font', /font-mono|monospace/, {

@@ -3,7 +3,7 @@
 // says about the things put away behind it, and which page an address belongs to. One list, used by the bar on a
 // computer and the one at the foot of a phone, so the two never differ. scripts/test-put-away.ts checks it.
 
-/** How many things want someone; `late` turns it gold. */
+/** How many things want someone; `late` turns it red. */
 export type Count = { count: number; late?: boolean; what: string };
 
 export interface MenuItem {
@@ -11,6 +11,8 @@ export interface MenuItem {
   badge?: Count;
   /** its count is already in another one here, or on the page itself: shown on its row, not added to the total twice */
   counted?: boolean;
+  /** how many are new there, in a red circle (newBadges.ts). One number, not two: while there is one, it stands in for the count */
+  fresh?: number;
   /** a word in place of a count ("New"): something to see, not something to do */
   note?: string;
   /** deletes something: red, with its bin, under a line of its own */
@@ -28,6 +30,9 @@ export function menuTotal(items: Array<Pick<MenuItem, 'badge' | 'label' | 'count
     what: `inside: ${counted.map((i) => `${i.label} ${i.badge!.count}`).join(', ')}`,
   };
 }
+
+/** How many are new inside, for the same button. */
+export const menuFresh = (items: Array<Pick<MenuItem, 'fresh'>>): number => items.reduce((s, i) => s + (i.fresh ?? 0), 0);
 
 export interface Place { to: string; label: string; icon: string }
 export const MAIN: Place[] = [

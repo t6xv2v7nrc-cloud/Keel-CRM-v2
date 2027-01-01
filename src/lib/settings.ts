@@ -10,6 +10,7 @@
 
 import type { DueRule } from './types';
 import type { AssignRule } from './newClient';
+import type { Movement } from './moments';
 
 // ── Tier logic ─────────────────────────────────────────────────────
 // Any number of tiers, checked in order; a client gets the first tier whose
@@ -213,6 +214,8 @@ export interface AppSettings {
   pipelineShading: 'heat' | 'age' | 'off';
   /** How the Pipeline opens for this person: the buckets, or the list as it always was (pipelineView.ts). */
   pipelineView: 'buckets' | 'classic';
+  /** How much moves for this person: the lines between tabs and the drawings, only the small ones, or nothing (moments.ts). */
+  movement: Movement;
   /** This person's job title, under their name in the mailer's signature. */
   jobTitle: string;
   /** Partner agents this person sends lists to from the Mailer (not councils): remembered so they need typing once. */
@@ -523,6 +526,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   colourNames: {},
   pipelineShading: 'heat',
   pipelineView: 'buckets',
+  movement: 'full',
   targets: DEFAULT_TARGETS,
   focusBoroughs: ['Harrow', 'Hounslow', 'Hillingdon', 'Croydon', 'Haringey', 'Islington'],
   wishlistBoroughs: ['Sutton', 'Kingston upon Thames'],
@@ -537,7 +541,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 /** Settings each person sets for themselves; everything else is shared by the team. */
-const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients', 'clientColours', 'colourNames', 'pipelineShading', 'pipelineView', 'jobTitle', 'mailPartners'] as const;
+const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients', 'clientColours', 'colourNames', 'pipelineShading', 'pipelineView', 'movement', 'jobTitle', 'mailPartners'] as const;
 type PersonalKey = (typeof PERSONAL_KEYS)[number];
 export type MySettings = Pick<AppSettings, PersonalKey>;
 export type TeamSettings = Omit<AppSettings, PersonalKey>;

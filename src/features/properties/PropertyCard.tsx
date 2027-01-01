@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Icon, Menu, NewBadge, UrgentChip, WordSelect, useToast } from '../../components/ui';
+import { Button, Icon, Menu, FreshWord, UrgentChip, WordSelect, useToast } from '../../components/ui';
 import type { MenuItem } from '../../components/ui';
 import { PROPERTY_STATUS_LABEL, sentKey, useProviders, useSetPropertyProvider, useSetPropertyReady } from '../../lib/hooks';
 import type { SentOnWhatsApp } from '../../lib/hooks';
@@ -283,7 +283,7 @@ function MatchRow({ m, p, sent, deal, prospect, ctx, backup = false }: { backup?
           <Link to={`/applicants/${a.id}`} className="text-[15.5px] font-semibold text-[var(--action)] hover:underline">{a.full_name}</Link>
           <NeedsBadge applicant={a} />
           {!backup && <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
-          {isFresh(a) && <NewBadge />}
+          {isFresh(a) && <FreshWord />}
           {isStaleReferral(a) && (
             <span title={`Referral received ${shortDate(receivedAt(a))}: older than ${activeSettings().staleReferralDays} days, so it sits lower unless it is a good match`}
               className="whitespace-nowrap text-[13px] text-[var(--quiet)]">

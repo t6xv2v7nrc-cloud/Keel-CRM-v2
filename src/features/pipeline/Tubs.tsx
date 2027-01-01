@@ -4,7 +4,7 @@
 // page's one filled button under it.
 
 import { useMemo } from 'react';
-import { Icon, PenPicture, PenRing } from '../../components/ui';
+import { Drawing, Icon, PenPicture, PenRing } from '../../components/ui';
 import type { Ink } from '../../components/ui';
 import { BUCKETS, bucketHint, BUCKET_LABEL, lateIn, tierSplit } from '../../lib/buckets';
 import type { BucketKey, Placed } from '../../lib/buckets';
@@ -22,8 +22,8 @@ export function Tub({ bucket, n, most, className = '' }: { bucket: BucketKey; n:
   return <PenPicture picture={picture} name={`bucket-${bucket}`} main={INK[bucket]} className={className} />;
 }
 
-export function Tubs({ held, open, onOpen, start, foot }: {
-  held: ReadonlyMap<BucketKey, Placed[]>; open: BucketKey | null; onOpen: (b: BucketKey) => void; start: React.ReactNode; foot: React.ReactNode;
+export function Tubs({ held, boat, open, onOpen, start, foot }: {
+  held: ReadonlyMap<BucketKey, Placed[]>; /** sailing in on Do today, just emptied */ boat: 'drawn' | 'finished' | null; open: BucketKey | null; onOpen: (b: BucketKey) => void; start: React.ReactNode; foot: React.ReactNode;
 }) {
   const most = Math.max(1, ...BUCKETS.map((b) => held.get(b.key)!.length));
   return (
@@ -33,7 +33,7 @@ export function Tubs({ held, open, onOpen, start, foot }: {
         return (
           <button key={key} type="button" aria-expanded={on} onClick={() => onOpen(key)} className={`keel-tub is-${key}`}
             title={split.length ? split.map((t) => `${tierLabel(t.tier)}: ${t.n}`).join(', ') : undefined}>
-            <span className="keel-tub-art"><Tub bucket={key} n={list.length} most={most} className="h-full" /></span>
+            <span className="keel-tub-art">{key === 'today' && boat && !list.length ? <Drawing moment="done" how={boat} className="keel-tub-boat" /> : <Tub bucket={key} n={list.length} most={most} className="h-full" />}</span>
             <span className="keel-tub-words">
               <span className="keel-tub-number">
                 <strong className={list.length ? '' : 'text-[var(--quiet)]'}>{grouped(list.length)}</strong>

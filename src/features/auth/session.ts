@@ -2,6 +2,7 @@
 // and who may do what. Signing out here leaves this person's other devices signed in.
 import { createContext, useContext } from 'react';
 import { supabase } from '../../lib/supabase';
+import { iconNumber } from '../../lib/appIcon';
 import { awayTooLong, forgetsOnSignOut } from '../../lib/security';
 import type { Door } from '../../lib/security';
 
@@ -24,6 +25,7 @@ export async function leaveKeel(why: 'asked' | 'away') {
   try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* no signal: the device forgets it below all the same */ }
   try {
     for (const k of Object.keys(localStorage)) if (forgetsOnSignOut(k)) localStorage.removeItem(k);
+    iconNumber(0);
     sessionStorage.clear();
     if (why === 'away') sessionStorage.setItem(WHY, String(signOutHours()));
   } catch { /* storage not allowed: nothing was kept */ }

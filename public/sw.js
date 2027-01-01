@@ -7,9 +7,10 @@
 // - Client data is never kept here: Supabase, /api and anything on another site go straight to the
 //   network, untouched. So does the page Microsoft sends an Outlook sign-in back to.
 // - Notifications sent by Keel (push, turned on in Settings, My settings) are shown here, and a tap on one opens
-//   Keel at the right page.
+//   Keel at the right page. Each adds to the number on Keel's icon while Keel is closed (src/lib/appIcon.ts).
 
-const CACHE = 'keel-shell-v6';
+const CACHE = 'keel-shell-v7';
+const ICON = 'keel-icon', ICON_KEY = '/icon-number';
 const PAGE = '/index.html';
 const SLOW_MS = 3000;
 
@@ -17,7 +18,7 @@ self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
+    for (const key of await caches.keys()) if (key !== CACHE && key !== ICON) await caches.delete(key);
     await self.clients.claim();
   })());
 });
@@ -81,15 +82,29 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'Keel', {
+  counting = counting.then(() => addToIcon(Number.isFinite(data.n) ? data.n : 1)).catch(() => {});
+  event.waitUntil(Promise.all([counting, self.registration.showNotification(data.title || 'Keel', {
     body: data.body || '',
     tag: data.tag || undefined,
     renotify: !!data.tag,
     data: { url: data.url || '/' },
     icon: '/icon-192.png',
     badge: '/favicon-32.png',
-  }));
+  })]));
 });
+
+// The number on Keel's icon while Keel is closed: what it was when Keel was last open, and each new thing since. One at a
+// time, so that two arriving together both count. Keel puts the true number back when it opens.
+let counting = Promise.resolve();
+async function addToIcon(n) {
+  if (!n || !self.navigator.setAppBadge) return;
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (windows.some((w) => w.visibilityState === 'visible')) return; // Keel is being looked at and counts for itself
+  const kept = await caches.open(ICON), was = await kept.match(ICON_KEY);
+  const now = ((was && Number(await was.text())) || 0) + n;
+  await kept.put(ICON_KEY, new Response(String(now)));
+  await self.navigator.setAppBadge(now);
+}
 
 // a tap opens Keel at the page it is about: the open window if there is one, else a new one
 self.addEventListener('notificationclick', (event) => {

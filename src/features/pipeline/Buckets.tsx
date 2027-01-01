@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { nextLink } from '../../lib/nextThing';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button, Card, CardHeader, Empty, Icon, MAIN_BUTTON, PenRule, Ruled, useShowMore, WORD_LINK } from '../../components/ui';
+import { Button, Card, CardHeader, Drawing, Empty, Icon, MAIN_BUTTON, PenRule, Ruled, useShowMore, WORD_LINK } from '../../components/ui';
 import { askForInfo, askOneByOne } from '../applicants/AskInfo';
 import { useSetIce } from '../../lib/hooks';
 import { effectiveTier, isHoused } from '../../lib/search';
@@ -57,6 +57,8 @@ export interface BucketsProps {
   /** who is waiting for a reply, and the search with its filters: under the buckets, which come first */
   awaiting: ReactNode;
   finder: ReactNode;
+  /** the last one in Do today has just been dealt with: the boat, on the empty bucket */
+  boat: 'drawn' | 'finished' | null;
 }
 
 const NOBODY: Record<BucketKey, string> = {
@@ -65,7 +67,7 @@ const NOBODY: Record<BucketKey, string> = {
 };
 const people = (n: number) => `${n} ${n === 1 ? 'client' : 'clients'}`;
 
-export function Buckets({ placed, total, totalWords, searching, open, onOpen, triaged, pills, setFilters, clearAll, elsewhere, onElsewhere, starredCount, onStarred, warm, onWarm, warmWith, pick, onPick, numbers, onNumbers, awaiting, finder }: BucketsProps) {
+export function Buckets({ placed, total, totalWords, searching, open, onOpen, triaged, pills, setFilters, clearAll, elsewhere, onElsewhere, starredCount, onStarred, warm, onWarm, warmWith, pick, onPick, numbers, onNumbers, awaiting, finder, boat }: BucketsProps) {
   const [sort, setSort] = useState<BucketSort>('best');
   const heat = (a: Placed['applicant']) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; };
   const held = useMemo(() => {
@@ -129,12 +131,12 @@ export function Buckets({ placed, total, totalWords, searching, open, onOpen, tr
         {figures && <WhereTable placed={placed} onOpen={openBucket} />}
         {figures
           ? <div className="flex flex-wrap items-center justify-between gap-4"><Start first={first} open={open} onOpen={openBucket} /><FiguresSwitch figures onFigures={setFigures} /></div>
-          : <Tubs held={held} open={open} onOpen={openBucket} start={first && !open ? <Start first={first} open={open} onOpen={openBucket} /> : null}
+          : <Tubs held={held} boat={boat} open={open} onOpen={openBucket} start={first && !open ? <Start first={first} open={open} onOpen={openBucket} /> : null}
               foot={<><span className="text-[15px] text-[var(--quiet)]"><strong className="font-semibold text-[var(--text)]">{placed.length}</strong> {narrowed ? `of ${total} ${totalWords}` : totalWords}</span><FiguresSwitch figures={false} onFigures={setFigures} /></>} />}
       </div>
 
       <div ref={open ? under : undefined} className="scroll-mt-[var(--land)]">
-        {open && <BucketList key={open} bucket={open} list={held.get(open)!} triaged={triaged} narrowed={narrowed} onClose={() => onOpen(null)} onClear={clearAll} sort={sort} onSort={setSort} onWarm={onWarm} />}
+        {open && <BucketList key={open} boat={open === 'today' ? boat : null} bucket={open} list={held.get(open)!} triaged={triaged} narrowed={narrowed} onClose={() => onOpen(null)} onClear={clearAll} sort={sort} onSort={setSort} onWarm={onWarm} />}
       </div>
 
       <div className={`flex flex-col gap-7 ${hidden}`}>
@@ -178,9 +180,9 @@ function Tier({ tier }: { tier: number }) {
   return <span className={`whitespace-nowrap text-[14px] ${tier <= 1 ? 'font-semibold text-[var(--text)]' : 'text-[var(--quiet)]'}`}>{tierLabel(tier).split(':')[0].trim()}</span>;
 }
 
-function BucketList({ bucket, list, triaged, narrowed, onClose, onClear, sort: by, onSort: setBy, onWarm }: {
+function BucketList({ bucket, list, triaged, narrowed, onClose, onClear, sort: by, onSort: setBy, onWarm, boat = null }: {
   bucket: BucketKey | null; list: Placed[]; triaged: Map<string, Triage>; narrowed: boolean; onClose?: () => void; onClear: () => void;
-  sort: BucketSort; onSort: (s: BucketSort) => void; onWarm: (id: string) => void;
+  sort: BucketSort; onSort: (s: BucketSort) => void; onWarm: (id: string) => void; boat?: BucketsProps['boat'];
 }) {
   const sorted = useMemo(() => sortPlaced(list, by, (a) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; }), [list, by, triaged]);
   const { limit, more, ref, showAll } = useShowMore(sorted.length, 10, 20);
@@ -203,6 +205,8 @@ function BucketList({ bucket, list, triaged, narrowed, onClose, onClear, sort: b
       </div>
       <PenRule />
       {bucket === 'cooled' && sorted.length > 1 && <div className="border-b border-[var(--line)] py-4"><button type="button" className={`${MAIN_BUTTON} w-full sm:w-auto`} onClick={() => onWarm(sorted[0].applicant.id)}>Warm them up, one at a time</button></div>}
+      {/* on a phone the open bucket has the screen, so the boat is here; on a computer it is on the tub above */}
+      {boat && sorted.length === 0 && <Drawing moment="done" how={boat} className="mx-auto mt-8 w-[200px] sm:hidden" />}
       {sorted.length === 0 ? (
         <Empty title={bucket ? `Nobody in ${BUCKET_LABEL[bucket]}` : 'Nobody found'} action={narrowed ? <Button onClick={onClear}>Clear the search and filters</Button> : undefined}>
           {narrowed ? 'Nobody here matches the search and filters.' : bucket ? NOBODY[bucket] : undefined}

@@ -75,14 +75,14 @@ export default async (): Promise<Response> => {
     // claim first: two runs at once never send the same thing twice
     const claim = await db.from('push_log').upsert(m.keys.map((key) => ({ key })), { onConflict: 'key', ignoreDuplicates: true }).select('key');
     if (claim.error || !(claim.data ?? []).length) continue;
-    delivered += await send(db, subs, { title: m.title, body: m.body, url: m.url, tag: m.tag });
+    delivered += await send(db, subs, { title: m.title, body: m.body, url: m.url, tag: m.tag, n: m.n });
   }
   // each person's own tasks, once a morning on the days they have some, to their devices only (0053)
   const tasks = await rows<Task>(db.from('tasks').select('*').is('done_at', null));
   for (const m of taskPushes(tasks, [...new Set(subs.map((s) => s.user_id))], sent, now)) {
     const claim = await db.from('push_log').upsert({ key: m.key }, { onConflict: 'key', ignoreDuplicates: true }).select('key');
     if (claim.error || !(claim.data ?? []).length) continue;
-    delivered += await send(db, subs.filter((s) => s.user_id === m.user), { title: m.title, body: m.body, url: '/', tag: m.key });
+    delivered += await send(db, subs.filter((s) => s.user_id === m.user), { title: m.title, body: m.body, url: '/', tag: m.key, n: m.n });
   }
   // keep the log to a month
   await db.from('push_log').delete().lt('sent_at', new Date(now.getTime() - 30 * 86_400_000).toISOString()).neq('key', 'started');

@@ -41,6 +41,10 @@
   --danger: #C4161C;   /* Delete, and something that went wrong: 6.0 */
   --danger-soft: #FBE9EA;
 
+  /* the red circle with a white number: something new, and nothing else */
+  --badge:    #DC2626;   /* 4.8 */
+  --on-badge: #FFFFFF;
+
   /* charts: never a colour you can press */
   --chart:  #5E6E8C;   /* bars and lines: 5.1 */
   --chart-in: #2E9E62;      --chart-late: #C4161C;    --chart-due: #7C93BF;      /* came in, late, due */
@@ -98,6 +102,9 @@
   --late:   #FF7A7A;   /* 7.1 */
   --danger: #FF7A7A;
   --danger-soft: #3A2036;
+
+  --badge:    #DC2626;   /* 3.7 */
+  --on-badge: #FFFFFF;
 
   --chart:  #8FA3C7;   /* 7.0 */
   --chart-in: #6FDB9E;      --chart-late: #E5484D;    --chart-due: #5B76AC;
