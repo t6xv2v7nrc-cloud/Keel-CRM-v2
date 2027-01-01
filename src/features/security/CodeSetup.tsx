@@ -8,9 +8,9 @@ import { readCode } from '../../lib/security';
 export function CodeField({ value, onChange, label = 'The 6 figures from your app' }: { value: string; onChange: (v: string) => void; label?: string }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
       <input value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d ]/g, '').slice(0, 7))} inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="123 456"
-        className="min-h-[52px] w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-center font-mono text-[24px] tracking-[0.3em] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+        className="min-h-[52px] w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-center tabular-nums text-[24px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
     </label>
   );
 }
@@ -55,19 +55,19 @@ export function CodeSetup({ onDone, onCancel }: { onDone: () => void; onCancel?:
 
   return (
     <form onSubmit={verify} className="flex flex-col gap-4 text-[15px]">
-      <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[var(--ink)]">
+      <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[var(--text)]">
         <li>On your phone, open an authenticator app. On an iPhone, <strong>Passwords</strong> does it. Google or Microsoft Authenticator work too.</li>
         <li>Add a code by scanning this square.</li>
         <li>Type the 6 figures it shows.</li>
       </ol>
       <div className="flex flex-col items-center gap-2">
         {made ? <img src={made.qr} alt="The square to scan with your authenticator app" width={184} height={184} className="rounded-lg bg-white p-2" />
-          : !error && <span className="grid h-[184px] w-[184px] place-items-center text-[var(--ink-muted)]"><Spinner size={22} /></span>}
+          : !error && <span className="grid h-[184px] w-[184px] place-items-center text-[var(--quiet)]"><Spinner size={22} /></span>}
         {made && (
-          <details className="w-full text-[13px] text-[var(--ink-muted)]">
+          <details className="w-full text-[13px] text-[var(--quiet)]">
             <summary className="cursor-pointer text-center">Setting it up on this phone, or it will not scan?</summary>
             <p className="m-0 mt-2 text-center">Type this key into the app instead:</p>
-            <p className="m-0 mt-1 select-all break-all rounded-md bg-[var(--surface-2)] p-2 text-center font-mono text-[14px] text-[var(--ink)]">{made.secret}</p>
+            <p className="m-0 mt-1 select-all break-all rounded-md bg-[var(--soft)] p-2 text-center text-[14px] text-[var(--text)]">{made.secret}</p>
           </details>
         )}
       </div>

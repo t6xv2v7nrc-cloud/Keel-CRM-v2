@@ -1,6 +1,6 @@
 // Checks for the Pipeline's colours and shading (December 2026): colours each person gives clients, what they call
-// them, the colours in use, and the soft wash behind each row. Run with: npx tsx scripts/test-colours.ts
-import { CLIENT_COLOURS, colourHex, colourKey, colourName, coloursInUse, shadingOf, washCss, washOf } from '../src/lib/clientColours';
+// them, the colours in use, and the mark each row carries. Run with: npx tsx scripts/test-colours.ts
+import { CLIENT_COLOURS, colourHex, colourKey, colourName, coloursInUse, shadeColour, shadeFor, shadingOf } from '../src/lib/clientColours';
 import { DEFAULT_SETTINGS, mergeSettings, myPart, teamPart } from '../src/lib/settings';
 import { DEFAULT_FILTERS, filtersFromParams, filtersToParams } from '../src/lib/search';
 
@@ -29,21 +29,21 @@ check('only the clients shown count', coloursInUse(given, ['b']).length === 1);
 
 // ── shading ───────────────────────────────────────────────────────
 check('shading is How hot unless set otherwise', shadingOf(undefined) === 'heat' && shadingOf('age') === 'age' && shadingOf('off') === 'off' && shadingOf('x') === 'heat');
-check('no shading draws nothing', washOf('off', { priority: 'hot', score: 90 }) === null && washCss(null) === undefined);
-const hot = washOf('heat', { priority: 'hot', score: 80 })!;
-const warm = washOf('heat', { priority: 'warm', score: 80 })!;
-const cool = washOf('heat', { priority: 'cool', score: 20 })!;
-check('hot glows gold, warm and cool blue', hot.token === 'hot' && warm.token === 'warm' && cool.token === 'warm');
-check('the hotter, the further the glow reaches', hot.reach > warm.reach && warm.reach > cool.reach && hot.strength > cool.strength);
-check('a late warm one glows like a hot one', washOf('heat', { priority: 'warm', score: 40, late: true })!.token === 'hot');
-check('housed, lost or on ice: no glow', washOf('heat', { priority: 'parked', score: 50 }) === null && washOf('heat', { priority: null }) === null);
-const fresh = washOf('age', { ageDays: 1, staleDays: 60 })!;
-const week = washOf('age', { ageDays: 9, staleDays: 60 })!;
-check('a new referral glows blue, fading over the month', fresh.token === 'new' && week.token === 'new' && fresh.strength > week.strength && fresh.reach > week.reach);
-check('a month old: no glow', washOf('age', { ageDays: 40, staleDays: 60 }) === null);
-check('older than the old-referral age: grey', washOf('age', { ageDays: 61, staleDays: 60 })!.token === 'old');
-check('old-referral age off: never grey', washOf('age', { ageDays: 400, staleDays: 0 }) === null);
-check('the wash is a gradient on the tokens', (washCss(hot) ?? '').startsWith('linear-gradient(90deg, color-mix(in srgb, var(--wash-hot)'));
+check('no shading draws nothing', shadeFor('off', { priority: 'hot', score: 90 }) === null && shadeColour(null) === undefined);
+const hot = shadeFor('heat', { priority: 'hot', score: 80 })!;
+const warm = shadeFor('heat', { priority: 'warm', score: 80 })!;
+const cool = shadeFor('heat', { priority: 'cool', score: 20 })!;
+check('hot is black ink, warm and cool paler', hot.token === 'hot' && warm.token === 'warm' && cool.token === 'warm');
+check('the hotter, the stronger', hot.strength > warm.strength && warm.strength > cool.strength);
+check('a late warm one is marked like a hot one', shadeFor('heat', { priority: 'warm', score: 40, late: true })!.token === 'hot');
+check('housed, lost or on ice: no mark', shadeFor('heat', { priority: 'parked', score: 50 }) === null && shadeFor('heat', { priority: null }) === null);
+const fresh = shadeFor('age', { ageDays: 1, staleDays: 60 })!;
+const week = shadeFor('age', { ageDays: 9, staleDays: 60 })!;
+check('a new referral is blue, paler over the month', fresh.token === 'new' && week.token === 'new' && fresh.strength > week.strength);
+check('a month old: no mark', shadeFor('age', { ageDays: 40, staleDays: 60 }) === null);
+check('older than the old-referral age: grey', shadeFor('age', { ageDays: 61, staleDays: 60 })!.token === 'old');
+check('old-referral age off: never grey', shadeFor('age', { ageDays: 400, staleDays: 0 }) === null);
+check('one solid colour from the tokens, never a gradient', shadeColour(hot) === 'var(--text)' && [hot, warm, cool, fresh, week].every((x) => !/gradient/.test(shadeColour(x) ?? '')));
 
 // ── personal settings ─────────────────────────────────────────────
 const s = mergeSettings({}, { clientColours: { a: 'gold' }, colourNames: { gold: 'Ready' }, pipelineShading: 'age' });

@@ -40,10 +40,10 @@ const of = (k: string) => list.find((x) => x.kind === k);
 check('the Bin: one line for everything waiting, newest named, late ones counted', of('bin')?.title === '2 in the Bin to review' && of('bin')?.detail === '1 late. Newest: Outlook: email from Ade New' && of('bin')?.urgent === true && of('bin')?.id === 'bin:i2', JSON.stringify(of('bin')));
 check('a new item in the Bin makes it unread again (its id changes)', noticesFor({ applicants: [], deals: [], receivables: [], stepsDue: 0, officerEmails: [], emails: [], now,
   inbox: [{ id: 'i9', status: 'review', source_hint: null, created_at: iso(0) }] })[0].id === 'bin:i9');
-check('a nomination waiting on a first reply, overdue, is urgent', of('reply')?.urgent === true && of('reply')?.title === 'Reply to Jo about Priya' && /Overdue/.test(of('reply')?.detail ?? ''), JSON.stringify(of('reply')));
+check('a nomination waiting on a first reply, overdue, is urgent', of('reply')?.urgent === true && of('reply')?.title === 'Reply to Jo about Priya' && /Late/.test(of('reply')?.detail ?? ''), JSON.stringify(of('reply')));
 check('a viewing within the hour is urgent; one in 5 hours is not shown yet', list.filter((x) => x.kind === 'viewing').length === 1 && of('viewing')?.urgent === true && /^Viewing at .+: Ella$/.test(of('viewing')!.title), JSON.stringify(of('viewing')));
 check('next steps due: one line', of('steps')?.title === '3 next steps due');
-check('money overdue, from whom and how late', of('overdue')?.title === '£1,250 overdue from Watermint' && of('overdue')?.detail === '30 days late', JSON.stringify(of('overdue')));
+check('money overdue, from whom and how late', of('overdue')?.title === '£1,250 late from Watermint' && of('overdue')?.detail === 'Late by 30 days', JSON.stringify(of('overdue')));
 check('officer emails to file', of('officer_email')?.title === 'Email from Vic Example to file');
 check('an officer email on a client\'s timeline', of('email')?.title === 'Jo Brennan emailed about Ella' && of('email')?.detail === 'Re: viewing. Ella is happy with Thursday.', JSON.stringify(of('email')));
 check('back from ice today', of('ice')?.title === 'Omar is back from ice');

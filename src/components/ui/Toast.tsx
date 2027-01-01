@@ -22,9 +22,9 @@ export function useToast() {
 const STAY_MS = 4000;
 const LEAVE_MS = 200;
 const TONE = {
-  success: { icon: 'check', fg: 'var(--accent-ink)', mark: 'var(--accent)', markFg: 'var(--on-accent)' },
-  danger: { icon: 'alert', fg: 'var(--danger)', mark: 'var(--danger)', markFg: 'var(--surface)' },
-  info: { icon: 'sparkle', fg: 'var(--ink)', mark: 'var(--paper-2)', markFg: 'var(--ink)' },
+  success: { icon: 'check', fg: 'var(--good)', mark: 'var(--good)', markFg: 'var(--page)' },
+  danger: { icon: 'alert', fg: 'var(--danger)', mark: 'var(--danger)', markFg: 'var(--card)' },
+  info: { icon: 'info', fg: 'var(--text)', mark: 'var(--track)', markFg: 'var(--text)' },
 } as const;
 
 /** Toasts rise in at the foot of the screen, say what happened with an icon, and slip away (a bar shows how long
@@ -68,19 +68,19 @@ function ToastCard({ toast: t, onGone }: { toast: Toast; onGone: (id: number) =>
   const k = TONE[t.tone];
   return (
     <div role={t.tone === 'danger' ? 'alert' : 'status'} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHeld(true); }} onPointerLeave={() => setHeld(false)}
-      className="pointer-events-auto relative flex items-start gap-3 overflow-hidden keel-glass rounded-lg py-3 pl-3 pr-2 text-[15px]"
+      className="pointer-events-auto relative flex items-start gap-3 overflow-hidden keel-float rounded-lg py-3 pl-3 pr-2 text-[15px]"
       style={{ color: k.fg, animation: t.leaving ? `keel-toast-out ${LEAVE_MS}ms ease-in both` : 'keel-toast-in var(--dur-slow) var(--ease-spring) both' }}>
       <span className="mt-px grid h-6 w-6 shrink-0 place-items-center rounded" style={{ background: k.mark, color: k.markFg }}>
         <Icon name={k.icon} size={14} strokeWidth={2.4} />
       </span>
       <span className="min-w-0 flex-1 pt-0.5 [overflow-wrap:anywhere]">{t.message}</span>
       <button type="button" onClick={() => onGone(t.id)} aria-label="Close this message"
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]">
         <Icon name="x" size={14} />
       </button>
       {/* how long it stays */}
       <span aria-hidden className="absolute bottom-0 left-0 h-[3px] w-full origin-left opacity-60"
-        style={{ background: k.mark === 'var(--paper-2)' ? 'var(--line-strong)' : k.mark, animation: `keel-countdown ${stay}ms linear both`, animationPlayState: held ? 'paused' : 'running' }} />
+        style={{ background: k.mark === 'var(--track)' ? 'var(--edge)' : k.mark, animation: `keel-countdown ${stay}ms linear both`, animationPlayState: held ? 'paused' : 'running' }} />
     </div>
   );
 }

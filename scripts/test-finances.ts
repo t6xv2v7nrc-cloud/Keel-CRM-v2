@@ -3,7 +3,7 @@
 import { moneyStep } from '../src/lib/money';
 import { keelPartOf, keelPartWords, placementForReceivable, placementToDo, placementView, usualSplit } from '../src/lib/placements';
 import type { Placement } from '../src/lib/placements';
-import { financeTasks, keelKeepsWords, keelMoney, splitsToRecord } from '../src/lib/financesToDo';
+import { financeTasks, keelKeepsWords, keelMoney, splitsToRecord, taskWords } from '../src/lib/financesToDo';
 import { keelByMonth, moneyStages, owedByPayer, splitSince, taxYearStart } from '../src/lib/financeCharts';
 import type { Potential } from '../src/lib/money';
 import type { Deal, Receivable } from '../src/lib/types';
@@ -33,6 +33,17 @@ check('invoiced, not due yet: only Mark paid is left', moneyStep(rec({ status: '
 check('an incentive still to claim: claim it', moneyStep(rec({ status: 'to_claim', due_on: '2027-01-10' }), false, today) === 'claim');
 check('waits for the first rent', moneyStep(rec({ kind: 'letting_fee', due_after: 'first_rent', due_on: null }), false, today) === 'first_rent');
 check('paid: done', moneyStep(rec({ status: 'paid', paid_on: '2026-12-19' }), false, today) === 'done');
+
+// ── what to do, in words ──────────────────────────────────────────
+const say = (r: Receivable, viaPartner = false) => { const [x] = financeTasks([r], [], () => viaPartner, { today }); return x ? taskWords(x, 'Ella', keelPartOf(r, pl({}))) : null; };
+const inv = say(rec({}));
+check('an invoice that is late: who, how much, how late, for whom and what Keel keeps', inv?.title === 'Invoice Brent council for £5,000' && inv.late === 'Late by 2 days' && inv.line === 'The incentive for Ella. Keel keeps £2,200 (44%), SLE £2,800', JSON.stringify(inv));
+const soon = say(rec({ kind: 'letting_fee', payer: 'SLE', amount: 230.77, due_on: '2027-01-11' }));
+check('not late: when it is due', soon?.title === 'Invoice SLE for £230.77' && soon.late === null && soon.line === 'The letting fee for Ella, due Mon 11 Jan', JSON.stringify(soon));
+check('one day late is a day', say(rec({ status: 'invoiced', invoice_number: 'KL-INV-0101', due_on: '2026-12-19' }))?.late === 'Late by 1 day' && say(rec({ status: 'invoiced', invoice_number: 'KL-INV-0101' }))?.title === 'Chase Brent council for £5,000');
+check('a claim, with and without its amount', say(rec({ status: 'to_claim', due_on: null }))?.title === 'Claim £5,000 from Brent council' && say(rec({ status: 'to_claim', due_on: null, amount: null }))?.line === 'The incentive for Ella, amount not set yet', JSON.stringify(say(rec({ status: 'to_claim', due_on: null, amount: null }))));
+const rent = say(rec({ kind: 'letting_fee', payer: 'SLE', amount: 400, due_after: 'first_rent', due_on: null, first_rent_due_on: '2026-12-16' }));
+check('a first rent to check', rent?.title === "Check Ella's first rent came in" && rent.late === 'Late by 4 days' && rent.line === "SLE's fee of £400 follows it", JSON.stringify(rent));
 
 // ── Keel's part ───────────────────────────────────────────────────
 const lara = keelPartOf(rec({}), pl({}));

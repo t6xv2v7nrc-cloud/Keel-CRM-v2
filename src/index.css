@@ -6,6 +6,9 @@
    names. `rounded-full` is only for what is really a circle: initials, status dots, radio buttons, map pins, the bubble map.
    scripts/test-square.ts fails when a rounded box comes back */
 @theme {
+  /* one typeface everywhere: <code>, <kbd> and <pre> too (31 December 2026, his look brief). The invoice sheet alone keeps
+     its own (--font-mono, InvoicePage.tsx) */
+  --default-mono-font-family: var(--font-body);
   --radius: 2px;
   --radius-xs: 2px;
   --radius-sm: 2px;
@@ -36,6 +39,21 @@ a, button, input, select, textarea, label, summary { touch-action: manipulation;
    page can then be dragged about. On touch screens every typing box is 16px. */
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px !important; }
+  select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='hidden'], [type='file']) { min-height: 44px !important; }
+}
+
+/* A thumb needs 44px. On touch screens a smaller button or link keeps its size and is given room round it: the ::after
+   is part of the button, so a tap just above or below still counts. A class of its own (absolute, an after: of its own)
+   wins over these, as they sit in the base layer with no weight. */
+@layer base {
+  @media (pointer: coarse) {
+    :where(button, a) { position: relative; }
+    :where(button, a[class*='flex'], a[class*='grid'], a[class*='block'], a[class*='hover:underline']:not(p > a), a[href^='tel:'])::after {
+      content: '';
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2)) min(0px, calc((100% - 32px) / 2));
+    }
+  }
 }
 
 /* Opened from the home screen, Keel behaves like an app: no pinch zoom, no rubber-band bounce. */
@@ -44,21 +62,32 @@ a, button, input, select, textarea, label, summary { touch-action: manipulation;
   html, body { overscroll-behavior: none; }
 }
 
-/* The strip under an iPhone's clock. index.html leaves out viewport-fit=cover, so the page sits below
-   the clock and iOS 26 fills the strip with the colour of the sticky top bar (a solid fill, no frosted
-   blur). Where iOS paints the page's own background there instead (older iPhones, the full-screen map),
-   that is navy too; the pages themselves are painted light by the app's frame (App.tsx). */
-html { background: var(--bar); }
+/* The strip under an iPhone's clock. index.html leaves out viewport-fit=cover, so the page sits below the clock and iOS 26
+   fills the strip with the colour of the sticky top bar (a solid fill, no frosted blur). The clock's figures are white in
+   the app on his home screen, and that was fixed when it was put there, so a white bar would hide them: there the bar keeps
+   a thin navy edge at the very top for iOS to copy, and the paper starts under it. In a browser it is paper all the way up. */
+html { background: var(--page); }
 @media print { html { background: #FFFFFF; } }
 
-/* The top bar starts below the clock at every width (the safe area is 0 unless a page asks for cover). */
-.keel-bar { padding-top: calc(env(safe-area-inset-top) + 6px); }
-@media (min-width: 64rem) { .keel-bar { padding-top: calc(env(safe-area-inset-top) + 8px); } }
+.keel-bar { background: var(--page); color: var(--text); }
+.keel-bar-row { min-height: 56px; }
+/* the logo in the ink of the paper it is on */
+.keel-logo-paper { display: block; }
+.keel-logo-navy { display: none; }
+[data-theme='dark'] .keel-logo-paper { display: none; }
+[data-theme='dark'] .keel-logo-navy { display: block; }
+@media (min-width: 64rem) { .keel-bar-row { min-height: 64px; } }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    html { background: var(--strip); }
+    .keel-bar { background: var(--strip); padding-top: calc(env(safe-area-inset-top) + 8px); }
+  }
+}
 
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--page);
+  color: var(--text);
   font-family: var(--font-body);
   font-size: var(--text-sm);
   line-height: 1.5;
@@ -67,26 +96,18 @@ body {
 
 h1, h2, h3 { font-family: var(--font-display); }
 
-/* The app's frame (App.tsx): the light page with a soft glow behind everything. The glow is one layer fixed to the
-   screen (not background-attachment: fixed, which iPhones repaint on every scroll), under the page's content. */
-.keel-frame { position: relative; isolation: isolate; background: var(--paper); }
-.keel-frame::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(70rem 38rem at 0% -6%, var(--glow-1), transparent 62%),
-    radial-gradient(52rem 34rem at 104% 4%, var(--glow-2), transparent 60%),
-    radial-gradient(80rem 40rem at 50% 112%, var(--glow-3), transparent 64%);
-}
-@media print { .keel-frame::before { display: none; } }
+/* The app's frame (Shell.tsx): one flat page colour, nothing behind it */
+.keel-frame { position: relative; isolation: isolate; background: var(--page); }
 
-/* Data health and Buckets (his brief, 31 December 2026): the plain page, no glow and no cream. A caution inside keeps its
-   words and its mark, on the page's own grey instead of the pale gold. */
-.keel-frame:has(.keel-flat)::before { display: none; }
-.keel-flat { --gold-soft: var(--surface-2); --note-bg: var(--surface-2); --note-fg: var(--ink); --wash-hot: transparent; }
+/* What wants attention. Late is red ink and always says so in words ("Late by 3 days"): keel-late. Everything else worth
+   noticing is black ink: keel-note is a sentence, with a line down its margin as you would mark a page; keel-due is a few
+   words on a line; keel-flag is a small tag; keel-mark is the icon before one. */
+.keel-late { color: var(--late); font-weight: 600; }
+.keel-due { color: var(--text); font-weight: 500; }
+.keel-flag { background: var(--soft); color: var(--text); }
+.keel-mark { flex: none; color: var(--text); }
+.keel-note { color: var(--text); padding-left: 14px; box-shadow: inset 2px 0 0 var(--text); }
+.keel-note > svg:first-child { flex: none; }
 
 /* A provider's colour as a dot (lib/providerColours.ts): lifted a little on the dark page, where the deeper ones would sink */
 .keel-provider-dot { background: var(--p); }
@@ -95,48 +116,116 @@ h1, h2, h3 { font-family: var(--font-display); }
 /* "Needs info" and "Missing: ...": small tags that open the message asking for it, with room round them for a thumb */
 .keel-ask::after { content: ''; position: absolute; inset: -9px -4px; }
 
-/* ── Glass ───────────────────────────────────────────────────────
-   Tokens and thicknesses are in tokens.css, all worked out from --glass (the slider in My settings). In the components
-   layer, so a colour given to one card still wins. Blur is only on what floats, one or two at a time, never on the long
-   lists: iPhones pay for every blurred layer. */
+/* Every page is the same width and starts on the same line as the logo. Words that would run too long keep a width of their
+   own inside it (keel-narrow) */
 @layer components {
-  /* a card lying on the page: tinted and see-through to the glow, no blur (there is nothing sharp behind it) */
-  .keel-pane {
-    background: rgb(var(--pane-rgb) / var(--pane-a));
-    border: 1px solid var(--glass-line);
-    box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow-card);
-  }
-  /* the long, dense lists (the Pipeline above all) stay solid */
-  .keel-plain { --pane-a: 1; }
+  .keel-wide { width: 100%; max-width: 1208px; margin-inline: auto; padding: 16px 16px 96px; }
+  @media (min-width: 40rem) { .keel-wide { padding: 24px 24px 96px; } }
+  .keel-bar-row { width: 100%; max-width: 1208px; margin-inline: auto; padding-inline: 16px; }
+  @media (min-width: 40rem) { .keel-bar-row { padding-inline: 24px; } }
+  .keel-narrow > :not(header) { max-width: 980px; }
+}
+/* a page's title, its buttons and its one "?": the buttons drop under the title on a phone */
+.keel-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; grid-template-areas: 'title help' 'sub sub' 'acts acts'; align-items: start; }
+.keel-head > [class*='grid-area:acts'] { margin-top: 12px; }
+@media (min-width: 22.5rem) and (max-width: 47.98rem) {
+  .keel-head.is-tight { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'title acts help' 'sub sub sub'; }
+  .keel-head.is-tight > [class*='grid-area:acts'] { margin-top: -3px; }
+}
+@media (min-width: 48rem) {
+  .keel-head { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 18px; grid-template-areas: 'title acts help' 'sub sub sub'; }
+  .keel-head > [class*='grid-area:acts'] { margin-top: 0; justify-content: flex-end; }
+}
+/* A client's own page: the one thing first, then who they are, then the cards; on a computer who they are stands beside both */
+.keel-client { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 26px; grid-template-areas: 'first' 'about' 'cards'; }
+@media (min-width: 70rem) { .keel-client { grid-template-columns: minmax(0, 1fr) 350px; column-gap: 56px; grid-template-rows: auto 1fr; grid-template-areas: 'first about' 'cards about'; } }
+/* Data health: the worst first, the other checks, then the score; on a computer the score stands beside them */
+.keel-health { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 28px; grid-template-areas: 'first' 'lists' 'side' 'below'; }
+@media (min-width: 64rem) { .keel-health { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 60px; grid-template-rows: auto auto 1fr; grid-template-areas: 'first side' 'lists side' 'below side'; } }
+/* Finances: the one thing first with the rest beside it, the four figures, then who owes what */
+.keel-money { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 50px; }
+@media (min-width: 64rem) { .keel-money { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .keel-money > .is-full { grid-column: 1 / -1; } }
+@media (min-width: 48rem) { .keel-money > .is-add { order: -1; } } /* its button is at the top there */
+.keel-figures { display: grid; grid-template-columns: minmax(0, 1fr); }
+.keel-figure { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 14px; row-gap: 3px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); grid-template-areas: 'label value go' 'words words go'; }
+@media (min-width: 64rem) {
+  .keel-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 40px; padding: 12px 0; }
+  .keel-figure { grid-template-columns: minmax(0, 1fr); align-content: start; row-gap: 9px; padding: 0; border: 0; grid-template-areas: 'label' 'value' 'words'; }
+}
+/* one fee or incentive: one line across where its list is wide enough, else who and how much, then the rest under it */
+.keel-owed { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 2px; grid-template-areas: 'who amount' 'where where' 'due due' 'acts acts'; }
+@container (min-width: 60rem) {
+  .keel-owed { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.5fr) minmax(0, 1fr) 104px 312px; column-gap: 22px; align-items: center; grid-template-areas: 'who where due amount acts'; }
+}
+/* Home: the one thing first, then the list, then the figures; on a computer the list is beside them. More on Home stands
+   under the list, and what it opens is full width below */
+.keel-home { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 28px; grid-template-areas: 'first' 'list' 'paste' 'figures' 'more'; }
+@media (min-width: 48rem) { .keel-home { grid-template-areas: 'first' 'list' 'figures' 'more'; } }
+@media (min-width: 64rem) {
+  .keel-home { grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 50px; grid-template-areas: 'first list' 'figures list' '. more'; }
+}
+/* the Pipeline's buckets (Tubs.tsx): on a phone Do today lies across the top with its button under it, then two and two, then
+   On ice across the foot; three across on a tablet, six on a computer, the button under them */
+.keel-tubs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; row-gap: 16px; }
+.keel-tub { display: flex; flex-direction: column; min-width: 0; text-align: center; color: var(--text); }
+.keel-tub-art { display: block; height: 74px; }
+.keel-tub-words { display: flex; flex-direction: column; align-items: center; min-width: 0; padding-top: 2px; }
+.keel-tub-number { display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.keel-tub-number { position: relative; gap: 8px; }
+.keel-tub-number strong { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.keel-tub-name { display: inline-flex; align-items: center; gap: 3px; margin-right: -12px; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.keel-tub-hint { max-width: 22ch; font-size: 13.5px; line-height: 1.35; color: var(--quiet); text-wrap: balance; }
+.keel-tub:hover .keel-tub-name, .keel-tub[aria-expanded='true'] .keel-tub-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.keel-tubs-start, .keel-tubs-foot, .keel-tub.is-today, .keel-tub.is-ice { grid-column: 1 / -1; }
+.keel-tubs-start { order: -1; }
+.keel-tubs-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+@media (max-width: 39.98rem) {
+  .keel-tub.is-today { order: -2; }
+  .keel-tub.is-today, .keel-tub.is-ice { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 18px; align-items: center; text-align: left; }
+  .keel-tub.is-today .keel-tub-art { height: 92px; }
+  .keel-tub.is-ice .keel-tub-art { height: 52px; }
+  .keel-tub:is(.is-today, .is-ice) .keel-tub-words { align-items: flex-start; }
+  .keel-tub.is-today .keel-tub-number strong { font-size: 40px; }
+  .keel-tub.is-today .keel-tub-name { font-size: 18px; }
+}
+@media (min-width: 40rem) {
+  .keel-tubs { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 22px; row-gap: 26px; }
+  .keel-tub.is-today, .keel-tub.is-ice { grid-column: auto; }
+  /* the ring hangs beside the number, which stays in the middle of its tub */
+  .keel-tub-number strong + * { position: absolute; left: calc(100% + 6px); }
+  .keel-tubs-start { order: 1; grid-column: 1 / span 2; }
+  .keel-tubs-foot { order: 2; grid-column: 3 / -1; justify-content: flex-end; }
+  .keel-tub-art { height: 92px; }
+}
+@media (min-width: 64rem) {
+  .keel-tubs { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 30px; }
+  .keel-tubs-start { grid-column: 1 / span 3; }
+  .keel-tubs-foot { grid-column: 4 / -1; }
+  .keel-tub-number strong { font-size: 34px; }
+}
+/* a list of cards that open: one ruled line at the top, and no gaps between the rows */
+.keel-rows { display: flex; flex-direction: column; }
+/* room for the counts at the start of its rows, unless none of them has one */
+.keel-rows:not(:has(.keel-count > *)) .keel-count { display: none; }
+/* what an open row holds starts where its title does: under the count's room on a wider screen, at the edge on a phone */
+.keel-pane:has(> .keel-fold) > :not(.keel-fold) { padding-inline: 0; }
+@media (min-width: 40rem) {
+  .keel-rows .keel-fold-acts, .keel-rows .keel-pane:has(> .keel-fold) > :not(.keel-fold) { padding-left: 48px; }
+  .keel-rows:not(:has(.keel-count > *)) :is(.keel-fold-acts, .keel-pane > :not(.keel-fold)) { padding-left: 0; }
+}
+
+/* ── Surfaces ────────────────────────────────────────────────────
+   Solid, all of them (31 December 2026, his look brief): no blur, no haze, no grain, no see-through. */
+@layer components {
+  /* a card lying on the page */
+  .keel-pane { background: var(--card); border: 1px solid var(--line); }
+  /* one that opens is a row in a list, with a line under it and no box: nothing is a box in a box */
+  .keel-pane:has(> .keel-fold) { background: transparent; border-width: 0 0 1px; border-radius: 0; overflow: visible; }
   /* what floats over the page: pop-ups, sheets, toasts, the search box */
-  .keel-glass {
-    --ink-muted: var(--glass-ink-muted);
-    background: var(--glass-shine), rgb(var(--pane-rgb) / var(--glass-a));
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
-    backdrop-filter: blur(var(--glass-blur)) saturate(1.3);
-    border: 1px solid var(--glass-edge);
-    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px rgb(255 255 255 / 0.10), var(--shadow-pop);
-  }
-  /* the main button: the same matte finish, with a soft lift off the card */
-  .keel-lit { background-image: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0)); box-shadow: 0 1px 2px rgb(10 35 66 / 0.20); }
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .keel-glass { --glass-a: 1; }
-  .keel-dock { --dock-a: 1; }
+  .keel-float { background: var(--card); color: var(--text); border: 1px solid var(--edge); box-shadow: var(--shadow-pop); }
 }
 
-/* the slider: a filled track with a glass thumb big enough for a finger */
-.keel-range { appearance: none; -webkit-appearance: none; background: transparent; margin: 0; }
-.keel-range::-webkit-slider-runnable-track { height: 8px; border-radius: 2px; background: linear-gradient(90deg, var(--ink-faint), var(--accent)); box-shadow: inset 0 1px 2px rgb(10 35 66 / 0.25); }
-.keel-range::-moz-range-track { height: 8px; border-radius: 2px; background: linear-gradient(90deg, var(--ink-faint), var(--accent)); }
-.keel-range::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 26px; margin-top: -9px; border-radius: 2px; background: linear-gradient(180deg, #FFFFFF, #EAF1FB); border: 1px solid rgb(10 35 66 / 0.25); box-shadow: inset 0 1px 0 #FFFFFF, 0 3px 8px rgb(10 35 66 / 0.28); }
-.keel-range::-moz-range-thumb { width: 34px; height: 26px; border-radius: 2px; background: linear-gradient(180deg, #FFFFFF, #EAF1FB); border: 1px solid rgb(10 35 66 / 0.25); box-shadow: 0 3px 8px rgb(10 35 66 / 0.28); }
-
-/* The grain of frosted glass: fine enough to feel rather than see. One small tile, drawn once by the browser. */
-:root { --frost-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .82 0 0 0 0 .9 0 0 0 0 1 .55 0 0 0 -.14'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E"); }
-
-/* On a phone the pages sit in a frosted navy dock at the bottom, by your thumb; the page scrolls behind it. Frosted, not
-   shiny: one even haze with a fine grain, a hairline edge, no light along the top (the owner's word for that was plasticky). */
+/* On a phone the pages sit in a dock at the bottom, by your thumb: paper with a thin black outline. The page scrolls behind it. */
 .keel-dock {
   position: fixed;
   z-index: 40;
@@ -145,19 +234,12 @@ h1, h2, h3 { font-family: var(--font-display); }
   bottom: calc(env(safe-area-inset-bottom) + var(--dock-lift));
   max-width: 520px;
   margin-inline: auto;
-  padding: 5px;
   border-radius: 2px;
-  color: #FFFFFF;
-  background: var(--frost-grain), linear-gradient(rgb(var(--frost-rgb) / var(--frost-a)) 0 0), rgb(var(--bar-rgb) / var(--dock-a));
-  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(1.2);
-  backdrop-filter: blur(var(--frost-blur)) saturate(1.2);
-  border: 1px solid var(--frost-line);
-  box-shadow: 0 10px 30px -8px rgb(10 35 66 / 0.38);
+  background: var(--page);
+  border: 1px solid var(--text);
 }
-/* the paler patch over the page you are on, which glides to the next one */
+/* the pen line under the page you are on, which glides to the next one */
 .keel-lens {
-  border-radius: 2px;
-  background: rgb(var(--frost-rgb) / 0.16);
   transition: transform 380ms var(--ease-spring), opacity var(--dur) ease;
 }
 /* what the dock takes up, for the things that stay at the bottom of the screen; and where a card lands under the bar */
@@ -174,37 +256,8 @@ h1, h2, h3 { font-family: var(--font-display); }
 }
 .keel-map-full .keel-dock { display: none; }
 
-/* On a computer the navy bar is frosted too: its glass is a layer behind it, as a pop-up opened from the bar needs the
-   page, not the bar, behind its own. On phones and tablets it stays solid navy: iOS fills the strip under the clock
-   with its colour. */
-@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
-  header.keel-bar { background: transparent; }
-  header.keel-bar::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--frost-grain), linear-gradient(rgb(var(--frost-rgb) / calc(var(--frost-a) * 0.6)) 0 0), rgb(var(--bar-rgb) / var(--bar-a));
-    -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(1.2);
-    backdrop-filter: blur(var(--frost-blur)) saturate(1.2);
-    box-shadow: inset 0 -1px 0 var(--frost-line), 0 8px 24px -14px rgb(10 35 66 / 0.40);
-  }
-}
-
-/* The sign-in pages: navy, lit by the logo's sky blue and gold, behind the glass card */
-.keel-door {
-  background:
-    radial-gradient(44rem 30rem at 12% 8%, rgba(29, 96, 217, 0.62), transparent 64%),
-    radial-gradient(36rem 26rem at 92% 88%, rgba(227, 178, 60, 0.36), transparent 62%),
-    radial-gradient(40rem 26rem at 20% 104%, rgba(142, 190, 244, 0.28), transparent 62%),
-    var(--bar);
-}
-
-/* white glass over navy goes grey, so the card on it carries more tint */
-.keel-door .keel-glass { --glass-a: calc(1 - var(--glass) * 0.12); }
-
 /* Accessibility floor (§7.4) */
-:focus-visible {
+:focus-visible, input[type='time']:focus, input[type='date']:focus, input[type='datetime-local']:focus {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -219,8 +272,6 @@ h1, h2, h3 { font-family: var(--font-display); }
 @keyframes keel-toast-out { to { opacity: 0; transform: translateY(8px) scale(0.98); } }
 @keyframes keel-slide-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @keyframes keel-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@keyframes keel-shimmer { from { background-position: -320px 0; } to { background-position: 320px 0; } }
-@keyframes keel-ping { 0% { transform: scale(1); opacity: 0.55; } 80%, 100% { transform: scale(2.2); opacity: 0; } }
 @keyframes keel-bump { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
 @keyframes keel-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(7deg); } 80% { transform: rotate(-4deg); } }
 @keyframes keel-spin { to { transform: rotate(360deg); } }
@@ -231,10 +282,10 @@ h1, h2, h3 { font-family: var(--font-display); }
   /* a square tick box that looks the same on a phone and a computer (the browser's own is rounded) */
   input[type='checkbox'] {
     appearance: none; -webkit-appearance: none; display: inline-grid; place-content: center; flex-shrink: 0; width: 16px; height: 16px; margin: 0;
-    vertical-align: -2px; background: var(--surface); border: 1.5px solid var(--ink-muted); border-radius: 2px; cursor: pointer;
+    vertical-align: -2px; background: var(--card); border: 1.5px solid var(--quiet); border-radius: 2px; cursor: pointer;
   }
-  input[type='checkbox']:checked, input[type='checkbox']:indeterminate { background: var(--accent); border-color: var(--accent); }
-  input[type='checkbox']::before { content: ''; width: 10px; height: 10px; transform: scale(0); background: var(--on-accent); clip-path: polygon(14% 46%, 0 62%, 40% 100%, 100% 16%, 84% 2%, 38% 68%); }
+  input[type='checkbox']:checked, input[type='checkbox']:indeterminate { background: var(--action); border-color: var(--action); }
+  input[type='checkbox']::before { content: ''; width: 10px; height: 10px; transform: scale(0); background: var(--on-action); clip-path: polygon(14% 46%, 0 62%, 40% 100%, 100% 16%, 84% 2%, 38% 68%); }
   input[type='checkbox']:checked::before { transform: none; }
   input[type='checkbox']:indeterminate::before { transform: none; clip-path: inset(40% 0); }
   input[type='checkbox']:disabled { opacity: 0.5; cursor: default; }
@@ -271,20 +322,34 @@ h1, h2, h3 { font-family: var(--font-display); }
 .keel-tiles > [data-open] { grid-column: 1 / -1; }
 .keel-section:has(> .keel-tiles:empty) { display: none; }
 
-/* loading: soft shimmering bars where the content will be */
-.keel-skeleton {
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--paper-2) 0%, var(--surface-2) 50%, var(--paper-2) 100%);
-  background-size: 640px 100%;
-  animation: keel-shimmer 1.3s linear infinite;
+/* a home on Properties (features/properties/PropertyCard.tsx): its tick and address, then its photo beside its rent and
+   facts, then the rest at full width. On a computer the photo has the address beside it, and its two buttons at the end */
+.keel-unit { display: grid; grid-template-columns: 28px 76px minmax(0, 1fr); column-gap: 12px; row-gap: 10px; padding: 20px 0 14px; border-top: 1.5px solid var(--edge); }
+div:first-child > .keel-unit { border-top: 0; padding-top: 4px; }
+.keel-unit-tick { grid-column: 1; grid-row: 1; display: flex; align-items: flex-start; min-height: 28px; padding-top: 2px; cursor: pointer; }
+.keel-unit-name { grid-column: 2 / -1; grid-row: 1; overflow-wrap: anywhere; }
+.keel-unit-photo { grid-column: 1 / 3; grid-row: 2; }
+.keel-unit-facts { grid-column: 3; grid-row: 2; display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.keel-unit-acts, .keel-unit-rest { grid-column: 1 / -1; min-width: 0; }
+.keel-unit.is-folded { row-gap: 2px; padding-block: 14px; }
+.keel-unit.is-folded .keel-unit-facts { grid-column: 2 / -1; }
+.keel-photo { position: relative; display: block; overflow: hidden; width: 100%; aspect-ratio: 4 / 3.6; background: var(--soft); border: 1px solid var(--line); }
+.keel-photo > img { width: 100%; height: 100%; object-fit: cover; transition: filter 300ms ease; }
+.keel-photo > img[data-ready='false'] { filter: blur(14px); transform: scale(1.1); }
+@media (min-width: 48rem) {
+  .keel-unit { grid-template-columns: 28px 172px minmax(0, 1fr) auto; column-gap: 20px; padding: 24px 0 18px; }
+  .keel-unit-name { grid-column: 3; }
+  .keel-unit-photo { grid-column: 2; grid-row: 1 / 3; }
+  .keel-unit-facts { grid-column: 3 / 4; grid-row: 2; }
+  .keel-unit-acts { grid-column: 4; grid-row: 1 / 3; }
+  .keel-unit-rest { grid-column: 2 / -1; }
+  .keel-unit.is-folded .keel-unit-name, .keel-unit.is-folded .keel-unit-facts { grid-column: 2 / 4; }
+  .keel-photo { aspect-ratio: 4 / 3; }
 }
 
-/* a live dot: a soft ring goes out from it now and then */
-.keel-ping { position: relative; }
-.keel-ping::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor;
-  animation: keel-ping 2.4s var(--ease-out) infinite;
-}
+/* loading: plain bars where the content will be */
+.keel-skeleton { border-radius: 2px; background: var(--track); }
+
 .keel-bump { animation: keel-bump 420ms var(--ease-spring); }
 .keel-ring { animation: keel-ring 900ms ease-in-out; transform-origin: 50% 15%; }
 .keel-spin { animation: keel-spin 0.8s linear infinite; }
@@ -297,18 +362,17 @@ h1, h2, h3 { font-family: var(--font-display); }
   }
 }
 
-/* An invoice reads like paper in either theme, on screen and when printed. */
+/* An invoice reads like paper in either theme, on screen and when printed, in the colours it has always had. */
 .invoice-sheet {
-  --surface: #FFFFFF;
-  --surface-2: #F4F7FA;
-  --ink: #0A2342;
-  --ink-muted: #4B5D78;
+  --card: #FFFFFF;
+  --soft: #F4F7FA;
+  --text: #0A2342;
+  --quiet: #4B5D78;
   --line: rgba(11, 35, 66, 0.12);
-  --line-strong: rgba(11, 35, 66, 0.24);
-  --accent: #1D60D9;
-  --accent-ink: #1A55C0;
-  background: var(--surface);
-  color: var(--ink);
+  --edge: rgba(11, 35, 66, 0.24);
+  --action: #1D60D9;
+  background: var(--card);
+  color: var(--text);
 }
 
 @media print {

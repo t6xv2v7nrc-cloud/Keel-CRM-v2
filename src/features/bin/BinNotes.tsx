@@ -4,6 +4,7 @@ import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import { timeAgo, shortDate } from '../../lib/format';
 import { useFiledLinks, useUpdateInboxItem } from './useInbox';
 import type { InboxItem } from './useInbox';
+import { docTypeWords } from '../../lib/binWords';
 
 /**
  * What happened to everything filed from the Bin. Notes ("Just log a note")
@@ -43,10 +44,10 @@ export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
     <>
       {notes.length > 0 && (
         <Card fold="bin.notes">
-          <CardHeader icon="pencil" title="Notes" sub={String(notes.length)} help="binNotes" />
-          <div className="flex flex-col gap-3 p-5">
+          <CardHeader title="Notes" sub={String(notes.length)} help="binNotes" />
+          <div className="flex flex-col gap-3 pb-5">
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes: a name, phone, area" aria-label="Search notes"
-              className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+              className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
             <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
               {shown.map((item) => {
                 const a = item.extraction?.applicant;
@@ -54,18 +55,18 @@ export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
                 return (
                   <li key={item.id} className="flex flex-col gap-2 py-3">
                     <button type="button" onClick={() => setOpen(isOpen ? null : item.id)} aria-expanded={isOpen} className="flex items-start gap-3 text-left">
-                      <Icon name="arrowRight" size={14} className={`mt-1 shrink-0 text-[var(--ink-muted)] transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                      <Icon name="arrowRight" size={14} className={`mt-1 shrink-0 text-[var(--quiet)] transition-transform ${isOpen ? 'rotate-90' : ''}`} />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] text-[var(--ink)]">{item.extraction?.summary ?? 'Note'}</span>
-                        <span className="block text-[12px] text-[var(--ink-muted)]">
+                        <span className="block text-[15px] text-[var(--text)]">{item.extraction?.summary ?? 'Note'}</span>
+                        <span className="block text-[12px] text-[var(--quiet)]">
                           Filed {shortDate(item.confirmed_at ?? item.created_at)} ({timeAgo(item.confirmed_at ?? item.created_at)})
-                          {a?.full_name ? ` · ${a.full_name}` : ''}{a?.phone ? ` · ${a.phone}` : ''}
+                          {a?.full_name ? `, ${a.full_name}` : ''}{a?.phone ? `, ${a.phone}` : ''}
                         </span>
                       </span>
                     </button>
                     {isOpen && (
                       <div className="ml-[26px] flex flex-col gap-2">
-                        <pre className="m-0 max-h-[320px] overflow-auto whitespace-pre-wrap rounded-md bg-[var(--surface-2)] p-3 font-mono text-[13px] text-[var(--ink)]">
+                        <pre className="m-0 max-h-[320px] overflow-auto whitespace-pre-wrap rounded-md bg-[var(--soft)] p-3 text-[13px] text-[var(--text)]">
                           {item.raw_text || 'No text was kept for this item.'}
                         </pre>
                         <div className="flex flex-wrap gap-2">
@@ -78,10 +79,10 @@ export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
                   </li>
                 );
               })}
-              {found.length === 0 && <li className="py-3 text-[14px] text-[var(--ink-muted)]">No notes match "{q.trim()}".</li>}
+              {found.length === 0 && <li className="py-3 text-[14px] text-[var(--quiet)]">No notes match "{q.trim()}".</li>}
             </ul>
             {!needle && found.length > 5 && (
-              <button type="button" onClick={() => setShowAll((v) => !v)} className="self-start text-[13px] text-[var(--link)] hover:underline">
+              <button type="button" onClick={() => setShowAll((v) => !v)} className="self-start text-[13px] text-[var(--action)] hover:underline">
                 {showAll ? 'Show fewer' : `Show all ${found.length} notes`}
               </button>
             )}
@@ -95,12 +96,12 @@ export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
           <ul className="m-0 list-none p-0">
             {toClients.map((item) => (
               <li key={item.id} className="border-b border-[var(--line)] last:border-b-0">
-                <Link to={`/applicants/${clientOf.get(item.id)}`} className="flex items-center gap-3 px-5 py-3 hover:bg-[var(--surface-2)]">
-                  <span className="rounded bg-[var(--stage-placed-bg)] px-2 py-0.5 text-[13px] text-[var(--stage-placed-fg)]">
-                    {item.detected_type?.replace(/_/g, ' ') ?? 'filed'}
+                <Link to={`/applicants/${clientOf.get(item.id)}`} className="flex items-center gap-3 py-3 hover:bg-[var(--soft)]">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] text-[var(--text)]">{item.extraction?.summary ?? 'Filed'}</span>
+                    <span className="block text-[13px] text-[var(--quiet)]">{item.extraction ? docTypeWords(item.extraction.doc_type).label : 'Filed'}, {timeAgo(item.confirmed_at)}</span>
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[15px] text-[var(--ink)]">{item.extraction?.summary ?? '·'}</span>
-                  <span className="font-mono text-[13px] text-[var(--ink-muted)]">{timeAgo(item.confirmed_at)}</span>
+                  <Icon name="arrowRight" size={17} className="shrink-0 text-[var(--action)]" />
                 </Link>
               </li>
             ))}

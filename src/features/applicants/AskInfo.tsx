@@ -58,7 +58,7 @@ function AskSheet({ id, noteAs, line, onClose }: { id: string; noteAs?: Asking['
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Ask ${live.full_name} for what is missing`} onClick={(e) => e.stopPropagation()}
-        className="keel-rise max-h-[92dvh] w-full overflow-y-auto overscroll-contain keel-glass rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:max-w-[580px] sm:rounded-2xl sm:p-5">
+        className="keel-rise max-h-[92dvh] w-full overflow-y-auto overscroll-contain keel-float rounded-t-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:max-w-[580px] sm:rounded-2xl sm:p-5">
         <AskForm applicant={live} noteAs={noteAs} line={line} onClose={onClose} />
       </div>
     </div>
@@ -91,7 +91,7 @@ function AskForm({ applicant: a, noteAs = (words) => words, line, onClose }: { a
     const on = ticked.has(q.key);
     return (
       <button key={q.key} type="button" aria-pressed={on} title={q.ask} onClick={() => toggle(q.key)}
-        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium ${on ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+        className={`inline-flex min-h-[40px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium ${on ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--quiet)] hover:text-[var(--text)]'}`}>
         <Icon name={on ? 'check' : 'plus'} size={14} strokeWidth={on ? 2.8 : 2} />{q.label}
       </button>
     );
@@ -100,48 +100,48 @@ function AskForm({ applicant: a, noteAs = (words) => words, line, onClose }: { a
     <div className="flex flex-col gap-3.5">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h2 className="m-0 text-[18px] font-semibold leading-snug text-[var(--ink)]">Ask {first} {missing.length ? 'for what is missing' : 'a question'}</h2>
-          <p className="m-0 mt-0.5 text-[13px] text-[var(--ink-muted)]">
+          <h2 className="m-0 text-[18px] font-semibold leading-snug text-[var(--text)]">Ask {first} {missing.length ? 'for what is missing' : 'a question'}</h2>
+          <p className="m-0 mt-0.5 text-[13px] text-[var(--quiet)]">
             {before ? `Asked ${timeAgo(before.at)} (${CHANNEL_LABEL[before.channel]}): ${before.what}. No answer yet. ` : ''}
-            Know the answers? <Link to={`/applicants/${a.id}#details`} onClick={onClose} className="font-medium text-[var(--link)] hover:underline">Fill them in</Link>
+            Know the answers? <Link to={`/applicants/${a.id}#details`} onClick={onClose} className="font-medium text-[var(--action)] hover:underline">Fill them in</Link>
           </p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="-mr-1.5 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]"><Icon name="x" size={18} /></button>
+        <button type="button" onClick={onClose} aria-label="Close" className="-mr-1.5 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)]"><Icon name="x" size={18} /></button>
       </div>
       {found.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-[14px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-          <Icon name={saved ? 'check' : 'sparkle'} size={15} className="shrink-0" />
-          <span className="min-w-0 flex-1 basis-[180px]"><strong>{saved ? 'Saved from their notes' : 'Already in their notes'}:</strong> {foundWords}</span>
+        <div className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-[14px]" style={{ background: 'var(--soft)', color: 'var(--text)' }}>
+          <Icon name={saved ? 'check' : 'file'} size={15} className="shrink-0" />
+          <span className="min-w-0 flex-1 basis-[180px]"><strong>{saved ? 'Saved from their notes' : 'Read from their notes, please check'}:</strong> {foundWords}</span>
           {!saved && <Button busy={update.isPending} disabled={update.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" onClick={save}>Save {found.length === 1 ? 'it' : 'them'}</Button>}
         </div>
       )}
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="What to ask">
         {missing.map(chip)}
         {showMore ? more.map(chip) : more.length > 0 && (
-          <button type="button" onClick={() => setShowMore(true)} className="inline-flex min-h-[40px] items-center px-2 text-[13px] font-medium text-[var(--link)] hover:underline">Ask something else too</button>
+          <button type="button" onClick={() => setShowMore(true)} className="inline-flex min-h-[40px] items-center px-2 text-[13px] font-medium text-[var(--action)] hover:underline">Ask something else too</button>
         )}
       </div>
       {asking.length ? (
         <ClientMessage applicant={a} draft={askText(a.full_name, asking, myName)} subject={ASK_SUBJECT} what="the questions" sticky
           onSent={(by) => { setSent(true); note.mutate({ applicantId: a.id, channel: by, text: noteAs(askedNote(asking)) }, { onError: (e) => toast(`Not noted on their timeline: ${(e as Error).message}`, 'danger') }); }} />
       ) : (
-        <p className="m-0 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[14px] text-[var(--ink-muted)]">{missing.length === 0 && found.length > 0 ? 'Nothing else is missing. To ask something anyway, tick it and Keel writes the message.' : 'Tick what to ask, and Keel writes the message.'}</p>
+        <p className="m-0 rounded-lg bg-[var(--soft)] px-3 py-2.5 text-[14px] text-[var(--quiet)]">{missing.length === 0 && found.length > 0 ? 'Nothing else is missing. To ask something anyway, tick it and Keel writes the message.' : 'Tick what to ask, and Keel writes the message.'}</p>
       )}
       {(!mobile || !address) && (
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]">
-          {!mobile && !address ? `No mobile number or email saved for ${first}` : mobile ? `No email saved for ${first}, so WhatsApp only` : `No mobile number saved for ${first}, so email only`}. <Link to={`/applicants/${a.id}#details`} onClick={onClose} className="font-medium text-[var(--link)] hover:underline">Add {!mobile && !address ? 'one' : 'it'}</Link>
+        <p className="m-0 text-[13px] text-[var(--quiet)]">
+          {!mobile && !address ? `No mobile number or email saved for ${first}` : mobile ? `No email saved for ${first}, so WhatsApp only` : `No mobile number saved for ${first}, so email only`}. <Link to={`/applicants/${a.id}#details`} onClick={onClose} className="font-medium text-[var(--action)] hover:underline">Add {!mobile && !address ? 'one' : 'it'}</Link>
         </p>
       )}
       {address && !outlook.account && !outlook.checking && (
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]">Email opens your own email app. To send from your work Outlook here, <Link to={outlook.configured ? '/settings' : '/settings?tab=team#outlook'} onClick={onClose} className="font-medium text-[var(--link)] hover:underline">connect it in Settings</Link>.</p>
+        <p className="m-0 text-[13px] text-[var(--quiet)]">Email opens your own email app. To send from your work Outlook here, <Link to={outlook.configured ? '/settings' : '/settings?tab=team#outlook'} onClick={onClose} className="font-medium text-[var(--action)] hover:underline">connect it in Settings</Link>.</p>
       )}
-      <p className="m-0 rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[13px] leading-relaxed text-[var(--ink-muted)]">
-        <strong className="text-[var(--ink)]">When they answer:</strong> put a screenshot of the chat, or their email, in <Link to="/bin" onClick={onClose} className="font-medium text-[var(--link)] hover:underline">the Bin</Link> and Keel fills in their answers.
+      <p className="m-0 rounded-lg bg-[var(--soft)] px-3 py-2.5 text-[13px] leading-relaxed text-[var(--quiet)]">
+        <strong className="text-[var(--text)]">When they answer:</strong> put a screenshot of the chat, or their email, in <Link to="/bin" onClick={onClose} className="font-medium text-[var(--action)] hover:underline">the Bin</Link> and Keel fills in their answers.
         On WhatsApp, Meta AI can carry on the chat if it is switched on in your WhatsApp Business app.
       </p>
       {line ? (
         <div className="flex items-center gap-3 border-t border-[var(--line)] pt-3.5">
-          <span className="min-w-0 flex-1 text-[14px] text-[var(--ink-muted)]"><strong className="text-[var(--ink)] tabular-nums">{line.words}</strong>{sent ? ', noted on their timeline' : ''}</span>
+          <span className="min-w-0 flex-1 text-[14px] text-[var(--quiet)]"><strong className="text-[var(--text)] tabular-nums">{line.words}</strong>{sent ? ', noted on their timeline' : ''}</span>
           <Button variant={sent ? 'primary' : undefined} onClick={line.next}>{line.last ? 'Finish' : sent ? 'Next' : 'Skip'}</Button>
         </div>
       ) : sent && <div><Button variant="primary" onClick={onClose}>Done</Button></div>}

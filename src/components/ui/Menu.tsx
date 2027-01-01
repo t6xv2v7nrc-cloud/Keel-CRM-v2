@@ -11,19 +11,17 @@ import type { MenuItem } from '../../lib/places';
 export type { MenuItem };
 
 /** One button that holds the things put away behind it (More, Tools, the Councils pages). It carries the total of the
- *  counts inside, gold when one is late, so nothing put away is ever out of sight. */
-export function Menu({ label, icon, items, primary = false, className = '', name }: {
-  label: string; icon?: IconName; items: MenuItem[]; primary?: boolean; className?: string;
+ *  counts inside, red when one is late, so nothing put away is ever out of sight. */
+export function Menu({ label, before, icon, items, className = '', name }: {
+  label: string; /** "View:", where there is room for it */ before?: ReactNode; icon?: IconName; items: MenuItem[]; className?: string;
   /** what the menu holds, for a screen reader, when the label alone does not say ("Councils pages") */
   name?: string;
 }) {
   return (
     <MenuButton items={items} render={({ ref, open, toggle }) => (
       <button ref={ref} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={name ? `${name}: ${label}` : undefined} onClick={toggle}
-        className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border px-3.5 text-[15px] font-medium transition-colors ${primary
-          ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]'
-          : `bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)] ${open ? 'border-[var(--accent)]' : 'border-[var(--line-strong)]'}`} ${className}`}>
-        {icon && <Icon name={icon} size={16} />}{label}
+        className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border px-3.5 text-[15px] font-semibold transition-colors bg-[var(--card)] text-[var(--action)] hover:border-[var(--action)] ${open ? 'border-[var(--action)]' : 'border-[var(--edge)]'} ${className}`}>
+        {icon && <Icon name={icon} size={16} />}<span>{before}{label}</span>
         <CountBadge badge={menuTotal(items)} />
         <Icon name="chevronDown" size={15} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -99,7 +97,7 @@ function Panel({ button, items, onClose }: { button: RefObject<HTMLButtonElement
 
   return createPortal(
     <div ref={panel} role="menu" onKeyDown={onKey}
-      className="keel-pop keel-glass fixed z-[950] flex flex-col overflow-y-auto rounded-lg py-1 print:hidden"
+      className="keel-pop keel-float fixed z-[950] flex flex-col overflow-y-auto rounded-lg py-1 print:hidden"
       style={at ? { left: at.left, top: at.top, bottom: at.bottom, width: at.width, maxHeight: at.max } : { visibility: 'hidden', left: 0, top: 0, width: WIDTH }}>
       {items.map((item) => <Row key={item.key} item={item} onClose={onClose} />)}
     </div>,
@@ -108,15 +106,15 @@ function Panel({ button, items, onClose }: { button: RefObject<HTMLButtonElement
 }
 
 function Row({ item, onClose }: { item: MenuItem; onClose: () => void }) {
-  const row = `flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--surface-2)] focus-visible:bg-[var(--surface-2)] ${item.on ? 'shadow-[inset_3px_0_0_var(--accent)]' : ''}`;
+  const row = `flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--soft)] focus-visible:bg-[var(--soft)] ${item.on ? 'shadow-[inset_3px_0_0_var(--text)]' : ''} ${item.danger ? 'mt-1 border-t border-[var(--line)]' : ''}`;
   const inside = (
     <>
-      <Icon name={item.icon as IconName} size={18} className={item.on ? 'text-[var(--accent)]' : 'text-[var(--ink-muted)]'} />
+      <Icon name={item.icon as IconName} size={18} className={`shrink-0 ${item.danger ? 'text-[var(--danger)]' : item.on ? 'text-[var(--text)]' : 'text-[var(--action)]'}`} />
       <span className="min-w-0 flex-1">
-        <span className={`block text-[15px] leading-tight text-[var(--ink)] ${item.on ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
-        {item.sub && <span className="mt-0.5 block text-[13px] leading-snug text-[var(--ink-muted)]">{item.sub}</span>}
+        <span className={`block text-[15px] font-semibold leading-tight ${item.danger ? 'text-[var(--danger)]' : item.on ? 'text-[var(--text)]' : 'text-[var(--action)]'}`}>{item.label}</span>
+        {item.sub && <span className="mt-0.5 block text-[13px] leading-snug text-[var(--quiet)]">{item.sub}</span>}
       </span>
-      {item.note && <span className="shrink-0 rounded border border-[var(--accent)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--accent-ink)]">{item.note}</span>}
+      {item.note && <span className="shrink-0 text-[13px] font-semibold text-[var(--new)]">{item.note}</span>}
       <CountBadge badge={item.badge} />
     </>
   );

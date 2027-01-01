@@ -3,7 +3,7 @@ import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import { pushState, sendTestPush, turnOffPush, turnOnPush } from '../../lib/push';
 import type { PushState } from '../../lib/push';
 
-const small = 'min-h-0 px-3 py-1.5 text-[13px]';
+const small = 'min-h-0 px-3 py-1.5 text-[14px]';
 const WORDS: Record<PushState['kind'], string> = { on: 'On on this device', off: 'Off on this device', blocked: 'Blocked in this browser', unsupported: 'Not available here' };
 
 /** My settings: notifications on this device, sent when Keel is closed. */
@@ -33,23 +33,19 @@ export function PushCard() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   return (
     <Card id="notifications" fold="settings.notifications" startsFolded className="scroll-mt-[var(--land)]">
-      <CardHeader icon="bell" title="Notifications on this device" help="notifications" sub={state ? WORDS[state.kind] : 'Checking…'} />
+      <CardHeader title="Notifications on this device" help="notifications" sub={state ? WORDS[state.kind] : 'Checking…'} />
       <div className="flex flex-col gap-3 p-5 text-[15px]">
-        <p className="m-0 text-[var(--ink-muted)]">When Keel is closed, a notification tells you when something needs you. The bell at the top shows the same while Keel is open.</p>
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[14px] text-[var(--ink)]">
-          {[
-            ['inbox', 'Something new in the Bin, like a nomination from Outlook'],
-            ['mail', 'A nomination waiting on its first reply, and officers emailing about a client'],
-            ['calendar', 'A viewing within the hour, then asking how it went'],
-            ['sparkle', 'A client back from ice, and a short summary each working morning'],
-          ].map(([icon, words]) => (
-            <li key={words} className="flex items-start gap-2"><Icon name={icon as 'inbox'} size={15} className="mt-[3px] text-[var(--accent)]" />{words}</li>
-          ))}
+        <p className="m-0 text-[var(--quiet)]">When Keel is closed, a notification tells you when something needs you. The bell at the top shows the same while Keel is open.</p>
+        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-[14px] text-[var(--text)]">
+          <li>Something new in the Bin, like a nomination from Outlook</li>
+          <li>A nomination waiting on its first reply, and officers emailing about a client</li>
+          <li>A viewing within the hour, then asking how it went</li>
+          <li>A client back from ice, and a short summary each working morning</li>
         </ul>
-        <p className="m-0 text-[13px] text-[var(--ink-muted)]">First names and short addresses only, as they can show on a locked screen.</p>
+        <p className="m-0 text-[14px] text-[var(--quiet)]">First names and short addresses only, as they can show on a locked screen.</p>
 
         {state?.kind === 'unsupported' && (
-          <div className="rounded-md px-3 py-2.5 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          <div className="keel-note text-[14px]">
             <p className="m-0 font-semibold">{state.why}</p>
             {ios && (
               <ol className="m-0 mt-1.5 flex list-decimal flex-col gap-1 pl-5">
@@ -62,7 +58,7 @@ export function PushCard() {
           </div>
         )}
         {state?.kind === 'blocked' && (
-          <p className="m-0 rounded-md px-3 py-2.5 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+          <p className="keel-note m-0 text-[14px]">
             This browser has been told not to show Keel's notifications. Allow them for keelcrm.netlify.app in the browser's site settings (on an iPhone: Settings, Notifications, Keel), then come back.
           </p>
         )}

@@ -86,7 +86,7 @@ export function callState(a: Applicant, last: Call | undefined): CallState {
 export function queueLabel(state: CallState, step?: string | null): string {
   const today = todayIso();
   if (state.kind === 'first') return state.date < today ? `New, not called yet (was due ${dayWord(state.date)})` : 'New, not called yet';
-  if (state.kind === 'due') return `${state.date < today ? `Overdue, was due ${dayWord(state.date)}` : 'Due today'}${step ? `: ${step}` : ''}`;
+  if (state.kind === 'due') return `${state.date < today ? `Late, was due ${dayWord(state.date)}` : 'Due today'}${step ? `: ${step}` : ''}`;
   if (state.kind === 'scheduled') return step ? `${step}, ${dayWord(state.date)}` : `Next call ${dayWord(state.date)}`;
   return 'No call set';
 }

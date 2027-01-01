@@ -23,6 +23,7 @@ import { ClientMessage } from '../applicants/ClientMessage';
 import type { SentBy } from '../applicants/ClientMessage';
 import { ReasonPicker, TellThem } from '../applicants/CloseReferral';
 import { ReplyButtons } from '../triage/Triage';
+import { asSentences } from '../../lib/format';
 import { useTriage } from '../triage/useTriage';
 import { Questions } from './Questions';
 import type { SentOnWhatsApp } from '../../lib/hooks';
@@ -38,11 +39,11 @@ export function StepsHead({ step, rejecting, title, sub, onClose, closeWords }: 
     <div className="flex flex-col gap-3 border-b border-[var(--line)] px-4 py-3.5 sm:px-5">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="m-0 text-[18px] font-semibold leading-tight text-[var(--ink)] [overflow-wrap:anywhere]">{title}</h3>
-          {sub && <p className="m-0 mt-0.5 text-[13px] text-[var(--ink-muted)]">{sub}</p>}
+          <h2 className="m-0 text-[20px] font-semibold leading-tight text-[var(--text)] [overflow-wrap:anywhere]">{title}</h2>
+          {sub && <p className="m-0 mt-0.5 text-[14px] text-[var(--quiet)]">{sub}</p>}
         </div>
         <button type="button" onClick={onClose} aria-label={closeWords} title={closeWords}
-          className="-mr-1.5 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]">
+          className="-mr-1.5 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]">
           <Icon name="x" size={18} />
         </button>
       </div>
@@ -50,9 +51,9 @@ export function StepsHead({ step, rejecting, title, sub, onClose, closeWords }: 
         {stepsOf(step, rejecting).map((s, i) => (
           <li key={s.label} aria-current={s.state === 'now' ? 'step' : undefined} className="min-w-0">
             <span aria-hidden className="block h-[5px] rounded transition-colors duration-300"
-              style={{ background: s.state === 'todo' ? 'var(--track)' : s.state === 'done' ? 'var(--accent)' : 'color-mix(in srgb, var(--accent) 60%, var(--track))' }} />
-            <span className={`mt-1.5 flex items-center gap-1 text-[13px] ${s.state === 'now' ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-muted)]'}`}>
-              {s.state === 'done' ? <Icon name="check" size={13} strokeWidth={2.8} className="text-[var(--accent-ink)]" /> : <span className="tabular-nums">{i + 1}</span>}{s.label}
+              style={{ background: s.state === 'todo' ? 'var(--track)' : s.state === 'done' ? 'var(--chart)' : 'color-mix(in srgb, var(--chart) 60%, var(--track))' }} />
+            <span className={`mt-1.5 flex items-center gap-1 text-[13px] ${s.state === 'now' ? 'font-semibold text-[var(--text)]' : 'text-[var(--quiet)]'}`}>
+              {s.state === 'done' ? <Icon name="check" size={13} strokeWidth={2.8} className="text-[var(--good)]" /> : <span className="tabular-nums">{i + 1}</span>}{s.label}
             </span>
           </li>
         ))}
@@ -62,7 +63,7 @@ export function StepsHead({ step, rejecting, title, sub, onClose, closeWords }: 
 }
 
 export function StepFoot({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-col-reverse gap-2 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">{children}</div>;
+  return <div className="flex flex-col-reverse gap-2 border-t border-[var(--line)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">{children}</div>;
 }
 
 /** Saved: their homes or why not, then the message. `move` goes to another step. */
@@ -74,6 +75,9 @@ export function AfterSave({ applicant, open, move, onClose, next }: {
   const first = applicant.full_name.trim().split(/\s+/)[0];
   const t = useTriage(applicant);
   const lost = applicant.stage === 'lost';
+  // sending is the thing to do here; once it has gone, going on to the next one is
+  const [told, setTold] = useState(false);
+  const onTold = () => setTold(true);
   return (
     <Card className="keel-rise overflow-clip">
       <StepsHead step={open.step} rejecting={open.step === 'reject' || !!open.reject} title={applicant.full_name} sub={lost ? 'Closed. Their record is kept' : t.who}
@@ -84,18 +88,18 @@ export function AfterSave({ applicant, open, move, onClose, next }: {
         <>
           <div className="flex flex-col gap-6 p-4 sm:p-5">
             {open.reject
-              ? <TellThem applicant={applicant} kind="rejected" reason={open.reject.reason} owed={open.reject.owed} />
-              : <TellHomes applicant={applicant} homes={open.homes} />}
+              ? <TellThem applicant={applicant} kind="rejected" reason={open.reject.reason} owed={open.reject.owed} onTold={onTold} />
+              : <TellHomes applicant={applicant} homes={open.homes} onTold={onTold} />}
           </div>
           <StepFoot>
             <span className="flex flex-wrap items-center justify-between gap-2 sm:justify-start">
               {!open.reject && <Button variant="ghost" className="min-h-[44px] px-2" onClick={() => move({ step: 'homes' })}><Icon name="chevronLeft" size={16} />Homes</Button>}
-              <Link to={`/applicants/${applicant.id}`} className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[15px] font-medium text-[var(--link)] no-underline hover:underline">Open {first}</Link>
+              <Link to={`/applicants/${applicant.id}`} className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[15px] font-medium text-[var(--action)] no-underline hover:underline">Open {first}</Link>
             </span>
             <span className="flex gap-2">
-              {next && <Button onClick={onClose}>Finish</Button>}
-              {next ? <Button variant="primary" className="min-w-0 grow" onClick={next.start}><span className="truncate">Next: {next.name}</span><Icon name="arrowRight" size={16} /></Button>
-                : <Button variant="primary" className="grow" onClick={onClose}><Icon name="check" size={16} strokeWidth={2.4} />Finish</Button>}
+              {next && <Button variant="ghost" onClick={onClose}>Finish</Button>}
+              {next ? <Button variant={told ? 'primary' : 'secondary'} className="min-w-0 grow" onClick={next.start}><span className="truncate">Next: {next.name}</span><Icon name="arrowRight" size={16} /></Button>
+                : <Button variant={told ? 'primary' : 'secondary'} className="grow" onClick={onClose}><Icon name="check" size={16} strokeWidth={2.4} />Finish</Button>}
             </span>
           </StepFoot>
         </>
@@ -139,36 +143,36 @@ function HomesStep({ applicant, picked, move }: { applicant: Applicant; picked: 
     <>
       <div className="flex flex-col gap-4 p-4 sm:p-5">
         <div>
-          <h4 className="m-0 text-[17px] font-semibold text-[var(--ink)]">
+          <h4 className="m-0 text-[17px] font-semibold text-[var(--text)]">
             {!isSuccess ? 'Looking for homes…' : sure.length ? `${sure.length === 1 ? 'One home fits' : `${sure.length} homes fit`} ${first}` : maybe ? `Nothing certain for ${first} yet` : `Nothing we have fits ${first} yet`}
           </h4>
-          <p className="m-0 mt-0.5 text-[14px] text-[var(--ink-muted)]">
+          <p className="m-0 mt-0.5 text-[14px] text-[var(--quiet)]">
             {sure.length ? `The right size, area and rent for them. Tick the ones to send.${maybe ? ` ${maybe} more might: nobody has recorded their size.` : ''}`
               : maybe ? `${maybe === 1 ? 'One home' : `${maybe} homes`} might fit, but nobody has recorded the size. Check before you tick.` : isSuccess ? `${available.length} available, each with something in the way. The back-ups below say what.` : ''}
           </p>
         </div>
 
         {shown.length > 0 && (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          <ul className="m-0 flex list-none flex-col border-t border-[var(--line)] p-0">
             {shown.map((x) => <li key={x.property.id}><HomeTick x={x} on={on.includes(x.property.id)} onToggle={() => toggle(x.property.id)} sent={wasSent(x.property.address_line)} /></li>)}
           </ul>
         )}
         {fits.length > shown.length && (
-          <button type="button" onClick={() => setAll(true)} className="min-h-[40px] self-start text-[14px] font-medium text-[var(--link)] hover:underline">Show {fits.length - shown.length} more</button>
+          <button type="button" onClick={() => setAll(true)} className="min-h-[40px] self-start text-[14px] font-medium text-[var(--action)] hover:underline">Show {fits.length - shown.length} more</button>
         )}
 
         {isSuccess && close.length > 0 && <CloseList items={close} />}
 
         {isSuccess && available.length > fits.length && (
           <Backups key={applicant.id} what="homes" sub="held back by the rules" load={loadBackups} stopsOf={(x) => x.match.stops} idOf={(x) => x.property.id} startOpen={!fits.length}>
-            {(x) => <div className="py-1.5"><HomeTick x={x} backup on={on.includes(x.property.id)} onToggle={() => toggle(x.property.id)} sent={wasSent(x.property.address_line)} /></div>}
+            {(x) => <div><HomeTick x={x} backup on={on.includes(x.property.id)} onToggle={() => toggle(x.property.id)} sent={wasSent(x.property.address_line)} /></div>}
           </Backups>
         )}
 
         {gaps.length > 0 && (
-          <div className="rounded-lg border border-[var(--line)] px-3 pt-3 sm:px-4">
-            <p className="m-0 text-[14px] font-medium text-[var(--ink)]">Still to ask {first}</p>
-            <p className="m-0 mb-1 text-[13px] text-[var(--ink-muted)]">The homes above are a best guess until these are answered. They change as you answer.</p>
+          <div className="pt-2">
+            <p className="m-0 text-[16px] font-semibold text-[var(--text)]">Still to ask {first}</p>
+            <p className="m-0 mb-1 text-[14px] text-[var(--quiet)]">The homes above are a best guess until these are answered. They change as you answer.</p>
             <Questions client={applicant} only busy={answer.isPending}
               onAnswer={(patch, note) => answer.mutate({ applicant, patch, note }, { onError: (e) => toast((e as Error).message, 'danger') })} />
           </div>
@@ -189,27 +193,26 @@ function HomeTick({ x: { property: p, match: m }, on, onToggle, sent, backup = f
   x: RuledPropertyMatch<Property>; on: boolean; onToggle: () => void; sent: SentOnWhatsApp | undefined; backup?: boolean;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 transition-colors"
-      style={{ borderColor: on ? 'var(--accent)' : 'var(--line)', background: on ? 'color-mix(in srgb, var(--accent-soft) 60%, var(--surface))' : 'var(--surface)' }}>
-      <input type="checkbox" checked={on} onChange={onToggle} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]" />
+    <label className={`flex cursor-pointer items-start gap-3 border-b border-[var(--line)] px-2 py-3 transition-colors ${on ? 'bg-[var(--soft)]' : 'hover:bg-[var(--soft)]'}`}>
+      <input type="checkbox" checked={on} onChange={onToggle} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--action)]" />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-[15px] font-medium text-[var(--ink)]">{p.address_line}</span>
+          <span className="text-[15px] font-medium text-[var(--text)]">{p.address_line}</span>
           <SentTag sent={sent} />
         </span>
-        <span className="mt-0.5 block text-[14px] text-[var(--ink)]">{[p.property_type, rentShown(p)].filter(Boolean).join(' · ')}</span>
-        {m.line && !backup && <span className="mt-0.5 block text-[13px] text-[var(--ink-muted)]">{m.line}</span>}
-        {backup && sizeNote(m) && <span className="mt-0.5 block text-[13px] text-[var(--note-fg)]">{sizeNote(m)}</span>}
-        {m.cautions.length > 0 && !backup && <span className="mt-0.5 block text-[13px] text-[var(--note-fg)]">{m.cautions.slice(0, 2).join('. ')}</span>}
-        {(backup || m.warnings.length > 0) && <span className="mt-1.5 flex flex-wrap gap-1">{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={m.warnings} brief /></span>}
+        <span className="mt-0.5 block text-[14px] text-[var(--text)]">{[p.property_type, rentShown(p)].filter(Boolean).join(', ')}</span>
+        {m.line && !backup && <span className="mt-0.5 block text-[13px] text-[var(--quiet)]">{asSentences(m.line)}</span>}
+        {backup && sizeNote(m) && <span className="mt-0.5 block text-[13px] keel-due">{sizeNote(m)}</span>}
+        {m.cautions.length > 0 && !backup && <span className="mt-0.5 block text-[13px] keel-due">{m.cautions.slice(0, 2).join('. ')}</span>}
+        {(backup || m.warnings.length > 0) && <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={m.warnings} brief /></span>}
       </span>
-      {!backup && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={null} /></span>}
+      {!backup && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={null} flush /></span>}
     </label>
   );
 }
 
 /** The homes, or that Keel is looking, to the client; and the first reply to the officer who sent them, while it is owed. */
-function TellHomes({ applicant, homes }: { applicant: Applicant; homes: string[] }) {
+function TellHomes({ applicant, homes, onTold }: { applicant: Applicant; homes: string[]; onTold: () => void }) {
   const { data: properties = [] } = useProperties();
   const { myName } = usePeople();
   const log = useLogWhatsApp();
@@ -224,6 +227,7 @@ function TellHomes({ applicant, homes }: { applicant: Applicant; homes: string[]
   const still = !!replyState(applicant)?.waiting;
   const draft = picked.length ? clientMessage(applicant.full_name, picked, myName, undefined, (p) => lhaFitOf(p, applicant), (p) => askTheFloor(p, applicant)) : waitingMessage(applicant.full_name, myName);
   const onSent = (by: SentBy) => {
+    onTold();
     if (!picked.length) { note.mutate({ applicantId: applicant.id, channel: by, text: 'Told them Keel is looking for a home for them' }); return; }
     // the same record as a WhatsApp send anywhere else in Keel: a line for each home, and each one tracked on Progress
     if (by === 'whatsapp') log.mutate({ applicantId: applicant.id, properties: picked });
@@ -233,19 +237,19 @@ function TellHomes({ applicant, homes }: { applicant: Applicant; homes: string[]
   return (
     <>
       <section className="flex flex-col gap-2">
-        <h4 className="m-0 text-[15px] font-semibold text-[var(--ink)]">{picked.length ? `Send ${first} ${picked.length === 1 ? 'this home' : `these ${picked.length} homes`}` : `Tell ${first} we are looking`}</h4>
+        <h4 className="m-0 text-[15px] font-semibold text-[var(--text)]">{picked.length ? `Send ${first} ${picked.length === 1 ? 'this home' : `these ${picked.length} homes`}` : `Tell ${first} we are looking`}</h4>
         <ClientMessage key={homes.join()} applicant={applicant} draft={draft} subject={picked.length === 1 ? 'A home for you' : picked.length ? 'Homes for you' : 'Your enquiry with Keel Lettings'} what={picked.length ? 'the homes' : 'the message'} onSent={onSent} />
         {missing.length > 0 && (
-          <button type="button" onClick={() => askForInfo(applicant.id)} className="inline-flex min-h-[40px] items-center gap-1.5 self-start text-left text-[13px] font-medium text-[var(--link)] hover:underline">
+          <button type="button" onClick={() => askForInfo(applicant.id)} className="inline-flex min-h-[40px] items-center gap-1.5 self-start text-left text-[13px] font-medium text-[var(--action)] hover:underline">
             <Icon name="chat" size={14} className="shrink-0" />Still missing: {missing.map((q) => q.label).join(', ')}. Ask {first}
           </button>
         )}
       </section>
       {owed && t.reply && (
         <section className="flex flex-col gap-2">
-          <h4 className="m-0 text-[15px] font-semibold text-[var(--ink)]">Reply to {applicant.officer_name?.trim() || 'their officer'}</h4>
+          <h4 className="m-0 text-[15px] font-semibold text-[var(--text)]">Reply to {applicant.officer_name?.trim() || 'their officer'}</h4>
           {still ? <div className="flex flex-wrap items-center gap-2"><ReplyButtons applicant={applicant} triage={t} /></div>
-            : <span className="keel-rise inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent-ink)]"><Icon name="check" size={14} strokeWidth={2.6} />First reply recorded</span>}
+            : <span className="keel-rise inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--good)]"><Icon name="check" size={14} strokeWidth={2.6} />First reply recorded</span>}
         </section>
       )}
     </>
@@ -263,8 +267,8 @@ export function RejectForm({ first, busy, onBack, onReject }: { first: string; b
     <>
       <div className="flex flex-col gap-4 p-4 sm:p-5">
         <div>
-          <h4 className="m-0 text-[17px] font-semibold text-[var(--ink)]">Why can&apos;t we help {first}?</h4>
-          <p className="m-0 mt-0.5 text-[14px] text-[var(--ink-muted)]">Their record is kept, under Lost, with the reason. Keel writes the message next.</p>
+          <h4 className="m-0 text-[17px] font-semibold text-[var(--text)]">Why can&apos;t we help {first}?</h4>
+          <p className="m-0 mt-0.5 text-[14px] text-[var(--quiet)]">Their record is kept, under Lost, with the reason. Keel writes the message next.</p>
         </div>
         <ReasonPicker kind="rejected" reason={reason} note={note} onReason={setReason} onNote={setNote} />
       </div>

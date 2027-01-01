@@ -278,7 +278,7 @@ export function dueWords(r: Pick<Receivable, 'status' | 'due_on'> & Pick<Partial
   }
   if (!r.due_on) return 'No due date';
   const late = overdueDays(r, today);
-  if (late !== null) return `Overdue ${late} ${late === 1 ? 'day' : 'days'}`;
+  if (late !== null) return `Late by ${late} ${late === 1 ? 'day' : 'days'}`;
   return r.due_on === today ? 'Due today' : `Due ${day(r.due_on)}`;
 }
 

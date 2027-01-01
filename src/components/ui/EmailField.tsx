@@ -24,12 +24,12 @@ export function EmailProblem({ value, onFix, onKeep }: { value: string | null | 
   if (!wrong) return null;
   const meant = meantEmail(value);
   return (
-    <span className="flex flex-wrap items-center gap-x-2 text-[13px]" style={{ color: 'var(--note-fg)' }} role="note">
+    <span className="keel-due flex flex-wrap items-center gap-x-2 text-[13px]" role="note">
       <span className="min-w-0 [overflow-wrap:anywhere]">{isEmail(value) || !meant ? wrong : `This is not an email address. ${wrong}`}</span>
       {meant && onFix && (
-        <button type="button" onClick={() => onFix(meant)} className="min-h-[32px] rounded font-semibold text-[var(--link)] underline underline-offset-4">Use it</button>
+        <button type="button" onClick={() => onFix(meant)} className="min-h-[32px] rounded font-semibold text-[var(--action)] underline underline-offset-4">Use it</button>
       )}
-      {onKeep && <button type="button" onClick={onKeep} className="min-h-[32px] rounded font-semibold text-[var(--link)] underline underline-offset-4">Keep as typed</button>}
+      {onKeep && <button type="button" onClick={onKeep} className="min-h-[32px] rounded font-semibold text-[var(--action)] underline underline-offset-4">Keep as typed</button>}
     </span>
   );
 }

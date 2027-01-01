@@ -59,25 +59,25 @@ export class PageError extends Component<Props, State> {
     if (!error) return this.props.children;
     const button = 'inline-flex min-h-[44px] items-center justify-center rounded-md px-4 text-[15px] font-semibold';
     return (
-      <div className={this.props.whole ? 'min-h-screen bg-[var(--paper)]' : undefined}>
+      <div className={this.props.whole ? 'min-h-screen bg-[var(--page)]' : undefined}>
       <div className="mx-auto flex max-w-[720px] flex-col gap-4 p-4 sm:p-6" role="alert">
-        <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)]">
-          <h1 className="m-0 text-[20px] font-semibold text-[var(--ink)]">This page hit a problem</h1>
-          <p className="m-0 text-[15px] leading-snug text-[var(--ink)]">
+        <div className="flex flex-col gap-3 rounded-lg border border-[var(--line)] bg-[var(--card)] p-5">
+          <h1 className="m-0 text-[20px] font-semibold text-[var(--text)]">This page hit a problem</h1>
+          <p className="m-0 text-[15px] leading-snug text-[var(--text)]">
             Keel stopped this page rather than freeze. {this.props.whole ? 'Reload to start again.' : 'The rest of Keel still works: use the menu, or reload to try this page again.'}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => location.reload()} className={`${button} bg-[var(--accent)] text-[var(--on-accent)]`}>Reload Keel</button>
-            <a href="/" className={`${button} border border-[var(--line-strong)] text-[var(--ink)]`}>Go to Home</a>
-            <button type="button" className={`${button} border border-[var(--line-strong)] text-[var(--ink)]`}
+            <button type="button" onClick={() => location.reload()} className={`${button} bg-[var(--action)] text-[var(--on-action)]`}>Reload Keel</button>
+            <a href="/" className={`${button} border border-[var(--edge)] text-[var(--text)]`}>Go to Home</a>
+            <button type="button" className={`${button} border border-[var(--edge)] text-[var(--text)]`}
               onClick={() => { void copyText(this.details()).then((ok) => this.setState({ copied: ok })); }}>
               {copied ? 'Copied' : 'Copy what went wrong'}
             </button>
           </div>
-          <details className="text-[13px] text-[var(--ink-muted)]">
-            <summary className="cursor-pointer select-none py-1 font-medium text-[var(--link)]">What went wrong</summary>
+          <details className="text-[13px] text-[var(--quiet)]">
+            <summary className="cursor-pointer select-none py-1 font-medium text-[var(--action)]">What went wrong</summary>
             <p className="m-0 mt-1">If this keeps happening, send Claude a screenshot of this, or paste what Copy what went wrong copies.</p>
-            <pre className="m-0 mt-2 max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--surface-2)] p-3 text-[12px] text-[var(--ink)]">{this.details()}</pre>
+            <pre className="m-0 mt-2 max-h-[260px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--soft)] p-3 text-[12px] text-[var(--text)]">{this.details()}</pre>
           </details>
         </div>
       </div>

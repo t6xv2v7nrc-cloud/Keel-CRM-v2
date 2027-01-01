@@ -13,6 +13,8 @@ export interface MenuItem {
   counted?: boolean;
   /** a word in place of a count ("New"): something to see, not something to do */
   note?: string;
+  /** deletes something: red, with its bin, under a line of its own */
+  danger?: boolean;
   on?: boolean; to?: string; onPick?: () => void;
 }
 

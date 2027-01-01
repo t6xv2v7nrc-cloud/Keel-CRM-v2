@@ -4,23 +4,23 @@ import { useId } from 'react';
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   hint?: string;
-  mono?: boolean;
+  figures?: boolean;
 }
 
-/** Labelled input on the token system. `mono` for phone numbers, postcodes, money. */
-export function Field({ label, hint, mono = false, className = '', ...rest }: FieldProps) {
+/** Labelled input on the token system. `figures` for numbers, which then line up. */
+export function Field({ label, hint, figures = false, className = '', ...rest }: FieldProps) {
   const id = useId();
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      <label htmlFor={id} className="text-[13px] font-medium text-[var(--ink-muted)]">
+      <label htmlFor={id} className="text-[13px] font-medium text-[var(--quiet)]">
         {label}
       </label>
       <input
         id={id}
-        className={`min-h-[44px] rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2 text-[15px] text-[var(--ink)] transition-colors focus:border-[var(--hull)] ${mono ? 'font-mono' : ''}`}
+        className={`min-h-[44px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 py-2 text-[15px] text-[var(--text)] transition-colors focus:border-[var(--action)] ${figures ? 'tabular-nums' : ''}`}
         {...rest}
       />
-      {hint && <span className="text-[13px] text-[var(--ink-muted)]">{hint}</span>}
+      {hint && <span className="text-[13px] text-[var(--quiet)]">{hint}</span>}
     </div>
   );
 }

@@ -37,7 +37,6 @@ import { caseworkAddress, mailtoLink } from '../../lib/viewings';
 import { closeCheck, DRAFTS, officerQuietEmail, officerTold, STANDINGS, stockFor, sureAbout, tryNote, tryWhat, warmUp, warmUpText } from '../../lib/warmUp';
 import type { DraftKind, Line, Stock, WarmStep, WarmUp as Warm } from '../../lib/warmUp';
 import { propertiesText, waNumber } from '../../lib/whatsapp';
-import { tierMark } from './tierMark';
 
 export interface WarmUpProps {
   /** everyone to go through, in the order of the list; kept as it was when this opened, so "3 of 66" stays true */
@@ -74,12 +73,12 @@ function Queue({ order, at, onAt, onBack, find, placedOf, lines, tx }: WarmUpPro
     <Card className="keel-rise scroll-mt-[var(--land)]" id="warm-up">
       <div ref={top} className="flex scroll-mt-[var(--land)] flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--line)] px-4 py-2 sm:px-5">
         <Button variant="ghost" className="-ml-3 min-h-[44px] px-3 text-[14px]" onClick={onBack}><Icon name="chevronLeft" size={16} />Back to the list</Button>
-        <span className="ml-auto text-[14px] tabular-nums text-[var(--ink-muted)]" aria-live="polite">Warm up: <strong className="font-semibold text-[var(--ink)]">{i + 1} of {queue.length}</strong></span>
+        <span className="ml-auto text-[14px] tabular-nums text-[var(--quiet)]" aria-live="polite">Warm up: <strong className="font-semibold text-[var(--text)]">{i + 1} of {queue.length}</strong></span>
         <Help topic="warmUp" />
-        {before && <button type="button" onClick={() => onAt(before)} className="min-h-[44px] px-1 text-[14px] font-medium text-[var(--link)] hover:underline">Previous</button>}
+        {before && <button type="button" onClick={() => onAt(before)} className="min-h-[44px] px-1 text-[14px] font-medium text-[var(--action)] hover:underline">Previous</button>}
       </div>
       {a ? <One key={a.id} a={a} placed={placedOf(a.id) ?? null} lines={lines} tx={tx} next={next} onNext={() => (next ? onAt(next) : onBack())} />
-        : <div className="flex flex-wrap items-center gap-3 p-5 text-[15px] text-[var(--ink)]">This client is no longer in Keel.<Button onClick={() => (next ? onAt(next) : onBack())}>{next ? 'Next client' : 'Back to the list'}</Button></div>}
+        : <div className="flex flex-wrap items-center gap-3 p-5 text-[15px] text-[var(--text)]">This client is no longer in Keel.<Button onClick={() => (next ? onAt(next) : onBack())}>{next ? 'Next client' : 'Back to the list'}</Button></div>}
     </Card>
   );
 }
@@ -110,25 +109,25 @@ function One({ a, placed, lines, tx, next, onNext }: { a: Applicant; placed: Pla
     <>
       <div className="flex flex-col gap-5 p-4 sm:p-5">
         <div>
-          <h2 className="m-0 text-[20px] font-semibold leading-tight text-[var(--ink)]"><Link to={`/applicants/${a.id}`} className="text-[var(--ink)] hover:underline pointer-coarse:inline-block pointer-coarse:py-2.5">{a.full_name}</Link></h2>
-          <p className="m-0 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[var(--ink-muted)]">
-            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5" style={{ background: tierMark(tier) }} />{tierLabel(tier)}</span>
+          <h2 className="m-0 text-[20px] font-semibold leading-tight text-[var(--text)]"><Link to={`/applicants/${a.id}`} className="text-[var(--text)] hover:underline pointer-coarse:inline-block pointer-coarse:py-2.5">{a.full_name}</Link></h2>
+          <p className="m-0 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[var(--quiet)]">
+            <span className={tier <= 1 ? 'font-semibold text-[var(--text)]' : ''}>{tierLabel(tier)}</span>
             {council && <span>{council}</span>}
             <span>{w.quiet.words}</span>
           </p>
-          <p className="m-0 mt-3 text-[16px] text-[var(--ink)]"><strong className="font-semibold">{STANDINGS[w.standing].label}.</strong> {w.why.replace(/([^.])$/, '$1.')}</p>
+          <p className="m-0 mt-3 text-[16px] text-[var(--text)]"><strong className="font-semibold">{STANDINGS[w.standing].label}.</strong> {w.why.replace(/([^.])$/, '$1.')}</p>
         </div>
 
         <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
           <section aria-label="What's needed" className="min-w-0">
-            <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">What's needed</h3>
+            <h3 className="m-0 text-[15px] font-semibold text-[var(--text)]">What's needed</h3>
             <ul className="m-0 mt-1 list-none p-0">
               {w.steps.map((s) => <Step key={s.key} s={s}><StepDo s={s} a={a} w={w} stock={stock} sentTo={deals.filter(wasSent).map((d) => d.property_id)} onWrite={() => write('home')} /></Step>)}
             </ul>
           </section>
           {!closed && (
             <section ref={message} aria-label="Message" className="min-w-0 scroll-mt-[var(--land)]">
-              <h3 className="m-0 text-[15px] font-semibold text-[var(--ink)]">Send a warm-up message</h3>
+              <h3 className="m-0 text-[15px] font-semibold text-[var(--text)]">Send a warm-up message</h3>
               <Message a={a} w={w} stock={stock} sentTo={deals.filter(wasSent).map((d) => d.property_id)} kind={kind} onKind={setKind} onSent={() => setSent(true)} />
             </section>
           )}
@@ -138,7 +137,7 @@ function One({ a, placed, lines, tx, next, onNext }: { a: Applicant; placed: Pla
           {!closed && (
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {PANELS.map(([k, label]) => (
-                <Button key={k} aria-expanded={panel === k} className="px-3 text-[14px]" style={panel === k ? { borderColor: 'var(--accent)', color: 'var(--accent-ink)', boxShadow: 'inset 0 0 0 1px var(--accent)' } : undefined} onClick={() => setPanel(panel === k ? null : k)}>{label}</Button>
+                <Button key={k} aria-expanded={panel === k} className="px-3 text-[14px]" style={panel === k ? { borderColor: 'var(--text)', color: 'var(--text)', boxShadow: 'inset 0 0 0 1px var(--text)' } : undefined} onClick={() => setPanel(panel === k ? null : k)}>{label}</Button>
               ))}
             </div>
           )}
@@ -151,13 +150,13 @@ function One({ a, placed, lines, tx, next, onNext }: { a: Applicant; placed: Pla
               {panel === 'close' && <ClosePanel plain applicant={a} onClose={() => setPanel(null)} guard={{ check: (r) => closeCheck(w, r), sure: sureAbout(a) }} />}
             </div>
           )}
-          {closed && !panel && <p className="m-0 text-[14px] text-[var(--ink-muted)]">Closed. <Link to={`/applicants/${a.id}`} className="font-medium text-[var(--link)] hover:underline">Open {first}'s page</Link> to bring them back.</p>}
+          {closed && !panel && <p className="m-0 text-[14px] text-[var(--quiet)]">Closed. <Link to={`/applicants/${a.id}`} className="font-medium text-[var(--action)] hover:underline">Open {first}'s page</Link> to bring them back.</p>}
         </section>
       </div>
-      <div className="sticky bottom-0 z-10 flex items-center gap-3 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 max-lg:bottom-[calc(var(--dock)-14px)] max-lg:pb-[22px] sm:px-5">
-        <span className="min-w-0 flex-1 text-[14px] leading-snug text-[var(--ink)]" role="status">
-          {moved ? <span className="keel-rise inline-flex items-start gap-1.5 font-medium"><Icon name="check" size={16} strokeWidth={2.6} className="mt-0.5 shrink-0 text-[var(--accent)]" />{moved}</span>
-            : sent ? <span className="text-[var(--ink-muted)]">Try {w.next.n} of {w.next.of} noted. {first} stays here until they answer.</span> : null}
+      <div className="sticky bottom-0 z-10 flex items-center gap-3 border-t border-[var(--line)] bg-[var(--card)] px-4 py-2.5 max-lg:bottom-[calc(var(--dock)-14px)] max-lg:pb-[22px] sm:px-5">
+        <span className="min-w-0 flex-1 text-[14px] leading-snug text-[var(--text)]" role="status">
+          {moved ? <span className="keel-rise inline-flex items-start gap-1.5 font-medium"><Icon name="check" size={16} strokeWidth={2.6} className="mt-0.5 shrink-0 text-[var(--good)]" />{moved}</span>
+            : sent ? <span className="text-[var(--quiet)]">Try {w.next.n} of {w.next.of} noted. {first} stays here until they answer.</span> : null}
         </span>
         <Button variant={sent || moved ? 'primary' : 'secondary'} className="min-w-[104px]" onClick={onNext}>{next ? (sent || moved ? 'Next' : 'Skip') : 'Finish'}<Icon name="arrowRight" size={16} /></Button>
       </div>
@@ -172,13 +171,13 @@ function Step({ s, children }: { s: WarmStep; children: ReactNode }) {
   return (
     <li className="flex gap-3 border-t border-[var(--line)] py-3 first:border-t-0">
       <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center border" title={MARK[s.state]}
-        style={{ borderColor: s.state === 'todo' ? 'var(--ink-muted)' : 'var(--accent)', background: s.state === 'done' ? 'var(--accent)' : 'transparent', color: s.state === 'done' ? 'var(--on-accent)' : 'var(--accent)' }}>
+        style={{ borderColor: s.state === 'done' ? 'var(--good)' : 'var(--edge)', background: s.state === 'done' ? 'var(--good)' : 'transparent', color: s.state === 'done' ? 'var(--page)' : 'var(--text)' }}>
         {s.state !== 'todo' && <Icon name={s.state === 'done' ? 'check' : 'clock'} size={13} strokeWidth={3} />}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div>
-          <span className="block text-[15px] font-medium text-[var(--ink)]">{s.label}<span className="sr-only"> {MARK[s.state]}.</span></span>
-          <span className="block text-[14px] leading-snug text-[var(--ink-muted)]">{s.words}</span>
+          <span className="block text-[15px] font-medium text-[var(--text)]">{s.label}<span className="sr-only"> {MARK[s.state]}.</span></span>
+          <span className="block text-[14px] leading-snug text-[var(--quiet)]">{s.words}</span>
         </div>
         {children}
       </div>
@@ -186,7 +185,7 @@ function Step({ s, children }: { s: WarmStep; children: ReactNode }) {
   );
 }
 
-const link = 'inline-flex min-h-[32px] items-center self-start text-[14px] font-medium text-[var(--link)] hover:underline pointer-coarse:min-h-[44px]';
+const link = 'inline-flex min-h-[32px] items-center self-start text-[14px] font-medium text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]';
 const does = `${small} self-start pointer-coarse:min-h-[44px]`;
 
 /** What can be done about one step, there and then. */
@@ -205,8 +204,8 @@ function StepDo({ s, a, w, stock, sentTo, onWrite }: { s: WarmStep; a: Applicant
     if (!stock.homes.length) return <Link to={`/applicants/${a.id}#suitable`} className={link}>See what comes close</Link>;
     return (
       <>
-        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[14px] text-[var(--ink)]">
-          {stock.homes.map((p) => <li key={p.id}>{homeWords(p)}{sentTo.includes(p.id) && <span className="text-[var(--ink-muted)]"> · sent before</span>}</li>)}
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[14px] text-[var(--text)]">
+          {stock.homes.map((p) => <li key={p.id}>{homeWords(p)}{sentTo.includes(p.id) && <span className="text-[var(--quiet)]">, sent before</span>}</li>)}
         </ul>
         {s.state === 'todo' && <Button className={does} onClick={onWrite}>Write to them about {stock.homes.length === 1 ? 'it' : 'these'}</Button>}
       </>
@@ -216,7 +215,7 @@ function StepDo({ s, a, w, stock, sentTo, onWrite }: { s: WarmStep; a: Applicant
   return null;
 }
 
-const homeWords = (p: Property) => [shortAddress(p.address_line), p.property_type, rentShown(p)].filter(Boolean).join(' · ');
+const homeWords = (p: Property) => [shortAddress(p.address_line), p.property_type, rentShown(p)].filter(Boolean).join(', ');
 
 /** Their own officer, asked whether there is another way to reach them: an email to read, then send or copy. */
 function OfficerStep({ a, w }: { a: Applicant; w: Warm }) {
@@ -231,14 +230,14 @@ function OfficerStep({ a, w }: { a: Applicant; w: Warm }) {
   if (!open) return <Button className={does} onClick={() => setOpen(true)}>Tell {officer}</Button>;
   return (
     <div className="keel-rise flex flex-col gap-2">
-      <p className="m-0 whitespace-pre-wrap break-words border-l-2 border-[var(--line-strong)] pl-3 text-[14px] leading-relaxed text-[var(--ink)]">{draft.body}</p>
+      <p className="m-0 whitespace-pre-wrap break-words border-l-2 border-[var(--edge)] pl-3 text-[14px] leading-relaxed text-[var(--text)]">{draft.body}</p>
       <div className="flex flex-wrap items-center gap-2">
-        {to.address && <a href={mailtoLink(to.address, draft)} onClick={told} className={`inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] ${does}`}><Icon name="mail" size={14} />Email {officer === 'their officer' ? officer : officer.split(' ')[0]}</a>}
+        {to.address && <a href={mailtoLink(to.address, draft)} onClick={told} className={`inline-flex items-center gap-1.5 rounded-md bg-[var(--action)] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] ${does}`}><Icon name="mail" size={14} />Email {officer === 'their officer' ? officer : officer.split(' ')[0]}</a>}
         {to.address && <OutlookSendButton to={[to.address]} subject={draft.subject} body={draft.body} what={`the email to ${officer}`} onSent={told} />}
         <Button className={does} onClick={async () => { if (await copyText(draft.body)) said('Email copied').onSuccess(); }}>Copy</Button>
         <Button className={does} busy={note.isPending} onClick={told}>They have been told</Button>
       </div>
-      {to.note ? <span className="text-[13px] text-[var(--ink-muted)]">{to.note}</span> : !to.address && <span className="text-[13px] text-[var(--ink-muted)]">No email saved for {officer}: copy it into a message instead.</span>}
+      {to.note ? <span className="text-[13px] text-[var(--quiet)]">{to.note}</span> : !to.address && <span className="text-[13px] text-[var(--quiet)]">No email saved for {officer}: copy it into a message instead.</span>}
     </div>
   );
 }
@@ -268,24 +267,24 @@ function Message({ a, w, stock, sentTo, kind, onKind, onSent }: { a: Applicant; 
         <div role="radiogroup" aria-label="Which message" className="flex flex-wrap gap-1.5">
           {kinds.map((k) => (
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => onKind(k)}
-              className={`min-h-[36px] rounded border px-3 text-[13px] font-medium pointer-coarse:min-h-[44px] ${kind === k ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]'}`}>{DRAFTS[k].label}</button>
+              className={`min-h-[36px] rounded border px-3 text-[13px] font-medium pointer-coarse:min-h-[44px] ${kind === k ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--text)] hover:border-[var(--action)]'}`}>{DRAFTS[k].label}</button>
           ))}
         </div>
       )}
       {kind === 'home' && homes.length > 1 && (
         <div role="group" aria-label="Homes in the message" className="flex flex-col">
           {homes.map((p) => (
-            <label key={p.id} className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-[14px] text-[var(--ink)] pointer-coarse:min-h-[44px]">
-              <input type="checkbox" checked={!off.has(p.id)} onChange={() => setOff((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })} className="h-5 w-5 shrink-0 accent-[var(--accent)]" />
+            <label key={p.id} className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-[14px] text-[var(--text)] pointer-coarse:min-h-[44px]">
+              <input type="checkbox" checked={!off.has(p.id)} onChange={() => setOff((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })} className="h-5 w-5 shrink-0 accent-[var(--action)]" />
               <span className="min-w-0">{homeWords(p)}</span>
             </label>
           ))}
         </div>
       )}
-      {kind === 'home' && !picked.length ? <p className="m-0 text-[14px] text-[var(--ink-muted)]">Tick a home to put in the message.</p>
+      {kind === 'home' && !picked.length ? <p className="m-0 text-[14px] text-[var(--quiet)]">Tick a home to put in the message.</p>
         : <ClientMessage key={`${kind}${picked.map((p) => p.id).join()}`} applicant={a} draft={draft} what="the message" onSent={sent}
           subject={kind === 'home' ? (picked.length === 1 ? 'A home for you' : 'Homes for you') : kind === 'details' ? ASK_SUBJECT : 'Your enquiry with Keel Lettings'} />}
-      <p className="m-0 text-[13px] text-[var(--ink-muted)]">This is try {w.next.n} of {Math.max(w.next.n, w.next.of)}. Keel opens it for you to send, and notes it on their timeline.</p>
+      <p className="m-0 text-[13px] text-[var(--quiet)]">This is try {w.next.n} of {Math.max(w.next.n, w.next.of)}. Keel opens it for you to send, and notes it on their timeline.</p>
     </div>
   );
 }

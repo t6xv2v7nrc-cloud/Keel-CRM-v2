@@ -15,7 +15,7 @@ import type { InboxItem } from '../bin/useInbox';
 
 const ICON: Record<NoticeKind, IconName> = {
   bin: 'inbox', reply: 'mail', outcome: 'mail', record: 'clock', viewing: 'calendar', steps: 'flag', overdue: 'pound',
-  officer_email: 'mail', email: 'chat', ice: 'sparkle', hot: 'bolt', task: 'check',
+  officer_email: 'mail', email: 'chat', ice: 'clock', hot: 'bolt', task: 'check',
 };
 
 // read on this device, per person
@@ -117,10 +117,10 @@ export function Notifications() {
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog"
         aria-label={unread.length ? `Notifications: ${unread.length} new` : 'Notifications'} title="Notifications"
-        className={`relative grid h-9 w-9 place-items-center rounded-md border transition-colors ${open ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-        <span key={`ring-${ring}`} className={ring ? 'keel-ring' : ''}><Icon name="bell" size={17} /></span>
+        className={`relative grid h-11 w-11 place-items-center transition-colors hover:text-[var(--action)] ${open ? 'text-[var(--action)]' : 'text-[var(--text)]'}`}>
+        <span key={`ring-${ring}`} className={ring ? 'keel-ring' : ''}><Icon name="bell" size={20} /></span>
         {unread.length > 0 && (
-          <span key={`n-${unread.length}`} className="keel-bump absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded border-2 border-[var(--surface)] bg-[var(--accent)] px-1 text-[10px] font-bold leading-none text-[var(--on-accent)]">
+          <span key={`n-${unread.length}`} className="keel-bump absolute left-[27px] top-[5px] text-[12px] font-semibold leading-none tabular-nums text-[var(--text)]">
             {unread.length > 9 ? '9+' : unread.length}
           </span>
         )}
@@ -128,19 +128,19 @@ export function Notifications() {
 
       {open && (
         <div role="dialog" aria-label="Notifications"
-          className="keel-panel keel-pop fixed left-2 right-2 top-14 z-[900] flex max-h-[min(70vh,560px)] flex-col overflow-hidden keel-glass rounded-xl sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[380px]">
+          className="keel-pop fixed left-2 right-2 top-14 z-[900] flex max-h-[min(70vh,560px)] flex-col overflow-hidden keel-float rounded-xl sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-[380px]">
           <div className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3">
-            <span className="text-[15px] font-semibold text-[var(--ink)]">Notifications</span>
-            {unread.length > 0 && <span className="rounded bg-[var(--accent-soft)] px-2 py-0.5 text-[12px] font-semibold text-[var(--accent-ink)]">{unread.length} new</span>}
+            <span className="text-[15px] font-semibold text-[var(--text)]">Notifications</span>
+            {unread.length > 0 && <span className="rounded bg-[var(--soft)] px-2 py-0.5 text-[12px] font-semibold text-[var(--text)]">{unread.length} new</span>}
             {unread.length > 0 && (
-              <button type="button" onClick={() => markRead(unread.map((n) => n.id))} className="ml-auto text-[13px] text-[var(--link)] hover:underline">Mark all as read</button>
+              <button type="button" onClick={() => markRead(unread.map((n) => n.id))} className="ml-auto text-[13px] text-[var(--action)] hover:underline">Mark all as read</button>
             )}
           </div>
           {notices.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Icon name="check" size={22} strokeWidth={2.4} /></span>
-              <span className="text-[15px] font-semibold text-[var(--ink)]">All clear</span>
-              <span className="text-[13px] text-[var(--ink-muted)]">Nothing needs you right now. Replies due, viewings coming up and new things in the Bin show here.</span>
+              <Icon name="check" size={24} strokeWidth={2.2} className="text-[var(--quiet)]" />
+              <span className="text-[15px] font-semibold text-[var(--text)]">No notifications</span>
+              <span className="text-[13px] text-[var(--quiet)]">Replies due, viewings coming up and new things in the Bin show here.</span>
             </div>
           ) : (
             <ul className="keel-stagger m-0 flex list-none flex-col overflow-y-auto p-1.5">
@@ -149,24 +149,24 @@ export function Notifications() {
                 return (
                   <li key={n.id}>
                     <button type="button" onClick={() => go(n)}
-                      className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2.5 text-left hover:bg-[var(--surface-2)] ${isNew ? '' : 'opacity-70'}`}>
-                      <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${n.urgent ? 'bg-[var(--note-bg)] text-[var(--note-fg)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
+                      className={`flex w-full items-start gap-3 rounded-lg px-2.5 py-2.5 text-left hover:bg-[var(--soft)] ${isNew ? '' : 'opacity-70'}`}>
+                      <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${n.urgent ? 'text-[var(--late)]' : 'bg-[var(--soft)] text-[var(--quiet)]'}`}>
                         <Icon name={ICON[n.kind]} size={15} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className={`block text-[14px] leading-snug text-[var(--ink)] ${isNew ? 'font-semibold' : 'font-medium'}`}>{n.title}</span>
-                        {n.detail && <span className="mt-0.5 block text-[13px] leading-snug text-[var(--ink-muted)] [overflow-wrap:anywhere]">{n.detail}</span>}
-                        <span className="mt-0.5 block text-[12px] text-[var(--ink-muted)]">{n.urgent ? 'Needs you soon · ' : ''}{timeAgo(n.at)}</span>
+                        <span className={`block text-[14px] leading-snug text-[var(--text)] ${isNew ? 'font-semibold' : 'font-medium'}`}>{n.title}</span>
+                        {n.detail && <span className="mt-0.5 block text-[13px] leading-snug text-[var(--quiet)] [overflow-wrap:anywhere]">{n.detail}</span>}
+                        <span className="mt-0.5 block text-[12px] text-[var(--quiet)]">{n.urgent ? 'Needs you soon, ' : ''}{timeAgo(n.at)}</span>
                       </span>
-                      {isNew && <span aria-label="New" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" />}
+                      {isNew && <span aria-label="New" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--action)]" />}
                     </button>
                   </li>
                 );
               })}
             </ul>
           )}
-          <div className="border-t border-[var(--line)] px-4 py-2.5 text-[12px] text-[var(--ink-muted)]">
-            Want these on your phone when Keel is closed? <button type="button" onClick={() => { setOpen(false); navigate('/settings#notifications'); }} className="text-[var(--link)] hover:underline">Turn on notifications</button>
+          <div className="border-t border-[var(--line)] px-4 py-2.5 text-[12px] text-[var(--quiet)]">
+            Want these on your phone when Keel is closed? <button type="button" onClick={() => { setOpen(false); navigate('/settings#notifications'); }} className="text-[var(--action)] hover:underline">Turn on notifications</button>
           </div>
         </div>
       )}
@@ -185,17 +185,17 @@ export function Notifications() {
 function Pop({ notice: n, onOpen, onGone }: { notice: Notice; onOpen: () => void; onGone: (id: string) => void }) {
   useEffect(() => { const t = setTimeout(() => onGone(n.id), 5000); return () => clearTimeout(t); }, [n.id, onGone]);
   return (
-    <div className="keel-panel pointer-events-auto flex items-start gap-3 keel-glass rounded-xl p-3"
+    <div className="pointer-events-auto flex items-start gap-3 keel-float rounded-xl p-3"
       style={{ animation: 'keel-slide-in var(--dur-slow) var(--ease-spring) both' }}>
-      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded ${n.urgent ? 'bg-[var(--note-bg)] text-[var(--note-fg)]' : 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'}`}>
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded ${n.urgent ? 'text-[var(--late)]' : 'bg-[var(--soft)] text-[var(--text)]'}`}>
         <Icon name={ICON[n.kind]} size={15} />
       </span>
       <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
-        <span className="block text-[14px] font-semibold leading-snug text-[var(--ink)]">{n.title}</span>
-        {n.detail && <span className="mt-0.5 block truncate text-[13px] text-[var(--ink-muted)]">{n.detail}</span>}
+        <span className="block text-[14px] font-semibold leading-snug text-[var(--text)]">{n.title}</span>
+        {n.detail && <span className="mt-0.5 block truncate text-[13px] text-[var(--quiet)]">{n.detail}</span>}
       </button>
       <button type="button" onClick={() => onGone(n.id)} aria-label="Close"
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]"><Icon name="x" size={14} /></button>
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)]"><Icon name="x" size={14} /></button>
     </div>
   );
 }

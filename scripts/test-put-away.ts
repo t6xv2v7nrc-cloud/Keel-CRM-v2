@@ -46,8 +46,8 @@ const readsOf: Record<string, string> = {
   '/finances': 'src/features/money/MoneyPage.tsx', '/': 'src/features/dashboard/DashboardPage.tsx',
 };
 const councils = files.filter((f) => /features\/(councils|mailer)\//.test(f)).map((f) => text.get(f)).join('\n');
-// the Pipeline's filters are read in search.ts
-const pipelineReads = text.get('src/features/pipeline/PipelinePage.tsx')! + text.get('src/lib/search.ts')!;
+// the Pipeline's filters are read in search.ts, and Buckets or Classic in pipelineView.ts
+const pipelineReads = text.get('src/features/pipeline/PipelinePage.tsx')! + text.get('src/lib/search.ts')! + text.get('src/lib/pipelineView.ts')!;
 const lost: string[] = [], unread: string[] = [];
 let links = 0;
 for (const [f, t] of text) {

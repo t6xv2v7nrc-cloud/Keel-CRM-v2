@@ -8,10 +8,10 @@
 
 import type { Receivable } from './types';
 import { todayIso } from './calls';
-import { money } from './format';
-import { awaitingSignUp, firstRentLate, isOpen, moneyStep, overdueDays } from './money';
+import { money, moneyFee, shortDay } from './format';
+import { awaitingSignUp, firstRentLate, isOpen, KIND_LABEL, moneyStep, overdueDays } from './money';
 import type { MoneyStep } from './money';
-import { placementToDo } from './placements';
+import { keelPartWords, placementToDo } from './placements';
 import type { KeelPart, PlacementView } from './placements';
 
 const dayNumber = (iso: string) => Math.round(new Date(`${iso.slice(0, 10)}T12:00:00`).getTime() / 86_400_000);
@@ -64,6 +64,23 @@ export function financeTasks(
   const rank: Record<FinanceTask['kind'], number> = { chase: 0, invoice: 1, claim: 2, first_rent: 3, sign_up_details: 4, older_placements: 5 };
   return out.sort((a, b) => Number(b.late) - Number(a.late) || (a.late && b.late ? (b.days ?? 0) - (a.days ?? 0) : 0) || rank[a.kind] - rank[b.kind]
     || (a.r?.due_on ?? '').localeCompare(b.r?.due_on ?? ''));
+}
+
+const listWords = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+
+/** A task as one would say it: what to do, how late it is ("Late by 3 days"), and the line under it. `who` is the client's
+ *  first name. */
+export function taskWords(x: FinanceTask, who: string, part: KeelPart | null = null): { title: string; late: string | null; line: string } {
+  const late = !x.late ? null : x.days ? `Late by ${x.days} ${x.days === 1 ? 'day' : 'days'}` : 'Late';
+  if (x.view) return { title: `Finish ${who}'s sign-up`, late, line: `Still needs ${listWords(placementToDo(x.view))}` };
+  const r = x.r;
+  if (!r) return { title: `${x.count ?? 0} older ${x.count === 1 ? 'placement is' : 'placements are'} missing sign-up details`, late: null, line: 'Who it is split with, and the split in writing' };
+  const amount = r.amount == null ? null : moneyFee(r.amount);
+  const what = KIND_LABEL[r.kind].toLowerCase();
+  if (x.kind === 'first_rent') return { title: `Check ${who}'s first rent came in`, late, line: `${r.payer}'s fee${amount ? ` of ${amount}` : ''} follows it` };
+  const title = x.kind === 'claim' ? `Claim ${amount ?? 'the incentive'} from ${r.payer}` : `${x.kind === 'chase' ? 'Chase' : 'Invoice'} ${r.payer}${amount ? ` for ${amount}` : ''}`;
+  const keeps = part ? keelPartWords(part) : null;
+  return { title, late, line: [`The ${what} for ${who}${!late && r.due_on ? `, due ${shortDay(`${r.due_on}T12:00:00`)}` : ''}${amount ? '' : ', amount not set yet'}`, keeps].filter(Boolean).join('. ') };
 }
 
 export interface KeelMoney {

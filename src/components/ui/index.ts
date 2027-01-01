@@ -1,5 +1,5 @@
 export { Button, Spinner } from './Button';
-export { IceBadge, NewBadge, StageBadge } from './Badge';
+export { IceBadge, NewBadge, StageBadge, StageWords } from './Badge';
 export { Card, CardHeader } from './Card';
 export { CountBadge } from './CountBadge';
 export type { CardBadge } from './CountBadge';
@@ -15,4 +15,8 @@ export { Icon } from './Icon';
 export type { IconName } from './Icon';
 export { Avatar, CountUp, DayBars, Donut, Empty, Legend, Meter, PageHeader, PageSkeleton, Sparkline, StatTile, UpdateNote, UrgentChip } from './Visuals';
 export type { DayBar, Slice } from './Visuals';
-export { Help } from './Help';
+export { Help, PageHelp } from './Help';
+export { PenBoat, PenBox, PenPicture, PenRing, PenRule, PenUnderline } from './Pen';
+export type { Ink } from './Pen';
+export { Tabs, WordSelect } from './Tabs';
+export { Beside, DoFirst, FigureLink, MAIN_BUTTON, Ruled, WORD_LINK } from './DoFirst';

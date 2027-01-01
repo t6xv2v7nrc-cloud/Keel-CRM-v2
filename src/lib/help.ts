@@ -7,20 +7,20 @@ export const HELP = {
   home: {
     title: 'Home',
     body: [
-      'The team\'s day at a glance: active clients, available properties, what is owed and the ghost total, this week\'s viewings, next steps due, how clients split across tiers, the pipeline and the latest activity.',
-      'Click any tile, chart or row to open the list behind it.',
-      'Every card starts folded, so Home reads as a short list. The number by a card\'s title is how many things inside want someone: blue when they are waiting, gold when one is late, overdue or urgent. Tap the title to open it; Keel remembers which ones you keep open on this device.',
+      'The team\'s day at a glance: active clients, available properties, what is owed and what it comes to if it all comes in, this week\'s viewings, next steps due, how clients split across tiers, the pipeline and the latest activity.',
+      'The box at the top is the next thing to do. A blue arrow goes to another page; a blue chevron opens something here.',
+      'Every card starts folded, so Home reads as a short list. The number by a card\'s title is how many things inside want someone, red when one is late or urgent. Tap the title to open it; Keel remembers which ones you keep open on this device.',
     ],
   },
   bin: {
     title: 'The Bin',
     body: [
       'Where everyone new comes in: screenshots, website enquiries and officers\' emails. Press Start on one and Keel takes you through three steps.',
-      '1. Details. Keel fills in what it read. Tap the answers that are missing: who is moving in, where, age, Universal Credit, PIP or LCWRA, the benefit cap. A gold ring is still to ask. The count of homes that fit changes as you answer.',
+      '1. Details. Keel fills in what it read. Tap the answers that are missing: who is moving in, where, age, Universal Credit, PIP or LCWRA, the benefit cap. An empty black box is still to ask, a green tick is answered. The count of homes that fit changes as you answer.',
       '2. Homes. The homes they qualify for, by the same rules as everywhere else in Keel, with the best few ticked. Or press Can\'t help them and pick why.',
       '3. Message. Keel writes it: the homes, that you are looking, or a kind no. Read it, change it, then send it on WhatsApp or by email, or copy it. If an officer sent them, the reply to the officer is there too. Every send is noted on their timeline.',
       'Close a card at any point and it stays where you left it. The bin button throws one away, and Put it back undoes that.',
-      'To add something yourself: paste a screenshot anywhere with Ctrl+V, drop an image on the card, or paste the words. On an iPhone: take the screenshot, tap it, tap Copy, then open Keel and tap Paste screenshot. Nothing is saved until you save a card.',
+      'To add something yourself: paste a screenshot anywhere with Ctrl+V, drop a picture on the page, or paste the words. On an iPhone: take the screenshot, tap it, tap Copy, then open Keel and tap Paste a screenshot. Nothing is saved until you save a card.',
       'A new client is dated from when they got in touch, not when you save them. Change it under the line that starts In touch.',
       'Save several at once files the new clients who have an age and a name without the steps. They then wait in the Pipeline for their homes.',
     ],
@@ -38,16 +38,17 @@ export const HELP = {
     body: [
       'Everything filed with Just log a note, newest first, with the full text that was pasted or read from the screenshot.',
       'Search finds a name, phone number or area in any note. Open a note to read it all.',
-      'Make a client from it, or add it to one: sends the note back to the review list at the top of the Bin, where you can choose Create new client or Update.',
+      'Make a client from it, or add it to one: sends the note back to the review list at the top of the Bin, where you can choose New client or Add to.',
     ],
   },
   buckets: {
     title: 'Buckets',
     body: [
-      'Everyone still being housed is in one bucket, the first that fits: On ice, Do today, In play, Cooled off, Missing info, then Ready to match. So the six add up to everyone active or on ice.',
+      'Everyone still being housed is in one bucket, the first that fits: On ice, Do today, Close to a home, Cooled off, Missing info, then Ready to match. So the six add up to everyone active or on ice.',
       'Do today is anything late, a reply owed to an officer, or a next step due. Cooled off is nobody in touch for 30 days (Team settings can change it) and no next step booked.',
       'Quiet for 34 days means you have been in touch and it has gone quiet. No reply from us logged means Keel has nothing from you at all, though you may have spoken on WhatsApp.',
-      'On the dots, one is one client. The colour is their tier, a gold ring means something is late, and a bigger one was referred by a housing officer. Group them by bucket, tier, council or LHA area. A client\'s LHA area is the first one they asked for, or their council\'s.',
+      'The fuller the drawing, the more people are in that bucket beside the others. Show as figures gives the same as a table, with how many of each tier.',
+      'On the dots, one is one client. The number is their tier, a red ring means something is late, and a bigger one was sent by a housing officer. Group them by bucket, tier, council or LHA area. A client\'s LHA area is the first one they asked for, or their council\'s.',
       'Classic is the list as it was. Keel remembers which you like, and links to a filtered list still open Classic.',
     ],
   },
@@ -83,8 +84,8 @@ export const HELP = {
     title: 'At a glance',
     body: [
       'Pictures of Keel\'s money, in Keel\'s part: what Keel keeps after a partner\'s share (one with no share recorded counts whole, as in the figures at the top).',
-      'By month: blue is what came in, by the month it was paid; gold is money that fell due that month and is late; light blue is due and not late yet. Tap a month for its figures.',
-      'From a viewing to money in: fees for clients at a viewing, on an offer (and offers waiting for sign up), owed now, and what came in since 6 April. Who owes Keel: what each payer owes in full, gold for the late part. Who gets what: everything signed up since 6 April, split between Keel and its partners; Split not recorded is money whose share is not on its placement yet.',
+      'By month: green is what came in, by the month it was paid; red is money that fell due that month and is late; blue grey is due and not late yet. Tap a month for its figures.',
+      'From a viewing to money in: fees for clients at a viewing, on an offer (and offers waiting for sign up), owed now, and what came in since 6 April. Who owes Keel: what each payer owes in full, red for the late part. Who gets what: everything signed up since 6 April, split between Keel and its partners; Split not recorded is money whose share is not on its placement yet.',
       'Figures shows every chart as a table.',
     ],
   },
@@ -93,7 +94,7 @@ export const HELP = {
     body: [
       'Tap a client\'s initials to give them a colour of your choosing (blue, sky, teal, green, gold, orange, red, pink or purple), or pick your own colour. Say what each colour means to you in the same box (Gold could be "Ready to sign"). Only you see your colours; your co-worker keeps their own.',
       'The colours you use sit above the list with how many clients have each. Tap one to see only those clients, and again to see everyone.',
-      'Shade (next to Sort by) tints each row from the left. How hot: hot or late referrals glow gold, warm ones blue, and the further the glow reaches the hotter they are. How new: referrals from the last few days glow blue and fade over a month; old referrals (older than the age set in Team settings, 60 days as standard) look grey. No shading turns it off.',
+      'Shade (next to Sort by) puts a strip down the right of each row. How hot: the darker the strip, the hotter they are. How new: dark for referrals from the last few days, paler over a month, and grey once old. It is your own choice, and No shading turns it off.',
     ],
   },
   pipelineCalls: {
@@ -165,7 +166,7 @@ export const HELP = {
       'When nothing fits, Keel lists the homes with one thing in the way and what to ask about each: how much over their LHA, who is moving in, whether they would live there. Fill in the answer and it looks again.',
       'The list is in this order: what they can afford; homes with the size recorded, when they asked for one; for someone who cannot do stairs, those known to be ground floor or with a lift; nearest to who or what they must live near (else their areas, then the nearest council to them); self-contained, then en-suite, then rooms; exempt housing association places first for clients on PIP or ESA; with photos or video; then the most room under their LHA.',
       'Strong: area, size and rent all fit. Good: a solid fit, perhaps in the borough next door. Possible: a looser fit, such as a different area or no area given, so check with the client.',
-      'Anything to check shows in amber; red means check before sending, such as a property nobody has confirmed is still free in the last 7 days. Hover over a property for every reason.',
+      'Anything to check is written under the home. Red means check before sending, such as a home nobody has confirmed is still free in the last 7 days. Tap the chance to see why.',
       'Send the best on WhatsApp sends only the best 1 to 3, never the whole list, each with its rent against their LHA, the kitchen, the floor and lift, the bills and a photo link. A tick shows what has already been sent, and by whom.',
       'For a client a housing officer referred, Send to (the officer) puts the same few in one WhatsApp to the officer, with the LHA the client is paid in each area and why each fits, asking whether to book viewings. Anything marked not ready is left out, and nothing goes to an officer who has left. It goes on the client\'s timeline and each property is tracked as sent.',
     ],
@@ -179,7 +180,7 @@ export const HELP = {
     ],
   },
   readNotes: {
-    title: 'Found in their notes',
+    title: 'Read from their notes',
     body: [
       'Some clients write everything in the message box instead of the form. Keel reads what they wrote and suggests answers for the form.',
       'Each suggestion shows the words it came from and an accuracy rating: High (80% or more) is usually right, Medium is worth a quick check, Low is a guess.',
@@ -201,7 +202,7 @@ export const HELP = {
       'The client\'s stage follows their furthest property, forwards only: a viewing booked makes them Viewing, an offer makes them Offer, a move-in makes them Placed. You can still change the stage by hand in Client details.',
       'When an offer is accepted the property goes under offer; when they move in it is marked as let, and anyone else going for it is told it was let to someone else.',
       'Stuck means nothing has moved for longer than Team settings allow at that stage. A viewing coming up always counts as moving.',
-      'Gone cold means a lead or referral with no property in play, no next step booked and nothing moving for 30 days (Team settings). Home offers to move them all to Lost in one tap; each gets a line on their timeline, and you can set any back on their page.',
+      'Gone cold means a lead or referral not going for any home, no next step booked and nothing moving for 30 days (Team settings). Home offers to move them all to Lost in one tap; each gets a line on their timeline, and you can set any back on their page.',
       'Active clients are the ones still being housed: lead, referred, viewing or offer. Clients who have moved in are counted as housed.',
       'Once a viewing\'s time has passed, Keel asks how it went: they viewed it, offer made, signed up, not going ahead (with why), or did not turn up (back to Interested, to rebook). Why a property was lost is kept in six groups (too far, too small, failed affordability or referencing, client dropped out, problem with the property, other) so the reasons can be counted.',
     ],
@@ -210,7 +211,7 @@ export const HELP = {
     title: 'Weekly numbers',
     body: [
       'How Keel is doing, a week at a time (Monday to Sunday), or a month. Everything comes from what Keel already holds: nothing here is typed in.',
-      'Placements are clients who moved in, by the council that placed them (focus boroughs first, starred) and by route. Viewings per placement counts viewings that took place (no-shows left out). Why properties were lost uses the six reason groups; a client\'s other properties closing when they move in with Keel is not counted as a loss.',
+      'Placements are clients who moved in, by the council that placed them (focus boroughs first) and by route. Viewings per placement counts viewings that took place (no-shows left out). Why properties were lost uses the six reason groups; a client\'s other properties closing when they move in with Keel is not counted as a loss.',
       'Incentive per placement is the incentive on Finances for each placement that has one; Split in writing is how many of those have the split agreed in writing. Sign up to cash is the middle number of days from sign up to paid, for fees and incentives paid in the period.',
       'Sent within LHA is the share of properties sent in the period (to clients, or in the Mailer) whose rent was within LHA: the target is 100%. First replies and outcomes back follow the targets in Team settings.',
       'The month\'s goal (Team settings, Targets) shows placements against a range, and how many carry a council incentive, with an even-pace marker.',
@@ -256,7 +257,7 @@ export const HELP = {
     title: 'Arrange this page',
     body: [
       'Move the cards on a client\'s page up or down, say Timeline nearer the top. The order is yours: it is the same for every client, follows you from phone to computer, and does not change your co-worker\'s page.',
-      'Every card starts folded, with a number by its title saying how many things in it want you: blue when they are waiting, gold when one is late or overdue. Tap a title to open it; the cards you open stay open on that device, for every client.',
+      'Every card starts folded, with a number by its title saying how many things in it want you, red when one is late. Tap a title to open it; the cards you open stay open on that device, for every client.',
     ],
   },
   ice: {
@@ -321,7 +322,7 @@ export const HELP = {
     title: 'Properties',
     body: [
       'Paste a list of available properties (a WhatsApp message, an email or rows from a spreadsheet). Keel reads each one and matches it to your clients.',
-      'Lists are saved to the account, so you both see them on every device. Mark a property as let when it goes, or purge old lists under Saved lists.',
+      'Lists are saved to the account, so you both see them on every device. Mark a property as let when it goes, or delete old lists under Tools, Saved lists.',
       'Each property shows the best few clients it fits within their LHA. Anyone it is over the LHA for (shown only with Show over LHA) waits under Show all, after everyone else. Back-up clients, under the list, holds everyone the rules hold back: tap a rule to let it go and see them, each with what is in the way.',
       'Type, under what to show, picks out rooms, en-suite studios, studios or a number of bedrooms. Tap more than one to see them together (Studio and 1 bed, say); Any type shows them all again. The number on each is how many are in the list you are showing. Not stated is a property whose type or bedrooms were never written down: Edit it to say.',
     ],
@@ -337,28 +338,20 @@ export const HELP = {
       'Clients on ice, housed or lost are not listed.',
     ],
   },
-  glass: {
-    title: 'How Keel looks',
-    body: [
-      'Pop-ups, sheets, cards and the bar are tinted glass over whatever is behind them. Drag towards Clearer to see more through them, or towards More tinted for plainer panels. All the way to the left is solid.',
-      'It is kept on this device, so your phone and your laptop can differ. Light or dark is the moon at the top.',
-      'If your phone or computer is set to reduce transparency, Keel keeps everything solid.',
-    ],
-  },
   dataHealth: {
     title: 'Data health',
     body: [
       'Everything wrong or missing in Keel, how much it matters, and putting it right without leaving the page. Costing you stops a match, a send or a payment. Slowing you down is work you do twice. Tidying can wait.',
-      'Tap a line to see who or what it is about. Type the answer, pick it from a list or take Keel\'s suggestion, and the count drops. Fix these one by one goes through them, with Skip and Next.',
+      'Tap a line to see who or what it is about. Type the answer, pick it from a list or take Keel\'s suggestion, and the count drops. Fix them one by one goes through them, with Skip and Next.',
       'Keel never changes a record by itself. If it has got something wrong, press That\'s right and it stops asking until that answer changes. Every fix goes on the timeline.',
       'The score looks at each record that could be wrong. Clients still being housed and available homes count the most, clients you have closed barely count.',
-      'More shows a count beside Data health only when something in Keel itself needs a look: the LHA rates, the website or the automatic checks.',
+      'More shows a count beside Data health only when something Keel runs on needs a look: the LHA rates, the website or the automatic checks.',
     ],
   },
   workload: {
     title: 'Who has what',
     body: [
-      'Each person\'s active clients, how many of those have something overdue (an officer or client waiting, or a next step past its day) and their tasks due by today. With Nobody yet, the figures add up to every active client.',
+      'Each person\'s active clients, how many of those have something late (an officer or client waiting, or a next step past its day) and their tasks due by today. With Nobody yet, the figures add up to every active client.',
       'Tap a name to see their clients. Someone who has left keeps a line until their clients are given to someone else, in Settings, Team.',
     ],
   },
@@ -391,7 +384,7 @@ export const HELP = {
     title: 'Needs a push',
     body: [
       'Every client still being housed who needs someone, once each, with all the reasons and the one thing to do first. Tap a row to go straight to where it is done.',
-      'The order: an officer waiting on you, a client waiting over 24 hours, a next step that is late, never contacted, stuck, then gone cold. The longest waits come first. A gold dot means someone is waiting on Keel or a date has passed.',
+      'The order: an officer waiting on you, a client waiting over 24 hours, a next step that is late, never contacted, stuck, then gone cold. The longest waits come first. Red words say who has been waiting too long, or which date has passed.',
       'Stuck and gone cold use the number of days in Team settings. The buttons show one reason at a time, and the list can show only one person\'s clients.',
       'Missing answers are the questions matching needs. They have a button of their own, as nobody has to be chased for them today.',
       'Under Gone cold you can move the ones left to Lost together. Keel names them and asks first.',
@@ -414,7 +407,7 @@ export const HELP = {
       'Women only: a client who needs a women-only place is only offered these; anyone else offered one sees "Women only: check it suits them".',
       'Photos or video in hand: places with them go first on a client\'s list, and the link goes in the WhatsApp message. Without them a match says "No photos or video: get them before sending". They never stop a property being sent.',
       'The landlord\'s rules: the ages they take and the benefits they accept (none ticked means anyone). A client outside them is not offered it; where their age or benefits are not known it says to check.',
-      'Confirmed available, on the property\'s card, says the provider has just told you it is still free. After 7 days without one, every match on it says in red to check it is still available.',
+      'Mark as still free, on the home\'s card, says the provider has just told you it is still free. After 7 days without one, every match on it says in red to check it is still available.',
     ],
   },
   homeNeeds: {
@@ -452,7 +445,7 @@ export const HELP = {
     title: 'Who needs you first',
     body: [
       'Every council in the order it needs you: a reply owed, homes in an area where you may email nobody, then a list worth sending. Tap one to open it: its emails lately, who you know there, your homes in its area and the next thing worth doing.',
-      'The Map, from the button at the top, puts every council at its main office, London boroughs filled in. The colour is how things stand: gold when they wrote last and nobody has answered, dark blue when you are talking, light blue when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
+      'The Map puts every council at its main office, London boroughs filled in. The colour is how things stand: red when they wrote last and nobody has answered, green when you are talking, blue-grey when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
       'The buttons with a coloured dot count each kind: tap one to see only those.',
       'It is fed by your Outlook, once connected (Settings, My settings), and looks back a year. Keel keeps only who, when and the subject of emails with councils: never the email itself, and nothing from anyone else. A mailer going out does not count as answering them.',
     ],
@@ -460,11 +453,11 @@ export const HELP = {
   councils: {
     title: 'Councils',
     body: [
-      'Everything to do with councils and their housing officers. It opens on who needs you first. The button at the top holds the rest: Map is where things stand with each; Mailer sends them homes; Officers is the list of who may be emailed; Schemes is each council\'s scheme.',
+      'Everything to do with councils and their housing officers. It opens on who needs you first. The rest is beside it: Map is where things stand with each; Mailer sends them homes; Officers is the list of who may be emailed; Schemes is each council\'s scheme.',
       'Officers: your housing officer list. Each officer is active, left, on leave, opted out or bounced. Mark as opted out and Mark as left are one click; More has on leave (until a day), bounced, the route, a shared mailbox and how they came to be on the list.',
       'The mailing list leaves out everyone who has left, is on leave, opted out or bounced, and any housing officer who has not opted in or sent you a client. When a shared mailbox is set (rental.alert@islington.gov.uk, say), that is the only address used. Every list Keel copies for officers follows this rule.',
       'Record a bulk email after you send one: Keel keeps who was sent what and when, and warns when someone would get a second bulk email or digest inside 30 days.',
-      'The boxes at the top are the list\'s health: who can be emailed, who has not opted in, bounces, leavers, leave, opt-outs, and anyone sent to twice in 30 days. Tap one to see who.',
+      'The buttons over the list are its health: who can be emailed, who has not opted in, bounces, leavers, leave, opt-outs, and anyone sent to twice in 30 days. Tap one to see who.',
       'Schemes: each council\'s procurement or landlord scheme, registered once per council, with its route mailbox, incentive terms, the most it pays and the documents it wants. Focus boroughs (Team settings) come first, marked with a star.',
     ],
   },
@@ -491,11 +484,11 @@ export const HELP = {
     title: 'Ready to send?',
     body: [
       'Each property shows its BRMA, the monthly LHA rate for its size, and the gap: the rent minus that rate. An HMO room is measured against the shared rate; an HMO studio is a studio, so the 1 bed rate.',
-      'Red: the rent is at least £1 above LHA, so a client on benefits would have a shortfall to make up. It shows in red everywhere; clients only see it as a back-up, or with Show over LHA on.',
-      'Every property is ready to send as standard: the suppliers make sure their safety checks are done. Mark not ready holds one back, with your reason, until you mark it ready again.',
-      'Amber: a property outside Greater London (not offered to London councils by default), or safety papers you recorded that have run out or an EPC below E (worth a word with the supplier). Amber is a warning, not a stop.',
-      'Grey: marked not ready by hand, the only thing that stops a property going out. Red (at least £1 over LHA) can still be sent from the Mailer, marked red; clients are only offered it with Show over LHA on.',
-      'Papers and photos are optional: fill them in with Edit on the property card, under Letting details and safety papers, and the Mailer prints their dates. Who it suits: UC 35 plus, SAR-exempt, under 35 standard, couples, families. Every change goes on the property\'s history.',
+      'Over LHA, in red: the rent is at least £1 above it, so a client on benefits would have a shortfall to make up. It says so everywhere; clients only see it as a back-up, or with Show over LHA on. You can still send it from the Mailer.',
+      'Every property is ready to send as standard: the suppliers make sure their safety checks are done. Mark not ready, under More on the home, holds one back with your reason until you mark it ready again.',
+      'Worth a look, in bold: a property outside Greater London (not offered to London councils by default), or safety papers you recorded that have run out or an EPC below E (worth a word with the supplier). These never stop a home being sent.',
+      'Not ready to send: marked by hand, and the only thing that stops a property going out.',
+      'Papers and photos are optional: fill them in with Edit, under More on the home, under Letting details and safety papers, and the Mailer prints their dates. Who it suits: UC 35 plus, SAR-exempt, under 35 standard, couples, families. Every change goes on the property\'s history.',
     ],
   },
   lha: {
@@ -520,7 +513,7 @@ export const HELP = {
       'Outside London, and closer in, homes near each other are one circle with how many there are: tap it to zoom in. From about a borough across, each home on its own shows its rent. The button at the top says how many of the homes shown are outside London; tap it to see them all, and again to come back.',
       'Each provider has its own colour: a home on its own is in it, and a circle of several is ringed with each one\'s share. The key along the foot says whose is whose; tap one to see only their homes, and again for everyone\'s. Colours are chosen in Settings, Providers.',
       'The small white signs with a building are the providers\' offices, edged in their colour. Tap one for the address, directions and a message to them. A sign with a 2 is two offices close together: tap it to zoom in. An office shows once its full postcode is filled in under Settings, Providers; turn them off in Filters.',
-      'Tap a home for its address, type, rent, LHA and provider, with directions and a way to its full card. Homes at one address stay one circle, and a tap lists them. The one you picked turns gold.',
+      'Tap a home for its address, type, rent, LHA and provider, with directions and a way to its full card. Homes at one address stay one circle, and a tap lists them. The one you picked turns black, or white in dark mode.',
       'What to show, the type, borough, LHA and provider are behind Filters, which counts how many are on.',
       'Full screen (the square button) gives the map the whole screen, for a phone; Near me (the target button) shows where you are, handy between viewings. Your location stays on your device.',
       'Homes for one client, in Filters: type their name to see only the homes that suit them, with the places they asked for shaded (darker) and the wider borough or region (lighter). "Somewhere central" counts as central London.',
@@ -531,13 +524,13 @@ export const HELP = {
   money: {
     title: 'Finances',
     body: [
-      'What Keel is owed and what could come in. The top shows three figures: Owed now (every letting fee and council incentive for clients who have signed up, still to come in; anything past its due date is overdue), Coming (offers waiting for sign up, and fees from clients at a viewing or offer) and Came in this month. Tap one to open its list. Under them, Do next says what to do: chase, raise an invoice, claim, check a first rent, or finish a sign-up.',
+      'What Keel is owed and what could come in. It opens on the first thing to do (money to chase, an invoice to raise, a claim, a first rent to check, a sign-up to finish) with the rest beside it. Then four figures: Owed now (every letting fee and council incentive for clients who have signed up, still to come in; anything past its due date is late), Coming (offers waiting for sign up, and fees from clients at a viewing or offer), Came in this month, and If it all comes in. Tap one to open its list.',
       'Keel\'s share: an incentive split with a partner shows what Keel keeps ("Keel keeps £2,200 (44%), SLE £2,800"), from the placement\'s split. Set the split under Placements or the client\'s Finances card. While an incentive has no split recorded it counts whole, so the figure says "up to" with the amount still to record beside it. Placements, Record them one by one, goes through each.',
       'Each row leads with the one thing to do next (Mark signed up, Raise invoice, Mark claim submitted, Chase, First rent paid), then Mark paid and the invoice. The pencil changes anything, the status included.',
       'When a client is marked as moved in on their Progress, the letting fee is added by itself: from the property\'s provider (Watermint, Zuber...) at their usual fee, or from the landlord. Add an incentive from the client\'s page if the council pays one.',
       'An incentive that came with a housing officer\'s referral is owed from sign up, with nothing to claim: Keel sets that up for clients who came through a housing officer, and asks for it once they are placed. Any other incentive is claimed from the council and falls due on the rule in Settings. Change which it is with How it is paid when you edit it.',
       'Placements: every client who has moved in is a placement. Councils pay whoever is on the paperwork, so each one records who invoices the council, whether the split with the partner is agreed in writing (with a link to the agreement), Keel\'s share and the day the tenant was given the Renters\' Rights information sheet. Amounts, invoices and payments are read from the fees and incentives here, never typed twice. An incentive with no split in writing is flagged red.',
-      'Anything added before the client has signed up (an incentive at the offer, say) has no sign-up date yet and waits as Waiting for sign up: it is not counted as owed and never shows as overdue, though it is in the ghost total with the offers. When they are marked as moved in on Progress, or you tap Signed up, it is dated and falls due.',
+      'Anything added before the client has signed up (an incentive at the offer, say) has no sign-up date yet and waits as Waiting for sign up: it is not counted as owed and never shows as late, though it is in If it all comes in with the offers. When they are marked as moved in on Progress, or you tap Signed up, it is dated and falls due.',
       'An amount can be typed in, or worked out from the property\'s rent: a percentage of a month\'s rent, or a number of weeks\' rent (a week is the monthly rent times 12, divided by 52). Change the rent if the listing was wrong.',
       'The due date is worked out from the sign-up date: the provider\'s own rule if it has one (say 1 month after sign up), otherwise the standard in Team settings. Some providers only pay once the client\'s first month\'s rent is in: those fees wait for it, with the date it is expected on the calendar. Press First rent paid when it arrives and the fee falls due. You can change any date by hand.',
       'Sign-up: when a client moves in, their Finances card opens the sign-up step: the partner, how Keel is paid, the incentive, who it is split with and Keel\'s share, who invoices the council, and the split in writing. Until those are in, the placement says what is missing. If a partner has a usual split (Settings, Providers), Use the usual split fills it in; nothing is saved until you press Save.',
@@ -545,11 +538,11 @@ export const HELP = {
     ],
   },
   moneyNext: {
-    title: 'Do next',
+    title: 'What to do first',
     body: [
-      'Everything on Finances that needs you, most pressing first: anything late (longest late first), then invoices to raise, incentives to claim, a first month\'s rent to check, and placements from the last 60 days whose sign-up details are missing. Older placements still missing details are one line that opens them.',
+      'Everything on Finances that needs you: the first thing in the box, the rest beside it, most pressing first: anything late (longest late first), then invoices to raise, incentives to claim, a first month\'s rent to check, and placements from the last 60 days whose sign-up details are missing. Older placements still missing details are one line that opens them.',
       'An incentive the partner invoices (set on its placement) never asks you to raise an invoice: Keel is paid through the partner.',
-      'Each line has the button that does it. Chase opens WhatsApp to the provider with the message written; for a council, Mark chased records that you chased them.',
+      'The box has the button that does it, and a line in the list opens where it is done or has its button under it. Chase opens WhatsApp to the provider with the message written; for a council, Mark chased records that you chased them.',
     ],
   },
   accountant: {
@@ -568,10 +561,10 @@ export const HELP = {
     ],
   },
   ghost: {
-    title: 'Ghost total',
+    title: 'If it all comes in',
     body: [
-      'The size of the whole pipeline as one number: everything still owed, plus a fee for every client with a viewing booked or further (viewed, an offer made or accepted). Properties only sent do not count. It is what would come in if every one of them came good, so it is a ghost, not money in the bank. Paid money is not in it.',
-      'It sits under the three figures at the top of Finances: Owed now, Coming (offers and viewings) and Came in this month.',
+      'The size of the whole pipeline as one number: everything still owed, plus a fee for every client with a viewing booked or further (viewed, an offer made or accepted). Properties only sent do not count. It is what would come in if every one of them came good, so it is not money in the bank. Paid money is not in it.',
+      'It is the last of the four figures on Finances, after Owed now, Coming (offers and viewings) and Came in this month.',
       'Several clients booked to view the same property each count. Each client counts once, at the property they have got furthest with. Fees are the provider\'s usual fee, worked out from the rent where they pay that way; fees nobody can work out yet (a landlord, or no rent) are counted as not known.',
     ],
   },
@@ -617,7 +610,7 @@ export const HELP = {
   summary: {
     title: 'Today',
     body: [
-      'Today in a few lines: viewings, next steps due, providers to chase, money overdue or due this week, first rents to check, move-in checks still open, and who has stopped moving. Tap a line to open the list behind it.',
+      'Today in a few lines: viewings, next steps due, providers to chase, money late or due this week, first rents to check, move-in checks still open, and who has stopped moving. Tap a line to open the list behind it.',
       'Send to WhatsApp opens WhatsApp with the summary written out: pick your own chat (Message yourself) or your co-worker\'s. It carries first names and short addresses only, never phone numbers.',
     ],
   },
@@ -652,7 +645,7 @@ export const HELP = {
   notifications: {
     title: 'Notifications',
     body: [
-      'The bell at the top shows what needs you, worked out by the same rules as Home: something new in the Bin, a nomination waiting on its first reply (with its 4 working hours), a viewing in the next 3 hours, how a viewing went and telling the officer, next steps due, payments overdue, officers\' emails from Outlook, and clients back from ice. Urgent ones come first. Something new pops up at the top right while you are in Keel.',
+      'The bell at the top shows what needs you, worked out by the same rules as Home: something new in the Bin, a nomination waiting on its first reply (with its 4 working hours), a viewing in the next 3 hours, how a viewing went and telling the officer, next steps due, payments late, officers\' emails from Outlook, and clients back from ice. Urgent ones come first. Something new pops up at the top right while you are in Keel.',
       'Marking one read (opening it, or Mark all as read) is remembered on this device. Anything new, like another item in the Bin or a viewing moved, comes back unread.',
       'Notifications on this device (Settings, My settings) send the same to your phone or computer when Keel is closed: something new in the Bin, a reply waiting, a viewing within the hour, officers\' emails, and a short summary each working morning. Each is sent once. Turn them on for each device you use; on an iPhone, open Keel from your Home Screen first.',
       'They carry first names and short addresses only, as they can show on a locked screen.',
@@ -681,7 +674,7 @@ export const HELP = {
   savedLists: {
     title: 'Saved lists',
     body: [
-      'Each paste is kept as a list with the date and where it came from. Purging a list removes it for everyone.',
+      'Each paste is kept as a list with the date and where it came from. Deleting a list removes it for everyone.',
       'To take out just some of a list, press Choose properties on it, tick the ones to go (or Tick all), then Remove. The rest of the list stays.',
       'Each property card says when it was added: today, yesterday, or the date.',
     ],
@@ -693,7 +686,7 @@ export const HELP = {
       'The same rules as a client\'s Suitable properties decide who can be offered it (their LHA, their area, the kind of place). Clients whose council pays an incentive come first, looser fits last; each line says why they fit and what Keel could expect.',
       'A client referred more than 60 days ago (Team settings, Old referrals) sits below newer ones, marked with how many days old, unless they are a Good or Strong match. An old referral also lowers the chance it ends in a placement.',
       'Strong: area, size and rent all fit. Good: a solid fit, perhaps in the borough next door. Possible: a looser fit, so check with the client first.',
-      'Anything to check shows in amber. Hover over a client for every reason.',
+      'Anything to check is written under the client. Tap the chance to see why.',
       'Properties over the premium rent in Team settings are always offered to clients on PIP or in full-time work.',
       'A client on UC alone (no PIP or LCWRA, not working) is never matched above the limit in Team settings, £1,100 as standard: they cannot afford it.',
     ],
@@ -737,7 +730,7 @@ export const HELP = {
     title: 'On the website',
     body: [
       'How many homes keellettings.com is showing now. It shows an available home only when it is ready to send, has a borough and its supplier has confirmed it in the last 30 days, so homes nobody has checked drop off by themselves.',
-      'Open the card to see why the others are not there. Confirming a home (Still available? above, or Confirmed available on its card) puts it back.',
+      'Open the card to see why the others are not there. Confirming a home (Still available? above, or Mark as still free on its card) puts it back.',
       'The website is given the type, area, rent and bills only: never the address, the supplier, notes or anything about a client.',
     ],
   },
@@ -747,7 +740,7 @@ export const HELP = {
       'Every client is in one group, and the groups add up to All. Active: a lead, referred, at a viewing or on an offer, and not on ice. On ice: the same, but paused until they are ready. Housed: moved in (Placed, and the older Fee invoiced and Fee paid). Lost: closed.',
       'The stages (Lead, Referred, Viewing, Offer) count active clients only, so together they make Active.',
       'Properties: Available, Under offer, Let and Withdrawn add up to All. On the website counts the available homes keellettings.com is showing.',
-      'Money: Owed is everything signed up and not paid yet. Coming is offers and viewings. The ghost total is both together, if every one of them came good.',
+      'Money: Owed is everything signed up and not paid yet. Coming is offers and viewings. If it all comes in is both together, if every one of them goes ahead.',
       'These mean the same on Home, the Pipeline, Properties, Finances and Weekly numbers.',
     ],
   },
@@ -769,7 +762,7 @@ export const HELP = {
     title: 'One person\'s details',
     body: [
       'Save a copy makes one page with everything Keel holds about them, to answer a request.',
-      'Erase removes them everywhere in Keel for good. Fees and incentives stay, without their name, because accounts must be kept.',
+      'Delete them for good removes them everywhere in Keel. Fees and incentives stay, without their name, because accounts must be kept.',
     ],
   },
   triage: {
@@ -788,7 +781,7 @@ export const HELP = {
     body: [
       'Everyone still being housed, on one line: how many are at each station, and how many are late. Tap a station to see who is there.',
       'Do next lists the next thing to do for each client, late first, then the hottest.',
-      'Every 15 minutes Keel triages everyone again on its own, even with nobody signed in. A new referral that comes in hot, or a client who turns hot, gets a line on their timeline and a notification. "Ticked" says when it last ran.',
+      'Every 15 minutes Keel triages everyone again on its own, even with nobody signed in. A new referral that comes in hot, or a client who turns hot, gets a line on their timeline and a notification. "Checked" says when it last ran.',
     ],
   },
 } satisfies Record<string, HelpEntry>;

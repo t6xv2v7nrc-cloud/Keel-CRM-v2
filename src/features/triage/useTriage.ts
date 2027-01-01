@@ -2,9 +2,9 @@
 // card a triage action is done on. Kept apart from the components so the page refreshes cleanly while editing.
 
 import { useMemo } from 'react';
-import { useDeals, useLastContacts, useMatchOptions, usePeople, useProperties, useProspectContext } from '../../lib/hooks';
+import { useApplicants, useDeals, useLastContacts, useMatchOptions, usePeople, useProperties, useProspectContext } from '../../lib/hooks';
 import { activeSettings } from '../../lib/settings';
-import { triageOf } from '../../lib/triage';
+import { machineOf, triageOf } from '../../lib/triage';
 import type { ActionCard, Triage } from '../../lib/triage';
 import { openCard } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
@@ -35,3 +35,12 @@ export function goToCard(card: ActionCard) {
   setTimeout(() => document.getElementById(`card-${card}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 }
 
+/** Back to the top of their page, where the next thing to do is. */
+export const goToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+/** Everyone still being housed, read at once: how many are late, and who to start with. */
+export function useMachine() {
+  const { data: applicants = [] } = useApplicants();
+  const x = useTriageInputs();
+  return useMemo(() => machineOf(applicants, x), [applicants, x.properties, x.deals, x.opts, x.ctx, x.myName]); // eslint-disable-line react-hooks/exhaustive-deps
+}

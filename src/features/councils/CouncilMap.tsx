@@ -41,7 +41,7 @@ export default function CouncilMap({ councils, lens, selected, onSelect, sheet, 
     const offTaps = touch ? doubleTapZoom(m) : () => {};
     m.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 17, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors · Contains OS and ONS data &copy; Crown copyright',
+      maxZoom: 17, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors. Contains OS and ONS data &copy; Crown copyright',
     }).addTo(m);
     layers.current = { shapes: L.layerGroup().addTo(m), pins: L.layerGroup().addTo(m) };
     map.current = m;
@@ -69,7 +69,7 @@ export default function CouncilMap({ councils, lens, selected, onSelect, sheet, 
     ly.pins.clearLayers();
     const byName = new Map(councils.map((c) => [c.council.name, c]));
     const cls = (c: CouncilActivity) => (lens === 'activity' ? `is-${c.state}` : `is-step-${stepOf(lensValue(c, lens), max)}`);
-    const tip = (c: CouncilActivity) => `<strong>${esc(c.council.name)}</strong><div>${esc(lens === 'activity' ? STATE_WORDS[c.state] : `${lensValue(c, lens)} ${LENS[lens].unit(lensValue(c, lens))}`)}</div><div style="color:var(--ink-muted)">${esc(c.words)}</div>`;
+    const tip = (c: CouncilActivity) => `<strong>${esc(c.council.name)}</strong><div>${esc(lens === 'activity' ? STATE_WORDS[c.state] : `${lensValue(c, lens)} ${LENS[lens].unit(lensValue(c, lens))}`)}</div><div style="color:var(--quiet)">${esc(c.words)}</div>`;
     for (const s of boroughShapes()) {
       const c = byName.get(s.name);
       const poly = L.polygon(s.polygons, { className: `keel-borough ${c ? cls(c) : 'is-off'}${s.name === selected ? ' is-selected' : ''}`, interactive: !!c });
@@ -112,16 +112,16 @@ export default function CouncilMap({ councils, lens, selected, onSelect, sheet, 
   }, [full]);
 
   const everyone = () => { if (councils.length) map.current?.fitBounds(L.latLngBounds(councils.map((c) => [c.council.lat, c.council.lng])).pad(0.08)); };
-  const button = 'inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] sm:h-9';
+  const button = 'inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[13px] font-medium text-[var(--text)] sm:h-9';
   return (
-    <div className={full ? 'fixed inset-0 z-[1200] bg-[var(--paper)]' : 'relative isolate'}>
+    <div className={full ? 'fixed inset-0 z-[1200] bg-[var(--page)]' : 'relative isolate'}>
       <div ref={el} className={`keel-map w-full ${full ? 'is-full' : ''}`} style={{ height: full ? '100dvh' : height, minHeight: full ? undefined : 380 }} aria-label="Map of councils" />
       <div className="absolute right-2 top-2 z-[600] flex flex-wrap justify-end gap-1.5">
         <button type="button" className={button} onClick={() => map.current?.fitBounds(londonBounds)}>London</button>
         {councils.some((c) => c.council.county !== null) && <button type="button" className={button} onClick={everyone}>All on the map</button>}
         <button type="button" className={button} aria-label={full ? 'Leave full screen' : 'Full screen'} onClick={() => setFull((v) => !v)}><Icon name={full ? 'shrink' : 'expand'} size={16} /></button>
       </div>
-      {sheet && <div className="keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] max-h-[72%] overflow-y-auto keel-glass rounded-lg sm:bottom-3 sm:left-3 sm:right-auto sm:max-h-[86%] sm:w-[380px]">{sheet}</div>}
+      {sheet && <div className="keel-rise absolute inset-x-2 bottom-2 z-[700] max-h-[72%] overflow-y-auto keel-float rounded-lg sm:bottom-3 sm:left-3 sm:right-auto sm:max-h-[86%] sm:w-[380px]">{sheet}</div>}
     </div>
   );
 }

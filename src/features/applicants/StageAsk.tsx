@@ -52,7 +52,7 @@ function StageSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Move ${applicant.full_name} to ${NAME[ask.to]}`} onClick={(e) => e.stopPropagation()}
-        className="keel-rise max-h-[92vh] w-full overflow-y-auto keel-glass rounded-t-2xl p-4 pt-0 sm:max-w-[560px] sm:rounded-2xl">
+        className="keel-rise max-h-[92vh] w-full overflow-y-auto keel-float rounded-t-2xl p-4 pt-0 sm:max-w-[560px] sm:rounded-2xl">
         {ask.to === 'lost' ? <ClosePanel applicant={applicant} onClose={onClose} /> : <BackPanel applicant={applicant} to={ask.to} onClose={onClose} />}
       </div>
     </div>
@@ -73,18 +73,18 @@ function BackPanel({ applicant, to, onClose }: { applicant: Applicant; to: Appli
   return (
     <div className="flex flex-col gap-3 pt-4">
       <div className="flex items-center gap-2">
-        <h2 className="m-0 flex-1 text-[17px] font-semibold text-[var(--ink)]">Move {first} back from {NAME[applicant.stage]} to {NAME[to]}?</h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]"><Icon name="x" size={17} /></button>
+        <h2 className="m-0 flex-1 text-[17px] font-semibold text-[var(--text)]">Move {first} back from {NAME[applicant.stage]} to {NAME[to]}?</h2>
+        <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)]"><Icon name="x" size={17} /></button>
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Why">
         {BACK_REASONS.map((r) => (
           <button key={r} type="button" aria-pressed={reason === r} onClick={() => setReason(reason === r ? '' : r)}
-            className={`inline-flex min-h-[36px] items-center rounded border px-3 text-[13px] font-medium ${reason === r ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>{r}</button>
+            className={`inline-flex min-h-[36px] items-center rounded border px-3 text-[13px] font-medium ${reason === r ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--quiet)] hover:text-[var(--text)]'}`}>{r}</button>
         ))}
       </div>
       <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} aria-label={reason === 'Other' ? 'Say why' : 'Anything to add'} placeholder={reason === 'Other' ? 'Say why' : 'Anything to add (optional)'}
-        className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
-      <p className="m-0 text-[13px] text-[var(--ink-muted)]">Why goes on their timeline. Their properties stay as they are on Progress.</p>
+        className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
+      <p className="m-0 text-[13px] text-[var(--quiet)]">Why goes on their timeline. Their properties stay as they are on Progress.</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" busy={move.isPending} disabled={!why || !reason} onClick={go}>Move {first} back</Button>
         <Button onClick={onClose}>Keep them at {NAME[applicant.stage]}</Button>

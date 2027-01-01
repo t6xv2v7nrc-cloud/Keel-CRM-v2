@@ -232,17 +232,15 @@ export const tierCount = (logic: TierLogic = logicNow()) => Math.max(1, logic.ti
 export const tierNumbers = (logic: TierLogic = logicNow()) => Array.from({ length: tierCount(logic) }, (_, k) => k + 1);
 export const tierLabel = (t: number, logic: TierLogic = logicNow()) => logic.tiers[t - 1]?.label?.trim() || `Tier ${t}`;
 
-/** Tier 1 carries the accent, Tier 2 a soft accent, the rest warm grey. */
-export function tierStyle(t: number): { bg: string; fg: string } {
-  if (t === 1) return { bg: 'var(--tier-1-bg)', fg: 'var(--tier-1-fg)' };
-  if (t === 2) return { bg: 'var(--tier-2-bg)', fg: 'var(--tier-2-fg)' };
-  return { bg: 'var(--tier-3-bg)', fg: 'var(--tier-3-fg)' };
+/** Tier 1 has a black outline, like something boxed on paper; the rest are plain tags, the last ones quieter. */
+export function tierStyle(t: number): { bg: string; fg: string; edge: string } {
+  if (t === 1) return { bg: 'transparent', fg: 'var(--text)', edge: 'var(--text)' };
+  return { bg: 'var(--soft)', fg: t === 2 ? 'var(--text)' : 'var(--quiet)', edge: 'var(--soft)' };
 }
 
-/** Chart colour for a tier: accent, then lighter accent, then greys. */
+/** Chart colour for a tier: black ink first, then lighter and lighter, so the order reads without the key. */
 export function tierColor(t: number, count: number): string {
-  if (t === 1) return 'var(--accent)';
-  if (t === 2 && count > 2) return 'color-mix(in srgb, var(--accent) 45%, var(--paper-2))';
-  const greyStep = Math.min(80, 30 + (t - 3) * 20);
-  return t === count ? 'var(--ink-faint)' : `color-mix(in srgb, var(--ink-faint) ${100 - greyStep}%, var(--paper-2))`;
+  if (t <= 1) return 'var(--text)';
+  const step = 4 - Math.round((Math.min(t, count) - 2) / Math.max(1, count - 2) * 3);
+  return `var(--chart-step-${step})`;
 }

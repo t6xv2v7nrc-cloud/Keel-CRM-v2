@@ -26,7 +26,7 @@ const when = (iso: string) => `${shortDay(iso)}, ${clockTime(iso)}`;
 export function LostReasonSelect({ value, onChange, className = '' }: { value: string; onChange: (v: string) => void; className?: string }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Why it was lost"
-      className={`h-8 max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-1.5 text-[13px] text-[var(--ink)] ${className}`}>
+      className={`h-8 max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-1.5 text-[13px] text-[var(--text)] ${className}`}>
       {LOST_REASONS.map((g) => (
         <optgroup key={g.code} label={REASON_WORDS[g.code]}>
           {g.reasons.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -56,40 +56,39 @@ export function OfficerReply({ applicant }: { applicant: Applicant }) {
       onSuccess: () => { toast(done ?? 'Saved', 'success'); setEditing(false); },
       onError: (e) => toast((e as Error).message, 'danger'),
     });
-  const tone = r.overdue ? 'bg-[var(--note-bg)] text-[var(--note-fg)]' : 'bg-[var(--surface-2)] text-[var(--ink)]';
 
   return (
-    <div className={`flex flex-col gap-2 rounded-lg px-3 py-2.5 text-[13px] ${tone}`}>
+    <div className="flex flex-col gap-2 text-[13px] text-[var(--text)]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Icon name={r.repliedAt ? 'check' : 'clock'} size={15} className={r.repliedAt && !r.late ? 'text-[var(--accent)]' : ''} />
+        <Icon name={r.repliedAt ? 'check' : 'clock'} size={15} className={r.overdue ? 'text-[var(--late)]' : r.repliedAt && !r.late ? 'text-[var(--good)]' : ''} />
         <span className="min-w-0 flex-1 basis-[220px]">
           Nomination from {officer} arrived {when(r.nominatedAt)}.{' '}
           {r.repliedAt
             ? <>First reply {when(r.repliedAt)}{(r.took ?? 0) >= 1 / 60 ? `, ${tookWords(r.took ?? 0)} after it arrived` : ''}{r.late ? `: over the ${hours}-hour target` : ''}.</>
             : r.waiting
-              ? <strong>{r.overdue ? `First reply was due ${dueWords(r.due).replace(/^by /, '')}` : `First reply ${dueWords(r.due)}`}</strong>
+              ? <strong className={r.overdue ? 'keel-late' : ''}>{r.overdue ? `Late: first reply was due ${dueWords(r.due).replace(/^by /, '')}` : `First reply ${dueWords(r.due)}`}</strong>
               : 'No first reply recorded.'}
         </span>
         {!r.repliedAt && (
-          <Button busy={reply.isPending} variant="primary" className={small} disabled={reply.isPending}
+          <Button busy={reply.isPending} className={small} disabled={reply.isPending}
             onClick={() => save({ officer_replied_at: new Date().toISOString() }, `First reply to ${officer} recorded`)}>
             I've replied to {firstOf(officer)}
           </Button>
         )}
-        <button type="button" onClick={() => setEditing((v) => !v)} aria-expanded={editing} className="text-[var(--link)] hover:underline">
+        <button type="button" onClick={() => setEditing((v) => !v)} aria-expanded={editing} className="text-[var(--action)] hover:underline">
           {editing ? 'Cancel' : 'Change the times'}
         </button>
         <Help topic="responses" />
       </div>
       {editing && (
         <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-[12px] text-[var(--ink-muted)]">Nomination arrived
+          <label className="flex flex-col gap-1 text-[12px] text-[var(--quiet)]">Nomination arrived
             <input type="datetime-local" value={arrived} onChange={(e) => setArrived(e.target.value)}
-              className="h-9 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[14px] text-[var(--ink)]" />
+              className="h-9 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)]" />
           </label>
-          <label className="flex flex-col gap-1 text-[12px] text-[var(--ink-muted)]">First reply
+          <label className="flex flex-col gap-1 text-[12px] text-[var(--quiet)]">First reply
             <input type="datetime-local" value={replied} onChange={(e) => setReplied(e.target.value)}
-              className="h-9 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[14px] text-[var(--ink)]" />
+              className="h-9 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)]" />
           </label>
           <Button busy={reply.isPending} variant="primary" className={small} disabled={!arrived || reply.isPending}
             onClick={() => {
@@ -128,10 +127,10 @@ export function OutcomeBackRow({ applicant, deal, showAddress = false, compact =
   if (o.sentAt) {
     if (compact) return null;
     return (
-      <p className="m-0 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
-        <Icon name="check" size={13} className={o.late ? '' : 'text-[var(--accent)]'} />
+      <p className="m-0 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--quiet)]">
+        <Icon name="check" size={13} className={o.late ? '' : 'text-[var(--good)]'} />
         {where}Outcome ({OUTCOME_WORDS[o.outcome].toLowerCase()}) sent to {officer} {when(o.sentAt)}{o.late ? ', after the same-day target' : ''}.
-        <button type="button" className="text-[var(--link)] hover:underline" disabled={sent.isPending}
+        <button type="button" className="text-[var(--action)] hover:underline" disabled={sent.isPending}
           onClick={() => sent.mutate({ deal, sent: false, officer }, { onError: (e) => toast((e as Error).message, 'danger') })}>Undo</button>
       </p>
     );
@@ -140,7 +139,7 @@ export function OutcomeBackRow({ applicant, deal, showAddress = false, compact =
   const to = caseworkAddress(applicant, officers);
   const email = outcomeEmail(applicant, deal, myName);
   return (
-    <div className={`flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[13px] ${o.overdue ? 'bg-[var(--note-bg)] text-[var(--note-fg)]' : 'border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]'}`}>
+    <div className={`flex flex-wrap items-center gap-2 text-[13px] text-[var(--text)] ${o.overdue ? 'keel-note' : ''}`}>
       <Icon name="mail" size={15} />
       <span className="min-w-0 flex-1 basis-[200px]">
         {where}Tell {officer} how the viewing went ({OUTCOME_WORDS[o.outcome].toLowerCase()}): <strong>{o.overdue ? `was due ${shortDay(o.due)}` : `due ${dueWords(o.due)}`}</strong>.
@@ -148,7 +147,7 @@ export function OutcomeBackRow({ applicant, deal, showAddress = false, compact =
       </span>
       {to.address && (
         <a href={mailtoLink(to.address, email)} onClick={() => mark('email')}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent)] bg-[var(--accent)] px-3 py-1.5 text-[15px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)]">
+          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--action)] bg-[var(--action)] px-3 py-1.5 text-[15px] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)]">
           <Icon name="mail" size={14} />Email {firstOf(officer)}
         </a>
       )}

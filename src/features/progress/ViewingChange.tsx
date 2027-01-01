@@ -91,13 +91,13 @@ function ViewingChangeSheet({ dealId, onClose }: { dealId: string; onClose: () =
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Change the viewing at ${deal.address}`} onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92vh] w-full flex-col overflow-hidden keel-glass rounded-t-2xl sm:max-w-[520px] sm:rounded-2xl">
+        className="flex max-h-[92vh] w-full flex-col overflow-hidden keel-float rounded-t-2xl sm:max-w-[520px] sm:rounded-2xl">
         <div className="flex items-start gap-3 border-b border-[var(--line)] px-5 py-4">
           <div className="min-w-0 flex-1">
-            <div className="text-[18px] font-semibold text-[var(--ink)]">{done ? `Viewing ${word}` : 'Move or cancel the viewing'}</div>
-            <div className="truncate text-[14px] text-[var(--ink-muted)]">{shortAddress(deal.address)} · {applicant.full_name} · {slotWords(oldAt)}</div>
+            <div className="text-[18px] font-semibold text-[var(--text)]">{done ? `Viewing ${word}` : 'Move or cancel the viewing'}</div>
+            <div className="truncate text-[14px] text-[var(--quiet)]">{shortAddress(deal.address)}, {applicant.full_name}, {slotWords(oldAt)}</div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-md text-[var(--ink-muted)] hover:bg-[var(--surface-2)]">
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)]">
             <Icon name="x" size={18} />
           </button>
         </div>
@@ -105,34 +105,34 @@ function ViewingChangeSheet({ dealId, onClose }: { dealId: string; onClose: () =
         <div className="flex flex-col gap-4 overflow-y-auto px-5 py-4">
           {!done ? (
             <>
-              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--paper-2)] p-1" role="radiogroup" aria-label="What happened">
+              <div className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--soft)] p-1" role="radiogroup" aria-label="What happened">
                 {([['move', 'Move it'], ['cancel', 'Cancel it']] as const).map(([k, label]) => (
                   <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => setMode(k)}
-                    className={`rounded-md px-2 py-2 text-[14px] font-medium ${mode === k ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)]'}`}>
+                    className={`rounded-md px-2 py-2 text-[14px] font-medium ${mode === k ? 'bg-[var(--card)] text-[var(--text)]' : 'text-[var(--quiet)]'}`}>
                     {label}
                   </button>
                 ))}
               </div>
               {mode === 'move' ? (
-                <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">
+                <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[var(--quiet)]">
                   New time
                   <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)}
-                    className="h-11 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]" />
+                    className="h-11 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]" />
                 </label>
               ) : (
-                <div className="flex flex-col gap-2 text-[14px] text-[var(--ink)]">
-                  <label className="flex items-center gap-2"><input type="radio" checked={stillKeen} onChange={() => setStillKeen(true)} className="accent-[var(--accent)]" />{who} still wants it: rebook later</label>
-                  <label className="flex items-center gap-2"><input type="radio" checked={!stillKeen} onChange={() => setStillKeen(false)} className="accent-[var(--accent)]" />It is not going ahead</label>
+                <div className="flex flex-col gap-2 text-[14px] text-[var(--text)]">
+                  <label className="flex items-center gap-2"><input type="radio" checked={stillKeen} onChange={() => setStillKeen(true)} className="accent-[var(--action)]" />{who} still wants it: rebook later</label>
+                  <label className="flex items-center gap-2"><input type="radio" checked={!stillKeen} onChange={() => setStillKeen(false)} className="accent-[var(--action)]" />It is not going ahead</label>
                   {!stillKeen && (
                     <LostReasonSelect value={reason} onChange={setReason} className="h-10 px-2 text-[14px]" />
                   )}
                 </div>
               )}
-              <p className="m-0 text-[12px] text-[var(--ink-muted)]">Next you can tell {who}{provider ? ` and ${provider.tag}` : ''} on WhatsApp, with the wording from Team settings.</p>
+              <p className="m-0 text-[12px] text-[var(--quiet)]">Next you can tell {who}{provider ? ` and ${provider.tag}` : ''} on WhatsApp, with the wording from Team settings.</p>
             </>
           ) : (
             <>
-              <p className="m-0 text-[14px] text-[var(--ink)]">Saved on {who}'s Progress. Now let them know:</p>
+              <p className="m-0 text-[14px] text-[var(--text)]">Saved on {who}'s Progress. Now let them know:</p>
               <Message title={`To ${who}`} text={clientText ?? ''} href={waLink(clientNumber, clientText ?? '')}
                 why={clientNumber ? null : `No mobile number saved for ${who}: WhatsApp will ask who to send it to`}
                 onSend={() => note.mutate({ applicantId: applicant.id, body: `Told ${who} the viewing at ${shortAddress(deal.address)} ${word}` })} />
@@ -142,7 +142,7 @@ function ViewingChangeSheet({ dealId, onClose }: { dealId: string; onClose: () =
                   why={provider.whatsapp ? null : `${provider.tag} has no WhatsApp number in Team settings`}
                   onSend={() => note.mutate({ applicantId: applicant.id, body: `Told ${provider.tag} the viewing at ${shortAddress(deal.address)} ${word}` })} />
               ) : (
-                <p className="m-0 text-[13px] text-[var(--ink-muted)]">No provider is set for this property, so there is no one else to tell.</p>
+                <p className="m-0 text-[13px] text-[var(--quiet)]">No provider is set for this property, so there is no one else to tell.</p>
               )}
             </>
           )}
@@ -169,17 +169,17 @@ function Message({ title, text, href, why, onSend }: { title: string; text: stri
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-[var(--ink-muted)]">{title}</span>
+        <span className="text-[13px] font-medium text-[var(--quiet)]">{title}</span>
         {href ? (
           <a href={href} target="_blank" rel="noreferrer" onClick={onSend} title={why ?? undefined}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-[13px] font-semibold text-[var(--on-accent)] hover:bg-[var(--accent-strong)]">
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--action)] px-3 py-1.5 text-[13px] font-semibold text-[var(--on-action)] hover:bg-[var(--action-hover)]">
             <Icon name="chat" size={14} /> Open in WhatsApp
           </a>
         ) : (
-          <span className="text-[12px] text-[var(--note-fg)]">{why}</span>
+          <span className="text-[12px] keel-due">{why}</span>
         )}
       </div>
-      <div className="whitespace-pre-wrap rounded-lg bg-[var(--accent-soft)] p-3 text-[14px] leading-relaxed text-[var(--ink)]">{text}</div>
+      <div className="whitespace-pre-wrap rounded-lg bg-[var(--soft)] p-3 text-[14px] leading-relaxed text-[var(--text)]">{text}</div>
     </section>
   );
 }

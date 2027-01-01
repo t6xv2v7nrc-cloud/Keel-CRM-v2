@@ -1,7 +1,7 @@
 // The Buckets Pipeline: everyone still being housed is in exactly one bucket, and they add up to the counts.
 // Every person here is made up. Run: npx tsx scripts/test-buckets.ts
-import { addsUp, BUCKET_ORDER, BUCKETS, bucketHint, bucketsOf, mainButton, owedToday, placeOf, quietOf, quietWords, sortPlaced, tierSplit } from '../src/lib/buckets';
-import type { BucketKey } from '../src/lib/buckets';
+import { addsUp, BUCKET_ORDER, BUCKETS, bucketHint, bucketsOf, mainButton, owedToday, placeOf, quietOf, quietWords, sortPlaced, startWith, tierSplit } from '../src/lib/buckets';
+import type { BucketKey, Placed } from '../src/lib/buckets';
 import { clientCounts } from '../src/lib/counts';
 import { triageOf } from '../src/lib/triage';
 import { DEFAULT_SETTINGS, setActiveSettings } from '../src/lib/settings';
@@ -131,6 +131,13 @@ check('each bucket has a name, a plain line and one button', BUCKETS.length === 
 check('Do today says what is next', mainButton({ bucket: 'today', owes: 'record' }, 'record') === 'Record the viewing' && mainButton({ bucket: 'today', owes: 'step' }) === 'Do the next step' && mainButton({ bucket: 'today', owes: 'message' }, 'send') === 'Reply to them');
 const words = [...b.of.values()].map((p) => p.why).join(' ') + BUCKETS.map((x) => bucketHint(x.key)).join(' ');
 check('no em dashes, and nothing private', !/\u2014/.test(words) && !/Sample Road|Call back/.test(words));
+
+// ── What to start with ──
+const lot = (n: number, late = 0) => Array.from({ length: n }, (_, i) => ({ late: i < late })) as unknown as Placed[];
+const start = (h: Partial<Record<BucketKey, Placed[]>>) => startWith(new Map(Object.entries(h)) as Map<BucketKey, Placed[]>);
+check('what is late comes first, and the button says how many', start({ today: lot(12, 8), ready: lot(4) })?.words === 'Start with the 8 late' && start({ today: lot(3, 1) })?.words === 'Start with the one that is late');
+check('then today, then whoever is ready, missing info, cooled off', start({ today: lot(2), ready: lot(4) })?.bucket === 'today' && start({ ready: lot(4), cooled: lot(9) })?.bucket === 'ready' && start({ missing: lot(1), cooled: lot(9) })?.bucket === 'missing' && start({ cooled: lot(9) })?.bucket === 'cooled');
+check('with nobody to start with there is no button', start({ ice: lot(2) }) === null && start({}) === null);
 
 console.log(failed ? `\n${failed} FAILED` : '\nAll bucket checks pass');
 process.exit(failed ? 1 : 0);

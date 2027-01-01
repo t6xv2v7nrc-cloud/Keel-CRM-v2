@@ -77,28 +77,28 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
 
   return (
     <Card id="details" className="scroll-mt-[var(--land)] lg:scroll-mt-20">
-      <CardHeader icon="user" title="Client details" help="clientDetails" open={fold.open} onToggle={fold.toggle}
-        sub={fold.open ? undefined : [council || null, a.household_type ? HOUSEHOLD_LABEL[a.household_type] ?? a.household_type : null, tierLabel(effective)].filter(Boolean).join(' · ')}>
-        <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--ink-muted)]">
+      <CardHeader title="Client details" help="clientDetails" open={fold.open} onToggle={fold.toggle}
+        sub={fold.open ? undefined : [council || null, a.household_type ? HOUSEHOLD_LABEL[a.household_type] ?? a.household_type : null, tierLabel(effective)].filter(Boolean).join(', ')}>
+        <span className="inline-flex items-center gap-1.5 text-[13px] text-[var(--quiet)]">
           {triage.isPending || stage.pending ? 'Saving…' : <><Icon name="check" size={13} />Saves as you go</>}
         </span>
       </CardHeader>
       {fold.open && <>
 
       {/* Stage and tier */}
-      <div className="grid grid-cols-1 gap-5 border-b border-[var(--line)] p-4 sm:p-5 md:grid-cols-[220px_1fr]">
+      <div className="grid grid-cols-1 gap-5 p-4 sm:p-5 md:grid-cols-[220px_1fr]">
         <div className="flex flex-col gap-1.5">
-          <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">Stage <Help topic="stage" /></span>
+          <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--quiet)]">Stage <Help topic="stage" /></span>
           <select value={a.stage} onChange={(e) => stage.change(a, e.target.value as ApplicantStage)} disabled={stage.pending} aria-label="Stage"
-            className="h-10 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+            className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
             {STAGES.map(([s, l]) => <option key={s} value={s}>{l}</option>)}
             {!STAGES.some(([s]) => s === a.stage) && <option value={a.stage}>{a.stage.replace('_', ' ')}</option>}
           </select>
-          <span className="text-[13px] text-[var(--ink-muted)]">{stageAgeWords(a)}</span>
+          <span className="text-[13px] text-[var(--quiet)]">{stageAgeWords(a)}</span>
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)]">Tier <Help topic="tiers" /></span>
-          <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--paper-2)] p-1" role="group" aria-label="Tier">
+          <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--quiet)]">Tier <Help topic="tiers" /></span>
+          <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--soft)] p-1" role="group" aria-label="Tier">
             {tierNumbers().map((t) => {
               const on = t === effective;
               const style = tierStyle(t);
@@ -106,20 +106,20 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
                 <button key={t} type="button" aria-pressed={on} disabled={triage.isPending || !canSetTier}
                   onClick={() => !(on && locked) && save({ tier: t, tier_locked: true }, `Tier set to ${tierLabel(t)} by hand`)}
                   className={`flex-1 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed ${
-                    on ? 'shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] enabled:hover:text-[var(--ink)]'}`}
-                  style={on ? { background: style.bg, color: style.fg } : undefined}>
+                    on ? '' : 'text-[var(--quiet)] enabled:hover:text-[var(--text)]'}`}
+                  style={on ? { background: 'var(--card)', color: style.fg, boxShadow: 'inset 0 0 0 1px var(--text)' } : undefined}>
                   {tierLabel(t)}
                 </button>
               );
             })}
           </div>
-          <p className="m-0 text-[13px] text-[var(--ink-muted)]">
+          <p className="m-0 text-[13px] text-[var(--quiet)]">
             {locked ? (
               <>Set by hand. The logic would give {tierLabel(auto)}: {tierReason(a)}{' '}
                 {canSetTier && <button type="button" onClick={() => save({ tier: auto, tier_locked: false }, `Tier back to the logic (${tierLabel(auto)})`)}
-                  className="text-[var(--link)] hover:underline">Use the logic</button>}</>
+                  className="text-[var(--action)] hover:underline">Use the logic</button>}</>
             ) : (
-              <>{needs.length > 0 && <><strong className="text-[var(--note-fg)]">Needs info: {needs.join(', ')}. </strong><button type="button" onClick={() => askForInfo(a.id)} className="font-medium text-[var(--link)] hover:underline">Ask them</button>. </>}From the answers below: {tierReason(a)} <Link to="/settings?tab=team" className="text-[var(--link)] hover:underline">See the logic</Link></>
+              <>{needs.length > 0 && <><strong className="keel-due">Needs info: {needs.join(', ')}. </strong><button type="button" onClick={() => askForInfo(a.id)} className="font-medium text-[var(--action)] hover:underline">Ask them</button>. </>}From the answers below: {tierReason(a)} <Link to="/settings?tab=team" className="text-[var(--action)] hover:underline">See the logic</Link></>
             )}
             {!canSetTier && <> Only {people.ownerName ?? 'the owner'} can set a tier by hand.</>}
           </p>
@@ -135,7 +135,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           onChange={(on) => save({ requirements: withSelfContained(a.requirements, on) },
             on ? 'Self-contained only: no rooms, en-suites or shared houses' : 'Shared accommodation is fine again')} />
         {'benefit_cap' in a ? (
-          <Box label="Postcode area they want" value={a.postcode_area ?? ''} placeholder="e.g. HA1, HA2 or UB" mono onSave={(v) => {
+          <Box label="Postcode area they want" value={a.postcode_area ?? ''} placeholder="e.g. HA1, HA2 or UB" figures onSave={(v) => {
             const value = v.trim().toUpperCase().replace(/\s*,\s*/g, ', ') || null;
             if ((a.postcode_area ?? null) === value) return;
             save({ postcode_area: value }, value ? `Postcode area set to ${value}` : 'Postcode area cleared');
@@ -146,13 +146,13 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
         <NotesReader applicant={a} save={save} busy={triage.isPending} />
       </Section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2">
-        <Section icon="phone" title="Contact" border="md:border-r">
+      <div className="grid grid-cols-1 gap-x-9 md:grid-cols-2">
+        <Section icon="phone" title="Contact">
           <Box label="Full name" value={a.full_name} onSave={(v) => {
             if (!v.trim()) { toast('A client needs a name', 'danger'); return; }
             if (v.trim() !== a.full_name) save({ full_name: v.trim() }, `Name changed to ${v.trim()}`);
           }} />
-          <Box label="Phone" value={a.phone ?? ''} mono placeholder="07..." onSave={text('Phone', 'phone')} />
+          <Box label="Phone" value={a.phone ?? ''} figures placeholder="07..." onSave={text('Phone', 'phone')} />
           <EmailBox applicantId={a.id} value={a.email ?? ''} placeholder="name@example.com" onSave={text('Email', 'email')} />
           <Box label="Date of birth" type="date" value={a.date_of_birth ?? ''} onSave={(v) => {
             const value = v || null;
@@ -169,7 +169,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           {check && <Amber>{check}</Amber>}
           <Box label="Adults" value={a.adults != null ? String(a.adults) : ''} type="number" onSave={number('Adults', 'adults')} />
           <Box label="Children" value={a.children != null ? String(a.children) : ''} type="number" onSave={number('Children', 'children')} />
-          <Box label="Budget pcm" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} type="number" mono prefix="£"
+          <Box label="Budget pcm" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} type="number" figures prefix="£"
             onSave={number('Budget', 'budget_pcm', (n) => `£${grouped(n)}`)} />
           {'bedrooms_needed' in a ? (
             <Row label="Bedrooms needed">
@@ -180,9 +180,9 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           ) : null}
           {/* the LHA rate they are paid is worked out, never typed (the old free-text band is no longer used) */}
           <Row label="LHA rate">
-            <span className="text-right text-[15px] text-[var(--ink)]" title={rate.size.why}>
-              {rate.size.value ? `The ${sizeWords(rate.size.value)} rate` : <span className="text-[var(--ink-muted)]">{rate.size.why ? `Not known: ${rate.size.why}` : 'Not known yet'}</span>}
-              {rate.size.value && rate.size.why && <span className="block text-[12px] text-[var(--ink-muted)]">{rate.size.why}</span>}
+            <span className="text-right text-[15px] text-[var(--text)]" title={rate.size.why}>
+              {rate.size.value ? `The ${sizeWords(rate.size.value)} rate` : <span className="text-[var(--quiet)]">{rate.size.why ? `Not known: ${rate.size.why}` : 'Not known yet'}</span>}
+              {rate.size.value && rate.size.why && <span className="block text-[12px] text-[var(--quiet)]">{rate.size.why}</span>}
             </span>
           </Row>
           {'age_band' in a && (
@@ -213,7 +213,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           )}
         </Section>
 
-        <Section icon="layers" title="Benefits and work" border="md:border-r">
+        <Section icon="layers" title="Benefits and work">
           {([['on_uc', 'On UC'], ['pip', 'PIP'], ['lcwra', 'LCWRA']] as const).map(([key, label]) => (
             <Row key={key} label={label}>
               <YesNo value={a[key]} onChange={(v) => save({ [key]: v } as Partial<Applicant>, `${label} set to ${yesNoWord(v)}`)} />
@@ -227,7 +227,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           {'benefit_cap' in a && (
             <Row label="Benefit cap">
               {benefitCapOf(a).why ? (
-                <span className="text-[14px] text-[var(--ink)]">Exempt: {benefitCapOf(a).why}</span>
+                <span className="text-[14px] text-[var(--text)]">Exempt: {benefitCapOf(a).why}</span>
               ) : (
                 <Choice value={a.benefit_cap ?? ''} options={[['', 'Not known'], ...Object.entries(CAP_WORDS)]}
                   onChange={(v) => save({ benefit_cap: (v || null) as Applicant['benefit_cap'] }, `Benefit cap set to ${v ? CAP_WORDS[v].toLowerCase() : 'not known'}`)} />
@@ -276,15 +276,15 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
               if ((a.move_by ?? null) === value) return;
               save({ move_by: value }, value ? `Must move by ${shortDate(value)}` : 'Move-by date cleared');
             }} />
-            <Box label="Top-up they can pay" value={a.max_top_up != null ? String(a.max_top_up) : ''} type="number" mono prefix="£" placeholder="0"
+            <Box label="Top-up they can pay" value={a.max_top_up != null ? String(a.max_top_up) : ''} type="number" figures prefix="£" placeholder="0"
               onSave={number('Top-up a month', 'max_top_up', (n) => `£${grouped(n)}`)} />
             <Box label="Must live near" value={a.anchor ?? ''} placeholder="e.g. mum, they care for her" onSave={text('Must live near', 'anchor')} />
-            <Box label="Its postcode" value={a.anchor_postcode ?? ''} mono placeholder="e.g. HA1 3UJ" onSave={(v) => {
+            <Box label="Its postcode" value={a.anchor_postcode ?? ''} figures placeholder="e.g. HA1 3UJ" onSave={(v) => {
               const value = v.trim().toUpperCase() || null;
               if ((a.anchor_postcode ?? null) === value) return;
               save({ anchor_postcode: value }, value ? `Must live near ${value}` : 'Postcode they must live near cleared');
             }} />
-            <Box label="Longest journey (minutes)" value={a.max_travel_mins != null ? String(a.max_travel_mins) : ''} type="number" mono placeholder="e.g. 30"
+            <Box label="Longest journey (minutes)" value={a.max_travel_mins != null ? String(a.max_travel_mins) : ''} type="number" figures placeholder="e.g. 30"
               onSave={number('Longest journey', 'max_travel_mins', (n) => `${n} minutes`)} />
             <Row label="Women only">
               <YesNo value={a.female_only} onChange={(v) => save({ female_only: v }, `Women only set to ${yesNoWord(v)}`)} />
@@ -303,13 +303,13 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
         )}
       </Section>
 
-      <Section icon="user" title="Housing officer" last>
+      <Section icon="user" title="Housing officer">
         <div className="grid grid-cols-1 gap-x-6 md:grid-cols-3">
           <Box label="Name" value={a.officer_name ?? ''} placeholder="Not given" onSave={text('Officer name', 'officer_name')} />
           <div className="flex min-w-0 flex-col gap-1">
             <EmailBox applicantId={a.id} value={a.officer_email ?? ''} placeholder="Not given" onSave={text('Officer email', 'officer_email')} />
           </div>
-          <Box label="Phone" value={a.officer_phone ?? ''} placeholder="Not given" mono onSave={text('Officer phone', 'officer_phone')} />
+          <Box label="Phone" value={a.officer_phone ?? ''} placeholder="Not given" figures onSave={text('Officer phone', 'officer_phone')} />
         </div>
       </Section>
       </>}
@@ -317,7 +317,7 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
   );
 }
 
-// ── Found in their notes ───────────────────────────────────────────
+// ── Read from their notes ───────────────────────────────────────────
 
 function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p: Partial<Applicant>, note: string) => void; busy: boolean }) {
   const reading = useMemo(() => readNotes(applicant), [applicant]);
@@ -336,22 +336,22 @@ function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p
   if (!hasText && flags.length === 0) return null;
 
   return (
-    <div className="mt-1 rounded-lg border border-[var(--line)] bg-[var(--surface-2)]">
-      <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-4 py-2.5">
-        <Icon name="sparkle" size={16} className="text-[var(--accent)]" />
-        <span className="text-[15px] font-semibold text-[var(--ink)]">Found in their notes</span>
+    <div className="mt-3">
+      <div className="flex flex-wrap items-center gap-2 pb-1">
+        <Icon name="file" size={16} className="text-[var(--quiet)]" />
+        <span className="text-[15px] font-semibold text-[var(--text)]">Read from their notes, please check</span>
         <Help topic="readNotes" />
-        <span className="text-[13px] text-[var(--ink-muted)]">{suggestions.length ? `${suggestions.length} to check` : ''}</span>
+        <span className="text-[13px] text-[var(--quiet)]">{suggestions.length ? `${suggestions.length} to check` : ''}</span>
         {high.length > 1 && (
           <button type="button" onClick={applyAll} disabled={busy}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3 py-1.5 text-[13px] font-medium text-[var(--on-accent)] hover:bg-[var(--accent-strong)] disabled:opacity-50">
+            className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-[var(--action)] px-3 py-1.5 text-[13px] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] disabled:opacity-50">
             <Icon name="check" size={14} /> Fill in all High ({high.length})
           </button>
         )}
       </div>
 
       {suggestions.length === 0 && flags.length === 0 ? (
-        <p className="m-0 px-4 py-3 text-[13px] text-[var(--ink-muted)]">Nothing new to fill in from their notes.</p>
+        <p className="m-0 py-1 text-[13px] text-[var(--quiet)]">Nothing new to fill in from their notes.</p>
       ) : (
         <ul className="m-0 list-none p-0">
           {flags.map((f) => <FlagRow key={f.id} f={f} busy={busy} onFix={() => f.fix && save(f.fix.patch, f.fix.label === 'Move it to their notes' ? 'Area moved from the Council field to their notes' : f.fix.label)} onHide={() => hide(f.id)} />)}
@@ -360,9 +360,9 @@ function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p
       )}
 
       {reading.understood.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--line)] px-4 py-2.5 text-[13px] text-[var(--ink-muted)]">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1.5 text-[13px] text-[var(--quiet)]">
           Property matching already reads:
-          {reading.understood.map((u) => <span key={u} className="rounded bg-[var(--chip-bg)] px-1.5 py-0.5 text-[12px] text-[var(--chip-fg)]">{u}</span>)}
+          <span className="text-[var(--text)]">{reading.understood.join(', ')}</span>
         </div>
       )}
     </div>
@@ -371,21 +371,21 @@ function NotesReader({ applicant, save, busy }: { applicant: Applicant; save: (p
 
 function SuggestionRow({ s, busy, onUse, onHide }: { s: Suggestion; busy: boolean; onUse: () => void; onHide: () => void }) {
   return (
-    <li className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] px-4 py-3 last:border-b-0">
+    <li className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] py-3 last:border-b-0">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-[13px] text-[var(--ink-muted)]">{s.field}</span>
-          <span className="text-[15px] font-semibold text-[var(--ink)]">{s.value}</span>
-          {s.current && <span className="text-[12px] text-[var(--ink-muted)]">(now {s.current})</span>}
+          <span className="text-[13px] text-[var(--quiet)]">{s.field}</span>
+          <span className="text-[15px] font-semibold text-[var(--text)]">{s.value}</span>
+          {s.current && <span className="text-[12px] text-[var(--quiet)]">(now {s.current})</span>}
           <Accuracy c={s.confidence} />
         </div>
         <Quote e={s.evidence} />
-        {s.note && <div className="mt-0.5 text-[12px] text-[var(--note-fg)]">{s.note}</div>}
+        {s.note && <div className="mt-0.5 text-[12px] keel-due">{s.note}</div>}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <button type="button" onClick={onHide} className="rounded px-2 py-1 text-[13px] text-[var(--ink-muted)] hover:bg-[var(--paper-2)] hover:text-[var(--ink)]">Not right</button>
+        <button type="button" onClick={onHide} className="rounded px-2 py-1 text-[13px] text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]">Not right</button>
         <button type="button" onClick={onUse} disabled={busy}
-          className="inline-flex items-center gap-1 rounded-md border border-[var(--accent)] px-2.5 py-1 text-[13px] font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-soft)] disabled:opacity-50">
+          className="inline-flex items-center gap-1 rounded-md border border-[var(--action)] px-2.5 py-1 text-[13px] font-medium text-[var(--action)] hover:bg-[var(--soft)] disabled:opacity-50">
           <Icon name="check" size={13} /> Use this
         </button>
       </div>
@@ -395,17 +395,17 @@ function SuggestionRow({ s, busy, onUse, onHide }: { s: Suggestion; busy: boolea
 
 function FlagRow({ f, busy, onFix, onHide }: { f: Flag; busy: boolean; onFix: () => void; onHide: () => void }) {
   return (
-    <li className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] bg-[var(--note-bg)] px-4 py-3 last:border-b-0">
-      <Icon name="alert" size={16} className="mt-0.5 text-[var(--note-fg)]" />
+    <li className="flex flex-wrap items-start gap-3 border-b border-[var(--line)] py-3 last:border-b-0">
+      <Icon name="alert" size={16} className="keel-mark mt-0.5" />
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2 text-[15px] text-[var(--ink)]">{f.text} <Accuracy c={f.confidence} /></div>
+        <div className="flex flex-wrap items-center gap-2 text-[15px] text-[var(--text)]">{f.text} <Accuracy c={f.confidence} /></div>
         {f.evidence && <Quote e={f.evidence} />}
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
-        <button type="button" onClick={onHide} className="rounded px-2 py-1 text-[13px] text-[var(--ink-muted)] hover:text-[var(--ink)]">Hide</button>
+        <button type="button" onClick={onHide} className="rounded px-2 py-1 text-[13px] text-[var(--quiet)] hover:text-[var(--text)]">Hide</button>
         {f.fix && (
           <button type="button" onClick={onFix} disabled={busy}
-            className="rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 py-1 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)] disabled:opacity-50">
+            className="rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 py-1 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)] disabled:opacity-50">
             {f.fix.label}
           </button>
         )}
@@ -418,10 +418,10 @@ function FlagRow({ f, busy, onFix, onHide }: { f: Flag; busy: boolean; onFix: ()
 function Accuracy({ c }: { c: number }) {
   const pct = Math.round(c * 100);
   const word = confidenceWord(c);
-  const colour = word === 'High' ? 'var(--accent)' : word === 'Medium' ? 'color-mix(in srgb, var(--accent) 45%, var(--paper-2))' : 'var(--ink-faint)';
+  const colour = word === 'High' ? 'var(--chart)' : word === 'Medium' ? 'color-mix(in srgb, var(--chart) 45%, var(--track))' : 'var(--chart)';
   return (
-    <span className="inline-flex items-center gap-1.5 rounded bg-[var(--surface)] px-2 py-0.5 text-[12px] text-[var(--ink-muted)]" title={`Accuracy: ${pct}% (${word.toLowerCase()})`}>
-      <span className="relative h-1.5 w-8 overflow-hidden rounded bg-[var(--paper-2)]">
+    <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--quiet)]" title={`Accuracy: ${pct}% (${word.toLowerCase()})`}>
+      <span className="relative h-1.5 w-8 overflow-hidden rounded bg-[var(--track)]">
         <span className="absolute inset-y-0 left-0 rounded" style={{ width: `${pct}%`, background: colour }} />
       </span>
       {pct}% {word}
@@ -431,8 +431,8 @@ function Accuracy({ c }: { c: number }) {
 
 function Quote({ e }: { e: Evidence }) {
   return (
-    <div className="mt-1 text-[13px] leading-relaxed text-[var(--ink-muted)]">
-      “{e.before}<mark className="rounded-sm bg-[var(--accent-soft)] px-0.5 text-[var(--ink)]">{e.match}</mark>{e.after}”
+    <div className="mt-1 text-[13px] leading-relaxed text-[var(--quiet)]">
+      “{e.before}<mark className="rounded-sm bg-[var(--soft)] px-0.5 text-[var(--text)]">{e.match}</mark>{e.after}”
     </div>
   );
 }
@@ -444,23 +444,23 @@ function NothingShared({ applicant, busy, onChange }: { applicant: Applicant; bu
   const from = selfContainedFrom(applicant);
   const on = from !== null;
   return (
-    <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <span className="flex min-w-0 items-center gap-1.5 text-[15px] text-[var(--ink)]">Shared accommodation <Help topic="nothingShared" /></span>
+    <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1 pointer-coarse:mt-2 pointer-coarse:gap-y-2.5">
+      <span className="flex min-w-0 items-center gap-1.5 text-[15px] text-[var(--text)]">Shared accommodation <Help topic="nothingShared" /></span>
       <div className="ml-auto flex max-w-full flex-col items-end gap-1">
-        <div className="inline-flex rounded-md border border-[var(--line-strong)] p-0.5" role="radiogroup" aria-label="Shared accommodation">
+        <div className="inline-flex rounded-md border border-[var(--edge)] p-0.5" role="radiogroup" aria-label="Shared accommodation">
           {([[false, 'Fine'], [true, 'Self-contained only']] as const).map(([v, label]) => {
             const picked = on === v;
             return (
               <button key={label} type="button" role="radio" aria-checked={picked} disabled={busy || (from === 'notes' && !v)}
                 onClick={() => !picked && onChange(v)}
                 className={`rounded px-2.5 py-1 text-[13px] font-medium transition-colors disabled:cursor-not-allowed ${
-                  picked ? (v ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'bg-[var(--ink)] text-[var(--surface)]') : 'text-[var(--ink-muted)] hover:text-[var(--ink)] disabled:opacity-50'}`}>
+                  picked ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)] disabled:opacity-50'}`}>
                 {label}
               </button>
             );
           })}
         </div>
-        {from === 'notes' && <span className="text-[12px] text-[var(--ink-muted)]">They asked for this in their own words</span>}
+        {from === 'notes' && <span className="text-[12px] text-[var(--quiet)]">They asked for this in their own words</span>}
       </div>
     </div>
   );
@@ -469,16 +469,16 @@ function NothingShared({ applicant, busy, onChange }: { applicant: Applicant; bu
 /** A caution under a field: something to check, worded in the field's own terms. */
 function Amber({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-start gap-1.5 rounded-md px-2.5 py-1.5 text-[13px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+    <div className="keel-note flex items-start gap-1.5 text-[13px]">
       <Icon name="alert" size={14} className="mt-0.5 shrink-0" /><span className="min-w-0">{children}</span>
     </div>
   );
 }
 
-function Section({ icon, title, children, border = '', last = false, help }: { icon: IconName; title: string; children: ReactNode; border?: string; last?: boolean; help?: HelpTopic }) {
+function Section({ icon, title, children, help }: { icon: IconName; title: string; children: ReactNode; help?: HelpTopic }) {
   return (
-    <section className={`flex min-w-0 flex-col gap-1 p-4 sm:p-5 ${last ? '' : 'border-b border-[var(--line)]'} ${border} border-[var(--line)]`}>
-      <h4 className="m-0 mb-1 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+    <section className="flex min-w-0 flex-col gap-1 pb-5">
+      <h4 className="m-0 mb-1 flex items-center gap-2 text-[13px] font-semibold text-[var(--quiet)]">
         <Icon name={icon} size={14} /> {title}{help && <Help topic={help} />}
       </h4>
       {children}
@@ -489,28 +489,28 @@ function Section({ icon, title, children, border = '', last = false, help }: { i
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <span className="min-w-0 text-[15px] text-[var(--ink)]">{label}</span>
+      <span className="min-w-0 text-[15px] text-[var(--text)]">{label}</span>
       <div className="ml-auto flex min-w-0 max-w-full justify-end">{children}</div>
     </div>
   );
 }
 
 /** A text or number box that saves when you leave it or press Enter. */
-function Box({ label, value, onSave, placeholder, mono = false, type = 'text', prefix, wide = false }: {
-  label: string; value: string; onSave: (v: string) => void; placeholder?: string; mono?: boolean; type?: 'text' | 'number' | 'date'; prefix?: string; wide?: boolean;
+function Box({ label, value, onSave, placeholder, figures = false, type = 'text', prefix, wide = false }: {
+  label: string; value: string; onSave: (v: string) => void; placeholder?: string; figures?: boolean; type?: 'text' | 'number' | 'date'; prefix?: string; wide?: boolean;
 }) {
   const [v, setV] = useState(value);
   const [was, setWas] = useState(value);
   if (value !== was) { setWas(value); setV(value); }
   return (
     <label className="flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <span className="min-w-0 text-[15px] text-[var(--ink)]">{label}</span>
-      <span className={`ml-auto flex max-w-full items-center rounded-md border border-[var(--line-strong)] bg-[var(--surface)] focus-within:border-[var(--accent)] ${wide ? 'min-w-0 flex-1 basis-[240px]' : 'w-[220px]'}`}>
-        {prefix && <span className="pl-2.5 font-mono text-[15px] text-[var(--ink-muted)]">{prefix}</span>}
+      <span className="min-w-0 text-[15px] text-[var(--text)]">{label}</span>
+      <span className={`ml-auto flex max-w-full items-center rounded-md border border-[var(--edge)] bg-[var(--card)] focus-within:border-[var(--action)] ${wide ? 'min-w-0 flex-1 basis-[240px]' : 'w-[220px]'}`}>
+        {prefix && <span className="pl-2.5 tabular-nums text-[15px] text-[var(--quiet)]">{prefix}</span>}
         <input value={v} type={type} min={type === 'number' ? 0 : undefined} placeholder={placeholder} aria-label={label}
           onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)}
           onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setV(value); }}
-          className={`h-9 w-full min-w-0 bg-transparent px-2.5 text-[15px] text-[var(--ink)] outline-none ${mono ? 'font-mono' : ''}`} />
+          className={`h-9 w-full min-w-0 bg-transparent px-2.5 text-[15px] text-[var(--text)] outline-none ${figures ? 'tabular-nums' : ''}`} />
       </span>
     </label>
   );
@@ -528,7 +528,7 @@ function EmailBox({ applicantId, value, placeholder, onSave }: { applicantId: st
     <>
       <Box label="Email" value={shown} placeholder={placeholder} onSave={(v) => (emailProblem(v) && !kept.has(v.trim().toLowerCase()) ? setHeld(v) : save(v))} />
       {odd && <EmailProblem value={shown} onFix={save} onKeep={() => { keep.mutate({ applicantId, email: shown }); if (held !== null) save(held); }} />}
-      {held !== null && <span className="text-[13px] text-[var(--ink-muted)]">Not saved yet{value ? `: still ${value}` : ''}. <button type="button" onClick={() => setHeld(null)} className="font-medium text-[var(--link)] hover:underline">Undo</button></span>}
+      {held !== null && <span className="text-[13px] text-[var(--quiet)]">Not saved yet{value ? `: still ${value}` : ''}. <button type="button" onClick={() => setHeld(null)} className="font-medium text-[var(--action)] hover:underline">Undo</button></span>}
     </>
   );
 }
@@ -539,9 +539,9 @@ function Area({ label, value, onSave, placeholder, rows = 3 }: { label: string; 
   if (value !== was) { setWas(value); setV(value); }
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[13px] text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[13px] text-[var(--quiet)]">{label}</span>
       <textarea value={v} rows={rows} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)}
-        className="rounded-md border border-[var(--line-strong)] bg-[var(--surface)] p-2.5 text-[15px] leading-relaxed text-[var(--ink)] outline-none focus:border-[var(--accent)]" />
+        className="rounded-md border border-[var(--edge)] bg-[var(--card)] p-2.5 text-[15px] leading-relaxed text-[var(--text)] outline-none focus:border-[var(--action)]" />
     </label>
   );
 }
@@ -549,7 +549,7 @@ function Area({ label, value, onSave, placeholder, rows = 3 }: { label: string; 
 function Choice({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: Array<[string, string]> }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)}
-      className="h-9 w-[220px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]">
+      className="h-9 w-[220px] max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
       {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
   );
@@ -559,13 +559,13 @@ function Choice({ value, onChange, options }: { value: string; onChange: (v: str
 function YesNo({ value, onChange }: { value: boolean | null | undefined; onChange: (v: boolean | null) => void }) {
   const opts: Array<[boolean | null, string]> = [[true, 'Yes'], [false, 'No'], [null, 'Not known']];
   return (
-    <div className="inline-flex rounded-md border border-[var(--line-strong)] p-0.5">
+    <div className="inline-flex rounded-md border border-[var(--edge)] p-0.5">
       {opts.map(([v, label]) => {
         const on = (value ?? null) === v;
         return (
           <button key={label} type="button" onClick={() => !on && onChange(v)} aria-pressed={on}
             className={`rounded px-2.5 py-1 text-[13px] font-medium transition-colors ${
-              on ? (v === true ? 'bg-[var(--accent)] text-[var(--on-accent)]' : 'bg-[var(--ink)] text-[var(--surface)]') : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
+              on ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>
             {label}
           </button>
         );

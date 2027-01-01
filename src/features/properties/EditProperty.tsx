@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Help, UpdateNote, useToast } from '../../components/ui';
 import { useUpdateProperty } from '../../lib/hooks';
@@ -11,9 +11,9 @@ import type { EditableProperty } from '../../lib/propertyEdit';
 import type { AccommodationType, Property } from '../../lib/types';
 
 const FURNISHED = ['Furnished', 'Part furnished', 'Unfurnished'];
-const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--accent)]';
-const chip = (on: boolean) => `inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium ${on
-  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink-muted)] hover:text-[var(--ink)]'}`;
+const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
+const chip = (on: boolean) => `inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[14px] font-medium ${on
+  ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--text)] hover:border-[var(--action)]'}`;
 const yesNo = (v: boolean | null | undefined) => (v == null ? '' : v ? 'yes' : 'no');
 const fromYesNo = (v: string): boolean | null => (v === 'yes' ? true : v === 'no' ? false : null);
 const whole = (v: string): number | null => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Math.round(Number(v)));
@@ -31,7 +31,15 @@ function checkForm(p: Property) {
 type CheckForm = ReturnType<typeof checkForm>;
 
 /** Change a saved property's details. Matches, the LHA check and the map follow the new details straight away. */
-export function EditProperty({ p, onDone }: { p: Property; onDone: () => void }) {
+/** `at` is where to start: the top, or the photo links (Add a photo). */
+export function EditProperty({ p, onDone, at = 'details' }: { p: Property; onDone: () => void; at?: 'details' | 'photos' }) {
+  const form = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const find = (...names: string[]) => names.map((n) => form.current?.querySelector<HTMLElement>(`[aria-label="${n}"]`)).find(Boolean);
+    const box = at === 'photos' ? find('Photo link 1', 'Photos or video link', 'Address') : find('Address');
+    box?.focus({ preventScroll: true });
+    (at === 'photos' ? box : form.current)?.scrollIntoView({ block: at === 'photos' ? 'center' : 'nearest' });
+  }, [at]);
   const update = useUpdateProperty();
   const { toast } = useToast();
   const [f, setF] = useState({
@@ -102,7 +110,7 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
   };
 
   return (
-    <div className="flex flex-col gap-3 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-4 sm:px-5">
+    <div ref={form} className="keel-rise flex flex-col gap-4 border-l-2 border-[var(--text)] pl-4 sm:pl-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <Labelled label="Address" wide>
           <input value={f.address_line} onChange={(e) => set('address_line')(e.target.value)} className={box} aria-label="Address" />
@@ -126,7 +134,7 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
           </select>
         </Labelled>
         <Labelled label="Rent" hint={f.rent && rent.rent_pcm == null && !/lha/i.test(f.rent) ? 'No figure found: type it like £950 pcm or £220 pw' : rent.rent_pcm && /week|pw/i.test(f.rent) ? `£${rent.rent_pcm} a month` : undefined}>
-          <input value={f.rent} onChange={(e) => set('rent')(e.target.value)} placeholder="£950 pcm, £220 pw or 1-Bed LHA" className={`${box} font-mono`} aria-label="Rent" />
+          <input value={f.rent} onChange={(e) => set('rent')(e.target.value)} placeholder="£950 pcm, £220 pw or 1-Bed LHA" className={`${box} tabular-nums`} aria-label="Rent" />
         </Labelled>
         <Labelled label="Bills">
           <input value={f.bills} onChange={(e) => set('bills')(e.target.value)} placeholder="e.g. included, or excluded" className={box} aria-label="Bills" />
@@ -147,7 +155,7 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
       </div>
 
       <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
-        <div className="flex items-center gap-2 text-[15px] font-semibold text-[var(--ink)]">Letting details and safety papers <Help topic="propertyChecks" /></div>
+        <div className="flex items-center gap-2 text-[16px] font-semibold text-[var(--text)]">Letting details and safety papers <Help topic="propertyChecks" /></div>
         {!canCheck ? (
           <UpdateNote title="Letting details and safety papers need a one-off database update." file="0019_property_checks.sql" />
         ) : (
@@ -196,8 +204,8 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
             </Labelled>
             <Group label="Gas safety certificate runs out">
               <input type="date" value={c.gas_expiry} disabled={c.no_gas} onChange={(e) => setCheck('gas_expiry', e.target.value)} className={`${box} disabled:opacity-50`} aria-label="Gas safety certificate runs out" />
-              <label className="flex items-center gap-2 text-[13px] text-[var(--ink)]">
-                <input type="checkbox" checked={c.no_gas} onChange={(e) => setCheck('no_gas', e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" /> No gas supply
+              <label className="flex items-center gap-2 text-[13px] text-[var(--text)]">
+                <input type="checkbox" checked={c.no_gas} onChange={(e) => setCheck('no_gas', e.target.checked)} className="h-4 w-4 accent-[var(--action)]" /> No gas supply
               </label>
             </Group>
             <Labelled label="Electrical report (EICR) runs out">
@@ -227,17 +235,17 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
               <input type="date" value={c.alarms_checked} onChange={(e) => setCheck('alarms_checked', e.target.value)} className={box} aria-label="Alarms last checked" />
             </Labelled>
             <Labelled label="PRS database landlord ID" hint="Needed on adverts once the database starts">
-              <input value={c.prs_landlord_id} onChange={(e) => setCheck('prs_landlord_id', e.target.value)} className={`${box} font-mono`} aria-label="PRS database landlord ID" />
+              <input value={c.prs_landlord_id} onChange={(e) => setCheck('prs_landlord_id', e.target.value)} className={`${box}`} aria-label="PRS database landlord ID" />
             </Labelled>
             <Labelled label="PRS database property ID">
-              <input value={c.prs_property_id} onChange={(e) => setCheck('prs_property_id', e.target.value)} className={`${box} font-mono`} aria-label="PRS database property ID" />
+              <input value={c.prs_property_id} onChange={(e) => setCheck('prs_property_id', e.target.value)} className={`${box}`} aria-label="PRS database property ID" />
             </Labelled>
           </div>
         )}
       </div>
 
       <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
-        <div className="flex items-center gap-2 text-[15px] font-semibold text-[var(--ink)]">Who it suits and what comes with it <Help topic="propertyMatchDetails" /></div>
+        <div className="flex items-center gap-2 text-[15px] font-semibold text-[var(--text)]">Who it suits and what comes with it <Help topic="propertyMatchDetails" /></div>
         {!has.media && !has.women && !has.rules && !has.bills ? (
           <UpdateNote title="Photos or video, women only, the landlord's rules and bills need one-off database updates." file="0032_media.sql">
             Run 0031 to 0036 in order.
@@ -292,11 +300,11 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button busy={update.isPending} variant="primary" className="min-h-0 px-4 py-2 text-[14px]" disabled={update.isPending || !f.address_line.trim() || !linksOk || !mediaOk} onClick={save}>
+        <Button busy={update.isPending} disabled={update.isPending || !f.address_line.trim() || !linksOk || !mediaOk} onClick={save}>
           {update.isPending ? 'Saving…' : 'Save changes'}
         </Button>
-        <Button busy={update.isPending} className="min-h-0 px-4 py-2 text-[14px]" disabled={update.isPending} onClick={onDone}>Cancel</Button>
-        <span className="text-[12px] text-[var(--ink-muted)]">Matches and the LHA check update straight away. Status and provider are changed on the card.</span>
+        <Button variant="ghost" disabled={update.isPending} onClick={onDone}>Cancel</Button>
+        <span className="text-[12px] text-[var(--quiet)]">Matches and the LHA check update straight away. Status and provider are changed on the card.</span>
       </div>
     </div>
   );
@@ -305,7 +313,7 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
 function Group({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
     <div role="group" aria-label={label} className={`flex min-w-0 flex-col gap-1 ${wide ? 'sm:col-span-2' : ''}`}>
-      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
       <div className="flex flex-wrap gap-1.5">{children}</div>
     </div>
   );
@@ -314,9 +322,9 @@ function Group({ label, wide = false, children }: { label: string; wide?: boolea
 function Labelled({ label, hint, wide = false, children }: { label: string; hint?: string; wide?: boolean; children: ReactNode }) {
   return (
     <label className={`flex min-w-0 flex-col gap-1 ${wide ? 'sm:col-span-2' : ''}`}>
-      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
+      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
       {children}
-      {hint && <span className="text-[12px] text-[var(--ink-muted)]">{hint}</span>}
+      {hint && <span className="text-[12px] text-[var(--quiet)]">{hint}</span>}
     </label>
   );
 }

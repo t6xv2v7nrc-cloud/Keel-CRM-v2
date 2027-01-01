@@ -37,12 +37,12 @@ export interface BinQuestion { key: QuestionKey; ask: string; why: string; answe
 /** what each is called in `matchingGaps` */
 const GAP: Record<QuestionKey, string> = { area: 'Postcode area', household: 'Who is moving in', age: 'Age band', uc: 'UC', health: 'PIP or LCWRA', cap: 'Benefit cap' };
 const ASK: Record<QuestionKey, [string, string]> = {
-  area: ['Where do they want to live?', 'homes are only offered where they will live'],
-  household: ['Who is moving in?', 'decides the size of home'],
-  age: ['How old are they?', 'under 35 is paid the shared rate, 35 or over the 1 bed rate'],
-  uc: ['Are they on Universal Credit?', 'decides how the rent is paid'],
-  health: ['PIP or LCWRA?', 'either lifts the limits on what they are paid'],
-  cap: ['Does the benefit cap apply?', 'a capped client may not cover the rent'],
+  area: ['Where do they want to live?', 'Homes are only offered where they will live'],
+  household: ['Who is moving in?', 'Decides the size of home'],
+  age: ['How old are they?', 'Under 35 is paid the shared rate, 35 or over the 1 bed rate'],
+  uc: ['Are they on Universal Credit?', 'Decides how the rent is paid'],
+  health: ['PIP or LCWRA?', 'Either lifts the limits on what they are paid'],
+  cap: ['Does the benefit cap apply?', 'A capped client may not cover the rent'],
 };
 
 /** The questions that decide the homes they get, only the ones that apply to them, answered or still to ask. */

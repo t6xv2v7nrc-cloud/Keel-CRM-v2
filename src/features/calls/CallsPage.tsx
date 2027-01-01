@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Avatar, Card, CardHeader, DayBars, Empty, Icon, Meter, PageHeader, Sparkline, StatTile, UpdateNote, UrgentChip, useToast,
+  Button, Card, CardHeader, DayBars, Empty, Icon, Meter, PageHeader, Ruled, Sparkline, StatTile, Tabs, UpdateNote, UrgentChip, useToast, WORD_LINK,
 } from '../../components/ui';
 import { useApplicants, useAssign, useCalls, usePeople, useSettings } from '../../lib/hooks';
 import { addDays, callQueue, callsPerDay, callState, dayLabel, isoDay, lastCallMap, OUTCOME_LABEL, queueLabel, todayIso } from '../../lib/calls';
-import { effectiveTier, isUrgent } from '../../lib/search';
+import { isUrgent } from '../../lib/search';
 import { URGENCY_LABEL } from '../../lib/tiering';
 import { clockTime, shortDay, timeAgo, weekdayName } from '../../lib/format';
+import { useShowMore } from '../../components/ui/showMore';
 import { NeedsBadge } from '../applicants/AskInfo';
 import type { Applicant, Call } from '../../lib/types';
 import { CallLogger, OUTCOME_ICON, useCallWho } from './CallLogger';
@@ -37,6 +38,7 @@ export function CallsPage() {
 
   const last = useMemo(() => lastCallMap(allCalls), [allCalls]);
   const queue = useMemo(() => callQueue(applicants, last), [applicants, last]);
+  const rows = useShowMore(queue.length, 12, 1000);
   const byId = useMemo(() => new Map(everyone.map((a) => [a.id, a])), [everyone]);
   const weekStart = addDays(-6);
   const byPerson = people.members.map((m) => ({
@@ -58,110 +60,100 @@ export function CallsPage() {
   const overdue = queue.filter((q) => 'overdue' in q.state && q.state.overdue).length;
 
   return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24">
-      <PageHeader icon="phone" title="Calls" help="calls" sub={`${queue.length} to call now · ${weekTotal} logged in the last 7 days`}>
-        <div className="inline-flex rounded-lg bg-[var(--paper-2)] p-1" role="group" aria-label="Whose clients">
-          {([['everyone', 'Everyone'], ['mine', 'Mine'], ['unassigned', 'Unassigned']] as Array<[View, string]>).map(([v, l]) => (
-            <button key={v} onClick={() => setView(v)} aria-pressed={view === v} disabled={v !== 'everyone' && !people.ready}
-              className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors disabled:opacity-40 ${
-                view === v ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>
-              {l}
-            </button>
-          ))}
-        </div>
-      </PageHeader>
+    <div className="keel-wide keel-narrow flex flex-col gap-8">
+      <PageHeader title="Calls" help="calls" sub={`${queue.length} to call now, ${weekTotal} logged in the last 7 days`} />
+      <Tabs label="Whose clients" value={view} onPick={setView}
+        options={([['everyone', 'Everyone'], ['mine', 'Mine'], ['unassigned', 'Unassigned']] as Array<[View, string]>).filter(([v]) => v === 'everyone' || people.ready).map(([key, label]) => ({ key, label }))} />
 
       {!ready && <CallsNeedUpdate />}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon="flag" label="To call now" value={queue.length} accent={queue.length > 0}
-          hint={overdue ? `${overdue} overdue` : 'Nothing overdue'} />
-        <StatTile icon="phoneOut" label="Calls today" value={todayCalls?.total ?? 0}
-          hint={`${todayCalls?.answered ?? 0} answered`} />
-        <StatTile icon="trend" label="Last 7 days" value={weekTotal} hint="Calls per day, last 14 days">
-          <Sparkline values={days.map((d) => d.total)} />
-        </StatTile>
-        <StatTile icon="check" label="Answer rate" value={weekTotal ? `${Math.round((weekAnswered / weekTotal) * 100)}%` : '·'}
-          hint={`${weekAnswered} of ${weekTotal} this week`} />
-      </div>
+      <Ruled title="To call now" side={overdue > 0 ? <span className="keel-late text-[15px]">{overdue} late</span> : null}>
+        {queue.length === 0 ? (
+          <Empty boat title={view === 'mine' ? 'Nothing to call for your clients' : 'Nobody to call'}>
+            Follow-ups set when logging a call, and new clients nobody has called yet, show here.
+            {view === 'mine' && ' Try Unassigned to pick up new clients.'}
+          </Empty>
+        ) : (
+          <ul className="m-0 list-none p-0">
+            {queue.slice(0, rows.limit).map(({ a, state, last: lastCall }) => (
+              <QueueRow key={a.id} a={a} lastCall={lastCall} owner={people.nameOf(a.assigned_to)} canClaim={people.ready && !a.assigned_to}
+                label={queueLabel(state, a.next_step)}
+                overdue={'overdue' in state && state.overdue} />
+            ))}
+            {rows.more && <li><button type="button" className={WORD_LINK} onClick={rows.showAll}>Show all {queue.length}</button></li>}
+          </ul>
+        )}
+      </Ruled>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <Card fold="calls.now">
-          <CardHeader icon="flag" title="To call now" sub={String(queue.length)} help="calls" />
-          {queue.length === 0 ? (
-            <Empty icon="check" title={view === 'mine' ? 'Nothing to call for your clients' : 'All caught up'}>
-              Follow-ups set when logging a call, and new clients nobody has called yet, show here.
-              {view === 'mine' && ' Try Unassigned to pick up new clients.'}
-            </Empty>
+      <Ruled title="How calling is going" list={false}>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7 py-5 lg:grid-cols-4 lg:gap-x-10">
+          <StatTile label="To call now" value={queue.length} hint={overdue ? <span className="keel-late">{overdue} late</span> : 'Nothing late'} />
+          <StatTile label="Calls today" value={todayCalls?.total ?? 0} hint={`${todayCalls?.answered ?? 0} answered`} />
+          <StatTile label="Last 7 days" value={weekTotal} hint="Calls per day, last 14 days">
+            <Sparkline values={days.map((d) => d.total)} />
+          </StatTile>
+          <StatTile label="Answered" value={weekTotal ? `${Math.round((weekAnswered / weekTotal) * 100)}%` : <span className="text-[20px] font-semibold text-[var(--quiet)]">No calls</span>}
+            hint={`${weekAnswered} of ${weekTotal} this week`} />
+        </div>
+      </Ruled>
+
+      <Ruled>
+        <Card fold="calls.coming.v2" startsFolded>
+          <CardHeader title="Coming up" sub={upcoming.length ? `${upcoming.length} booked` : 'No calls booked'} />
+          {upcoming.length === 0 ? (
+            <p className="m-0 pb-4 text-[15px] text-[var(--quiet)]">Nobody has a next call booked.</p>
           ) : (
-            <ul className="m-0 list-none p-0">
-              {queue.map(({ a, state, last: lastCall }) => (
-                <QueueRow key={a.id} a={a} lastCall={lastCall} owner={people.nameOf(a.assigned_to)} canClaim={people.ready && !a.assigned_to}
-                  label={queueLabel(state, a.next_step)}
-                  overdue={'overdue' in state && state.overdue} />
+            <ul className="m-0 list-none pb-4 pl-0">
+              {upcoming.map(({ a, state }) => (
+                <li key={a.id}>
+                  <Link to={`/applicants/${a.id}`} className="flex min-h-[48px] items-center gap-3 border-b border-[var(--line)] text-[15px] hover:bg-[var(--soft)]">
+                    <span className="min-w-0 flex-1 truncate font-semibold text-[var(--text)]">{a.full_name}</span>
+                    <span className="text-[14px] text-[var(--quiet)]">{dayLabel(state.date)}</span>
+                    <Icon name="arrowRight" size={17} className="shrink-0 text-[var(--action)]" />
+                  </Link>
+                </li>
               ))}
             </ul>
           )}
         </Card>
 
-        <div className="flex flex-col gap-6">
-          <Card fold="calls.coming">
-            <CardHeader icon="calendar" title="Coming up" sub={String(upcoming.length)} />
-            {upcoming.length === 0 ? (
-              <p className="m-0 p-5 text-[15px] text-[var(--ink-muted)]">No calls scheduled.</p>
-            ) : (
-              <ul className="m-0 list-none p-2">
-                {upcoming.map(({ a, state }) => (
-                  <li key={a.id}>
-                    <Link to={`/applicants/${a.id}`} className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-[var(--surface-2)]">
-                      <Avatar name={a.full_name} size={30} accent={effectiveTier(a) === 1} />
-                      <span className="min-w-0 flex-1 truncate text-[15px] text-[var(--ink)]">{a.full_name}</span>
-                      <span className="text-[13px] font-medium text-[var(--ink-muted)]">{dayLabel(state.date)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          {byPerson.length > 1 && (
-            <Card fold="calls.people">
-              <CardHeader icon="users" title="Calls this week, by person" />
-              <div className="flex flex-col gap-0.5 p-3">
-                {byPerson.map((p) => (
-                  <Meter key={p.name} label={p.me ? `${p.name} (you)` : p.name} value={p.calls} max={Math.max(1, ...byPerson.map((x) => x.calls))} accent={p.me} />
-                ))}
-              </div>
-            </Card>
-          )}
-
-          <Card fold="calls.fortnight">
-            <CardHeader icon="trend" title="Last 14 days" />
-            <div className="p-5">
-              <DayBars bars={days.map((d) => ({
-                label: weekdayName(d.date).slice(0, 1),
-                sub: shortDay(`${d.date}T12:00:00`),
-                value: d.total, highlight: d.answered, today: d.date === today,
-              }))} height={90} />
-              <div className="mt-3 flex gap-4 text-[13px] text-[var(--ink-muted)]">
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--accent)]" />Answered</span>
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-[var(--ink-faint)] opacity-60" />Not answered</span>
-              </div>
+        {byPerson.length > 1 && (
+          <Card fold="calls.people.v2" startsFolded>
+            <CardHeader title="Calls this week, by person" sub={byPerson.map((p) => `${p.me ? 'You' : p.name} ${p.calls}`).join(', ')} />
+            <div className="flex max-w-[640px] flex-col gap-0.5 pb-4">
+              {byPerson.map((p) => (
+                <Meter key={p.name} label={p.me ? `${p.name} (you)` : p.name} value={p.calls} max={Math.max(1, ...byPerson.map((x) => x.calls))} accent={p.me} />
+              ))}
             </div>
           </Card>
-        </div>
-      </div>
-
-      <Card fold="calls.recent">
-        <CardHeader icon="clock" title="Recent calls" sub={String(Math.min(calls.length, 25))} />
-        {calls.length === 0 ? (
-          <Empty icon="phone" title="No calls logged yet">Open a client and use Log call, or log one from the list above.</Empty>
-        ) : (
-          <ul className="m-0 list-none p-0">
-            {calls.slice(0, 25).map((c) => <RecentRow key={c.id} c={c} a={byId.get(c.applicant_id)} />)}
-          </ul>
         )}
-      </Card>
+
+        <Card fold="calls.fortnight.v2" startsFolded>
+          <CardHeader title="Last 14 days" sub={`${days.reduce((s, d) => s + d.total, 0)} calls, ${days.reduce((s, d) => s + d.answered, 0)} answered`} />
+          <div className="max-w-[640px] pb-5">
+            <DayBars bars={days.map((d) => ({
+              label: weekdayName(d.date).slice(0, 1),
+              sub: shortDay(`${d.date}T12:00:00`),
+              value: d.total, highlight: d.answered, today: d.date === today,
+            }))} height={90} />
+            <div className="mt-3 flex gap-5 text-[14px] text-[var(--quiet)]">
+              <span className="flex items-center gap-1.5"><span className="h-3 w-3 bg-[var(--chart)]" />Answered</span>
+              <span className="flex items-center gap-1.5"><span className="h-3 w-3 bg-[var(--chart)] opacity-50" />Not answered</span>
+            </div>
+          </div>
+        </Card>
+
+        <Card fold="calls.recent.v2" startsFolded>
+          <CardHeader title="Recent calls" sub={calls.length ? `The last ${Math.min(calls.length, 25)}` : 'None logged yet'} />
+          {calls.length === 0 ? (
+            <p className="m-0 pb-4 text-[15px] text-[var(--quiet)]">Log one from the list above.</p>
+          ) : (
+            <ul className="m-0 list-none pb-4 pl-0">
+              {calls.slice(0, 25).map((c) => <RecentRow key={c.id} c={c} a={byId.get(c.applicant_id)} />)}
+            </ul>
+          )}
+        </Card>
+      </Ruled>
     </div>
   );
 }
@@ -170,7 +162,6 @@ function QueueRow({ a, lastCall, label, overdue, owner, canClaim }: {
   a: Applicant; lastCall?: Call; label: string; overdue: boolean; owner: string | null; canClaim: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const tier = effectiveTier(a);
   const assign = useAssign();
   const people = usePeople();
   const { toast } = useToast();
@@ -179,40 +170,28 @@ function QueueRow({ a, lastCall, label, overdue, owner, canClaim }: {
     onError: (e) => toast((e as Error).message, 'danger'),
   });
   return (
-    <li className="border-b border-[var(--line)] last:border-b-0">
-      <div className="flex flex-wrap items-center gap-3 px-5 py-3">
-        <Avatar name={a.full_name} accent={tier === 1} />
-        <div className="min-w-0 flex-1">
+    <li className="border-b border-[var(--line)] py-3">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <div className="min-w-0 flex-1 basis-[240px]">
           <div className="flex flex-wrap items-center gap-2">
-            <Link to={`/applicants/${a.id}`} className="text-[15px] font-medium text-[var(--ink)] hover:underline">{a.full_name}</Link>
+            <Link to={`/applicants/${a.id}`} className="text-[16px] font-semibold text-[var(--text)] hover:underline">{a.full_name}</Link>
             <NeedsBadge applicant={a} />
             {isUrgent(a) && <UrgentChip reason={URGENCY_LABEL[a.urgency ?? '']} />}
           </div>
-          <div className="mt-0.5 flex flex-wrap gap-x-3 text-[13px]">
-            <span className={overdue ? 'font-semibold text-[var(--ink)]' : 'text-[var(--ink-muted)]'}>{label}</span>
-            {lastCall && <span className="text-[var(--ink-muted)]">Last: {OUTCOME_LABEL[lastCall.outcome].toLowerCase()}, {timeAgo(lastCall.created_at)}</span>}
-            {owner && <span className="inline-flex items-center gap-1 text-[var(--ink-muted)]"><Icon name="user" size={12} />{owner}</span>}
+          <div className="mt-0.5 text-[14px] text-[var(--quiet)]">
+            <span className={overdue ? 'keel-late' : ''}>{label}</span>
+            {lastCall && `. Last: ${OUTCOME_LABEL[lastCall.outcome].toLowerCase()}, ${timeAgo(lastCall.created_at)}`}
+            {owner && `. Looked after by ${owner}`}
           </div>
         </div>
-        {a.phone && (
-          <a href={`tel:${a.phone}`} className="hidden items-center gap-1.5 font-mono text-[13px] text-[var(--link)] hover:underline sm:inline-flex">
-            <Icon name="phone" size={14} />{a.phone}
-          </a>
-        )}
-        {canClaim && (
-          <button onClick={claim} disabled={assign.isPending} title="Assign this client to you"
-            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line-strong)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] hover:border-[var(--accent)]">
-            <Icon name="user" size={14} />Assign to me
-          </button>
-        )}
-        <button onClick={() => setOpen((o) => !o)} aria-expanded={open}
-          className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] font-medium transition-colors ${
-            open ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'border-[var(--line-strong)] text-[var(--ink)] hover:border-[var(--accent)]'}`}>
-          <Icon name={open ? 'x' : 'phoneOut'} size={14} />{open ? 'Close' : 'Log call'}
-        </button>
+        <div className="flex flex-wrap items-center gap-x-5">
+          {a.phone && <a href={`tel:${a.phone}`} className={`${WORD_LINK} tabular-nums`}><Icon name="phone" size={15} />{a.phone}</a>}
+          {canClaim && <button onClick={claim} disabled={assign.isPending} title="Assign this client to you" className={WORD_LINK}>Assign to me</button>}
+          <Button onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? 'Close' : 'Log call'}</Button>
+        </div>
       </div>
       {open && (
-        <div className="border-t border-[var(--line)] bg-[var(--surface-2)] px-5 py-4">
+        <div className="mt-3 border-l-2 border-[var(--text)] pl-4">
           <CallLogger applicant={a} onDone={() => setOpen(false)} autoFocus />
         </div>
       )}
@@ -225,19 +204,17 @@ function RecentRow({ c, a }: { c: Call; a?: Applicant }) {
   const reached = c.outcome === 'answered';
   const sameDay = isoDay(new Date(c.created_at)) === todayIso();
   return (
-    <li className="flex items-start gap-3 border-b border-[var(--line)] px-5 py-3 last:border-b-0">
-      <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded ${reached ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
-        <Icon name={OUTCOME_ICON[c.outcome]} size={15} />
-      </span>
+    <li className="flex items-start gap-3 border-b border-[var(--line)] py-3">
+      <Icon name={OUTCOME_ICON[c.outcome]} size={17} className={`mt-1 shrink-0 ${reached ? 'text-[var(--good)]' : 'text-[var(--quiet)]'}`} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2">
-          {a ? <Link to={`/applicants/${a.id}`} className="text-[15px] font-medium text-[var(--ink)] hover:underline">{a.full_name}</Link>
-            : <span className="text-[15px] text-[var(--ink-muted)]">Deleted client</span>}
-          <span className="text-[13px] text-[var(--ink-muted)]">{OUTCOME_LABEL[c.outcome]} · {callWho(c)}</span>
+          {a ? <Link to={`/applicants/${a.id}`} className="text-[15px] font-semibold text-[var(--text)] hover:underline">{a.full_name}</Link>
+            : <span className="text-[15px] text-[var(--quiet)]">Deleted client</span>}
+          <span className="text-[14px] text-[var(--quiet)]">{OUTCOME_LABEL[c.outcome]}, {callWho(c)}</span>
         </div>
-        {c.notes && <p className="m-0 mt-0.5 truncate text-[13px] text-[var(--ink)]" title={c.notes}>{c.notes}</p>}
+        {c.notes && <p className="m-0 mt-0.5 truncate text-[14px] text-[var(--text)]" title={c.notes}>{c.notes}</p>}
       </div>
-      <span className="shrink-0 font-mono text-[13px] text-[var(--ink-muted)]">
+      <span className="shrink-0 tabular-nums text-[14px] text-[var(--quiet)]">
         {sameDay ? clockTime(c.created_at) : timeAgo(c.created_at)}
       </span>
     </li>

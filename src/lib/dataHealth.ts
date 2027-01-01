@@ -47,8 +47,8 @@ export const HEALTH_GROUPS: readonly HealthGroup[] = ['Clients', 'Homes', 'Money
 export type HealthLevel = 'costing' | 'slowing' | 'tidying';
 export const HEALTH_LEVELS: ReadonlyArray<{ key: HealthLevel; label: string; words: string }> = [
   { key: 'costing', label: 'Costing you', words: 'Stops a match, a send or a payment' },
-  { key: 'slowing', label: 'Slowing you down', words: 'Work waiting, or work done twice' },
-  { key: 'tidying', label: 'Tidying', words: 'Worth doing when it is quiet' },
+  { key: 'slowing', label: 'Slowing you down', words: 'Work waiting, or done twice' },
+  { key: 'tidying', label: 'Tidying', words: 'For when it is quiet' },
 ];
 
 export type HealthEntity = 'applicant' | 'property' | 'officer' | 'council' | 'inbox' | 'keel';
@@ -219,7 +219,7 @@ export function keelFacts(x: Pick<HealthInput, 'inbox' | 'lastTick' | 'lha' | 'n
     { key: 'lha', label: 'LHA rates', words: `${t.year}, ${lhaSourceWords(t)}${over || !ends ? '' : `. New rates are due on ${shortDate(`${ends}-04-01`)}`}`,
       wrong: over ? `The ${ends} to ${ends + 1} rates are out: load them in Team settings` : !lhaVerified(t) ? 'Not loaded from gov.uk with their source' : lhaLooksRounded(t.rates) ? 'They look rounded to whole pounds: load the gov.uk file again' : null },
     { key: 'website', label: 'Last website enquiry', words: site ? agoWords(site, now) : 'None yet', wrong: siteQuiet ? `Nothing from the website form for ${site ? plural(Math.floor((now.getTime() - Date.parse(site)) / DAY), 'day') : 'a while'}: check the form still works` : null },
-    ...(x.lastTick === undefined ? [] : [{ key: 'checks' as const, label: 'Automatic checks last ran', words: x.lastTick ? agoWords(x.lastTick, now) : 'Never', wrong: tickQuiet ? 'They should run every 15 minutes' : null }]),
+    ...(x.lastTick === undefined ? [] : [{ key: 'checks' as const, label: 'Last automatic checks', words: x.lastTick ? agoWords(x.lastTick, now) : 'Never', wrong: tickQuiet ? 'They should run every 15 minutes' : null }]),
   ];
 }
 
@@ -249,7 +249,7 @@ export function healthChecks(x: HealthInput): HealthCheck[] {
   const binItem = (i: { id: string; created_at: string }): HealthItem => ({ entity: 'inbox', id: i.id, name: `Arrived ${shortDate(i.created_at)}`, detail: agoWords(i.created_at, now), mark: '' });
   add('Clients', 'bin_week', 'costing', 'In the Bin for over a week', 'Nobody has looked at them, so nobody can be matched', bin.filter(old).map(binItem));
   add('Clients', 'bin', 'slowing', 'Waiting in the Bin', 'New messages from the last week, not confirmed or discarded yet', bin.filter((i) => !old(i)).map(binItem));
-  add('Clients', 'gaps', 'costing', 'Missing answers matching needs', 'Their matches are a best guess until these are filled in', missingAnswers(x.applicants).map((a) => c(a, `Missing: ${gapWords(gapsOf(a))}`)));
+  add('Clients', 'gaps', 'costing', 'Missing answers matching needs', 'Their matches are a best guess until we know', missingAnswers(x.applicants).map((a) => c(a, `Missing: ${gapWords(gapsOf(a))}`)));
   add('Clients', 'phone', 'costing', 'Phone number that would not work', 'A message or a call cannot reach them', people.flatMap((a) => {
     const w = phoneProblem(a.phone), meant = w ? meantPhone(a.phone) : null;
     return w ? [c(a, w, markOf(a.phone), meant ? { words: `Change to ${meant}`, patch: { phone: meant } } : undefined)] : [];
@@ -403,6 +403,61 @@ export function healthScore(checks: HealthCheck[], x: Pick<HealthInput, 'applica
   const fix = groups.reduce((s, g) => s + g.toFix, 0);
   const raw = groups.reduce((s, g) => s + g.score * GROUP_WEIGHT[g.group], 0) / total;
   return { score: fix && raw > 99 ? 99 : Math.round(raw), toFix: fix, groups, cost };
+}
+
+// What a check found, as one would say it: for one, and for more. Keel's own have only one way.
+const IN_WORDS: Record<string, [one: string, more: string]> = {
+  bin_week: ['message has waited over a week in the Bin', 'messages have waited over a week in the Bin'],
+  bin: ['message is waiting in the Bin', 'messages are waiting in the Bin'],
+  gaps: ['client is missing an answer', 'clients are missing an answer'],
+  phone: ['phone number would not work', 'phone numbers would not work'],
+  emails: ['email to fix', 'emails to fix'],
+  birth: ['date of birth cannot be right', 'dates of birth cannot be right'],
+  age_band: ['client is in the wrong age group for their date of birth', 'clients are in the wrong age group for their date of birth'],
+  household: ['household does not add up', 'households do not add up'],
+  no_reply: ['client has nothing from us logged', 'clients have nothing from us logged'],
+  step_undated: ['next step has no date', 'next steps have no date'],
+  no_step: ['client has no next step', 'clients have no next step'],
+  council: ['client has no council', 'clients have no council'],
+  council_officer: ['past client has no council', 'past clients have no council'],
+  ice: ['client is on ice with no way back', 'clients are on ice with no way back'],
+  duplicates: ['possible duplicate', 'possible duplicates'],
+  unassigned: ['client is not assigned to anyone', 'clients are not assigned to anyone'],
+  home_status: ['home has a status that does not fit', 'homes have a status that does not fit'],
+  home_long: ['home has not been confirmed for a long time', 'homes have not been confirmed for a long time'],
+  home_stale: ['home is due a check with the supplier', 'homes are due a check with the supplier'],
+  home_provider: ['home has no provider', 'homes have no provider'],
+  home_type: ['home has no type', 'homes have no type'],
+  home_rent: ['home has no rent', 'homes have no rent'],
+  home_area: ['home has no LHA area', 'homes have no LHA area'],
+  home_twice: ['address is on the list twice', 'addresses are on the list twice'],
+  home_odd_rent: ['rent is far from others like it', 'rents are far from others like them'],
+  home_kitchen: ['home has no kitchen recorded', 'homes have no kitchen recorded'],
+  home_floor: ['home has no floor recorded', 'homes have no floor recorded'],
+  home_photos: ['home has no photos or video', 'homes have no photos or video'],
+  placed_twice: ['client has two placement records', 'clients have two placement records'],
+  placed_loose: ['placement record has no move-in', 'placement records have no move-in'],
+  placed_none: ['placed client has no placement record', 'placed clients have no placement record'],
+  no_amount: ['placement has no fee or incentive', 'placements have no fee or incentive'],
+  no_split_written: ['incentive has no split in writing', 'incentives have no split in writing'],
+  splits: ['incentive split to record', 'incentive splits to record'],
+  signups: ['sign-up to finish', 'sign-ups to finish'],
+  owed_undated: ['payment owed has no due date', 'payments owed have no due date'],
+  paid_undated: ['payment has no date paid', 'payments have no date paid'],
+  not_allowed: ['council has homes but nobody you may email', 'councils have homes but nobody you may email'],
+  officer_bounced: ['officer\'s email bounced', 'officers\' emails bounced'],
+  no_contact: ['council has homes but no contact', 'councils have homes but no contact'],
+  officer_left: ['officer has left', 'officers have left'],
+  officer_twice: ['officer is listed twice', 'officers are listed twice'],
+  council_names: ['council is written two ways', 'councils are written two ways'],
+  sensitive: ['client or home has a number in its notes that should not be kept', 'clients or homes have numbers in their notes that should not be kept'],
+};
+const KEEL_WORDS: Record<string, string> = { keel_lha: 'The LHA rates need loading', keel_website: 'The website has gone quiet', keel_checks: 'The automatic checks have stopped' };
+
+/** "46 clients are missing an answer": what a check found, in a sentence. */
+export function foundWords(k: Pick<HealthCheck, 'key' | 'label' | 'items'>): string {
+  const n = k.items.length, w = IN_WORDS[k.key];
+  return KEEL_WORDS[k.key] ?? (w ? `${grouped(n)} ${w[n === 1 ? 0 : 1]}` : `${k.label}: ${grouped(n)}`);
 }
 
 /** What is missing most, for the bar chart: each check with something in it, biggest first. */

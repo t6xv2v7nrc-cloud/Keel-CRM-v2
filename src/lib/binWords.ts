@@ -15,7 +15,7 @@ const DOC_WORDS: Record<DocType, { label: string; icon: IconName }> = {
   landlord_offer: { label: "Landlord's offer", icon: 'key' },
   tenancy_doc: { label: 'Tenancy paper', icon: 'file' },
   partner_enquiry: { label: 'Partnership enquiry', icon: 'users' },
-  unknown: { label: 'Not sure what this is', icon: 'sparkle' },
+  unknown: { label: 'Not sure what this is', icon: 'info' },
 };
 
 /** "Referral", "Property", ... with an icon; anything Keel does not know reads as "Not sure what this is". */

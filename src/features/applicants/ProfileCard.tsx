@@ -42,20 +42,20 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
   const sub = [
     p.household.value ? HOUSEHOLD_LABEL[p.household.value] : null,
     p.size.value ? `${sizeWords(p.size.value)} rate` : null,
-    fit ? `${fit} ${fit === 1 ? 'property fits' : 'properties fit'}` : null,
+    fit ? `${fit} ${fit === 1 ? 'home fits' : 'homes fit'}` : null,
     gaps.length ? `${gaps.length} needed for matching` : p.toAsk.length ? `${p.toAsk.length} to ask` : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(', ');
 
   return (
     <Card>
-      <CardHeader icon="sparkle" title="Profile" sub={sub || undefined} help="profile" open={fold.open} onToggle={fold.toggle}
+      <CardHeader title="Profile" sub={sub || undefined} help="profile" open={fold.open} onToggle={fold.toggle}
         badge={{ count: (gaps.length || p.toAsk.length) + (p.householdCheck ? 1 : 0) + (sar ? 1 : 0), what: 'to ask or check' }} />
       {fold.open && (
-        <div className="flex flex-col gap-4 px-5 py-4">
-          <p className="m-0 text-[15px] leading-relaxed text-[var(--ink)]">{p.summary}</p>
+        <div className="flex flex-col gap-4 px-4 pb-4 pt-2 sm:px-5">
+          <p className="m-0 text-[15px] leading-relaxed text-[var(--text)]">{p.summary}</p>
 
           {sar && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <div className="keel-note flex flex-wrap items-center gap-2 text-[14px]">
               <Icon name="alert" size={15} />
               <span className="min-w-0 flex-1 basis-[220px]">May be exempt from the shared rate: {sar.why.toLowerCase()}. Exempt, they are paid the 1 bed rate, so studios and 1 beds fit.</span>
               <Button busy={triage.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={triage.isPending}
@@ -67,7 +67,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
           )}
 
           {p.householdCheck && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <div className="keel-note flex flex-wrap items-center gap-2 text-[14px]">
               <Icon name="alert" size={15} />
               <span className="min-w-0 flex-1 basis-[220px]">{p.householdCheck}. Matching uses what is recorded until it is changed.</span>
               <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={toDetails}>Check Client details</Button>
@@ -75,18 +75,18 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
           )}
 
           {gaps.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+            <div className="keel-note flex flex-wrap items-center gap-2 text-[14px]">
               <Icon name="alert" size={15} />
               <span className="min-w-0 flex-1 basis-[220px]">Needed for matching: {gaps.join(', ')}. Until then matches are a best guess.</span>
-              <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => askForInfo(a.id)}><Icon name="chat" size={14} />Ask {a.full_name.split(' ')[0]}</Button>
+              <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => askForInfo(a.id)}><Icon name="chat" size={14} />Ask {a.full_name.split(' ')[0]}</Button>
               <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={toDetails}>Fill in Client details</Button>
             </div>
           )}
 
           {p.sureAnswers.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2 text-[14px]" style={{ background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-              <Icon name="sparkle" size={15} />
-              <span className="min-w-0 flex-1 basis-[220px]">From their notes: {p.sureAnswers.map((s) => `${s.field.toLowerCase()} ${s.value.toLowerCase()}`).join(', ')}.</span>
+            <div className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--text)]">
+              <Icon name="file" size={15} />
+              <span className="min-w-0 flex-1 basis-[220px]">Read from their notes, please check: {p.sureAnswers.map((s) => `${s.field.toLowerCase()} ${s.value.toLowerCase()}`).join(', ')}.</span>
               <Button busy={triage.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={triage.isPending} onClick={fillIn}>Fill {p.sureAnswers.length === 1 ? 'it' : 'them'} in</Button>
             </div>
           )}
@@ -103,31 +103,31 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
                 p.benefits.cap === 'capped' ? 'benefit cap applies' : p.benefits.cap === 'exempt' ? `exempt from the benefit cap${p.benefits.capWhy ? ` (${p.benefits.capWhy})` : ''}` : p.benefits.cap === 'not_capped' ? 'not capped' : null].filter(Boolean).join(', ')} />
             <Fact label="Wants" known={{ value: 1, how: 'read' }} hideSource
               value={[p.wants.beds, p.wants.areas.length ? p.wants.areas.slice(0, 4).join(', ') : p.wants.anywhere ? 'anywhere' : null,
-                p.wants.selfContained ? 'nothing shared' : null, p.wants.stepFree ? 'step-free' : null].filter(Boolean).join(' · ') || null} />
+                p.wants.selfContained ? 'nothing shared' : null, p.wants.stepFree ? 'step-free' : null].filter(Boolean).join(', ') || null} />
             <Fact label="Council" known={{ value: 1, how: 'recorded' }} hideSource
               value={[p.council.name ?? 'Not known', p.council.route === 'housing officer' ? 'via a housing officer' : null].filter(Boolean).join(', ')}
               extra={p.council.incentive ?? undefined} />
           </dl>
 
           {p.exemptions.length > 0 && p.ageBand.value !== '35_plus' && !sharedRateExempt(a) && a.sar_exempt == null && !sar && (
-            <p className="m-0 text-[13px]" style={{ color: 'var(--note-fg)' }}>
+            <p className="keel-due m-0 text-[13px]">
               May be exempt from the shared rate: {p.exemptions.join('; ')}. Check before relying on it.
             </p>
           )}
 
           <Block title="Where to place them">
             {p.places.length === 0 ? (
-              <p className="m-0 text-[14px] text-[var(--ink-muted)]">No LHA area to suggest yet: add where they can live, or properties in their areas.</p>
+              <p className="m-0 text-[14px] text-[var(--quiet)]">No LHA area to suggest yet: add where they can live, or properties in their areas.</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
                 {p.places.map((x) => (
                   <li key={x.brma} className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
-                    <span className="font-medium text-[var(--ink)]">{x.focus ? '★ ' : ''}{x.brma}</span>
-                    {x.rate != null && <span className="font-mono text-[13px] text-[var(--ink-muted)]">LHA {money(x.rate)}</span>}
-                    <span className={x.fits ? 'text-[var(--accent-ink)]' : 'text-[var(--ink-muted)]'}>
+                    <span className="font-medium text-[var(--text)]">{x.focus ? '★ ' : ''}{x.brma}</span>
+                    {x.rate != null && <span className="tabular-nums text-[13px] text-[var(--quiet)]">LHA {money(x.rate)}</span>}
+                    <span className={x.fits ? 'text-[var(--good)]' : 'text-[var(--quiet)]'}>
                       {x.fits ? `${x.fits} ${x.fits === 1 ? 'property fits' : 'properties fit'}` : 'nothing in stock fits yet'}
                     </span>
-                    {x.best && <span className="min-w-0 text-[13px] text-[var(--ink-muted)]">cheapest {x.best.address.split(',')[0]} at {money(x.best.rent)}</span>}
+                    {x.best && <span className="min-w-0 text-[13px] text-[var(--quiet)]">cheapest {x.best.address.split(',')[0]} at {money(x.best.rent)}</span>}
                   </li>
                 ))}
               </ul>
@@ -138,8 +138,8 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
             <Block title="Ask next">
               <ul className="m-0 flex list-none flex-col gap-1 p-0">
                 {p.toAsk.map((q) => (
-                  <li key={q.what} className="text-[14px] text-[var(--ink)]">
-                    <Icon name="chat" size={13} className="mr-1.5 inline text-[var(--ink-muted)]" />{q.what}<span className="text-[var(--ink-muted)]">: {q.why}</span>
+                  <li key={q.what} className="text-[14px] text-[var(--text)]">
+                    <Icon name="chat" size={13} className="mr-1.5 inline text-[var(--quiet)]" />{q.what}<span className="text-[var(--quiet)]">: {q.why}</span>
                   </li>
                 ))}
               </ul>
@@ -155,12 +155,12 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
 function Fact<T>({ label, known, value, extra, hideSource = false }: { label: string; known: Known<T>; value: string | null; extra?: string; hideSource?: boolean }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <dt className="text-[12px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{label}</dt>
-      <dd className="m-0 text-[15px] text-[var(--ink)]">
-        {value ?? <span className="text-[var(--ink-muted)]">Not known</span>}
-        {extra && <span className="text-[13px] text-[var(--ink-muted)]"> · {extra}</span>}
+      <dt className="text-[12px] font-semibold text-[var(--quiet)]">{label}</dt>
+      <dd className="m-0 text-[15px] text-[var(--text)]">
+        {value ?? <span className="text-[var(--quiet)]">Not known</span>}
+        {extra && <span className="text-[13px] text-[var(--quiet)]">, {extra}</span>}
         {!hideSource && value && known.how !== 'recorded' && (
-          <span className="text-[12px] text-[var(--ink-muted)]" title={known.why}> ({SOURCE_WORDS[known.how]}{known.why ? `: ${known.why}` : ''})</span>
+          <span className="text-[12px] text-[var(--quiet)]" title={known.why}> ({SOURCE_WORDS[known.how]}{known.why ? `: ${known.why}` : ''})</span>
         )}
       </dd>
     </div>
@@ -169,8 +169,8 @@ function Fact<T>({ label, known, value, extra, hideSource = false }: { label: st
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5 border-t border-[var(--line)] pt-3">
-      <div className="text-[13px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">{title}</div>
+    <div className="flex flex-col items-start gap-1.5">
+      <div className="text-[13px] font-semibold text-[var(--quiet)]">{title}</div>
       {children}
     </div>
   );

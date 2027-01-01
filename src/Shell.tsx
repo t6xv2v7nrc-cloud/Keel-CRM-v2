@@ -24,7 +24,8 @@ import { Notifications } from './features/notifications/Notifications';
 import { showGettingStarted, WhatsNewPage } from './features/guide/Guide';
 import { useMoreItems } from './features/more/useMoreItems';
 import { MAIN, menuTotal, placeAt } from './lib/places';
-import logoWhite from './assets/brand/keel-lettings-white.webp';
+import { Logo } from './components/Logo';
+import { PenRule, PenUnderline } from './components/ui/Pen';
 
 // Each page is its own piece of code: the one asked for comes first, the rest while nobody is waiting
 const pages: Array<() => Promise<unknown>> = [];
@@ -101,37 +102,42 @@ export default function Shell() {
 
   return (
     <div className="keel-frame flex min-h-screen flex-col">
-      {/* Below lg the pages are in the dock at the foot of the screen (Dock). The bar's top padding (below the clock) and
-          its glass on a computer are in index.css. */}
-      <header className="keel-bar sticky top-0 z-30 flex flex-wrap print:hidden items-center gap-x-1 gap-y-1 px-4 pb-1.5 lg:pb-2">
-        {/* Clickable home / brand: the Keel Lettings logo, in white for the navy bar */}
-        <Link to="/" aria-label="Keel Lettings: Home" title="Home" className="flex shrink-0 items-center rounded-md p-1 transition-opacity hover:opacity-90 min-[360px]:mr-2">
-          <img src={logoWhite} alt="Keel Lettings" width={64} height={36} className="block h-9 w-auto lg:h-10" />
+      {/* Below lg the pages are in the dock at the foot of the screen (Dock). The strip under an
+          iPhone's clock is in index.css. */}
+      <header className="keel-bar sticky top-0 z-30 print:hidden">
+        <div className="bg-[var(--page)]">
+        <div className="keel-bar-row flex items-center gap-x-1">
+        <Link to="/" aria-label="Keel Lettings: Home" title="Home" className="flex shrink-0 items-center lg:mr-6">
+          <Logo height={42} />
         </Link>
-        <nav aria-label="Pages" className="hidden items-center gap-0.5 lg:flex">
+        <nav aria-label="Pages" className="hidden items-center gap-6 lg:flex xl:gap-8">
           {MAIN.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.to === '/'} title={item.label} className={({ isActive }) => inBar(isActive)}>
               <Icon name={item.icon as IconName} size={18} />
               <span>{item.label}</span>
+              <BarLine />
             </NavLink>
           ))}
           <MoreInBar />
         </nav>
-        <div className="ml-auto flex items-center gap-1 min-[360px]:gap-2">
-          <button onClick={openSearch} title="Search (Ctrl K)"
-            className="flex h-9 items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--surface-2)] px-2.5 text-[13px] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]">
-            <Icon name="search" size={16} />
+        <div className="-mr-1 ml-auto flex items-center">
+          <button onClick={openSearch} title="Search (Ctrl K)" aria-label="Search"
+            className="grid h-11 w-11 place-items-center text-[var(--text)] hover:text-[var(--action)] lg:mr-1.5 lg:flex lg:h-[38px] lg:w-auto lg:items-center lg:gap-2 lg:rounded-md lg:border lg:border-[var(--edge)] lg:px-3 lg:text-[14px]">
+            <Icon name="search" size={19} />
             <span className="hidden lg:inline">Search</span>
-            <kbd className="hidden rounded border border-[var(--line)] px-1 font-mono text-[11px] lg:inline">Ctrl K</kbd>
+            <span className="hidden text-[12.5px] text-[var(--quiet)] lg:inline">Ctrl K</span>
           </button>
           <Notifications />
           <ThemeToggle />
           <UserMenu email={email} name={myName} onSignOut={signOut} />
         </div>
+        </div>
+        <PenRule width={1.6} />
+        </div>
       </header>
 
       {lookOnly && (
-        <div role="note" className="flex items-center justify-center gap-2 px-4 py-2 text-center text-[14px] print:hidden" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+        <div role="note" className="keel-note flex items-center justify-center gap-2 border-b border-[var(--line)] px-4 py-2 text-center text-[14px] print:hidden">
           <Icon name="key" size={15} className="shrink-0" />{LOOK_ONLY}
         </div>
       )}
@@ -178,9 +184,11 @@ export default function Shell() {
   );
 }
 
-const inBar = (on: boolean) => `flex items-center gap-2 rounded-md px-2.5 py-2 text-[15px] transition-colors ${on
-  ? 'bg-[var(--accent-soft)] font-semibold text-[var(--accent-ink)] shadow-[inset_0_-2px_0_var(--gold)]'
-  : 'text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'}`;
+const inBar = (on: boolean) => `group relative flex h-16 items-center gap-2 text-[15px] transition-colors ${on
+  ? 'is-here font-semibold text-[var(--text)]'
+  : 'font-medium text-[var(--quiet)] hover:text-[var(--action)]'}`;
+/** the pen line under the page you are on */
+const BarLine = () => <span aria-hidden className="absolute inset-x-0 bottom-[9px] hidden group-[.is-here]:block"><PenUnderline width={2} /></span>;
 
 /** More on a computer: everything that is not one of the four pages, with the total of what is waiting inside. */
 function MoreInBar() {
@@ -191,14 +199,15 @@ function MoreInBar() {
         <Icon name="grid" size={18} />More
         <CountBadge badge={menuTotal(items)} />
         <Icon name="chevronDown" size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        <BarLine />
       </button>
     )} />
   );
 }
 
-const inDock = (on: boolean) => `relative flex min-h-[50px] w-full flex-col items-center justify-center gap-1 rounded text-[10.5px] leading-none min-[360px]:text-[11.5px] ${on ? 'font-semibold text-white' : 'font-medium text-[#DCE6F4]'}`;
+const inDock = (on: boolean) => `relative flex min-h-[60px] w-full flex-col items-center justify-center gap-1.5 text-[11px] leading-none min-[360px]:text-[12px] ${on ? 'font-semibold text-[var(--text)]' : 'font-medium text-[var(--quiet)]'}`;
 
-/** The pages on a phone: a navy glass dock by your thumb, with a lens that glides to the page you are on. The same four
+/** The pages on a phone: a dock by your thumb, with a pen line that glides to the page you are on. The same four
  *  pages and More as on a computer (lib/places.ts). */
 function Dock() {
   const { pathname } = useLocation();
@@ -210,18 +219,20 @@ function Dock() {
   return (
     <nav aria-label="Pages" className="keel-dock print:hidden lg:hidden">
       <div className="relative grid" style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))` }}>
-        <span aria-hidden className="keel-lens absolute inset-y-0 left-0" style={{ width: `${100 / across}%`, transform: `translateX(${Math.max(0, at) * 100}%)`, opacity: at < 0 ? 0 : 1 }} />
+        <span aria-hidden className="keel-lens absolute inset-y-0 left-0" style={{ width: `${100 / across}%`, transform: `translateX(${Math.max(0, at) * 100}%)`, opacity: at < 0 ? 0 : 1 }}>
+          <span className="absolute inset-x-[18%] bottom-[2px]"><PenUnderline width={2} /></span>
+        </span>
         {MAIN.map((item, i) => (
           <NavLink key={item.to} to={item.to} end={item.to === '/'} className={inDock(i === at)}>
-            <span className={i === at ? 'text-[var(--gold)]' : ''}><Icon name={item.icon as IconName} size={21} /></span>
+            <Icon name={item.icon as IconName} size={21} />
             <span>{item.label}</span>
           </NavLink>
         ))}
         <MenuButton items={items} render={({ ref, open, toggle }) => (
           <button ref={ref} type="button" aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={inDock(open || at === MAIN.length)}>
-            <span className={`relative ${at === MAIN.length ? 'text-[var(--gold)]' : ''}`}>
+            <span className="relative">
               <Icon name="grid" size={21} />
-              <CountBadge badge={menuTotal(items)} className="absolute -top-1.5 left-3" />
+              <CountBadge badge={menuTotal(items)} className="absolute -top-1 left-6" />
             </span>
             <span>More</span>
           </button>
@@ -257,21 +268,21 @@ function UserMenu({ email, name, onSignOut }: { email: string | null; name: stri
     <div className="relative">
       <button
         onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
-        className="grid h-9 w-9 place-items-center rounded-full bg-[var(--accent)] text-[13px] font-semibold text-[var(--on-accent)]"
+        className="group grid h-11 w-11 place-items-center"
         aria-label="Account menu"
         title={email ?? 'Account'}
       >
-        {initials}
+        <span className="grid h-[34px] w-[34px] place-items-center rounded-full border border-[var(--edge)] text-[12.5px] font-semibold leading-none text-[var(--text)] group-hover:border-[var(--action)]">{initials}</span>
       </button>
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="keel-panel absolute right-0 top-11 z-50 w-64 overflow-hidden keel-glass rounded-lg"
+          className="absolute right-0 top-11 z-50 w-64 overflow-hidden keel-float rounded-lg"
         >
           <div className="border-b border-[var(--line)] px-4 py-3">
-            <div className="text-[13px] text-[var(--ink-muted)]">Signed in as</div>
-            <div className="truncate text-[15px] font-medium text-[var(--ink)]">{name ?? email ?? 'Unknown'}</div>
-            {name && email && <div className="truncate text-[13px] text-[var(--ink-muted)]">{email}</div>}
+            <div className="text-[13px] text-[var(--quiet)]">Signed in as</div>
+            <div className="truncate text-[15px] font-medium text-[var(--text)]">{name ?? email ?? 'Unknown'}</div>
+            {name && email && <div className="truncate text-[13px] text-[var(--quiet)]">{email}</div>}
           </div>
 
           {setting ? (
@@ -282,40 +293,40 @@ function UserMenu({ email, name, onSignOut }: { email: string | null; name: stri
                 onChange={(e) => setPw(e.target.value)}
                 placeholder="New password"
                 autoComplete="new-password"
-                className="w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-3 py-2 text-[15px] text-[var(--ink)] outline-none focus:border-[var(--hull)]"
+                className="w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 py-2 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]"
               />
               <div className="mt-2 flex justify-end gap-2">
-                <button onClick={() => { setSetting(false); setMsg(''); }} className="text-[13px] text-[var(--ink-muted)] hover:text-[var(--ink)]">Cancel</button>
-                <button onClick={savePassword} className="rounded-md bg-[var(--accent)] px-3 py-1 text-[13px] text-[var(--on-accent)]">Save password</button>
+                <button onClick={() => { setSetting(false); setMsg(''); }} className="text-[13px] text-[var(--quiet)] hover:text-[var(--text)]">Cancel</button>
+                <button onClick={savePassword} className="rounded-md bg-[var(--action)] px-3 py-1 text-[13px] text-[var(--on-action)]">Save password</button>
               </div>
             </div>
           ) : (
             <button
               onClick={() => { setSetting(true); setMsg(''); }}
-              className="block w-full border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
+              className="block w-full border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--text)] transition-colors hover:bg-[var(--soft)]"
             >
               Set / change password
             </button>
           )}
 
-          {msg && <div className="px-4 py-2 text-[13px] text-[var(--ink-muted)]">{msg}</div>}
+          {msg && <div className="px-4 py-2 text-[13px] text-[var(--quiet)]">{msg}</div>}
 
           <Link to="/settings?tab=security" onClick={() => setOpen(false)}
-            className="flex w-full items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
-            <Icon name="key" size={16} className="text-[var(--accent)]" />Security and sign-in code
+            className="flex w-full items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--text)] transition-colors hover:bg-[var(--soft)]">
+            <Icon name="key" size={16} className="text-[var(--quiet)]" />Security and sign-in code
           </Link>
           <Link to="/settings" onClick={() => setOpen(false)}
-            className="block w-full border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
+            className="block w-full border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--text)] transition-colors hover:bg-[var(--soft)]">
             My settings
           </Link>
           <Link to="/?more=1" onClick={() => { showGettingStarted(); setOpen(false); }}
-            className="flex w-full items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]">
-            <Icon name="flag" size={16} className="text-[var(--accent)]" />Getting started list
+            className="flex w-full items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-left text-[15px] text-[var(--text)] transition-colors hover:bg-[var(--soft)]">
+            <Icon name="flag" size={16} className="text-[var(--quiet)]" />Getting started list
           </Link>
 
           <button
             onClick={onSignOut}
-            className="block w-full px-4 py-3 text-left text-[15px] text-[var(--danger)] transition-colors hover:bg-[var(--paper)]"
+            className="block w-full px-4 py-3 text-left text-[15px] text-[var(--danger)] transition-colors hover:bg-[var(--soft)]"
           >
             Log out
           </button>

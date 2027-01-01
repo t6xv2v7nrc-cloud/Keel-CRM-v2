@@ -98,6 +98,9 @@ export function viewingShort(iso: string): string {
   return `${named}, ${time(iso)}`;
 }
 
+/** The same in the middle of a sentence: "yesterday, 2pm". */
+export const viewingWhen = (iso: string): string => viewingShort(iso).replace(/^(Today|Tomorrow|Yesterday)/, (w) => w.toLowerCase());
+
 /** What to do after a deal moves, and when (a YYYY-MM-DD date), or null to leave the next step alone. */
 export function stepAfter(to: DealStatus, address: string, viewingAt?: string | null): { step: string | null; on: string | null } | null {
   const short = shortAddress(address);

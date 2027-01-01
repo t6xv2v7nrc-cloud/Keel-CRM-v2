@@ -3,7 +3,7 @@
 //
 //   ice      On ice: paused (search.ts `isIced`)
 //   today    Do today: anything late, a reply owed to their officer, or a next step due today or before
-//   play     In play: a viewing or offer, or a home they are going for that is still moving
+//   play     Close to a home (names.ts): a viewing or offer, or a home they are going for that is still moving
 //   cooled   Cooled off: no contact either way for `quietDays` (Team settings, 30), and no next step booked
 //   missing  Missing info: an answer matching needs is not known (clientProfile.ts `matchingGaps`)
 //   ready    Ready to match: everyone else
@@ -28,6 +28,7 @@ import { outcomeBack, replyState, toRecord } from './viewings';
 import { gapWords } from './clientProfile';
 import { isoDay } from './calls';
 import { shortDate, shortDay } from './format';
+import { CLOSE_TO_A_HOME } from './names';
 
 export type BucketKey = 'ice' | 'today' | 'play' | 'cooled' | 'missing' | 'ready';
 /** In the order they are tried: the first that fits is theirs. */
@@ -35,7 +36,7 @@ export const BUCKET_ORDER: readonly BucketKey[] = ['ice', 'today', 'play', 'cool
 /** In the order they are shown: what needs someone first. */
 export const BUCKETS: ReadonlyArray<{ key: BucketKey; label: string; button: string }> = [
   { key: 'today', label: 'Do today', button: 'Do it' },
-  { key: 'play', label: 'In play', button: 'Next step' },
+  { key: 'play', label: CLOSE_TO_A_HOME, button: 'Next step' },
   { key: 'cooled', label: 'Cooled off', button: 'Warm up' },
   { key: 'missing', label: 'Missing info', button: 'Ask them' },
   { key: 'ready', label: 'Ready to match', button: 'See homes' },
@@ -50,8 +51,8 @@ export function bucketHint(key: BucketKey, quietDays = activeSettings().quietDay
     case 'today': return 'Late, owed a reply, or due today';
     case 'play': return 'A viewing, an offer or a home they want';
     case 'cooled': return `Quiet for ${quietDays} days or more`;
-    case 'missing': return 'An answer matching needs is not known';
-    case 'ready': return 'Everything matching needs is there';
+    case 'missing': return 'We need an answer before we can match';
+    case 'ready': return 'We have everything we need';
     default: return 'Paused until they are ready';
   }
 }
@@ -189,7 +190,7 @@ export function placeOf(a: Applicant, mine: Deal[], x: Omit<BucketInput, 'deals'
   if (quiet.days >= quietDays && !a.next_call_at) return put('cooled', quiet.words);
   const gaps = gapsOf(a);
   if (gaps.length) return put('missing', `Missing: ${gapWords(gaps)}`);
-  return put('ready', a.next_call_at ? `Next step booked for ${dayOf(a.next_call_at, now)}` : 'Everything matching needs is there');
+  return put('ready', a.next_call_at ? `Next step booked for ${dayOf(a.next_call_at, now)}` : 'We have everything we need');
 }
 
 export interface Buckets { by: Record<BucketKey, Placed[]>; of: Map<string, Placed>; total: number }
@@ -229,7 +230,21 @@ export function sortPlaced(list: Placed[], by: BucketSort, heat: (a: Applicant) 
   return [...list].sort((p, q) => Number(q.late) - Number(p.late) || (h.get(q) ?? -1) - (h.get(p) ?? -1) || name(p, q));
 }
 
-/** How many of each tier, for the small bar on a tile: tier 1 first, tiers with nobody left out. */
+export const lateIn = (list: ReadonlyArray<Pick<Placed, 'late'>>): number => list.filter((p) => p.late).length;
+
+/** What to start with, in words: what is late, else what is due, else the next bucket that wants someone. */
+export function startWith(held: ReadonlyMap<BucketKey, Placed[]>): { bucket: BucketKey; words: string } | null {
+  const n = (b: BucketKey) => held.get(b)?.length ?? 0;
+  const late = lateIn(held.get('today') ?? []);
+  if (late) return { bucket: 'today', words: late === 1 ? 'Start with the one that is late' : `Start with the ${late} late` };
+  if (n('today')) return { bucket: 'today', words: n('today') === 1 ? 'Do the one for today' : `Do today's ${n('today')}` };
+  if (n('ready')) return { bucket: 'ready', words: n('ready') === 1 ? 'Match the one who is ready' : `Match the ${n('ready')} who are ready` };
+  if (n('missing')) return { bucket: 'missing', words: n('missing') === 1 ? 'Ask one for missing info' : `Ask ${n('missing')} for missing info` };
+  if (n('cooled')) return { bucket: 'cooled', words: n('cooled') === 1 ? 'Warm up one client' : `Warm up ${n('cooled')} clients` };
+  return null;
+}
+
+/** How many of each tier, for the figures and a tub's own words: tier 1 first, tiers with nobody left out. */
 export function tierSplit(list: Placed[]): Array<{ tier: number; n: number }> {
   const n = new Map<number, number>();
   for (const p of list) { const t = effectiveTier(p.applicant); n.set(t, (n.get(t) ?? 0) + 1); }

@@ -1,36 +1,37 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Card, CardHeader, Empty, Help, Icon, Menu, PageHeader } from '../../components/ui';
+import { Button, DoFirst, Empty, Help, Icon, MAIN_BUTTON, Menu, PageHeader, PenRule, Ruled, Tabs, WordSelect, WORD_LINK } from '../../components/ui';
 import type { CardBadge, IconName } from '../../components/ui';
 import { financesView } from '../../lib/places';
 import type { FinancesView } from '../../lib/places';
 import { useApplicants, useDeals, usePlacements, useProperties, useProviders, useReceivables } from '../../lib/hooks';
 import { placementsFrom, placementToDo } from '../../lib/placements';
 import { PlacementPanel } from './Placement';
-import { money, moneyFee, shortDay } from '../../lib/format';
-import { awaitingSignUp, financesCsv, fromHousingOfficer, ghostTotal, incentiveFor, isOpen, KIND_LABEL, lettingFeeFor, owed, periodDay, periods, placementOf, POTENTIAL_STEPS, potentials, potentialTotals, totals } from '../../lib/money';
+import { money, moneyFee } from '../../lib/format';
+import { ALL_IN } from '../../lib/names';
+import { awaitingSignUp, financesCsv, fromHousingOfficer, ghostTotal, incentiveFor, isOpen, lettingFeeFor, owed, periodDay, periods, placementOf, POTENTIAL_STEPS, potentials, potentialTotals, totals } from '../../lib/money';
 import { saveFile } from '../../lib/files';
-import type { ReceivableDraft } from '../../lib/money';
-import { keelKeepsWords, keelMoney, splitsToRecord } from '../../lib/financesToDo';
+import type { MoneyStep, ReceivableDraft } from '../../lib/money';
+import { keelKeepsWords, keelMoney, splitsToRecord, taskWords } from '../../lib/financesToDo';
 import type { FinanceTask, KeelMoney } from '../../lib/financesToDo';
+import type { KeelPart } from '../../lib/placements';
 import { councilOf, isActive } from '../../lib/search';
 import type { Applicant, Provider, Receivable, ReceivableKind } from '../../lib/types';
-import { FinancesNeedsUpdate, MoneyNeedsUpdate, MoneyRow, ReceivableForm, StepAction, useMoneyActions } from './Money';
+import { FinancesNeedsUpdate, MoneyNeedsUpdate, MarkPaid, MoneyRow, ReceivableForm, StepAction, useMoneyActions } from './Money';
 import { useFinanceTasks, useKeelParts } from './useFinanceTasks';
 import { PotentialList } from './Potential';
 import { MoneyCalendar } from './Calendar';
-import { Tip } from '../guide/Guide';
 import { FinanceCharts } from './Charts';
 
-const select = 'min-h-[40px] max-w-full rounded-md border border-[var(--line-strong)] bg-[var(--surface)] px-2 text-[15px] text-[var(--ink)]';
+const select = 'min-h-[40px] max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]';
 
 type View = FinancesView;
 /** The pages of Finances, in its one menu. It opens on what is owed and what to do next. */
 const VIEWS: Array<{ key: View; label: string; icon: IconName; blurb: string }> = [
   { key: 'owed', label: 'Owed', icon: 'pound', blurb: 'What is owed, and what to do next' },
-  { key: 'glance', label: 'At a glance', icon: 'trend', blurb: 'Keel\'s money in pictures' },
-  { key: 'potential', label: 'Potential', icon: 'sparkle', blurb: 'Offers and viewings, if they come good' },
+  { key: 'glance', label: 'At a glance', icon: 'trend', blurb: 'Charts of what came in and what is owed' },
+  { key: 'potential', label: 'Potential', icon: 'trend', blurb: 'Offers and viewings, if they go ahead' },
   { key: 'paid', label: 'Paid', icon: 'check', blurb: 'What came in, and the accountant\'s file' },
   { key: 'placements', label: 'Placements', icon: 'home', blurb: 'Every move-in and its split' },
   { key: 'calendar', label: 'Calendar', icon: 'calendar', blurb: 'When money falls due' },
@@ -58,6 +59,7 @@ export function MoneyPage() {
   const [addKind, setAddKind] = useState<ReceivableKind>('letting_fee');
   const [clientName, setClientName] = useState('');
   const [addOpen, setAddOpen] = useState(false);
+  const add = () => setAddOpen((v) => !v);
 
   const byId = useMemo(() => new Map(applicants.map((a) => [a.id, a])), [applicants]);
   const t = totals(receivables);
@@ -103,14 +105,15 @@ export function MoneyPage() {
   const here = VIEWS.find((v) => v.key === view)!;
 
   return (
-    <div className="mx-auto flex max-w-[1100px] flex-col gap-5 p-4 pb-24 sm:p-6">
-      <PageHeader icon="pound" title="Finances" help="money"
-        sub={ready ? <>{money(t.owed)} owed{t.overdueCount > 0 && <> · <strong className="text-[var(--gold-ink)]">{money(t.overdue)} overdue</strong></>}{tasks.length > 0 && <> · {tasks.length} to do</>}</> : undefined}>
+    <div className="keel-wide flex flex-col gap-5">
+      <PageHeader title="Finances" help="money" tip="finances" tight
+        sub={ready ? <>{money(t.owed)} owed{t.overdueCount > 0 && <>, <strong className="keel-late">{money(t.overdue)} late</strong></>}</> : undefined}>
         {ready && (<>
-          <Menu label={here.label} name="Finances page" icon={here.icon} items={VIEWS.map((v) => ({ key: v.key, label: v.label, sub: v.blurb, icon: v.icon, on: view === v.key, badge: badges[v.key],
-            // a sign-up to finish is one of Do next's too
+          <Menu label={here.label} before={<span className={view === 'owed' ? '' : 'max-sm:hidden'}>View: </span>} name="Finances page" items={VIEWS.map((v) => ({ key: v.key, label: v.label, sub: v.blurb, icon: v.icon, on: view === v.key, badge: badges[v.key],
+            // a sign-up to finish is one of the things to do too
             counted: v.key === 'placements', onPick: () => setView(v.key) }))} />
-          <Button variant="primary" onClick={() => setAddOpen((v) => !v)} aria-expanded={addOpen}><Icon name="plus" size={16} />Add a fee or incentive</Button>
+          {/* on a phone it waits further down, with the list it adds to */}
+          <Button onClick={add} aria-expanded={addOpen} className="max-md:hidden"><Icon name="plus" size={17} />Add a fee or incentive</Button>
         </>)}
       </PageHeader>
 
@@ -118,238 +121,220 @@ export function MoneyPage() {
       {ready && !full && <FinancesNeedsUpdate />}
 
       {ready && (
-        <>
-          {addOpen && (
-            <Card className="flex flex-wrap items-end gap-3 p-4">
-              <label className="flex min-w-[200px] flex-1 flex-col gap-1">
-                <span className="text-[13px] font-medium text-[var(--ink-muted)]">Client</span>
-                <input list="keel-money-clients" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Type their name" className={`${select} px-3`} />
-                <datalist id="keel-money-clients">{[...applicants].sort((a, b) => a.full_name.localeCompare(b.full_name)).map((a) => <option key={a.id} value={a.full_name} />)}</datalist>
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-[13px] font-medium text-[var(--ink-muted)]">What</span>
-                <select value={addKind} onChange={(e) => setAddKind(e.target.value as ReceivableKind)} className={select}>
-                  <option value="letting_fee">Letting fee</option>
-                  <option value="incentive">Council incentive</option>
-                </select>
-              </label>
-              <Button variant="primary" disabled={!applicants.some((a) => a.full_name.toLowerCase() === clientName.trim().toLowerCase())} onClick={start}>Fill it in</Button>
-            </Card>
-          )}
-          {adding && (
-            <div className="flex flex-col gap-2">
-              {addingFor && <div className="text-[13px] text-[var(--ink-muted)]">For {addingFor.full_name}</div>}
-              <ReceivableForm initial={adding} council={addingFor ? councilOf(addingFor) : null} onDone={() => { setAdding(null); setClientName(''); }} />
-            </div>
-          )}
-
+        <div className="keel-money">
           {view === 'owed' && (<>
-          <KeelSummary k={keel} t={t} potential={pt.total} potentialCount={pt.count} ghost={ghost.total} ghostUnknown={ghost.unknown} noViewing={noViewing}
-            waitingCount={waitingSignUp.length} onView={setView} />
-
-          <DoNext tasks={tasks} byId={byId} providerOf={providerOf} partnerInvoices={partnerInvoices}
-            onPlacement={(dealId) => setView('placements', dealId ? { deal: dealId } : { flagged: '1' })} />
-
-          <Tip id="finances" />
+            <ToDo tasks={tasks} byId={byId} providerOf={providerOf} partOf={partOf} partnerInvoices={partnerInvoices}
+              onPlacement={(dealId) => setView('placements', dealId ? { deal: dealId } : { flagged: '1' })} />
+            <KeelSummary k={keel} t={t} potential={pt.total} potentialCount={pt.count} ghost={ghost.total} ghostUnknown={ghost.unknown} noViewing={noViewing}
+              waitingCount={waitingSignUp.length} onView={setView} onOwed={() => document.getElementById('who-owes')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} />
           </>)}
 
-          {view === 'glance' && <FinanceCharts receivables={receivables} pots={pots} />}
+          {view === 'glance' && <div className="is-full"><FinanceCharts receivables={receivables} pots={pots} /></div>}
           {view === 'potential' && (
-            <div className="flex flex-col gap-4">
+            <div className="is-full flex flex-col gap-8">
               {waitingSignUp.length > 0 && (
-                <Card>
-                  <CardHeader icon="clock" title="Offers, waiting for sign up" sub={`${money(waitingSignUp.reduce((s, r) => s + (r.amount ?? 0), 0))} · not owed until they sign`} />
-                  <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-0 sm:px-5">
+                <Ruled title="Offers, waiting for sign up" side={<span className="text-[15px] text-[var(--quiet)]">{keel.signing > 0 && `${money(keel.signing)}, `}not owed until they sign</span>}>
+                  <ul className="m-0 list-none p-0">
                     {waitingSignUp.map((r) => <MoneyRow key={r.id} r={r} client={byId.get(r.applicant_id) ?? null} provider={providerOf(r)} />)}
                   </ul>
-                </Card>
+                </Ruled>
               )}
               <PotentialList pots={pots} byId={byId} totals={pt} />
             </div>
           )}
-          {view === 'placements' && <PlacementsList views={placed} splits={splits} full={placementsFull} providers={providers} nameOf={(id) => byId.get(id)?.full_name ?? 'Client'}
+          {view === 'placements' && <div className="is-full"><PlacementsList views={placed} splits={splits} full={placementsFull} providers={providers} nameOf={(id) => byId.get(id)?.full_name ?? 'Client'}
             openDeal={openDeal} startFlagged={params.get('flagged') === '1'} startUnfinished={params.get('flagged') === 'signup'} startGuide={params.get('splits') === '1'}
             councilOf={(id) => { const c = byId.get(id); return c ? councilOf(c) : null; }}
             providerOf={(v) => { const x = placementOf(v.deal.applicant_id, deals, properties, providers); return x.placed?.id === v.deal.id ? x.provider?.id ?? null : null; }}
-            officerClient={(id) => { const c = byId.get(id); return c ? fromHousingOfficer(c) : false; }} />}
-          {view === 'calendar' && <MoneyCalendar receivables={receivables} byId={byId} providers={providers} />}
+            officerClient={(id) => { const c = byId.get(id); return c ? fromHousingOfficer(c) : false; }} /></div>}
+          {view === 'calendar' && <div className="is-full"><MoneyCalendar receivables={receivables} byId={byId} providers={providers} /></div>}
 
-          {(view === 'owed' || view === 'paid') && (
-            <Card>
-              {shown.length > 3 && (
-                <div className="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-4 py-3 sm:px-5">
-                  <div role="group" aria-label="Fees or incentives" className="flex rounded-md border border-[var(--line-strong)] bg-[var(--surface-2)] p-0.5">
-                    {([['all', 'All'], ['incentive', 'Incentives'], ['letting_fee', 'Letting fees']] as const).map(([k, label]) => (
-                      <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}
-                        className={`rounded px-3 py-1.5 text-[13px] font-medium ${kind === k ? 'bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]' : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}`}>{label}</button>
-                    ))}
+          <Button onClick={add} aria-expanded={addOpen} className="is-full min-h-[50px] md:hidden"><Icon name="plus" size={17} />Add a fee or incentive</Button>
+          {(addOpen || adding) && (
+            <div className="is-full is-add flex flex-col gap-5">
+              {addOpen && (
+                <Ruled title="Add a fee or incentive" list={false} side={<button type="button" onClick={() => setAddOpen(false)} className={WORD_LINK}>Close</button>}>
+                  <div className="flex flex-wrap items-end gap-3 pt-4">
+                    <label className="flex min-w-[200px] flex-1 flex-col gap-1">
+                      <span className="text-[14px] text-[var(--quiet)]">Client</span>
+                      <input autoFocus list="keel-money-clients" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Type their name" className={`${select} px-3`} />
+                      <datalist id="keel-money-clients">{[...applicants].sort((a, b) => a.full_name.localeCompare(b.full_name)).map((a) => <option key={a.id} value={a.full_name} />)}</datalist>
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[14px] text-[var(--quiet)]">What</span>
+                      <select value={addKind} onChange={(e) => setAddKind(e.target.value as ReceivableKind)} className={select}>
+                        <option value="letting_fee">Letting fee</option>
+                        <option value="incentive">Council incentive</option>
+                      </select>
+                    </label>
+                    <Button disabled={!applicants.some((a) => a.full_name.toLowerCase() === clientName.trim().toLowerCase())} onClick={start}>Fill it in</Button>
                   </div>
-                  {payers.length > 1 && (
-                    <select aria-label="Who pays" value={payer} onChange={(e) => setPayer(e.target.value)} className={`${select} min-w-0`}>
-                      <option value="any">Anyone paying</option>
-                      {payers.map((p) => <option key={p} value={p}>{p}</option>)}
-                    </select>
-                  )}
-                  {view === 'paid' && list.length > 0 && (
-                    <span className="ml-auto text-[13px] text-[var(--ink-muted)]">
-                      {moneyFee(list.filter((r) => r.status === 'paid').reduce((s, r) => s + (r.amount ?? 0), 0))} paid in this list
-                    </span>
-                  )}
-                </div>
+                </Ruled>
               )}
-              {list.length === 0 ? (
-                <Empty icon="check" title={receivables.length === 0 ? 'Nothing recorded yet' : view === 'paid' ? 'Nothing paid yet' : shown.length ? 'Nothing in this view' : 'Nothing owed right now'}>
-                  {receivables.length === 0
-                    ? 'When a client is marked as moved in on their Progress, the letting fee is added here by itself, with its due date. Add incentives from the client\'s page, or with Add a fee or incentive.'
-                    : shown.length ? 'Change the filters above to see more.'
-                      : view === 'owed' ? 'Everything signed up has been paid. Offers waiting for sign up are under Potential.' : 'Paid fees and incentives show here.'}
-                </Empty>
-              ) : (
-                <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-0 sm:px-5">
-                  {list.map((r) => <MoneyRow key={r.id} r={r} client={byId.get(r.applicant_id) ?? null} provider={providerOf(r)} />)}
-                </ul>
+              {adding && (
+                <Ruled title={addingFor ? `For ${addingFor.full_name}` : undefined} list={false}>
+                  <div className="pt-4"><ReceivableForm initial={adding} council={addingFor ? councilOf(addingFor) : null} onDone={() => { setAdding(null); setClientName(''); }} /></div>
+                </Ruled>
               )}
-            </Card>
+            </div>
           )}
 
-          {view === 'paid' && <AccountantExport receivables={receivables} nameOf={(id) => byId.get(id)?.full_name ?? ''} />}
-        </>
+          {(view === 'owed' || view === 'paid') && (
+            <div id="who-owes" className="is-full scroll-mt-[var(--land)]">
+              <Ruled title={view === 'owed' ? 'Who owes what' : 'What came in'} side={shown.length > 3 ? (
+                <div className="flex flex-wrap items-center gap-x-5">
+                  <Tabs label="Fees or incentives" value={kind} onPick={setKind} options={[{ key: 'all', label: 'All' }, { key: 'incentive', label: 'Incentives' }, { key: 'letting_fee', label: 'Letting fees' }]} />
+                  {payers.length > 1 && (
+                    <WordSelect label="Who pays" value={payer} onChange={setPayer}>
+                      <option value="any">Anyone paying</option>
+                      {payers.map((p) => <option key={p} value={p}>{p}</option>)}
+                    </WordSelect>
+                  )}
+                </div>
+              ) : undefined}>
+                {view === 'paid' && shown.length > 3 && list.length > 0 && (
+                  <p className="m-0 border-b border-[var(--line)] py-3 text-[15px] text-[var(--quiet)]">
+                    <strong className="tabular-nums text-[var(--text)]">{moneyFee(list.filter((r) => r.status === 'paid').reduce((s, r) => s + (r.amount ?? 0), 0))}</strong> paid in this list
+                  </p>
+                )}
+                {list.length === 0 ? (
+                  <Empty title={receivables.length === 0 ? 'Nothing recorded yet' : view === 'paid' ? 'Nothing paid yet' : shown.length ? 'Nothing in this view' : 'Nothing owed right now'}>
+                    {receivables.length === 0
+                      ? 'When a client is marked as moved in on their Progress, the letting fee is added here by itself, with its due date. Add incentives from the client\'s page, or with Add a fee or incentive.'
+                      : shown.length ? 'Pick All, or anyone paying, above to see more.'
+                        : view === 'owed' ? 'Everything signed up has been paid. Offers waiting for sign up are under Potential.' : 'Paid fees and incentives show here.'}
+                  </Empty>
+                ) : (
+                  <ul className="m-0 list-none p-0">
+                    {list.map((r) => <MoneyRow key={r.id} r={r} client={byId.get(r.applicant_id) ?? null} provider={providerOf(r)} />)}
+                  </ul>
+                )}
+              </Ruled>
+            </div>
+          )}
+
+          {view === 'paid' && <div className="is-full"><AccountantExport receivables={receivables} nameOf={(id) => byId.get(id)?.full_name ?? ''} /></div>}
+        </div>
       )}
     </div>
   );
 }
 
-/** One figure on the summary: a button that opens its list. On a phone the label and figure share a line. */
-function Figure({ label, value, sub, warn = false, onClick }: { label: string; value: string; sub: ReactNode; warn?: boolean; onClick: () => void }) {
+/** One figure, and the way in to its list: across the page on a computer, a row with the figure at its end on a phone. */
+function Figure({ label, value, late, children, onClick }: { label: string; value: string; late?: string; children: ReactNode; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick}
-      className="flex min-w-0 flex-col gap-0.5 px-4 py-3 text-left transition-colors hover:bg-[var(--surface-2)] sm:px-5 sm:py-4">
-      <span className="flex items-baseline justify-between gap-3 sm:flex-col sm:items-start sm:gap-0.5">
-        <span className="text-[13px] font-medium text-[var(--ink-muted)]">{label}</span>
-        <span className="font-mono text-[22px] font-semibold leading-tight text-[var(--ink)] sm:text-[26px]">{value}</span>
-      </span>
-      <span className={`text-[13px] ${warn ? 'font-semibold text-[var(--gold-ink)]' : 'text-[var(--ink-muted)]'}`}>{sub}</span>
+    <button type="button" onClick={onClick} className="keel-figure group text-left">
+      <span className="inline-flex items-center gap-2 text-[15.5px] font-semibold text-[var(--text)] [grid-area:label] group-hover:underline lg:text-[var(--action)]">{label}<Icon name="arrowRight" size={17} className="shrink-0 max-lg:hidden" /></span>
+      <span className="text-[22px] font-bold leading-none tabular-nums text-[var(--text)] [grid-area:value] lg:text-[30px]" style={{ fontFamily: 'var(--font-display)' }}>{value}</span>
+      <span className="min-w-0 text-[14.5px] leading-snug text-[var(--quiet)] [grid-area:words]">{late && <><span className="keel-late">{late}</span>{'. '}</>}{children}</span>
+      <Icon name="arrowRight" size={19} className="text-[var(--action)] [grid-area:go] lg:hidden" />
     </button>
   );
 }
 
-/** The top of Finances: owed now, coming, came in this month, each with Keel's part where a partner shares it, and the
- *  ghost total (everything owed plus every offer and viewing) on one line under them. */
-function KeelSummary({ k, t, potential, potentialCount, ghost, ghostUnknown, noViewing, waitingCount, onView }: {
+/** Keel's money in four figures: owed now, coming, came in this month, each with Keel's part where a partner shares it, and
+ *  what it comes to if every offer and viewing goes ahead. */
+function KeelSummary({ k, t, potential, potentialCount, ghost, ghostUnknown, noViewing, waitingCount, onView, onOwed }: {
   k: KeelMoney; t: ReturnType<typeof totals>; potential: number; potentialCount: number; ghost: number; ghostUnknown: number; noViewing: number;
-  waitingCount: number; onView: (v: View) => void;
+  waitingCount: number; onView: (v: View) => void; onOwed: () => void;
 }) {
-  const coming = potential + k.signing;
-  const owedSub = [
-    t.overdueCount ? `${money(t.overdue)} overdue` : t.owedCount ? `${t.owedCount} ${t.owedCount === 1 ? 'item' : 'items'}, nothing overdue` : 'Nothing owed',
-    keelKeepsWords(k.owed, k.owedKeel, k.owedUnrecorded),
-  ].filter(Boolean).join(' · ');
+  // one sentence after another, each with its full stop but the last
+  const say = (...parts: Array<string | null | false>) => parts.filter(Boolean).join('. ');
   return (
-    <Card className="overflow-hidden">
-      <div className="grid divide-y divide-[var(--line)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <Figure label="Owed now" value={money(t.owed)} warn={t.overdueCount > 0} onClick={() => onView('owed')} sub={owedSub} />
-        <Figure label="Coming" value={money(coming)} onClick={() => onView('potential')}
-          sub={[waitingCount ? `${waitingCount} on ${waitingCount === 1 ? 'an offer' : 'offers'}, waiting for sign up` : null,
-            potentialCount ? `fees from ${potentialCount} ${potentialCount === 1 ? 'client' : 'clients'} at a viewing or offer` : null].filter(Boolean).join(' · ') || 'No viewings or offers yet'} />
-        <Figure label="Came in this month" value={money(k.paidMonth)} onClick={() => onView('paid')}
-          sub={[keelKeepsWords(k.paidMonth, k.paidMonthKeel, k.paidMonthUnrecorded, true),
-            `${money(k.paidYear)} since 6 April`].filter(Boolean).join(' · ')} />
-      </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--line)] bg-[var(--surface-2)] px-4 py-2.5 text-[13px] text-[var(--ink-muted)] sm:px-5">
-        <span>Ghost total <strong className="font-mono text-[var(--ink)]">{money(ghost)}</strong>: owed plus every offer and viewing, if they all came good.</span>
-        {ghostUnknown > 0 && <span>{ghostUnknown} {ghostUnknown === 1 ? 'fee' : 'fees'} not known yet.</span>}
-        {noViewing > 0 && <span>{noViewing} active {noViewing === 1 ? 'client has' : 'clients have'} no viewing yet.</span>}
-        <Help topic="ghost" />
-      </div>
-    </Card>
+    <section aria-label="Keel's money" className="keel-figures is-full">
+      <div className="[grid-column:1/-1] lg:hidden"><PenRule /></div>
+      <Help topic="ghost" />
+      <Figure label="Owed now" value={money(t.owed)} late={t.overdueCount ? `${money(t.overdue)} late` : undefined} onClick={onOwed}>
+        {say(!t.overdueCount && (t.owedCount ? `${t.owedCount} ${t.owedCount === 1 ? 'item' : 'items'}, none late` : 'Nothing owed'), keelKeepsWords(k.owed, k.owedKeel, k.owedUnrecorded))}
+      </Figure>
+      <Figure label="Coming" value={money(potential + k.signing)} onClick={() => onView('potential')}>
+        {say(waitingCount > 0 && `${waitingCount} ${waitingCount === 1 ? 'offer' : 'offers'} waiting for sign up`,
+          potentialCount > 0 && `Fees from ${potentialCount} ${potentialCount === 1 ? 'client' : 'clients'} at a viewing or offer`) || 'No viewings or offers yet'}
+      </Figure>
+      <Figure label="Came in this month" value={money(k.paidMonth)} onClick={() => onView('paid')}>
+        {say(keelKeepsWords(k.paidMonth, k.paidMonthKeel, k.paidMonthUnrecorded, true), `${money(k.paidYear)} since 6 April`)}
+      </Figure>
+      <Figure label={ALL_IN} value={money(ghost)} onClick={() => onView('glance')}>
+        {say('Owed, viewings and offers', ghostUnknown > 0 && `${ghostUnknown} ${ghostUnknown === 1 ? 'fee' : 'fees'} not known yet`,
+          noViewing > 0 && `${noViewing} ${noViewing === 1 ? 'client has' : 'clients have'} no viewing yet`)}
+      </Figure>
+    </section>
   );
 }
 
-// ── Do next ─────────────────────────────────────────────────────────
+// ── What to do ──────────────────────────────────────────────────────
 
-/** The "Do next" card: money to chase, invoices to raise, claims to submit, rents to check, sign-ups to finish. The
- *  first five show; the rest open with Show all. */
-function DoNext({ tasks, byId, providerOf, partnerInvoices, onPlacement }: {
-  tasks: FinanceTask[]; byId: Map<string, Applicant>; providerOf: (r: Receivable) => Provider | null; partnerInvoices: (r: Receivable) => boolean;
-  onPlacement: (dealId: string | null) => void;
-}) {
+const MORE = 4;
+type TaskProps = { tasks: FinanceTask[]; byId: Map<string, Applicant>; providerOf: (r: Receivable) => Provider | null; partOf: (r: Receivable) => KeelPart; partnerInvoices: (r: Receivable) => boolean;
+  onPlacement: (dealId: string | null) => void };
+
+/** The first thing to do in its box (money to chase, an invoice to raise, a claim to submit, a rent to check, a sign-up to
+ *  finish), then the rest as a list beside it: the first four, and the others behind one button. */
+function ToDo({ tasks, byId, onPlacement, ...p }: TaskProps) {
   const [all, setAll] = useState(false);
-  const late = tasks.filter((x) => x.late).length;
-  if (!tasks.length) {
-    return (
-      <p className="m-0 flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-[14px] text-[var(--ink-muted)]">
-        <Icon name="check" size={16} className="text-[var(--accent)]" />Nothing to chase, invoice or claim right now.
-      </p>
-    );
+  const [first, ...rest] = tasks;
+  if (!first) {
+    return <DoFirst plain className="is-full" title={<span className="inline-flex items-center gap-2.5"><Icon name="check" size={24} strokeWidth={2.4} className="text-[var(--good)]" />Nothing to do here</span>}>Nothing to chase, invoice or claim right now.</DoFirst>;
   }
-  const shown = all ? tasks : tasks.slice(0, 5);
+  const late = rest.filter((x) => x.late).length, clientOf = (x: FinanceTask) => (x.applicantId ? byId.get(x.applicantId) ?? null : null);
   return (
-    <Card>
-      <CardHeader icon="bolt" title="Do next" help="moneyNext" badge={{ count: tasks.length, late: late > 0, what: late ? 'to do, some late' : 'to do' }}
-        sub={late ? `${late} late` : undefined} />
-      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-0 sm:px-5">
-        {shown.map((x) => x.r
-          ? <MoneyTask key={x.key} task={x} r={x.r} client={byId.get(x.r.applicant_id) ?? null} provider={providerOf(x.r)} viaPartner={partnerInvoices(x.r)} />
-          : (
-            <li key={x.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-              <TaskIcon late={x.late} />
-              <span className="min-w-0 flex-1 basis-[220px] text-[14px] text-[var(--ink)]">
-                {x.view ? <>Finish <Link to={`/applicants/${x.view.deal.applicant_id}`} className="font-semibold hover:underline">{firstName(byId.get(x.view.deal.applicant_id))}</Link>&apos;s sign-up: {listWords(placementToDo(x.view))}</>
-                  : <>{x.count} older {x.count === 1 ? 'placement is' : 'placements are'} missing sign-up details (who it is split with, the split in writing)</>}
-              </span>
-              <Button className="ml-10 min-h-0 px-3 py-1.5 text-[13px] sm:ml-0" onClick={() => onPlacement(x.view?.deal.id ?? null)}>{x.view ? 'Finish the sign-up' : 'See them'}</Button>
-            </li>
-          ))}
-      </ul>
-      {tasks.length > 5 && (
-        <div className="border-t border-[var(--line)] px-4 py-2 sm:px-5">
-          <button type="button" onClick={() => setAll((v) => !v)} className="text-[13px] font-medium text-[var(--link)] hover:underline">
-            {all ? 'Show fewer' : `Show all ${tasks.length}`}
-          </button>
-        </div>
+    <>
+      <Help topic="moneyNext" />
+      <FirstTask task={first} client={clientOf(first)} onPlacement={onPlacement} {...p} />
+      {rest.length > 0 && (
+        <Ruled title={<>Then these <span className="ml-1.5 whitespace-nowrap text-[15px] font-normal text-[var(--quiet)]" style={{ fontFamily: 'var(--font-body)' }}>{rest.length} more{late ? `, ${late} late` : ''}</span></>}>
+          {(all ? rest : rest.slice(0, MORE)).map((x) => <NextTask key={x.key} task={x} client={clientOf(x)} onPlacement={onPlacement} {...p} />)}
+          {rest.length > MORE && (
+            <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className={`${WORD_LINK} self-start`}>
+              {all ? 'Show fewer' : `Show the other ${rest.length - MORE}`}<Icon name="chevronDown" size={16} className={all ? 'rotate-180' : ''} />
+            </button>
+          )}
+        </Ruled>
       )}
-    </Card>
+    </>
   );
 }
 
-function TaskIcon({ late }: { late: boolean }) {
+type OneTask = Omit<TaskProps, 'tasks' | 'byId'> & { task: FinanceTask; client: Applicant | null };
+const NO_MONEY = { kind: 'letting_fee', payer: '' } as Receivable; // a sign-up to finish has no fee of its own; its buttons are never drawn
+
+function FirstTask({ task, client, providerOf, partOf, partnerInvoices, onPlacement }: OneTask) {
+  const r = task.r, a = useMoneyActions(r ?? NO_MONEY, r ? providerOf(r) : null, client);
+  const w = taskWords(task, firstName(client), r && partOf(r));
   return (
-    <span className="grid h-7 w-7 shrink-0 place-items-center rounded"
-      style={late ? { background: 'var(--gold-soft)', color: 'var(--gold-ink)' } : { background: 'var(--accent-soft)', color: 'var(--accent-ink)' }}>
-      <Icon name={late ? 'alert' : 'arrowRight'} size={14} strokeWidth={2.2} />
+    <DoFirst className="self-start" label="Do this first" title={w.title} late={w.late ?? undefined} actions={<>
+      {r ? <StepAction main step={task.kind as MoneyStep} r={r} a={a} />
+        : <button type="button" className={MAIN_BUTTON} onClick={() => onPlacement(task.view?.deal.id ?? null)}>{task.view ? 'Finish the sign-up' : 'See them'}</button>}
+      {r && (task.kind === 'chase' || partnerInvoices(r)) && <MarkPaid a={a} />}
+      {client && <Link to={`/applicants/${client.id}`} className={WORD_LINK}>Open {firstName(client)}<Icon name="arrowRight" size={17} /></Link>}
+    </>}>{w.line}</DoFirst>
+  );
+}
+
+/** One of the rest. An invoice to raise or a sign-up to finish opens its page, so the whole line is the way in; what is done
+ *  right here has its buttons in words under it. */
+function NextTask({ task, client, providerOf, partOf, partnerInvoices, onPlacement }: OneTask) {
+  const r = task.r, a = useMoneyActions(r ?? NO_MONEY, r ? providerOf(r) : null, client);
+  const w = taskWords(task, firstName(client), r && partOf(r));
+  const line = (
+    <span className="min-w-0 flex-1">
+      <span className="block text-[16px] font-semibold text-[var(--text)]">{w.title}</span>
+      <span className="block text-[14.5px] leading-snug text-[var(--quiet)]">{w.late && <><span className="keel-late">{w.late}</span>{'. '}</>}{w.line}</span>
     </span>
   );
-}
-
-/** One money task in words, with the button that does it. */
-function MoneyTask({ task, r, client, provider, viaPartner }: { task: FinanceTask; r: Receivable; client: Applicant | null; provider: Provider | null; viaPartner: boolean }) {
-  const a = useMoneyActions(r, provider, client);
-  const amount = r.amount != null ? moneyFee(r.amount) : 'the amount (not set yet)';
-  const who = client ? <Link to={`/applicants/${client.id}`} className="font-semibold hover:underline">{firstName(client)}</Link> : 'the client';
-  const what = KIND_LABEL[r.kind].toLowerCase();
-  const days = task.days ?? 0;
-  const lateWords = task.late ? `, ${days} ${days === 1 ? 'day' : 'days'} late` : r.due_on ? `, due ${shortDay(`${r.due_on}T12:00:00`)}` : '';
-  const words = task.kind === 'chase' ? <>Chase {r.payer} for {amount} ({what} for {who}){lateWords}</>
-    : task.kind === 'invoice' ? <>Raise the invoice to {r.payer} for {amount} ({what} for {who}){lateWords}</>
-      : task.kind === 'claim' ? <>Claim the incentive from {r.payer}: {amount} for {who}</>
-        : <>Check {who}&apos;s first month&apos;s rent came in: {r.payer}&apos;s fee of {amount} follows it</>;
+  const look = 'flex w-full items-center gap-4 border-b border-[var(--line)] py-3 text-left', go = <Icon name="arrowRight" size={19} className="shrink-0 text-[var(--action)]" />;
+  if (!r) return <button type="button" className={look} onClick={() => onPlacement(task.view?.deal.id ?? null)}>{line}{go}</button>;
+  if (task.kind === 'invoice') return <Link to={`/finances/invoice/${r.id}`} className={look}>{line}{go}</Link>;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-      <TaskIcon late={task.late} />
-      <span className="min-w-0 flex-1 basis-[220px] text-[14px] text-[var(--ink)]">{words}</span>
-      <div className="ml-10 flex flex-wrap items-center gap-2 sm:ml-0">
-        <StepAction step={task.kind === 'first_rent' ? 'first_rent' : task.kind as 'chase' | 'invoice' | 'claim'} r={r} a={a} />
-        {(task.kind === 'chase' || viaPartner) && (
-          <Button busy={a.busy} className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => a.set('paid', { paid_on: new Date().toISOString().slice(0, 10) })}>
-            <Icon name="check" size={14} />Mark paid
-          </Button>
-        )}
+    <div className="border-b border-[var(--line)] pb-1 pt-3">
+      {line}
+      <div className="flex flex-wrap gap-x-5">
+        <StepAction step={task.kind as MoneyStep} r={r} a={a} />
+        {(task.kind === 'chase' || partnerInvoices(r)) && <MarkPaid a={a} />}
       </div>
-    </li>
+    </div>
   );
 }
-
-const listWords = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 /** Fees and incentives in a period as a spreadsheet for the accountant. */
 function AccountantExport({ receivables, nameOf }: { receivables: Receivable[]; nameOf: (id: string) => string }) {
@@ -360,19 +345,19 @@ function AccountantExport({ receivables, nameOf }: { receivables: Receivable[]; 
   const download = () => saveFile(`keel-finances-${period.key === 'all' ? 'all' : `${period.from}-to-${period.to}`}.csv`,
     financesCsv(receivables, period, nameOf), 'text/csv;charset=utf-8');
   return (
-    <Card fold="finances.accountant">
-      <CardHeader icon="file" title="For your accountant" help="accountant" />
-      <div className="flex flex-wrap items-end gap-3 p-4 sm:px-5">
+    <Ruled title="For your accountant" list={false}>
+      <Help topic="accountant" />
+      <div className="flex flex-wrap items-end gap-3 pt-4">
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-[13px] font-medium text-[var(--ink-muted)]">Period</span>
+          <span className="text-[13px] font-medium text-[var(--quiet)]">Period</span>
           <select value={key} onChange={(e) => setKey(e.target.value)} className={select}>
             {options.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
           </select>
         </label>
         <Button disabled={!count} onClick={download}><Icon name="download" size={16} />Download spreadsheet</Button>
-        <span className="pb-2.5 text-[13px] text-[var(--ink-muted)]">{count} {count === 1 ? 'fee or incentive' : 'fees and incentives'}</span>
+        <span className="pb-2.5 text-[13px] text-[var(--quiet)]">{count} {count === 1 ? 'fee or incentive' : 'fees and incentives'}</span>
       </div>
-    </Card>
+    </Ruled>
   );
 }
 
@@ -394,7 +379,7 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
   const red = views.filter((v) => v.flags.some((f) => f.tone === 'red'));
   const unfinished = full ? views.filter((v) => placementToDo(v).length > 0) : [];
   const shown = justSignUps ? unfinished : onlyFlagged ? views.filter((v) => v.flags.some((f) => f.tone !== 'grey') || unfinished.includes(v)) : views;
-  if (!views.length) return <Card><Empty icon="check" title="No placements yet">When a client is marked as moved in on their Progress, their placement shows here.</Empty></Card>;
+  if (!views.length) return <Ruled title="Placements"><Empty title="No placements yet">When a client is marked as moved in on their Progress, their placement shows here.</Empty></Ruled>;
   const panel = (v: (typeof views)[number], open: boolean, onSaved?: () => void) => (
     <PlacementPanel view={v} full={full} providers={providers} clientName={nameOf(v.deal.applicant_id)} council={councilOf(v.deal.applicant_id)}
       defaultProviderId={providerOf(v)} defaultRoute={officerClient(v.deal.applicant_id) ? 'officer' : null} startOpen={open} onSaved={onSaved} />
@@ -404,41 +389,40 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
   const now = guide ? left[0] ?? null : null;
   if (now) {
     return (
-      <Card>
-        <CardHeader icon="pound" title="Splits to record" sub={`${left.length} left · ${money(left.reduce((s, v) => s + (v.incentive?.amount ?? 0), 0))}`}>
-          <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setGuide(false)}>Stop here</Button>
-        </CardHeader>
-        <div className="flex flex-col gap-3 p-4">
-          <p className="m-0 text-[13px] text-[var(--ink-muted)]">Who gets what of this incentive? Keel never guesses a split: it counts whole in Keel&apos;s part until you record it.</p>
+      <Ruled title="Splits to record" list={false} side={<span className="flex flex-wrap items-center gap-x-5 text-[15px] text-[var(--quiet)]">{left.length} left, {money(left.reduce((s, v) => s + (v.incentive?.amount ?? 0), 0))}
+        <button type="button" className={WORD_LINK} onClick={() => setGuide(false)}>Stop here</button></span>}>
+        <div className="flex flex-col gap-3 pt-4">
+          <p className="m-0 text-[15px] text-[var(--quiet)]">Who gets what of this incentive? Keel never guesses a split: it counts whole in Keel&apos;s part until you record it.</p>
           <div key={now.deal.id}>{panel(now, true)}</div>
-          <button type="button" onClick={() => setLater((x) => [...x, now.deal.id])} className="w-fit text-[13px] font-medium text-[var(--link)] hover:underline">I don&apos;t know this one yet, show the next</button>
+          <button type="button" onClick={() => setLater((x) => [...x, now.deal.id])} className={`${WORD_LINK} w-fit`}>I don&apos;t know this one yet, show the next</button>
         </div>
-      </Card>
+      </Ruled>
     );
   }
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       {splits.views.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-3 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
-          <Icon name="alert" size={16} className="shrink-0" />
+        <div className="keel-note flex flex-wrap items-center gap-x-4 gap-y-2 py-1 text-[15px]">
           <span className="min-w-0 flex-1 basis-[220px]">{splits.views.length} {splits.views.length === 1 ? 'incentive has' : 'incentives have'} no split recorded, {money(splits.amount)} in all. Until they do, Keel&apos;s part is shown as &quot;up to&quot;.</span>
-          <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => { setLater([]); setGuide(true); }}>Record {splits.views.length === 1 ? 'it' : 'them one by one'}</Button>
+          <Button onClick={() => { setLater([]); setGuide(true); }}>Record {splits.views.length === 1 ? 'it' : 'them one by one'}</Button>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3 text-[14px]">
-        <span className="text-[var(--ink-muted)]">{views.length} {views.length === 1 ? 'placement' : 'placements'}</span>
-        {red.length > 0 && <span className="font-semibold" style={{ color: 'var(--danger)' }}>{red.length} with an incentive and no split in writing</span>}
-        {unfinished.length > 0 && <span style={{ color: 'var(--note-fg)' }}>{unfinished.length} {unfinished.length === 1 ? 'sign-up' : 'sign-ups'} to finish</span>}
-        <label className="ml-auto flex items-center gap-2 text-[var(--ink)]">
-          <input type="checkbox" checked={onlyFlagged || justSignUps} onChange={(e) => { setOnlyFlagged(e.target.checked); setJustSignUps(false); }} className="h-4 w-4 accent-[var(--accent)]" />
+      <Ruled title="Placements" side={
+        <label className="flex min-h-[44px] items-center gap-2.5 text-[15px] text-[var(--text)]">
+          <input type="checkbox" checked={onlyFlagged || justSignUps} onChange={(e) => { setOnlyFlagged(e.target.checked); setJustSignUps(false); }} className="h-5 w-5 accent-[var(--action)]" />
           Only those needing something
-        </label>
-      </div>
-      {shown.map((v) => (
-        <div key={v.deal.id} id={`placement-${v.deal.id}`} className="scroll-mt-[var(--land)]">
-          {panel(v, v.deal.id === openDeal)}
-        </div>
-      ))}
+        </label>}>
+        <p className="m-0 border-b border-[var(--line)] py-3 text-[15px] text-[var(--quiet)]">
+          {views.length} {views.length === 1 ? 'placement' : 'placements'}
+          {red.length > 0 && <>, <strong className="font-semibold text-[var(--late)]">{red.length} with an incentive and no split in writing</strong></>}
+          {unfinished.length > 0 && <>, <strong className="font-semibold text-[var(--text)]">{unfinished.length} {unfinished.length === 1 ? 'sign-up' : 'sign-ups'} to finish</strong></>}
+        </p>
+        {shown.map((v) => (
+          <div key={v.deal.id} id={`placement-${v.deal.id}`} className="scroll-mt-[var(--land)] border-b border-[var(--line)] py-3">
+            {panel(v, v.deal.id === openDeal)}
+          </div>
+        ))}
+      </Ruled>
     </div>
   );
 }

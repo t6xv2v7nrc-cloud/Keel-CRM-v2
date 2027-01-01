@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Button, Card, CardHeader, Donut, Empty, Help, Icon, Legend, Meter, PageSkeleton, Sparkline, StatTile, UrgentChip,
+  Button, Card, CardHeader, CountUp, DoFirst, Donut, Empty, FigureLink, Help, Icon, Legend, MAIN_BUTTON, Meter, PageHeader, PageSkeleton, Ruled, Sparkline, UrgentChip, WORD_LINK,
 } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import { useApplicants, useCalls, useDeals, useMatchOptions, usePeople, useProperties, useProviders, useReceivables, useRecentActivity } from '../../lib/hooks';
@@ -24,9 +24,14 @@ import { AwaitingProviders } from '../requests/AwaitingProviders';
 import { MoneyOwedSummary } from '../money/Money';
 import { GettingStarted, WhatsNewCard } from '../guide/Guide';
 import { MachineCard } from '../triage/Triage';
+import { useMachine } from '../triage/useTriage';
+import { nextLink, nextSentence, nextWords } from '../../lib/nextThing';
+import { ALL_IN } from '../../lib/names';
+import { openCard } from '../../lib/collapse';
 import { NeedsPush } from './NeedsPush';
 import { ToDoCard } from '../tasks/Tasks';
 
+const firstName = (a: { full_name: string }) => a.full_name.trim().split(/\s+/)[0] || 'them';
 const FUNNEL: Array<{ stage: StageFilter; label: string }> = [
   { stage: 'lead', label: 'Lead' }, { stage: 'referred', label: 'Referred' }, { stage: 'viewing', label: 'Viewing' },
   { stage: 'offer', label: 'Offer' }, { stage: 'iced', label: 'On ice' }, { stage: 'housed', label: 'Housed' },
@@ -43,7 +48,8 @@ export function DashboardPage() {
 function Home() {
   const people = usePeople();
   const navigate = useNavigate();
-  // Home opens on the four figures and what needs someone; the rest is behind Show more (/?more=1 opens it)
+  // Home opens on the one thing to do, then what needs someone and the four figures; the rest is behind More on Home
+  // (/?more=1 opens it)
   const [params, setParams] = useSearchParams();
   const more = params.get('more') === '1';
   const { data: applicants = [] } = useApplicants();
@@ -100,62 +106,70 @@ function Home() {
   const counts = useMemo(() => clientCounts(applicants), [applicants]);
   const housed = counts.housed;
   const byStage = (s: StageFilter) => (s === 'housed' || s === 'iced' || s === 'active' || s === 'all' ? counts[s] : counts.stage[s] ?? 0);
+  // the one thing to do first: whoever is latest, then hottest (the machine's own order)
+  const machine = useMachine();
+  const start = machine.queue[0] ?? null;
+  const others = (machine.late || machine.queue.length) - 1;
+  const seeOthers = () => { openCard('home.v2.machine'); setTimeout(() => document.getElementById('home-machine')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
+  const paste = (main: boolean) => <Button variant={main ? 'primary' : 'secondary'} className={main ? 'min-h-[50px] px-5' : 'w-full md:w-auto'} onClick={() => navigate('/bin')}><Icon name="inbox" size={17} />Paste a screenshot</Button>;
   const funnelMax = Math.max(1, ...FUNNEL.map((f) => byStage(f.stage)));
 
   return (
-    <div className="keel-stagger mx-auto flex max-w-[1120px] flex-col gap-6 p-4 pb-24 sm:p-6 sm:pb-24">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="m-0 text-[13px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-            {longDay(new Date())}
-          </p>
-          <div className="mt-1 flex items-center gap-2">
-            <h1 className="m-0 text-[24px] font-bold leading-tight text-[var(--ink)] sm:text-[30px]">
-              {greeting()}{people.myName ? `, ${people.myName}` : ''}
-            </h1>
-            <Help topic="home" />
-          </div>
-          <p className="m-0 mt-1 text-[15px] text-[var(--ink-muted)]">
-            {active.length} active {active.length === 1 ? 'client' : 'clients'}
-            {urgent > 0 && <> · <Link to="/pipeline?urgency=urgent" className="font-medium text-[var(--ink)] underline decoration-[var(--line-strong)] underline-offset-2 hover:decoration-[var(--accent)]">{urgent} urgent</Link></>}
-            {stepsDue.length > 0 && ` · ${stepsDue.length} ${stepsDue.length === 1 ? 'next step' : 'next steps'} due`}{' '}
-            <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span>
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => navigate('/bin')}><Icon name="inbox" size={16} />Paste a screenshot</Button>
-        </div>
-      </header>
+    <div className="keel-wide flex flex-col gap-7">
+      <PageHeader title="Home" help="home" tip="home"
+        sub={<>{longDay(new Date())}{urgent > 0 && <>, <Link to="/pipeline?urgency=urgent" className="font-semibold text-[var(--action)] hover:underline">{urgent} urgent</Link></>}</>}>
+        {machine.queue.length > 0 && <span className="hidden md:block">{paste(false)}</span>}
+      </PageHeader>
+      <Help topic="counts" />
 
-      {/* Stat tiles */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Link to="/pipeline"><StatTile icon="users" label="Active clients" value={active.length} hint={`${newThisWeek} new this week${housed ? `, ${housed} housed` : ''}`}>
-          <Sparkline values={newPerDay} />
-        </StatTile></Link>
-        <Link to="/properties"><StatTile icon="building" label="Available properties" value={available.length}
-          hint={`${strongCount} with a strong match`} /></Link>
-        <Link to="/finances"><StatTile icon="pound" label="Owed" value={moneyReady ? money(owedNow.owed) : '·'}
-          hint={!moneyReady ? 'Finances not set up yet' : owedNow.overdueCount ? `${money(owedNow.overdue)} overdue` : `${owedNow.owedCount} ${owedNow.owedCount === 1 ? 'item' : 'items'}, none overdue`} /></Link>
-        <Link to="/finances?view=potential"><StatTile icon="trend" label="Ghost total" value={moneyReady ? money(ghost.total) : '·'} accent={moneyReady && ghost.total > 0}
-          hint="The whole pipeline, if it all came in" /></Link>
+      <div className="keel-home">
+        <div className="[grid-area:first]">
+          {start ? (
+            <DoFirst ring={machine.late ? `${machine.late} late` : undefined} title={`Start with ${firstName(start.applicant)}`}
+              actions={<>
+                <Link to={nextLink(start.applicant.id, start.triage.next!)} className={MAIN_BUTTON}>{nextWords(start.applicant, start.triage.next!).button}</Link>
+                {others > 0 && <button type="button" onClick={seeOthers} className={WORD_LINK}>See the other {others}<Icon name="chevronRight" size={17} /></button>}
+              </>}>
+              {nextSentence(start.applicant, start.triage.next!)}
+            </DoFirst>
+          ) : (
+            <DoFirst title="Nothing is waiting for you" actions={paste(true)}>Put a new referral in the Bin and it shows here.</DoFirst>
+          )}
+        </div>
+
+        <Ruled title="Needs you now" className="[grid-area:list]">
+          <MorningSummary applicants={applicants} />
+          <WaitingOnUs applicants={applicants} />
+          <MachineCard />
+          <NeedsPush applicants={applicants} />
+          <ToDoCard steps={stepsDue} />
+          <ThisWeek applicants={applicants} />
+          <AwaitingProviders applicants={applicants} />
+        </Ruled>
+
+        {start && <div className="[grid-area:paste] md:hidden">{paste(false)}</div>}
+
+        {/* four figures, each a way in */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7 [grid-area:figures] lg:gap-y-10 lg:pt-4">
+          <Link to="/pipeline"><FigureLink value={<CountUp value={active.length} />} label="Active clients" beside={<Sparkline values={newPerDay} />}
+            hint={`${newThisWeek} new this week${housed ? `, ${housed} housed` : ''}`} /></Link>
+          <Link to="/properties"><FigureLink value={<CountUp value={available.length} />} label="Available properties" hint={`${strongCount} with a strong match`} /></Link>
+          <Link to="/finances"><FigureLink value={moneyReady ? money(owedNow.owed) : '\u00a0'} label="Owed"
+            late={moneyReady && owedNow.overdueCount ? `${money(owedNow.overdue)} late` : undefined}
+            hint={!moneyReady ? 'Finances not set up yet' : owedNow.overdueCount ? undefined : `${owedNow.owedCount} ${owedNow.owedCount === 1 ? 'item' : 'items'}, none late`} /></Link>
+          <Link to="/finances?view=potential"><FigureLink value={moneyReady ? money(ghost.total) : '\u00a0'} label={ALL_IN} hint="Owed, viewings and offers" /></Link>
+        </div>
+
+        {/* what is put away says so when money inside is late */}
+        <Ruled className="[grid-area:more]">
+          <Card>
+            <CardHeader title={more ? 'Less on Home' : 'More on Home'} open={more} onToggle={() => setParams(more ? {} : { more: '1' }, { replace: true })}
+              badge={{ count: moneyReady ? owedNow.overdueCount : 0, late: true, what: owedNow.overdueCount === 1 ? 'payment late' : 'payments late' }}
+              late={moneyReady && owedNow.overdueCount ? `${owedNow.overdueCount} ${owedNow.overdueCount === 1 ? 'payment' : 'payments'} late` : undefined}
+              sub={more ? undefined : 'money, targets, your clients, what is new'} />
+          </Card>
+        </Ruled>
       </div>
-
-      <Section title="Needs you now">
-        <MorningSummary applicants={applicants} />
-        <WaitingOnUs applicants={applicants} />
-        <MachineCard />
-        <NeedsPush applicants={applicants} />
-        <ToDoCard steps={stepsDue} />
-        <ThisWeek applicants={applicants} />
-        <AwaitingProviders applicants={applicants} />
-      </Section>
-
-      {/* what is put away says so when money inside is late */}
-      <Card>
-        <CardHeader icon="layers" title={more ? 'Show less' : 'Show more'} open={more} onToggle={() => setParams(more ? {} : { more: '1' }, { replace: true })}
-          badge={{ count: moneyReady ? owedNow.overdueCount : 0, late: true, what: owedNow.overdueCount === 1 ? 'payment overdue' : 'payments overdue' }}
-          sub={more ? undefined : 'Money and targets, your clients, what is new'} />
-      </Card>
 
       {more && (<>
       <Section title="From Keel">
@@ -172,9 +186,9 @@ function Home() {
       <Section title="Your clients">
           {/* Tiers */}
           <Card fold="home.v2.tiers" startsFolded>
-            <CardHeader icon="layers" title="Tiers" sub={`${active.length} active`} help="tiers" badge={{ count: urgent, late: true, what: 'urgent' }}>
+            <CardHeader title="Tiers" sub={`${active.length} active`} help="tiers" badge={{ count: urgent, late: true, what: 'urgent' }}>
               {urgent > 0 && <Link to="/pipeline?urgency=urgent" className="hover:opacity-80"><UrgentChip /></Link>}
-              <Link to="/settings" className="text-[13px] text-[var(--link)] hover:underline">Rules</Link>
+              <Link to="/settings" className="text-[13px] text-[var(--action)] hover:underline">Rules</Link>
             </CardHeader>
             <div className="flex flex-wrap items-center gap-6 p-5">
               <Donut size={150} centre={active.length} centreSub="active clients"
@@ -186,48 +200,46 @@ function Home() {
 
           {/* Pipeline funnel */}
           <Card fold="home.v2.pipeline" startsFolded>
-            <CardHeader icon="list" title="Pipeline" sub={`${applicants.length} clients`}>
-              <Link to="/pipeline" className="text-[13px] text-[var(--link)] hover:underline">Open</Link>
+            <CardHeader title="Pipeline" sub={`${applicants.length} clients`}>
+              <Link to="/pipeline" className="text-[13px] text-[var(--action)] hover:underline">Open</Link>
             </CardHeader>
             <div className="flex flex-col gap-0.5 p-3">
               {FUNNEL.map((f) => (
                 <Meter key={f.stage} label={f.label} value={byStage(f.stage)} max={funnelMax} accent={f.stage === 'housed' || f.stage === 'offer'}
                   onClick={() => navigate(`/pipeline?stage=${f.stage}`)} />
               ))}
-              <div className="mt-1 px-2 text-[13px] text-[var(--ink-muted)]">
+              <div className="mt-1 px-2 text-[13px] text-[var(--quiet)]">
                 {counts.lost} lost, {counts.all} in all
               </div>
             </div>
           </Card>
       {/* Recent activity */}
       <Card fold="home.v2.activity" startsFolded>
-        <CardHeader icon="clock" title="Recent activity" />
+        <CardHeader title="Recent activity" />
         {recent.length === 0 ? (
-          <Empty icon="inbox" title="Nothing yet" action={<Button variant="primary" onClick={() => navigate('/bin')}><Icon name="inbox" size={16} />Open the Bin</Button>}>
+          <Empty title="No activity yet" action={<Button variant="primary" onClick={() => navigate('/bin')}><Icon name="inbox" size={16} />Open the Bin</Button>}>
             Paste a screenshot or a website enquiry into the Bin to begin: Keel reads it and files the client.
           </Empty>
         ) : (
-          <ul className="m-0 grid list-none gap-x-6 p-2 md:grid-cols-2">
+          <ul className="m-0 grid list-none gap-x-6 p-0 pb-3 @2xl:grid-cols-2">
             {recent.map((act) => {
               const name = act.entity_type === 'applicant' ? nameOf(act.entity_id) : null;
               const inner = (
                 <>
-                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded ${act.kind === 'call' || act.kind === 'whatsapp' ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--paper-2)] text-[var(--ink-muted)]'}`}>
-                    <Icon name={activityIcon(act)} size={15} />
-                  </span>
+                  <Icon name={activityIcon(act)} size={18} className="text-[var(--quiet)]" />
                   <div className="min-w-0">
-                    <div className="truncate text-[15px] text-[var(--ink)]">{name && (act.kind === 'call' || act.kind === 'whatsapp') ? `${name}: ${act.body}` : act.kind === OK_KIND ? okWords(act.body) : act.body}</div>
-                    <div className="text-[13px] text-[var(--ink-muted)]">{timeAgo(act.created_at)}{people.whoOf(act.actor) ? ` · by ${people.whoOf(act.actor)}` : ''}</div>
+                    <div className="truncate text-[15px] text-[var(--text)]">{name && (act.kind === 'call' || act.kind === 'whatsapp') ? `${name}: ${act.body}` : act.kind === OK_KIND ? okWords(act.body) : act.body}</div>
+                    <div className="text-[13px] text-[var(--quiet)]">{timeAgo(act.created_at)}{people.whoOf(act.actor) ? `, by ${people.whoOf(act.actor)}` : ''}</div>
                   </div>
                 </>
               );
               return (
                 <li key={act.id} className="min-w-0">
                   {name ? (
-                    <Link to={`/applicants/${act.entity_id}`} className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-[var(--surface-2)]">{inner}</Link>
+                    <Link to={`/applicants/${act.entity_id}`} className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-[var(--soft)]">{inner}</Link>
                   ) : (
                     act.entity_type === 'inbox'
-                      ? <Link to="/bin" className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-[var(--surface-2)]">{inner}</Link>
+                      ? <Link to="/bin" className="flex items-center gap-3 rounded-md px-3 py-2 hover:bg-[var(--soft)]">{inner}</Link>
                       : <div className="flex items-center gap-3 px-3 py-2">{inner}</div>
                   )}
                 </li>
@@ -244,12 +256,7 @@ function Home() {
 
 /** A group of Home's cards under a small heading: two to a row on a wide screen, an opened one full width. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="keel-section flex flex-col gap-2.5">
-      <h2 className="m-0 px-1 text-[13px] font-semibold text-[var(--ink-muted)]">{title}</h2>
-      <div className="keel-tiles grid items-start gap-4 lg:grid-cols-2">{children}</div>
-    </section>
-  );
+  return <Ruled title={title} list={false}><div className="keel-tiles grid items-start gap-x-12 lg:grid-cols-2">{children}</div></Ruled>;
 }
 
 function activityIcon(a: Activity): IconName {
@@ -262,11 +269,4 @@ function activityIcon(a: Activity): IconName {
   if (a.entity_type === 'property') return 'building';
   if (a.kind === 'created') return a.inbox_item_id || a.body.includes('screenshot') ? 'inbox' : 'plus';
   return 'pencil';
-}
-
-function greeting(): string {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
 }

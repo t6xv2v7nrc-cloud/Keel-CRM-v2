@@ -54,9 +54,9 @@ const d = morningDigest({ applicants, deals, receivables, requests, providers, n
 const line = (k: string) => d.lines.find((l) => l.key === k)?.text ?? '';
 
 check('viewings today in time order, tomorrow left out', line('viewings') === '2 viewings today: 10am Ben at 12 Elm Road; 1:30pm Lubna at 3 Oak Lane', line('viewings'));
-check('next steps due and overdue, later ones left out', line('steps') === '2 next steps due, 1 overdue: Ben (chase documents) and Cara', line('steps'));
+check('next steps due and late, later ones left out', line('steps') === '2 next steps due, 1 late: Ben (chase documents) and Cara', line('steps'));
 check('a provider who owes an answer', line('providers') === '1 provider to chase: Watermint (7 Willow Walk)', line('providers'));
-check('money overdue and due this week, paid left out', line('money') === 'Finances: £300 overdue (1), £250 due this week (1)', line('money'));
+check('money late and due this week, paid left out', line('money') === 'Finances: £300 late (1), £250 due this week (1)', line('money'));
 check('move-in checks still open', line('movein') === `Move-in checks open: Ella, 12 Elm Road (1 of ${DEFAULT_SETTINGS.moveInChecklist.length})`, line('movein'));
 check('a cold lead is counted', line('cold') === '1 lead gone cold, ready to move to Lost', line('cold'));
 check('first names only, never a phone number', !d.text.includes('Hassan') && !d.text.includes('07700') && !d.text.includes('Okafor'));

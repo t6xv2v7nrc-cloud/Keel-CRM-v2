@@ -4,11 +4,12 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured, setLookOnly } from '../../lib/supabase';
 import { doorStep, passwordProblem, readCode, signOutWords } from '../../lib/security';
 import type { Door } from '../../lib/security';
-import { Button, Spinner } from '../../components/ui/Button';
+import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
 import { CodeField, CodeSetup } from '../security/CodeSetup';
 import { AccessContext, awayHere, leaveKeel, markActive, signedOutAfter } from './session';
-import logoWhite from '../../assets/brand/keel-lettings-white.webp';
+import { Logo } from '../../components/Logo';
+import { PenBoat, PenScene } from '../../components/ui/Pen';
 
 /** Where the person at the door stands, from the database (0047). No answer, or a database without 0047, lets them
  *  through: every table asks the same question again and answers with nothing. */
@@ -114,29 +115,30 @@ function WatchForAway() {
 
 export function Opening() {
   return (
-    <div className="grid min-h-screen place-items-center bg-[var(--bar)] text-[#B9C9E0]" aria-busy="true">
-      <span className="flex flex-col items-center gap-4 text-[15px]">
-        <img src={logoWhite} alt="Keel Lettings" width={160} height={90} className="block h-auto w-[160px]" />
-        <span className="flex items-center gap-2"><Spinner size={16} />Opening Keel…</span>
-      </span>
+    <div className="grid min-h-dvh place-items-center" aria-busy="true">
+      <div className="flex w-[240px] flex-col items-center gap-5 pb-16">
+        <PenBoat name="opening" className="h-[170px]" />
+        <span className="text-[16px] font-medium text-[var(--text)]">Opening Keel</span>
+      </div>
     </div>
   );
 }
 
-/** Every page before Keel itself: the logo on navy, one card, and where to read how details are looked after. */
+/** Every page before Keel itself: the pen drawing, what this step is, and where to read how details are looked after. On a
+ *  phone the drawing is above the form, on a computer beside it. */
 function Doorway({ title, sub, children }: { title: string; sub?: ReactNode; children: ReactNode }) {
   return (
-    <main className="keel-door grid min-h-screen place-items-center p-4">
-      <div className="flex w-[min(420px,94vw)] flex-col items-center gap-6">
-        <img src={logoWhite} alt="Keel Lettings" width={220} height={124} className="keel-rise block h-auto w-[190px] sm:w-[220px]" />
-        <div className="keel-panel keel-glass keel-rise w-full rounded-xl p-6 sm:p-8">
-          <div className="mb-5">
-            <h1 className="m-0 font-[var(--font-display)] text-[22px] font-bold leading-tight text-[var(--ink)]">{title}</h1>
-            {sub && <p className="m-0 mt-1.5 text-[14px] text-[var(--ink-muted)]">{sub}</p>}
-          </div>
-          {children}
+    <main className="mx-auto grid min-h-dvh w-full max-w-[1208px] content-start gap-x-16 gap-y-5 px-4 pb-8 pt-5 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:content-center">
+      <div className="lg:hidden"><Logo height={48} /></div>
+      <PenScene className="h-[210px] sm:h-[280px] lg:h-[460px]" />
+      <div className="flex w-full max-w-[430px] flex-col gap-5 lg:self-center">
+        <div className="hidden lg:block"><Logo height={66} /></div>
+        <div>
+          <h1 className="m-0 text-[28px] font-bold leading-tight text-[var(--text)]">{title}</h1>
+          {sub && <p className="m-0 mt-1.5 text-[15px] text-[var(--quiet)]">{sub}</p>}
         </div>
-        <a href="https://keellettings.com/privacy" target="_blank" rel="noreferrer" className="rounded px-2 py-2 text-center text-[14px] text-[#B9C9E0] underline underline-offset-4 hover:text-white">
+        <div>{children}</div>
+        <a href="https://keellettings.com/privacy" target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center text-[14px] text-[var(--action)] hover:underline">
           Privacy: how Keel Lettings looks after personal details
         </a>
       </div>
@@ -145,7 +147,7 @@ function Doorway({ title, sub, children }: { title: string; sub?: ReactNode; chi
 }
 
 const SignOutLink = () => (
-  <button type="button" onClick={() => void leaveKeel('asked')} className="mt-4 block min-h-[40px] w-full text-center text-[14px] text-[var(--link)] hover:underline">Sign out</button>
+  <button type="button" onClick={() => void leaveKeel('asked')} className="mt-4 block min-h-[40px] w-full text-center text-[14px] text-[var(--action)] hover:underline">Sign out</button>
 );
 
 function CodeStep({ onIn }: { onIn: () => void }) {
@@ -185,7 +187,7 @@ function NotOnTeam({ email, onAgain }: { email: string | null; onAgain: () => Pr
   const [busy, setBusy] = useState(false);
   return (
     <Doorway title="You are not on the team yet" sub={`You are signed in${email ? ` as ${email}` : ''}, but nobody has let you into Keel.`}>
-      <p className="m-0 text-[15px] text-[var(--ink)]">Ask the owner to let you in under Settings, Team. Then press the button.</p>
+      <p className="m-0 text-[15px] text-[var(--text)]">Ask the owner to let you in under Settings, Team. Then press the button.</p>
       <Button variant="primary" className="mt-4 w-full" busy={busy} onClick={async () => { setBusy(true); await onAgain(); setBusy(false); }}>I have been let in</Button>
       <SignOutLink />
     </Doorway>
@@ -217,7 +219,7 @@ function Join({ join, onIn, onLeave }: { join: JoinLink; onIn: () => void; onLea
     <Doorway title="Join Keel" sub="You have been invited to the Keel Lettings CRM.">
       {error ? <p role="alert" className="m-0 mb-4 text-[15px] text-[var(--danger)]">{error}</p> : null}
       {!error && <Button variant="primary" className="w-full" busy={busy} onClick={go}>Open Keel</Button>}
-      <button type="button" onClick={() => { clear(); onLeave(); }} className="mt-3 block min-h-[40px] w-full text-center text-[14px] text-[var(--link)] hover:underline">I already have a password</button>
+      <button type="button" onClick={() => { clear(); onLeave(); }} className="mt-3 block min-h-[40px] w-full text-center text-[14px] text-[var(--action)] hover:underline">I already have a password</button>
     </Doorway>
   );
 }
@@ -284,7 +286,7 @@ function Login() {
   return (
     <Doorway title="Sign in to Keel" sub="The Keel Lettings CRM. Invite only.">
       {away && (
-        <p className="m-0 mb-4 rounded-md px-3 py-2.5 text-[14px]" style={{ background: 'var(--note-bg)', color: 'var(--note-fg)' }}>
+        <p className="keel-note m-0 mb-4 text-[14px]">
           You were signed out because nobody had used Keel here for {signOutWords(away)}. Nothing was lost.
         </p>
       )}
@@ -295,7 +297,7 @@ function Login() {
       )}
 
       {sent ? (
-        <p className="m-0 text-[15px] text-[var(--ink)]">
+        <p className="m-0 text-[15px] text-[var(--text)]">
           Check your email. We sent a sign-in link to <strong>{email}</strong>.
         </p>
       ) : mode === 'password' ? (
@@ -306,7 +308,7 @@ function Login() {
           <Button type="submit" variant="primary" busy={busy} disabled={!email || !password}>
             {busy ? 'Signing in…' : 'Sign in'}
           </Button>
-          <button type="button" onClick={() => { setMode('link'); setError(''); }} className="min-h-[40px] text-[14px] text-[var(--link)] hover:underline">
+          <button type="button" onClick={() => { setMode('link'); setError(''); }} className="min-h-[40px] text-[14px] text-[var(--action)] hover:underline">
             Email me a sign-in link instead
           </button>
         </form>
@@ -317,7 +319,7 @@ function Login() {
           <Button type="submit" variant="primary" busy={busy} disabled={!email}>
             {busy ? 'Sending…' : 'Email me a sign-in link'}
           </Button>
-          <button type="button" onClick={() => { setMode('password'); setError(''); }} className="min-h-[40px] text-[14px] text-[var(--link)] hover:underline">
+          <button type="button" onClick={() => { setMode('password'); setError(''); }} className="min-h-[40px] text-[14px] text-[var(--action)] hover:underline">
             Use a password instead
           </button>
         </form>

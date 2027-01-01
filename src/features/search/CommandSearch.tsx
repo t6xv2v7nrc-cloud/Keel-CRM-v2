@@ -61,12 +61,12 @@ export function CommandSearch() {
     const terms = parseQuery(q);
     for (const a of applicants) {
       if (matchesTerms(searchText(a), terms)) {
-        out.push({ id: a.id, label: a.full_name, sub: [areaOf(a), a.stage].filter(Boolean).join(' · '), group: 'Clients', to: `/applicants/${a.id}` });
+        out.push({ id: a.id, label: a.full_name, sub: [areaOf(a), a.stage].filter(Boolean).join(', '), group: 'Clients', to: `/applicants/${a.id}` });
       }
     }
     for (const p of properties) {
       if (p.address_line.toLowerCase().includes(s) || p.postcode?.toLowerCase().includes(s) || p.borough?.toLowerCase().includes(s)) {
-        out.push({ id: p.id, label: p.address_line, sub: [p.postcode, p.status].filter(Boolean).join(' · '), group: 'Properties', to: '/properties' });
+        out.push({ id: p.id, label: p.address_line, sub: [p.postcode, p.status].filter(Boolean).join(', '), group: 'Properties', to: '/properties' });
       }
     }
     return out.slice(0, 12);
@@ -91,10 +91,10 @@ export function CommandSearch() {
     <div className="fixed inset-0 z-50 grid place-items-start justify-center bg-[var(--scrim)] pt-[14vh]" onClick={() => setOpen(false)}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex w-[min(600px,94vw)] flex-col overflow-hidden keel-glass rounded-xl"
+        className="flex w-[min(600px,94vw)] flex-col overflow-hidden keel-float rounded-xl"
       >
         <div className="flex items-center gap-3 border-b border-[var(--line)] px-4">
-        <Icon name="search" size={20} className="text-[var(--ink-muted)]" />
+        <Icon name="search" size={20} className="text-[var(--quiet)]" />
         <input
           ref={inputRef}
           value={q}
@@ -106,24 +106,24 @@ export function CommandSearch() {
           }}
           placeholder="Search clients, properties or a postcode…"
           style={{ outline: 'none' }}
-          className="min-w-0 flex-1 bg-transparent py-3.5 text-[18px] text-[var(--ink)]"
+          className="min-w-0 flex-1 bg-transparent py-3.5 text-[18px] text-[var(--text)]"
         />
         </div>
         <div className="max-h-[60vh] overflow-y-auto py-1">
           {postcode && <PostcodeCard l={postcode} />}
           {places.length > 0 && (
             <div className="border-b border-[var(--line)] px-4 py-2">
-              <div className="mb-1 text-[12px] font-medium text-[var(--ink-muted)]">Places</div>
+              <div className="mb-1 text-[12px] font-medium text-[var(--quiet)]">Places</div>
               {places.map((l) => (
                 <button key={l.district} onClick={() => setQ(l.district)} className="block w-full truncate py-1 text-left text-[15px] hover:underline">
-                  <strong className="font-mono text-[var(--ink)]">{l.district}</strong>
-                  <span className="text-[var(--ink-muted)]"> · {whereWords(l)}{l.area ? ` · ${l.area.brma}` : ''}</span>
+                  <strong className="tabular-nums text-[var(--text)]">{l.district}</strong>
+                  <span className="text-[var(--quiet)]">, {whereWords(l)}{l.area ? `, ${l.area.brma}` : ''}</span>
                 </button>
               ))}
             </div>
           )}
           {q && hits.length === 0 && !postcode && places.length === 0 && (
-            <div className="px-4 py-6 text-center text-[15px] text-[var(--ink-muted)]">No matches.</div>
+            <div className="px-4 py-6 text-center text-[15px] text-[var(--quiet)]">No matches.</div>
           )}
           {hits.map((hit, i) => (
             <button
@@ -131,19 +131,19 @@ export function CommandSearch() {
               onClick={() => go(hit)}
               onMouseEnter={() => setActive(i)}
               className="flex w-full items-center gap-3 px-4 py-2.5 text-left"
-              style={{ background: i === active ? 'var(--surface-2)' : 'transparent' }}
+              style={{ background: i === active ? 'var(--soft)' : 'transparent' }}
             >
               {hit.group === 'Clients' ? <Avatar name={hit.label} size={30} />
-                : <span className="grid h-[30px] w-[30px] place-items-center rounded bg-[var(--paper-2)] text-[var(--ink-muted)]"><Icon name="building" size={16} /></span>}
+                : <span className="grid h-[30px] w-[30px] place-items-center rounded bg-[var(--soft)] text-[var(--quiet)]"><Icon name="building" size={16} /></span>}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] text-[var(--ink)]">{hit.label}</span>
-                {hit.sub && <span className="block truncate font-mono text-[13px] text-[var(--ink-muted)]">{hit.sub}</span>}
+                <span className="block truncate text-[15px] text-[var(--text)]">{hit.label}</span>
+                {hit.sub && <span className="block truncate tabular-nums text-[13px] text-[var(--quiet)]">{hit.sub}</span>}
               </span>
             </button>
           ))}
           {!q && (
-            <div className="px-4 py-6 text-center text-[15px] text-[var(--ink-muted)]">
-              Type to search. <kbd className="rounded border border-[var(--line)] px-1 font-mono text-[13px]">Esc</kbd> to close.
+            <div className="px-4 py-6 text-center text-[15px] text-[var(--quiet)]">
+              Type to search. <kbd className="rounded border border-[var(--line)] px-1 text-[13px]">Esc</kbd> to close.
             </div>
           )}
         </div>
@@ -159,26 +159,26 @@ function PostcodeCard({ l }: { l: PostcodeLookup }) {
   const rates = l.area ? lhaTable().rates[l.area.brma] ?? [] : [];
   return (
     <div className="border-b border-[var(--line)] px-4 py-3">
-      <div className="flex items-center gap-2 text-[15px] text-[var(--ink)]">
-        <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded bg-[var(--accent-soft)] text-[var(--accent-ink)]"><Icon name="pin" size={16} /></span>
+      <div className="flex items-center gap-2 text-[15px] text-[var(--text)]">
+        <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded bg-[var(--soft)] text-[var(--text)]"><Icon name="pin" size={16} /></span>
         <span className="min-w-0">
-          <strong className="font-mono">{l.district}</strong>
-          <span className="text-[var(--ink-muted)]">{whereWords(l) ? ` · ${whereWords(l)}` : ''}</span>
+          <strong className="tabular-nums">{l.district}</strong>
+          <span className="text-[var(--quiet)]">{whereWords(l) ? `, ${whereWords(l)}` : ''}</span>
         </span>
       </div>
       {l.area ? (
         <div className="mt-2 pl-[38px]">
-          <div className="text-[15px] text-[var(--ink)]">
-            <strong>{l.area.brma}</strong> LHA <span className="text-[13px] text-[var(--ink-muted)]">({areaSource(l.area)})</span>
+          <div className="text-[15px] text-[var(--text)]">
+            <strong>{l.area.brma}</strong> LHA <span className="text-[13px] text-[var(--quiet)]">({areaSource(l.area)})</span>
           </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[13px] text-[var(--ink-muted)]">
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums text-[13px] text-[var(--quiet)]">
             {['Shared', '1 bed', '2 bed', '3 bed', '4 bed'].map((label, i) => (
-              <span key={label}>{label} <span className="text-[var(--ink)]">{rates[i] != null ? pounds(rates[i]) : '·'}</span></span>
+              <span key={label}>{label} <span className="text-[var(--text)]">{rates[i] != null ? pounds(rates[i]) : 'none'}</span></span>
             ))}
           </div>
         </div>
       ) : (
-        <div className="mt-1 pl-[38px] text-[13px] text-[var(--note-fg)]">LHA area not known for {l.district}. Check it on LHA Direct.</div>
+        <div className="mt-1 pl-[38px] text-[13px] keel-due">LHA area not known for {l.district}. Check it on LHA Direct.</div>
       )}
     </div>
   );

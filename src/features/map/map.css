@@ -1,12 +1,12 @@
-/* The property map: grey-blue OpenStreetMap tiles so the pins, in Keel's blue and gold, stand out. */
-.keel-map { background: var(--paper-2); border-radius: 2px; font-family: var(--font-body); z-index: 0; }
+/* The property map: grey-blue OpenStreetMap tiles so the pins stand out. */
+.keel-map { background: var(--soft); border-radius: 2px; font-family: var(--font-body); z-index: 0; }
 .keel-map.is-full { border-radius: 0; }
 .keel-map .leaflet-tile-pane { filter: grayscale(1) sepia(0.18) hue-rotate(180deg) saturate(0.7) brightness(1.04) contrast(0.9); }
 [data-theme='dark'] .keel-map .leaflet-tile-pane { filter: grayscale(1) invert(1) sepia(0.2) hue-rotate(180deg) brightness(0.75) contrast(0.9); }
-.keel-map .leaflet-control-attribution { background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink-muted); font-size: 11px; }
-.keel-map .leaflet-control-attribution a { color: var(--link); }
-.keel-map .leaflet-bar { border: 1px solid var(--line-strong); box-shadow: var(--shadow-card); border-radius: 2px; overflow: hidden; }
-.keel-map .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.keel-map .leaflet-control-attribution { background: color-mix(in srgb, var(--card) 85%, transparent); color: var(--quiet); font-size: 11px; }
+.keel-map .leaflet-control-attribution a { color: var(--action); }
+.keel-map .leaflet-bar { border: 1px solid var(--edge); border-radius: 2px; overflow: hidden; }
+.keel-map .leaflet-bar a { background: var(--card); color: var(--text); border-color: var(--line); }
 /* fingers need bigger buttons than a mouse */
 @media (pointer: coarse) {
   .keel-map .leaflet-bar a, .keel-map.leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }
@@ -17,11 +17,11 @@
 
 /* Pins (lib/mapPins.ts sets their sizes, so that no two overlap): a circle with a count, or a pill with one home's rent.
    Each is its provider's colour (--p), a circle of several is navy ringed with each one's share (--ring); only the one
-   picked is gold (lib/providerColours.ts) */
+   picked is black, or white in the dark (lib/providerColours.ts) */
 .keel-pin {
   display: grid; place-items: center; box-sizing: border-box; height: 44px; border-radius: 999px; white-space: nowrap;
   font: 700 15px/1 var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer;
-  background: var(--accent); color: var(--on-accent); border: 2px solid var(--surface);
+  background: var(--action); color: var(--on-action); border: 2px solid var(--card);
   box-shadow: 0 2px 6px rgba(11, 35, 66, 0.35);
 }
 .keel-pin.is-rent { height: 32px; font-size: 14px; }
@@ -33,15 +33,15 @@
 /* on the dark map a light edge lifts the deeper colours off it */
 [data-theme='dark'] .keel-pin.is-theirs, [data-theme='dark'] .keel-pin.is-mixed { border-color: #DCE6F5; }
 [data-theme='dark'] .keel-pin.is-selected.is-selected { border-color: #0A2342; }
-.keel-pin.is-selected { background: var(--gold); color: #0A2342; border-color: #0A2342; }
+.keel-pin.is-selected { background: var(--text); color: var(--page); border-color: var(--page); }
 .leaflet-marker-icon:focus-visible { outline: none; }
-.leaflet-marker-icon:focus-visible > span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.leaflet-marker-icon:focus-visible > span { outline: 3px solid var(--action); outline-offset: 2px; }
 
 /* London's boroughs: outlined, shaded by how many homes they have (four shades of the one blue), the number on each. Where a
    number sits is worked out in lib/boroughMap.ts from these sizes, so keep the two the same */
-.keel-patch { stroke: var(--accent); stroke-width: 1.25; stroke-opacity: 0.45; fill: var(--accent); fill-opacity: 0.03; cursor: pointer; transition: fill-opacity var(--dur-fast) var(--ease-out); }
+.keel-patch { stroke: var(--chart); stroke-width: 1.25; stroke-opacity: 0.45; fill: var(--chart); fill-opacity: 0.03; cursor: pointer; transition: fill-opacity var(--dur-fast) var(--ease-out); }
 /* shaded in the colour of the provider with the most homes there; plain when two are level, or nobody has any */
-.keel-patch.is-plain { stroke: var(--ink-muted); fill: var(--ink-muted); }
+.keel-patch.is-plain { stroke: var(--quiet); fill: var(--quiet); }
 .keel-patch.is-tinted { stroke: var(--shade); fill: var(--shade); }
 [data-theme='dark'] .keel-patch.is-tinted { stroke: color-mix(in oklab, var(--shade) 60%, #FFFFFF); fill: color-mix(in oklab, var(--shade) 60%, #FFFFFF); }
 .keel-patch.is-shade-1 { fill-opacity: 0.14; }
@@ -56,24 +56,24 @@
 .keel-patch.is-on, .keel-patch.is-on:hover { stroke-width: 3; stroke-opacity: 1; fill-opacity: 0.08; }
 .keel-patch:focus { outline: none; }
 .keel-number {
-  display: grid; justify-items: center; white-space: nowrap; cursor: pointer; color: var(--ink);
+  display: grid; justify-items: center; white-space: nowrap; cursor: pointer; color: var(--text);
   font: 700 15px/18px var(--font-body); font-variant-numeric: tabular-nums;
-  text-shadow: 0 0 2px var(--surface), 0 0 2px var(--surface), 0 0 3px var(--surface), 0 0 3px var(--surface);
+  text-shadow: 0 0 2px var(--card), 0 0 2px var(--card), 0 0 3px var(--card), 0 0 3px var(--card);
 }
 /* who the homes there are from, as a bar under the number */
 .keel-number:has(i) { line-height: 17px; }
-.keel-number i { display: block; height: 4px; border-radius: 2px; box-shadow: 0 0 0 1px var(--surface); }
+.keel-number i { display: block; height: 4px; border-radius: 2px; box-shadow: 0 0 0 1px var(--card); }
 .keel-number small { font: 600 11px/13px var(--font-body); }
 
 /* Housing officers: a square per council with how many officers; dark when someone there can be emailed */
 .keel-officer {
   display: grid; place-items: center; width: 32px; height: 32px; border-radius: 2px;
   font: 700 13px/1 var(--font-body); cursor: pointer;
-  background: var(--ink); color: var(--surface); border: 2px solid var(--surface);
+  background: var(--text); color: var(--card); border: 2px solid var(--card);
   box-shadow: 0 2px 6px rgba(11, 35, 66, 0.35);
 }
-.keel-officer.is-quiet { background: var(--surface); color: var(--ink-muted); border-color: var(--ink-muted); }
-.keel-officer.is-selected { outline: 3px solid var(--gold); outline-offset: 1px; transform: translate(-50%, -50%) scale(1.12); }
+.keel-officer.is-quiet { background: var(--card); color: var(--quiet); border-color: var(--quiet); }
+.keel-officer.is-selected { outline: 3px solid var(--text); outline-offset: 1px; transform: translate(-50%, -50%) scale(1.12); }
 
 /* A provider's office: a white sign edged in their colour, with their tag from about a borough across */
 .keel-office {
@@ -85,21 +85,21 @@
 .keel-office.is-named { height: 30px; }
 .keel-office b { font: 700 13px/1 var(--font-body); color: #0A2342; }
 .keel-office::after { content: ''; position: absolute; inset: -8px; }
-.keel-office.is-selected { outline: 3px solid var(--gold); outline-offset: 1px; }
+.keel-office.is-selected { outline: 3px solid var(--text); outline-offset: 1px; }
 
 /* You are here */
 .keel-me {
   display: block; width: 18px; height: 18px; border-radius: 999px;
-  background: var(--royal); border: 3px solid #FFFFFF; box-shadow: 0 0 0 6px rgba(29, 96, 217, 0.22), 0 1px 4px rgba(0, 0, 0, 0.3);
+  background: var(--action); border: 3px solid #FFFFFF; box-shadow: 0 0 0 6px color-mix(in srgb, var(--action) 24%, transparent), 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 /* A client's areas: the places they named, and the wider boroughs or regions */
-.keel-area { stroke: none; fill: var(--accent); }
+.keel-area { stroke: none; fill: var(--chart); }
 .keel-area-exact { fill-opacity: 0.22; }
 .keel-area-broad { fill-opacity: 0.08; }
 
 .keel-map .leaflet-tooltip {
-  background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
+  background: var(--card); color: var(--text); border: 1px solid var(--edge);
   box-shadow: var(--shadow-pop); border-radius: 2px; font-size: 13px; padding: 6px 8px;
 }
-.keel-map .leaflet-tooltip-top::before { border-top-color: var(--line-strong); }
+.keel-map .leaflet-tooltip-top::before { border-top-color: var(--edge); }

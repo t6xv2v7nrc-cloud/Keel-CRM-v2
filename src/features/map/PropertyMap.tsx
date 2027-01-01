@@ -126,8 +126,8 @@ const NO_OFFICES: Office[] = [];
 /** Homes on a map, placed by postcode. It opens on London, with each borough shaded and its number of homes on it when
  *  `boroughs` is given: a tap opens that borough. Homes close together on the screen are one circle with a count,
  *  which a tap zooms into (or lists, when they are at one address), and from about a borough across each home on its own
- *  shows its rent (lib/mapPins.ts). Each provider's homes are its own colour (lib/providerColours.ts); gold is only ever
- *  the one picked. Full screen and Near me for phones. */
+ *  shows its rent (lib/mapPins.ts). Each provider's homes are its own colour (lib/providerColours.ts); black (white in the dark) is
+ *  only ever the one picked. Full screen and Near me for phones. */
 export default function PropertyMap({ properties, focus = null, selected = null, onSelect, height = 480, officers = NO_OFFICERS, selectedCouncil = null, onSelectCouncil, boroughs,
   look, shade = null, offices = NO_OFFICES, selectedOffice = null, onSelectOffice, legend, sheet }: PropertyMapProps) {
   const el = useRef<HTMLDivElement>(null);
@@ -275,7 +275,7 @@ export default function PropertyMap({ properties, focus = null, selected = null,
       const [most, next] = whose?.get(s.name) ?? [];
       const hue = shade ?? (most && most.n > (next?.n ?? 0) ? most.hex : null);
       const poly = L.polygon(s.polygons, { className: `keel-patch${hue ? ' is-tinted' : whose ? ' is-plain' : ''} is-shade-${shaded ? shadeOf(n, max) : 0}${on ? ' is-on' : ''}` });
-      if (!touch && s.name !== picked) poly.bindTooltip(`<strong>${esc(s.name)}</strong> · ${n === 0 ? 'no homes' : `${n} ${n === 1 ? 'home' : 'homes'}`}`, { sticky: true, direction: 'top', offset: [0, -6] });
+      if (!touch && s.name !== picked) poly.bindTooltip(`<strong>${esc(s.name)}</strong>, ${n === 0 ? 'no homes' : `${n} ${n === 1 ? 'home' : 'homes'}`}`, { sticky: true, direction: 'top', offset: [0, -6] });
       poly.addTo(ly.boroughs);
       if (hue) (poly.getElement() as SVGElement | undefined)?.style.setProperty('--shade', hue);
       if (on) poly.bringToFront();
@@ -315,7 +315,7 @@ export default function PropertyMap({ properties, focus = null, selected = null,
       mk.addTo(to);
       mk.getElement()?.setAttribute('aria-label', label);
     };
-    const one = (p: Property) => `<div><strong>${esc(p.address_line)}</strong><br>${esc([p.property_type, rentShown(p), look ? look(p).name : null].filter(Boolean).join(' · '))}</div>`;
+    const one = (p: Property) => `<div><strong>${esc(p.address_line)}</strong><br>${esc([p.property_type, rentShown(p), look ? look(p).name : null].filter(Boolean).join(', '))}</div>`;
     const list = (pin: Pin<Property>) => {
       const lines = pin.homes.slice(0, 4).map(one);
       if (pin.homes.length > 4) lines.push(`<div>and ${pin.homes.length - 4} more</div>`);
@@ -375,12 +375,12 @@ export default function PropertyMap({ properties, focus = null, selected = null,
           `Offices of ${of}: zoom in`, ly.offices, () => {
             letGo();
             m.fitBounds(L.latLngBounds(here.map((h) => h.pt)), { maxZoom: 15, animate: !calm(), paddingTopLeft: [90, 124], paddingBottomRight: [90, foot() + 44] });
-          }, `<div><strong>${esc(of)}</strong> · their offices</div>`);
+          }, `<div><strong>${esc(of)}</strong>, their offices</div>`);
         continue;
       }
       add(unproject(at.x, at.y, zoom), `<span class="keel-office${named ? ' is-named' : ''}${o.provider.id === selectedOffice ? ' is-selected' : ''}" style="width:${box.w}px;--p:${o.look.hex}">${BUILDING}${named ? `<b>${esc(o.look.tag)}</b>` : ''}</span>`,
         `${o.look.name}: their office`, ly.offices, () => { select.current?.(null); selectCouncil.current?.(null); selectOffice.current?.(o.provider.id); },
-        `<div><strong>${esc(o.look.name)}</strong> · their office<br>${esc(o.address)}</div>`);
+        `<div><strong>${esc(o.look.name)}</strong>, their office<br>${esc(o.address)}</div>`);
     }
     let noRoom = 0;
     const squares = gather(officers.map((c) => ({ key: c.council, pt: pointOf(councilKey(c.council)), homes: [c] })).filter((x): x is { key: string; pt: [number, number]; homes: OfficerPlace[] } => !!x.pt), zoom, () => '');
@@ -399,7 +399,7 @@ export default function PropertyMap({ properties, focus = null, selected = null,
           selectOffice.current?.(null);
           if (sq.homes.length === 1) { selectCouncil.current?.(sq.homes[0].council); return; }
           m.setView(sq.pt, zoomFor(sq, m.getZoom(), m.getBoundsZoom(L.latLngBounds(sq.spots.map((s) => s.pt)), false, L.point(110, 130))));
-        }, `<div><strong>${esc(names)}</strong> · ${words}, ${can} can be emailed</div>`);
+        }, `<div><strong>${esc(names)}</strong>, ${words}, ${can} can be emailed</div>`);
     }
     setCrowded([shut ? `${shut} ${shut === 1 ? 'office' : 'offices'}` : null, noRoom ? `the officers at ${noRoom} more ${noRoom === 1 ? 'council' : 'councils'}` : null].filter(Boolean).join(' and ') || null);
   }, [pins, zoom, selected, officers, selectedCouncil, offices, selectedOffice, look, boroughs?.shares, version, touch, counts, byBorough, picked, outlines]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -491,10 +491,10 @@ export default function PropertyMap({ properties, focus = null, selected = null,
     : meStatus === 'finding' ? 'Finding where you are…'
     : meStatus === 'denied' ? 'Keel could not get your location. Allow location for Keel in your browser or phone settings.'
     : null;
-  const ctl = 'grid h-11 w-11 place-items-center rounded-lg border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:border-[var(--accent)]';
+  const ctl = 'grid h-11 w-11 place-items-center rounded-lg border border-[var(--edge)] bg-[var(--card)] text-[var(--text)] hover:border-[var(--action)]';
 
   return (
-    <div className={full ? 'fixed inset-0 z-[950] bg-[var(--paper)] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]' : 'relative'}>
+    <div className={full ? 'fixed inset-0 z-[950] bg-[var(--page)] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]' : 'relative'}>
       <div className="relative h-full">
         <div ref={el} className={`keel-map w-full${full ? ' is-full' : ''}`} style={{ height: full ? '100%' : height }} role="region" aria-label="Map of properties" />
         <div className="absolute right-2.5 top-2.5 z-[600] flex flex-col gap-2">
@@ -509,12 +509,12 @@ export default function PropertyMap({ properties, focus = null, selected = null,
         <div className="pointer-events-none absolute left-[62px] right-[62px] top-2.5 z-[600] flex flex-col items-center gap-1.5">
           {(beyond > 0 || away || picked) && (
             <button type="button" onClick={away || picked ? toLondon : toAll} title={away || picked ? 'Show London again' : 'Zoom out to every home'}
-              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded border border-[var(--line-strong)] bg-[var(--surface)] px-3.5 text-[14px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] hover:border-[var(--accent)]">
+              className="pointer-events-auto inline-flex min-h-11 items-center gap-1.5 rounded border border-[var(--edge)] bg-[var(--card)] px-3.5 text-[14px] font-medium text-[var(--text)] hover:border-[var(--action)]">
               {away || picked ? 'Back to London' : <><strong>{beyond}</strong> outside London</>}
             </button>
           )}
           {(note || crowded) && (
-            <div className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-center text-[13px] text-[var(--ink-muted)] shadow-[var(--shadow-card)]">
+            <div className="rounded-md border border-[var(--line)] bg-[var(--card)] px-2.5 py-1.5 text-center text-[13px] text-[var(--quiet)]">
               {note ?? `Zoom in for ${crowded}`}
             </div>
           )}
@@ -524,7 +524,7 @@ export default function PropertyMap({ properties, focus = null, selected = null,
           <div ref={legendBox} className={`pointer-events-none absolute inset-x-2 bottom-6 z-[600] flex-wrap items-end gap-1.5 ${shown ? 'hidden sm:flex sm:left-[402px]' : 'flex'}`}>{legend}</div>
         )}
         {shown && (
-          <div ref={sheetBox} className={`keel-panel keel-rise absolute inset-x-2 bottom-2 z-[700] overflow-y-auto overscroll-contain keel-glass rounded-xl sm:bottom-2.5 sm:left-2.5 sm:right-auto sm:w-[380px] sm:max-h-[calc(100%-6.5rem)] ${picked && !selected ? 'max-h-[44%]' : 'max-h-[62%]'}`}>
+          <div ref={sheetBox} className={`keel-rise absolute inset-x-2 bottom-2 z-[700] overflow-y-auto overscroll-contain keel-float rounded-xl sm:bottom-2.5 sm:left-2.5 sm:right-auto sm:w-[380px] sm:max-h-[calc(100%-6.5rem)] ${picked && !selected ? 'max-h-[44%]' : 'max-h-[62%]'}`}>
             {shown}
           </div>
         )}
