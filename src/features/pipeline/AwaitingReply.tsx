@@ -75,7 +75,7 @@ export function AwaitingReply({ applicants, contacts }: { applicants: Applicant[
                 <Link to={`/applicants/${a.id}#notes`} className="block truncate text-[15px] font-medium text-[var(--text)] hover:underline pointer-coarse:-my-2 pointer-coarse:py-2.5">{a.full_name}</Link>
                 <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-[var(--quiet)]">
                   <span className={`inline-flex items-center gap-1 ${tab === 'overdue' ? 'keel-late' : ''}`}><Icon name={tab === 'overdue' ? 'alert' : 'clock'} size={12} />{waitWords(w)}</span>
-                  <span>· {owner}</span>
+                  <span>{owner}</span>
                 </span>
               </span>
               <span className="flex gap-1.5">

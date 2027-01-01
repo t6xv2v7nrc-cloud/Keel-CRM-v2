@@ -103,7 +103,7 @@ export function ProfileCard({ applicant: a }: { applicant: Applicant }) {
                 p.benefits.cap === 'capped' ? 'benefit cap applies' : p.benefits.cap === 'exempt' ? `exempt from the benefit cap${p.benefits.capWhy ? ` (${p.benefits.capWhy})` : ''}` : p.benefits.cap === 'not_capped' ? 'not capped' : null].filter(Boolean).join(', ')} />
             <Fact label="Wants" known={{ value: 1, how: 'read' }} hideSource
               value={[p.wants.beds, p.wants.areas.length ? p.wants.areas.slice(0, 4).join(', ') : p.wants.anywhere ? 'anywhere' : null,
-                p.wants.selfContained ? 'nothing shared' : null, p.wants.stepFree ? 'step-free' : null].filter(Boolean).join(' · ') || null} />
+                p.wants.selfContained ? 'nothing shared' : null, p.wants.stepFree ? 'step-free' : null].filter(Boolean).join(', ') || null} />
             <Fact label="Council" known={{ value: 1, how: 'recorded' }} hideSource
               value={[p.council.name ?? 'Not known', p.council.route === 'housing officer' ? 'via a housing officer' : null].filter(Boolean).join(', ')}
               extra={p.council.incentive ?? undefined} />
@@ -158,7 +158,7 @@ function Fact<T>({ label, known, value, extra, hideSource = false }: { label: st
       <dt className="text-[12px] font-semibold text-[var(--quiet)]">{label}</dt>
       <dd className="m-0 text-[15px] text-[var(--text)]">
         {value ?? <span className="text-[var(--quiet)]">Not known</span>}
-        {extra && <span className="text-[13px] text-[var(--quiet)]"> · {extra}</span>}
+        {extra && <span className="text-[13px] text-[var(--quiet)]">, {extra}</span>}
         {!hideSource && value && known.how !== 'recorded' && (
           <span className="text-[12px] text-[var(--quiet)]" title={known.why}> ({SOURCE_WORDS[known.how]}{known.why ? `: ${known.why}` : ''})</span>
         )}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ROW_LINK } from '../properties/ShareLinks';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, PageHelp, Icon, useToast } from '../../components/ui';
@@ -20,7 +21,7 @@ interface OpenDetail { property: Property; clientIds?: string[] }
 const EVENT = 'keel:request';
 
 /** Open the request sheet for a property, optionally with clients already picked. */
-const openRequest = (detail: OpenDetail) => window.dispatchEvent(new CustomEvent<OpenDetail>(EVENT, { detail }));
+export const openRequest = (detail: OpenDetail) => window.dispatchEvent(new CustomEvent<OpenDetail>(EVENT, { detail }));
 
 /** Mounted once in the app shell. */
 export function RequestSheetHost() {
@@ -41,21 +42,19 @@ export function RequestButton({ property, client, compact = false }: { property:
   const title = client ? `Request for ${firstNameOf(client)}: availability, a viewing or their details` : 'Ask the provider: availability, a viewing or client details';
   return (
     <button type="button" onClick={() => openRequest({ property, clientIds: client ? [client.id] : undefined })} title={title} aria-label={title}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--edge)] text-[13px] font-medium text-[var(--text)] transition-colors hover:border-[var(--action)] hover:bg-[var(--soft)] ${
-        compact ? 'h-8 px-2' : 'min-h-[36px] px-3'}`}>
-      <Icon name="send" size={15} />
-      <span className={compact ? 'hidden sm:inline' : ''}>{client && !compact ? `Request for ${firstNameOf(client)}` : 'Request'}</span>
+      className={compact ? ROW_LINK : 'inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3.5 text-[15px] font-semibold text-[var(--action)] transition-colors hover:border-[var(--action)]'}>
+      <Icon name="send" size={15} />{client && !compact ? `Request for ${firstNameOf(client)}` : 'Request'}
     </button>
   );
 }
 
-/** "Viewing requested · ZUB · 2h ago" */
+/** "Viewing requested from ZUB, 2h ago" */
 export function RequestChip({ request, providers }: { request: ProviderRequest; providers: Provider[] }) {
   const tag = providers.find((p) => p.id === request.provider_id)?.tag ?? 'provider';
   const due = request.follow_up_at && new Date(request.follow_up_at) <= new Date();
   return (
     <span className={`text-[13px] ${due ? 'keel-late' : 'text-[var(--quiet)]'}`} title={`${request.property_address}${due ? '. Late to chase' : ''}`}>
-      {REQUEST_LABEL[request.type].done} · {tag} · {timeAgo(request.sent_at)}{due ? ', late to chase' : ''}
+      {REQUEST_LABEL[request.type].done}, {tag}, {timeAgo(request.sent_at)}{due ? ', late to chase' : ''}
     </span>
   );
 }
@@ -145,7 +144,7 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
             <div className="truncate text-[14px] text-[var(--quiet)]">{property.address_line}</div>
             {provider && (
               <div className="mt-1 text-[13px] text-[var(--text)]">
-                To <strong>{provider.tag}</strong>{provider.contact_first_name ? ` · ${provider.contact_first_name}` : ''}{provider.name !== provider.tag ? ` (${provider.name})` : ''}
+                To <strong>{provider.tag}</strong>{provider.contact_first_name ? `, ${provider.contact_first_name}` : ''}{provider.name !== provider.tag ? ` (${provider.name})` : ''}
               </div>
             )}
           </div>

@@ -177,7 +177,7 @@ function DotTip({ dot, width }: { dot: Dot; width: number }) {
     <div aria-hidden className="pointer-events-none absolute z-10 w-max max-w-[220px] -translate-x-1/2 rounded border border-[var(--edge)] bg-[var(--card)] px-3 py-1.5 text-[13px] text-[var(--text)] shadow-[var(--shadow-pop)]"
       style={{ left: Math.min(Math.max(dot.x, 112), Math.max(112, width - 112)), top: under ? dot.y + 14 : dot.y - 14, transform: `translate(-50%, ${under ? '0' : '-100%'})` }}>
       <strong className="block font-semibold">{a.full_name.trim().split(/\s+/)[0] || 'No name'}</strong>
-      <span className="text-[var(--quiet)]">{[shortTier(effectiveTier(a)), dot.p.quiet.words, dot.p.late ? 'something is late' : null].filter(Boolean).join(' · ')}</span>
+      <span className="text-[var(--quiet)]">{[shortTier(effectiveTier(a)), dot.p.quiet.words, dot.p.late ? 'something is late' : null].filter(Boolean).join(', ')}</span>
     </div>
   );
 }

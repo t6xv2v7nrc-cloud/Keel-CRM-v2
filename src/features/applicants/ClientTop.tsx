@@ -60,7 +60,7 @@ export function ClientHeader({ applicant }: { applicant: Applicant }) {
           <NeedsBadge applicant={applicant} contact={lastContact} />
           {isUrgent(applicant) && <UrgentChip reason={URGENCY_LABEL[applicant.urgency ?? '']} showReason />}
           {isFresh(applicant) && <NewBadge />}
-          <span>{words.map(([key, node], i) => <Fragment key={key}>{i > 0 && ' · '}{node}</Fragment>)}</span>
+          <span>{words.map(([key, node], i) => <Fragment key={key}>{i > 0 && ', '}{node}</Fragment>)}</span>
         </div>
       )} />
   );

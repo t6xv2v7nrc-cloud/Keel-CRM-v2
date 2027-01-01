@@ -36,11 +36,11 @@ export function Backups<T>({ load, stopsOf, idOf, what, sub, start = [], startOp
   return (
     <section>
       <button type="button" onClick={() => setOpened(!open)} aria-expanded={open} className="flex min-h-[44px] w-full items-center gap-2 py-2 text-left">
-        <Icon name="chevronDown" size={16} className={`shrink-0 text-[var(--quiet)] transition-transform ${open ? '' : '-rotate-90'}`} />
-        <span className="min-w-0 flex-1 text-[14px]">
-          <span className="font-medium text-[var(--text)]">{what === 'homes' ? 'Back-up homes' : 'Back-up clients'}</span>
+        <span className="min-w-0 text-[14.5px]">
+          <span className="font-semibold text-[var(--action)]">{what === 'homes' ? 'Back-up homes' : 'Back-up clients'}</span>
           {sub && <span className="text-[var(--quiet)]">, {sub}</span>}
         </span>
+        <Icon name="chevronDown" size={17} strokeWidth={2.2} className={`shrink-0 text-[var(--action)] transition-transform ${open ? '' : '-rotate-90'}`} />
       </button>
       {open && (
         <div className="flex flex-col gap-3 pb-1">

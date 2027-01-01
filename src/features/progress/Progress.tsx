@@ -185,7 +185,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
             {showGone && (
               <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-[var(--quiet)]">
                 {gone.map((d) => (
-                  <li key={d.id}><span className="text-[var(--text)]">{d.address}</span> · {d.fell_through_reason ?? 'no reason given'} · {timeAgo(d.updated_at)}</li>
+                  <li key={d.id}><span className="text-[var(--text)]">{d.address}</span>, {d.fell_through_reason ?? 'no reason given'}, {timeAgo(d.updated_at)}</li>
                 ))}
               </ul>
             )}
@@ -218,7 +218,7 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
         setPicked(null);
         toast([`${short(deal.address)}: ${extra.outcome === 'no_show' ? 'did not turn up' : DEAL_LABEL[to]}`, r.stage ? `${first(applicant.full_name)} is now at ${STAGE_NAME[r.stage]}` : null,
           r.step ? `Next step: ${r.step}` : null, r.fee ? `${r.fee} added to Finances` : null,
-          to === 'moved_in' ? 'Finish the sign-up on Finances' : null].filter(Boolean).join(' · '), 'success');
+          to === 'moved_in' ? 'Finish the sign-up on Finances' : null].filter(Boolean).join(', '), 'success');
         // moved in: the client's Finances card opens on the sign-up step (partner, incentive, split, who invoices)
         if (to === 'moved_in') openCard(clientFold('finances'));
       },
@@ -253,8 +253,8 @@ function DealRow({ applicant, deal, all, property }: { applicant: Applicant; dea
           <div className="text-[15px] font-medium text-[var(--text)]">{deal.address}</div>
           <div className="text-[13px] text-[var(--quiet)]">
             <span className={deal.status === 'viewing' || deal.status === 'offered' || deal.status === 'accepted' ? 'font-semibold text-[var(--good)]' : ''}>{dealWords(deal)}</span>
-            {' · '}added {timeAgo(deal.created_at)}{who ? ` by ${who}` : ''}
-            {property && property.status !== 'void' && ` · property ${property.status === 'under_offer' ? 'under offer' : property.status}`}
+            {', '}added {timeAgo(deal.created_at)}{who ? ` by ${who}` : ''}
+            {property && property.status !== 'void' && `, property ${property.status === 'under_offer' ? 'under offer' : property.status}`}
           </div>
         </div>
         {deal.status === 'viewing' && <ReminderLink applicant={applicant} deal={deal} label />}

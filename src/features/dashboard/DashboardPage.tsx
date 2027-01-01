@@ -117,7 +117,7 @@ function Home() {
   return (
     <div className="keel-wide flex flex-col gap-7">
       <PageHeader title="Home" help="home" tip="home"
-        sub={<>{longDay(new Date())}{urgent > 0 && <> · <Link to="/pipeline?urgency=urgent" className="font-semibold text-[var(--action)] hover:underline">{urgent} urgent</Link></>}</>}>
+        sub={<>{longDay(new Date())}{urgent > 0 && <>, <Link to="/pipeline?urgency=urgent" className="font-semibold text-[var(--action)] hover:underline">{urgent} urgent</Link></>}</>}>
         {machine.queue.length > 0 && <span className="hidden md:block">{paste(false)}</span>}
       </PageHeader>
       <Help topic="counts" />
@@ -229,7 +229,7 @@ function Home() {
                   <Icon name={activityIcon(act)} size={18} className="text-[var(--quiet)]" />
                   <div className="min-w-0">
                     <div className="truncate text-[15px] text-[var(--text)]">{name && (act.kind === 'call' || act.kind === 'whatsapp') ? `${name}: ${act.body}` : act.kind === OK_KIND ? okWords(act.body) : act.body}</div>
-                    <div className="text-[13px] text-[var(--quiet)]">{timeAgo(act.created_at)}{people.whoOf(act.actor) ? ` · by ${people.whoOf(act.actor)}` : ''}</div>
+                    <div className="text-[13px] text-[var(--quiet)]">{timeAgo(act.created_at)}{people.whoOf(act.actor) ? `, by ${people.whoOf(act.actor)}` : ''}</div>
                   </div>
                 </>
               );

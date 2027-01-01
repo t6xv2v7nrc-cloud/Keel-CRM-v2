@@ -166,7 +166,7 @@ export const HELP = {
       'When nothing fits, Keel lists the homes with one thing in the way and what to ask about each: how much over their LHA, who is moving in, whether they would live there. Fill in the answer and it looks again.',
       'The list is in this order: what they can afford; homes with the size recorded, when they asked for one; for someone who cannot do stairs, those known to be ground floor or with a lift; nearest to who or what they must live near (else their areas, then the nearest council to them); self-contained, then en-suite, then rooms; exempt housing association places first for clients on PIP or ESA; with photos or video; then the most room under their LHA.',
       'Strong: area, size and rent all fit. Good: a solid fit, perhaps in the borough next door. Possible: a looser fit, such as a different area or no area given, so check with the client.',
-      'Anything to check shows in amber; red means check before sending, such as a property nobody has confirmed is still free in the last 7 days. Hover over a property for every reason.',
+      'Anything to check is written under the home. Red means check before sending, such as a home nobody has confirmed is still free in the last 7 days. Tap the chance to see why.',
       'Send the best on WhatsApp sends only the best 1 to 3, never the whole list, each with its rent against their LHA, the kitchen, the floor and lift, the bills and a photo link. A tick shows what has already been sent, and by whom.',
       'For a client a housing officer referred, Send to (the officer) puts the same few in one WhatsApp to the officer, with the LHA the client is paid in each area and why each fits, asking whether to book viewings. Anything marked not ready is left out, and nothing goes to an officer who has left. It goes on the client\'s timeline and each property is tracked as sent.',
     ],
@@ -322,7 +322,7 @@ export const HELP = {
     title: 'Properties',
     body: [
       'Paste a list of available properties (a WhatsApp message, an email or rows from a spreadsheet). Keel reads each one and matches it to your clients.',
-      'Lists are saved to the account, so you both see them on every device. Mark a property as let when it goes, or purge old lists under Saved lists.',
+      'Lists are saved to the account, so you both see them on every device. Mark a property as let when it goes, or delete old lists under Tools, Saved lists.',
       'Each property shows the best few clients it fits within their LHA. Anyone it is over the LHA for (shown only with Show over LHA) waits under Show all, after everyone else. Back-up clients, under the list, holds everyone the rules hold back: tap a rule to let it go and see them, each with what is in the way.',
       'Type, under what to show, picks out rooms, en-suite studios, studios or a number of bedrooms. Tap more than one to see them together (Studio and 1 bed, say); Any type shows them all again. The number on each is how many are in the list you are showing. Not stated is a property whose type or bedrooms were never written down: Edit it to say.',
     ],
@@ -407,7 +407,7 @@ export const HELP = {
       'Women only: a client who needs a women-only place is only offered these; anyone else offered one sees "Women only: check it suits them".',
       'Photos or video in hand: places with them go first on a client\'s list, and the link goes in the WhatsApp message. Without them a match says "No photos or video: get them before sending". They never stop a property being sent.',
       'The landlord\'s rules: the ages they take and the benefits they accept (none ticked means anyone). A client outside them is not offered it; where their age or benefits are not known it says to check.',
-      'Confirmed available, on the property\'s card, says the provider has just told you it is still free. After 7 days without one, every match on it says in red to check it is still available.',
+      'Mark as still free, on the home\'s card, says the provider has just told you it is still free. After 7 days without one, every match on it says in red to check it is still available.',
     ],
   },
   homeNeeds: {
@@ -485,7 +485,7 @@ export const HELP = {
     body: [
       'Each property shows its BRMA, the monthly LHA rate for its size, and the gap: the rent minus that rate. An HMO room is measured against the shared rate; an HMO studio is a studio, so the 1 bed rate.',
       'Red: the rent is at least £1 above LHA, so a client on benefits would have a shortfall to make up. It shows in red everywhere; clients only see it as a back-up, or with Show over LHA on.',
-      'Every property is ready to send as standard: the suppliers make sure their safety checks are done. Mark not ready holds one back, with your reason, until you mark it ready again.',
+      'Every property is ready to send as standard: the suppliers make sure their safety checks are done. Mark not ready, under More on the home, holds one back with your reason until you mark it ready again.',
       'Amber: a property outside Greater London (not offered to London councils by default), or safety papers you recorded that have run out or an EPC below E (worth a word with the supplier). Amber is a warning, not a stop.',
       'Grey: marked not ready by hand, the only thing that stops a property going out. Red (at least £1 over LHA) can still be sent from the Mailer, marked red; clients are only offered it with Show over LHA on.',
       'Papers and photos are optional: fill them in with Edit on the property card, under Letting details and safety papers, and the Mailer prints their dates. Who it suits: UC 35 plus, SAR-exempt, under 35 standard, couples, families. Every change goes on the property\'s history.',
@@ -686,7 +686,7 @@ export const HELP = {
       'The same rules as a client\'s Suitable properties decide who can be offered it (their LHA, their area, the kind of place). Clients whose council pays an incentive come first, looser fits last; each line says why they fit and what Keel could expect.',
       'A client referred more than 60 days ago (Team settings, Old referrals) sits below newer ones, marked with how many days old, unless they are a Good or Strong match. An old referral also lowers the chance it ends in a placement.',
       'Strong: area, size and rent all fit. Good: a solid fit, perhaps in the borough next door. Possible: a looser fit, so check with the client first.',
-      'Anything to check shows in amber. Hover over a client for every reason.',
+      'Anything to check is written under the client. Tap the chance to see why.',
       'Properties over the premium rent in Team settings are always offered to clients on PIP or in full-time work.',
       'A client on UC alone (no PIP or LCWRA, not working) is never matched above the limit in Team settings, £1,100 as standard: they cannot afford it.',
     ],
@@ -730,7 +730,7 @@ export const HELP = {
     title: 'On the website',
     body: [
       'How many homes keellettings.com is showing now. It shows an available home only when it is ready to send, has a borough and its supplier has confirmed it in the last 30 days, so homes nobody has checked drop off by themselves.',
-      'Open the card to see why the others are not there. Confirming a home (Still available? above, or Confirmed available on its card) puts it back.',
+      'Open the card to see why the others are not there. Confirming a home (Still available? above, or Mark as still free on its card) puts it back.',
       'The website is given the type, area, rent and bills only: never the address, the supplier, notes or anything about a client.',
     ],
   },

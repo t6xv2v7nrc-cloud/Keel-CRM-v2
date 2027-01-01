@@ -196,7 +196,7 @@ export function Classic({
             const benefits = benefitsOf(a);
             const pr = progressOf(a);
             const req = openRequestOf.get(a.id);
-            const needs = [household ? TYPE_SHORT[household] : null, a.budget_pcm ? `${money(a.budget_pcm)} budget` : null].filter(Boolean).join(' · ');
+            const needs = [household ? TYPE_SHORT[household] : null, a.budget_pcm ? `${money(a.budget_pcm)} budget` : null].filter(Boolean).join(', ');
             // a label above the starred clients, and above everyone else once they end
             const label = starredShown > 0 && starredShown < rows.length && (i === 0 || i === starredShown)
               ? (i === 0 ? `Starred (${starredShown})` : 'Everyone else') : null;
@@ -278,7 +278,7 @@ export function Classic({
                 {/* Looking for */}
                 <div className="min-w-0 pl-[46px] text-[14px] md:pl-0">
                   <div className="text-[var(--text)]">
-                    {[needs, benefits.map((b) => b.label).join(', ')].filter(Boolean).join(' · ') || <span className="text-[var(--quiet)]">Type and benefits not known</span>}
+                    {[needs, benefits.map((b) => b.label).join(', ')].filter(Boolean).join(', ') || <span className="text-[var(--quiet)]">Type and benefits not known</span>}
                   </div>
                   <div className="mt-0.5 line-clamp-2 text-[13px] text-[var(--quiet)]" title={areaOf(a) || undefined}>
                     {areaOf(a) || 'Area not given'}

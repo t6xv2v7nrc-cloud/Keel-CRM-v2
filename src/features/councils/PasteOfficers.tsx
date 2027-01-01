@@ -165,7 +165,7 @@ function PastedRow({ o, on, onPick, editing, onEdit, onChange }: {
             {o.email && <span className="break-all">{o.email}</span>}
             {o.phone && <span className="tabular-nums">{o.phone}</span>}
           </div>
-          {warn.length > 0 && <div className="keel-due text-[12px]">{warn.join(' · ')}</div>}
+          {warn.length > 0 && <div className="keel-due text-[12px]">{warn.join(', ')}</div>}
         </div>
         {!o.existing && o.ok && <button type="button" onClick={onEdit} aria-expanded={editing} className="shrink-0 rounded-md px-2 py-1 text-[13px] font-medium text-[var(--action)] hover:bg-[var(--soft)]">{editing ? 'Done' : 'Edit'}</button>}
       </div>

@@ -156,7 +156,7 @@ export function Notifications() {
                       <span className="min-w-0 flex-1">
                         <span className={`block text-[14px] leading-snug text-[var(--text)] ${isNew ? 'font-semibold' : 'font-medium'}`}>{n.title}</span>
                         {n.detail && <span className="mt-0.5 block text-[13px] leading-snug text-[var(--quiet)] [overflow-wrap:anywhere]">{n.detail}</span>}
-                        <span className="mt-0.5 block text-[12px] text-[var(--quiet)]">{n.urgent ? 'Needs you soon · ' : ''}{timeAgo(n.at)}</span>
+                        <span className="mt-0.5 block text-[12px] text-[var(--quiet)]">{n.urgent ? 'Needs you soon, ' : ''}{timeAgo(n.at)}</span>
                       </span>
                       {isNew && <span aria-label="New" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--action)]" />}
                     </button>

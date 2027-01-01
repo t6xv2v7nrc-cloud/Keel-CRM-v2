@@ -38,7 +38,7 @@ export function OutreachRow({ applicant: a }: { applicant: Applicant }) {
     <div className="flex flex-col gap-1.5 rounded-md bg-[var(--soft)] px-3 py-2">
       <div className="text-[14px] text-[var(--text)]">
         <span className="font-medium">WhatsApp outreach:</span> {st ? st.words : `not messaged from Keel yet`}
-        {lostOn && <span className="text-[var(--quiet)]"> · moves to Lost on {shortDate(lostOn)} unless {first} answers</span>}
+        {lostOn && <span className="text-[var(--quiet)]">, moves to Lost on {shortDate(lostOn)} unless {first} answers</span>}
       </div>
       <div role="group" aria-label="What came of messaging them" className="flex flex-wrap gap-1.5">
         {OUTREACH_STATUSES.map((s) => {
@@ -75,7 +75,7 @@ export function OutreachPaste({ applicants, onClose }: { applicants: Applicant[]
   }, [applicants]);
   if (!applicants.some(hasOutreach)) return null;
   const sub = [counts.no_reply ? `${counts.no_reply} no reply` : null, counts.not_on_whatsapp ? `${counts.not_on_whatsapp} not on WhatsApp` : null,
-    counts.ai_locked ? `${counts.ai_locked} AI locked` : null].filter(Boolean).join(' · ') || 'Mark who replied, who did not, and who is not on WhatsApp';
+    counts.ai_locked ? `${counts.ai_locked} AI locked` : null].filter(Boolean).join(', ') || 'Mark who replied, who did not, and who is not on WhatsApp';
   const names = read.matched.map((id) => applicants.find((a) => a.id === id)?.full_name ?? '').filter(Boolean);
   const go = () => set.mutate({ ids: read.matched, status }, {
     onSuccess: (n) => { toast(`${n} ${n === 1 ? 'client' : 'clients'} marked ${OUTREACH_WORDS[status].toLowerCase()}`, 'success'); setText(''); },

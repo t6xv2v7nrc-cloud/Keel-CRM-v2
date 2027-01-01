@@ -5,6 +5,7 @@ import { clockTime, shortDate, timeAgo } from '../../lib/format';
 import { clientMessage, firstName, propertiesText, waLink, waNumber } from '../../lib/whatsapp';
 import type { PropertyForMessage } from '../../lib/whatsapp';
 import type { Applicant } from '../../lib/types';
+import { ROW_LINK } from './ShareLinks';
 import { askTheFloor, lhaFitOf } from '../../lib/matchRules';
 
 /**
@@ -43,10 +44,9 @@ export function WhatsAppLink({ to, properties: all, label, icon = false }: {
         track.mutate({ applicantId: to.id, properties, status: 'sent', quiet: true });
       }}
       className={icon
-        ? 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--line)] px-2 text-[13px] font-medium text-[var(--action)] transition-colors hover:border-[var(--action)] hover:bg-[var(--soft)]'
-        : 'inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--edge)] px-3 text-[13px] font-medium text-[var(--action)] transition-colors hover:border-[var(--action)] hover:bg-[var(--soft)]'}>
-      <Icon name={to ? 'chat' : 'share'} size={16} />
-      {icon ? <span className="hidden sm:inline">{text_}</span> : text_}
+        ? ROW_LINK
+        : 'inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3.5 text-[15px] font-semibold text-[var(--action)] transition-colors hover:border-[var(--action)]'}>
+      <Icon name={to ? 'chat' : 'share'} size={16} />{text_}
     </a>
   );
 }
@@ -57,7 +57,7 @@ export function SentTag({ sent }: { sent: SentOnWhatsApp | undefined }) {
   if (!sent) return null;
   const who = whoOf(sent.actor);
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[12px] text-[var(--good)]" title={`Sent on WhatsApp ${shortDate(sent.at)}, ${clockTime(sent.at)}`}>
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-medium text-[var(--good)]" title={`Sent on WhatsApp ${shortDate(sent.at)}, ${clockTime(sent.at)}`}>
       <Icon name="check" size={12} strokeWidth={2.4} /> Sent {timeAgo(sent.at)}{who ? ` by ${who}` : ''}
     </span>
   );

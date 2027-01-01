@@ -190,7 +190,7 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
         <Field label="Keel's share of the incentive (%)" hint={!pctOk ? 'A number from 0 to 100'
           : pct === null ? undefined
           : [amount != null ? `Keel ${money(Math.round(amount * pct) / 100)} of ${money(amount)}` : null,
-            partnerName && theirPct != null ? `${partnerName} ${theirPct}%${amount != null ? `, ${money(Math.round(amount * theirPct) / 100)}` : ''}` : null].filter(Boolean).join(' · ') || undefined}>
+            partnerName && theirPct != null ? `${partnerName} ${theirPct}%${amount != null ? `, ${money(Math.round(amount * theirPct) / 100)}` : ''}` : null].filter(Boolean).join(', ') || undefined}>
           <input inputMode="decimal" value={f.keel_share_pct} onChange={(e) => set('keel_share_pct', e.target.value)} placeholder="e.g. 50" className={`${box} tabular-nums`} />
         </Field>
         <Field label="Renters' Rights information sheet given">

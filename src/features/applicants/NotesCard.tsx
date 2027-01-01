@@ -93,7 +93,7 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
                   <div className="min-w-0 flex-1">
                     <div className="whitespace-pre-wrap break-words text-[15px] text-[var(--text)]">{n.text}</div>
                     <div className="mt-0.5 text-[13px] text-[var(--quiet)]">
-                      {[n.channel === 'note' ? 'Note' : CHANNEL_LABEL[n.channel], `${shortDay(a.created_at)}, ${clockTime(a.created_at)}`, who ? `by ${who}` : null].filter(Boolean).join(' · ')}
+                      {[n.channel === 'note' ? 'Note' : CHANNEL_LABEL[n.channel], `${shortDay(a.created_at)}, ${clockTime(a.created_at)}`, who ? `by ${who}` : null].filter(Boolean).join(', ')}
                     </div>
                   </div>
                 </li>

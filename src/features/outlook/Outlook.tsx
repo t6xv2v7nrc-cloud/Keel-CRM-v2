@@ -300,7 +300,7 @@ export function OutlookImport() {
                       {f.name ?? f.address}{f.council ? <span className="text-[var(--quiet)]">, {f.council}</span> : null}
                       <span className="block break-all text-[12px] text-[var(--quiet)]">{f.address}</span>
                       <span className="block text-[12px] text-[var(--quiet)]">
-                        {[f.sent ? `you emailed ${f.sent}` : null, f.received ? `they emailed ${f.received}` : null].filter(Boolean).join(', ')}{f.last ? ` · last ${shortDate(f.last)}` : ''}
+                        {[f.sent ? `you emailed ${f.sent}` : null, f.received ? `they emailed ${f.received}` : null].filter(Boolean).join(', ')}{f.last ? `, last ${shortDate(f.last)}` : ''}
                       </span>
                     </span>
                   </label>

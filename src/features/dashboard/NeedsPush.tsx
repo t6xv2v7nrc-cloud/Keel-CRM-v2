@@ -75,7 +75,7 @@ export function NeedsPush({ applicants }: { applicants: Applicant[] }) {
                     <span className="flex items-baseline gap-2"><span className="truncate text-[15px] font-medium text-[var(--text)]">{r.applicant.full_name}</span>
                       <span className="ml-auto shrink-0 text-[12px] text-[var(--quiet)]">{r.applicant.assigned_to ? people.whoOf(r.applicant.assigned_to) === 'you' ? 'yours' : people.nameOf(r.applicant.assigned_to) : 'nobody\'s'}</span></span>
                     <span className="block text-[14px] text-[var(--action)]">{r.action.words}</span>
-                    <span className="block text-[13px] text-[var(--quiet)]">{r.reasons.map((x) => x.words).join(' · ')}</span>
+                    <span className="block text-[13px] text-[var(--quiet)]">{r.reasons.map((x) => x.words).join(', ')}</span>
                   </span>
                 </Link>
               </li>

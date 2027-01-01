@@ -176,7 +176,7 @@ export function CouncilSheet({ c, asOf, onClose }: { c: CouncilActivity; asOf: s
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <h3 className="m-0 text-[17px] font-semibold text-[var(--text)]">{c.focus === 0 && <span title="Focus borough" className="text-[var(--text)]">★ </span>}{c.council.name}{c.council.county ? <span className="font-normal text-[var(--quiet)]">, {c.council.county}</span> : null}</h3>
-          <p className="m-0 mt-0.5 text-[13px] text-[var(--text)]"><StateMark state={c.state} /> <strong className="font-semibold">{STATE_WORDS[c.state]}</strong> <span className="text-[var(--quiet)]">· {c.words}{asOf && asOf !== 'never' && c.state !== 'none' ? ` (emails up to ${shortDate(asOf)})` : ''}</span></p>
+          <p className="m-0 mt-0.5 text-[13px] text-[var(--text)]"><StateMark state={c.state} /> <strong className="font-semibold">{STATE_WORDS[c.state]}</strong> <span className="text-[var(--quiet)]">{c.words}{asOf && asOf !== 'never' && c.state !== 'none' ? ` (emails up to ${shortDate(asOf)})` : ''}</span></p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)]"><Icon name="x" size={18} /></button>
       </div>
@@ -240,7 +240,7 @@ export function CouncilSheet({ c, asOf, onClose }: { c: CouncilActivity; asOf: s
               return (
                 <li key={String(o.id)} className="text-[13px] text-[var(--text)]">
                   {o.name ?? o.send_to_mailbox ?? o.email ?? 'Name not given'}{o.title ? <span className="text-[var(--quiet)]">, {o.title}</span> : null}
-                  <span className="block break-all text-[12px] text-[var(--quiet)]">{o.name ? `${o.send_to_mailbox ?? o.email ?? 'No email'} · ` : ''}{why ?? 'Can be sent lists'}{!why && statusOf(o) !== 'active' ? ` · ${STATUS_WORDS[statusOf(o)]}` : ''}</span>
+                  <span className="block break-all text-[12px] text-[var(--quiet)]">{o.name ? `${o.send_to_mailbox ?? o.email ?? 'No email'}, ` : ''}{why ?? 'Can be sent lists'}{!why && statusOf(o) !== 'active' ? `, ${STATUS_WORDS[statusOf(o)]}` : ''}</span>
                 </li>
               );
             })}
@@ -269,7 +269,7 @@ function FeedRow({ f, council, onPick }: { f: FeedItem; council?: string; onPick
         background: f.kind === 'in' ? 'var(--soft)' : f.kind === 'bounce' ? 'var(--danger-soft)' : 'var(--soft)',
         color: f.kind === 'in' ? 'var(--good)' : f.kind === 'bounce' ? 'var(--danger)' : 'var(--text)' }}><Icon name={FEED[f.kind].icon} size={13} /></span>
       <span className="min-w-0 flex-1 text-[13px] text-[var(--text)]">
-        {council && <button type="button" onClick={onPick} className="font-semibold text-[var(--text)] hover:underline">{council}</button>}{council && ' · '}
+        {council && <button type="button" onClick={onPick} className="font-semibold text-[var(--text)] hover:underline">{council}</button>}{council && ', '}
         <span className="break-words">{feedLead(f)}</span> <span className="text-[var(--quiet)]">{agoWords(f.at, Date.now())}</span>
         <span className="block break-words text-[12px] text-[var(--quiet)] pointer-coarse:mt-3 pointer-coarse:pb-1.5">
           {f.applicantId ? <Link to={`/applicants/${f.applicantId}`} className="text-[var(--action)] hover:underline">{f.words}</Link>

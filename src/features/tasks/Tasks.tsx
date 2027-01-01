@@ -74,8 +74,8 @@ function TaskRow({ task: t, showAbout }: { task: Task; showAbout?: boolean }) {
         <button type="button" onClick={() => setEditing(true)} title="Change this task" className={`block max-w-full text-left text-[15px] [overflow-wrap:anywhere] hover:underline ${t.done_at ? 'text-[var(--quiet)] line-through' : 'text-[var(--text)]'}`}>{t.title}</button>
         <p className="m-0 text-[13px] text-[var(--quiet)]">
           <span className={late ? 'keel-late' : ''}>{t.done_at ? `Done ${timeAgo(t.done_at)}` : late ? `Late: ${dueWord(t).replace(/^Was/, 'it was')}` : dueWord(t)}</span>
-          {who && <> · {t.done_at ? `by ${who}` : `for ${who}`}</>}
-          {of && <> · <Link to={of.href} className="text-[var(--action)] hover:underline">{of.words}</Link></>}
+          {who && <>, {t.done_at ? `by ${who}` : `for ${who}`}</>}
+          {of && <>, <Link to={of.href} className="text-[var(--action)] hover:underline">{of.words}</Link></>}
         </p>
       </div>
     </li>
@@ -83,9 +83,15 @@ function TaskRow({ task: t, showAbout }: { task: Task; showAbout?: boolean }) {
 }
 
 /** The tasks about one client, property, council or provider, with a quiet way to add one. Nothing before 0053. */
-export function TasksFor({ about: what, className = '' }: { about: TaskAbout; className?: string }) {
+export function TasksFor({ about: what, className = '', add }: {
+  about: TaskAbout; className?: string;
+  /** adding is asked for from somewhere else (a More menu): no Add a task here, and nothing at all while there are none */
+  add?: { on: boolean; done: () => void };
+}) {
   const { tasks, ready } = useTasks();
-  const [adding, setAdding] = useState(false);
+  const [own, setOwn] = useState(false);
+  const adding = add ? add.on : own;
+  const stop = () => { setOwn(false); add?.done(); };
   const [showDone, setShowDone] = useState(false);
   if (!ready) return null;
   const mine = sortTasks(tasks.filter((t) => about(t, what)));
@@ -93,9 +99,9 @@ export function TasksFor({ about: what, className = '' }: { about: TaskAbout; cl
   return (
     <div className={className}>
       {open.length > 0 && <ul className="m-0 list-none divide-y divide-[var(--line)] p-0">{open.map((t) => <TaskRow key={t.id} task={t} />)}</ul>}
-      {adding ? <TaskForm about={what} onDone={() => setAdding(false)} /> : (
+      {adding ? <TaskForm about={what} onDone={stop} /> : (!add || done.length > 0) && (
         <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-[32px] items-center gap-1 text-[13px] font-medium text-[var(--action)] hover:underline"><Icon name="plus" size={13} />Add a task</button>
+          {!add && <button type="button" onClick={() => setOwn(true)} className="inline-flex min-h-[36px] items-center gap-1 text-[14px] font-semibold text-[var(--action)] hover:underline"><Icon name="plus" size={13} />Add a task</button>}
           {done.length > 0 && <button type="button" onClick={() => setShowDone((v) => !v)} aria-expanded={showDone} className="min-h-[32px] text-[13px] text-[var(--quiet)] hover:underline">{showDone ? 'Hide done' : `${done.length} done`}</button>}
         </span>
       )}

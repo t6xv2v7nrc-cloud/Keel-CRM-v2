@@ -69,7 +69,7 @@ export function Conveyor({ stations, at }: { stations: Station[]; at: StationKey
       {current && (
         <p className="m-0 mt-2 text-[13px] text-[var(--quiet)]">
           <span className="font-semibold text-[var(--text)]">{current.state === 'done' ? 'Done' : `At: ${current.label}`}</span>
-          {current.note ? ` · ${current.note}` : ''}
+          {current.note ? `, ${current.note}` : ''}
         </p>
       )}
     </div>
@@ -272,7 +272,7 @@ export function MachineCard() {
                         <PriorityChip priority={t.priority} score={t.score} />
                       </div>
                       <div className={`truncate text-[13px] ${t.next?.late ? 'keel-late' : 'text-[var(--quiet)]'}`}>
-                        {t.next?.words}{t.next?.due && t.next.kind !== 'record' ? ` · ${t.next.late ? 'was due' : 'due'} ${dueWords(new Date(t.next.due)).replace(/^by /, '')}` : ''}
+                        {t.next?.words}{t.next?.due && t.next.kind !== 'record' ? `, ${t.next.late ? 'was due' : 'due'} ${dueWords(new Date(t.next.due)).replace(/^by /, '')}` : ''}
                       </div>
                     </div>
                   </Link>
