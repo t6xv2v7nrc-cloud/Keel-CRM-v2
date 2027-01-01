@@ -17,10 +17,11 @@ import { benefitCapOf, benefitsOf, councilOf, effectiveTier, householdOf, isWork
 import type { HouseholdKey } from './search';
 import { readAgeText, readHouseholdText, readNotes } from './readNotes';
 import type { Suggestion } from './readNotes';
-import { clientNeeds, matchesForApplicant, paidRoomsOf, peopleWords } from './propertyMatch';
-import type { PropertyLike } from './propertyMatch';
-import { lhaAreaFor, lhaCheck, overLha, rateFor, sizeWords } from './lha';
-import type { LhaSize, PropertyForLha } from './lha';
+import { cappedRentFor, clientNeeds, paidRoomsOf, peopleWords } from './propertyMatch';
+import { matchesForApplicant, overTheirLha } from './matchRules';
+import type { RuleOptions, RuleProperty } from './matchRules';
+import { areaDoubt, lhaAreaFor, lhaCheck, rateFor, sizeWords } from './lha';
+import type { LhaSize } from './lha';
 import { boroughOf, focusRank } from './councils';
 import { inGreaterLondon } from './propertyChecks';
 import { LONDON_BOROUGHS, placesInCouncilBox } from './london';
@@ -48,6 +49,8 @@ export interface Place {
   /** the cheapest of them */
   best: { address: string; rent: number } | null;
   focus: boolean;
+  /** how many of those that fit have an LHA area nobody is sure of (`areaDoubt`) */
+  unsure: number;
 }
 
 export interface ClientProfile {
@@ -59,7 +62,9 @@ export interface ClientProfile {
   rateType: Known<RateType>;
   size: Known<LhaSize>;
   /** rentCap: the most they can be matched to on UC alone (Team settings), or null when the limit does not apply */
-  benefits: { uc: boolean | null; pip: boolean | null; lcwra: boolean | null; working: boolean | null; rentCap: number | null; capFollowsLha: boolean; cap: Applicant['benefit_cap'] | null; capWhy: string | null };
+  benefits: { uc: boolean | null; pip: boolean | null; lcwra: boolean | null; working: boolean | null; rentCap: number | null; capFollowsLha: boolean;
+    /** the benefit cap applies: the most their rent can be, whatever the LHA is there (Team settings) */
+    capLimit: number | null; cap: Applicant['benefit_cap'] | null; capWhy: string | null };
   wants: { beds: string | null; areas: string[]; anywhere: boolean; selfContained: boolean; stepFree: boolean };
   council: { name: string | null; route: 'housing officer' | 'council' | 'self'; incentive: string | null; incentiveMax: number | null };
   places: Place[];
@@ -269,7 +274,7 @@ export function matchingGaps(a: Applicant, today = todayIso()): string[] {
 }
 
 /** Everything known or worked out about a client, and where they can be placed among the properties given. */
-export function profileOf(a: Applicant, opts: { properties?: Array<PropertyLike & PropertyForLha & { id?: string; status?: string }>; schemes?: CouncilScheme[]; today?: string } = {}): ClientProfile {
+export function profileOf(a: Applicant, opts: { properties?: Array<RuleProperty & { status?: string }>; schemes?: CouncilScheme[]; today?: string; rules?: RuleOptions } = {}): ClientProfile {
   const today = opts.today ?? todayIso();
   const text = [a.notes, a.requirements].filter(Boolean).join('\n');
   const toAsk: ClientProfile['toAsk'] = [];
@@ -287,11 +292,12 @@ export function profileOf(a: Applicant, opts: { properties?: Array<PropertyLike 
   const working = a.work_status ? isWorking(a) : null;
   const benefits = {
     uc: a.on_uc ?? (has('uc') ? true : null), pip: a.pip ?? (has('pip') ? true : null), lcwra: a.lcwra ?? (has('lcwra') ? true : null),
-    working, rentCap: needs.rentCap, capFollowsLha: needs.capFollowsLha, cap: benefitCapOf(a).status, capWhy: benefitCapOf(a).why,
+    working, rentCap: needs.rentCap, capFollowsLha: needs.capFollowsLha, capLimit: benefitCapOf(a).status === 'capped' ? cappedRentFor(h) : null, cap: benefitCapOf(a).status, capWhy: benefitCapOf(a).why,
   };
   if (benefits.uc === null) toAsk.push({ what: 'Whether they are on Universal Credit', why: 'LHA only pays the rent for people on UC or housing benefit' });
   if (benefits.uc && benefits.pip === null && benefits.lcwra === null) toAsk.push({ what: 'PIP or LCWRA', why: `either lifts the ${activeSettings().ucOnlyCapFollowsLha ? 'limit of their LHA on UC alone' : `${money(activeSettings().ucOnlyRentCap)} limit on UC alone`} and the benefit cap; PIP also means never the shared rate` });
-  if (benefits.uc && !working && !benefits.cap) toAsk.push({ what: 'Whether the benefit cap applies to them', why: 'a capped household may not cover the full LHA' });
+  const capTo = cappedRentFor(h);
+  if (benefits.uc && !working && !benefits.cap) toAsk.push({ what: 'Whether the benefit cap applies to them', why: capTo !== null ? `if it does, they are only offered homes up to ${money(capTo)}` : 'a capped household may not cover the full LHA' });
 
   // What they asked for
   const bedsWords = needs.beds ? (needs.beds.min === needs.beds.max ? (needs.beds.min === 0 ? 'a studio' : `a ${needs.beds.min} bed`) : needs.beds.min === 0 ? `a studio or ${needs.beds.max} bed` : `${needs.beds.min} to ${needs.beds.max} bed`) : null;
@@ -320,17 +326,19 @@ export function profileOf(a: Applicant, opts: { properties?: Array<PropertyLike 
   const available = (opts.properties ?? []).filter((p) => (!p.status || p.status === 'void' || p.status === 'under_offer')
     && (!londonOnly || inGreaterLondon({ postcode: p.postcode, address_line: p.address_line, borough: p.borough }) !== false));
   const byArea = new Map<string, Place>();
-  for (const { property: p } of matchesForApplicant(a, available)) {
+  // by the same rules as their list of homes, so the two never disagree
+  for (const { property: p, match } of matchesForApplicant(a, available, opts.rules)) {
     const check = lhaCheck(p);
     if (!check) continue;
     const brma = check.area.brma;
     const rate = size.value ? rateFor(brma, size.value) : check.rate;
     const rent = check.rent ?? p.rent_pcm ?? null;
-    const place = byArea.get(brma) ?? { brma, rate, fits: 0, best: null, focus: false };
+    const place = byArea.get(brma) ?? { brma, rate, fits: 0, best: null, focus: false, unsure: 0 };
     const borough = boroughOf({ borough: p.borough ?? null });
     if (borough && focusRank(borough) === 0) place.focus = true;
-    if (rent !== null && rate !== null && !overLha(rent - rate)) {
+    if (rent !== null && !overTheirLha(match)) {
       place.fits += 1;
+      if (areaDoubt(p)) place.unsure += 1;
       if (!place.best || rent < place.best.rent) place.best = { address: p.address_line, rent };
     }
     byArea.set(brma, place);
@@ -341,7 +349,7 @@ export function profileOf(a: Applicant, opts: { properties?: Array<PropertyLike 
     for (const b of boroughs) {
       const area = lhaAreaFor({ address_line: '', postcode: null, borough: b, property_type: null, bedrooms: null, rent_pcm: null, rent_text: null });
       if (!area || byArea.has(area.brma)) continue;
-      byArea.set(area.brma, { brma: area.brma, rate: size.value ? rateFor(area.brma, size.value) : null, fits: 0, best: null, focus: focusRank(b) === 0 });
+      byArea.set(area.brma, { brma: area.brma, rate: size.value ? rateFor(area.brma, size.value) : null, fits: 0, best: null, focus: focusRank(b) === 0, unsure: 0 });
     }
   }
   const places = [...byArea.values()].sort((x, y) => y.fits - x.fits || Number(y.focus) - Number(x.focus) || (y.rate ?? 0) - (x.rate ?? 0)).slice(0, 4);

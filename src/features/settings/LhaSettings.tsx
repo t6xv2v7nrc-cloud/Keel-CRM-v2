@@ -5,9 +5,11 @@ import { areaSource, lhaLooksRounded, lhaSourceWords, lhaVerified, lookupPostcod
 import type { GovLhaFile, LhaTable } from '../../lib/lha';
 import { canonicalBorough } from '../../lib/london';
 import { poundsAsGiven, shortDate } from '../../lib/format';
-import { useLhaDatabase, useLoadLhaRates, usePeople, useSetPostcodeBrma } from '../../lib/hooks';
+import { useLhaDatabase, useLoadLhaRates, usePeople, useProperties, useSetPostcodeBrma } from '../../lib/hooks';
+import { areasToCheck } from '../../lib/propertyHealth';
+import type { AreaToCheck } from '../../lib/propertyHealth';
 import { LHA_RATES, LHA_YEAR } from '../../data/lha-rates';
-import { BrmaSelect, LhaLookup, whereWords } from '../properties/Lha';
+import { AreaChoices, BrmaSelect, LhaLookup, whereWords } from '../properties/Lha';
 import { Row } from './pieces';
 
 const SIZES = ['shared', '1 bed', '2 bed', '3 bed', '4 bed'];
@@ -37,6 +39,10 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
   const [area, setArea] = useState('');
   const file = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+
+  const { data: properties = [] } = useProperties();
+  const toCheck = useMemo(() => areasToCheck(properties), [properties, lha.table, lha.postcodes, draft.lhaAreaOverrides]); // eslint-disable-line react-hooks/exhaustive-deps
+  const unsure = toCheck.reduce((s, g) => s + g.homes.length, 0);
 
   // corrections: postcodes in the database once 0018 is in (boroughs stay in Team settings), all in Team settings before
   const inDb = new Set(lha.postcodes.map((r) => r.postcode_prefix));
@@ -73,8 +79,10 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
 
   return (
     <Card id="lha" fold="settings.lha" startsFolded className="scroll-mt-[var(--land)]">
-      <CardHeader title="LHA rates" sub={`${table.year}, ${names.length} areas`} help="lha" />
+      <CardHeader title="LHA rates" sub={`${table.year}, ${names.length} areas${unsure ? `. ${unsure} ${unsure === 1 ? 'home has' : 'homes have'} an area to check` : ''}`} help="lha"
+        badge={{ count: unsure, what: unsure === 1 ? 'home with an LHA area to check' : 'homes with an LHA area to check' }} />
       <div className="flex flex-col gap-5 p-5">
+        <AreasToCheck groups={toCheck} n={unsure} />
         {/* Which rates, and where they came from */}
         <div>
           <div>
@@ -199,6 +207,32 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
         </div>
       </div>
     </Card>
+  );
+}
+
+const FIRST = 6;
+
+/** The homes whose LHA area nobody is sure of, each with the areas it could be: tap the right one and it leaves the list. */
+function AreasToCheck({ groups, n }: { groups: AreaToCheck[]; n: number }) {
+  const [all, setAll] = useState(false);
+  if (!n) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h4 className="m-0 text-[16px] font-semibold text-[var(--text)]">{n} {n === 1 ? 'home has' : 'homes have'} an area to check</h4>
+      <p className="m-0 text-[14px] text-[var(--quiet)]">
+        The area sets the LHA, so it decides who a home is offered to. Look the postcode up on LHA Direct, then tap the right one. It saves straight away.
+      </p>
+      <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] border-y border-[var(--line)] p-0">
+        {(all ? groups : groups.slice(0, FIRST)).map(({ homes, doubt }) => (
+          <li key={homes[0].id} className="flex flex-col items-start gap-1.5 py-3">
+            <span className="text-[15px] font-semibold text-[var(--text)]">{homes[0].address_line}{homes.length > 1 && <span className="font-normal text-[var(--quiet)]"> and {homes.length - 1} more at {homes[0].postcode}</span>}</span>
+            <span className="text-[14px] text-[var(--quiet)]">{doubt.why}</span>
+            <AreaChoices homes={homes} options={doubt.options} />
+          </li>
+        ))}
+      </ul>
+      {groups.length > FIRST && <button type="button" className={`${WORD_LINK} self-start`} onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `Show all ${n}`}</button>}
+    </section>
   );
 }
 

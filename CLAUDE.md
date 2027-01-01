@@ -39,8 +39,8 @@ src/
                            else read), the rate they are paid (families by the bedrooms their household is paid for,
                            `paidRoomsOf` in propertyMatch.ts; couples, 35 plus and SAR-exempt the 1 bed
                            rate; other under-35s the shared rate), exemptions to check, benefits, wants ("Area: london" is
-                           London), council and incentive, where to place them (LHA areas of available matches within the
-                           LHA they are paid there; London clients stay in London), what to ask next; one-tap fill-in of the
+                           London), council and incentive, where to place them (LHA areas of the homes matchRules offers them, by the page's own
+                           options, so the card and the list agree; London clients stay in London), what to ask next; one-tap fill-in of the
                            notes reader's sure answers (never overwrites an answer); a family's size is `paidRoomsOf`: the
                            bedroom standard (one for the parent or couple, one per other adult, children two to a room at
                            the least, one each at the most), what they asked (recorded, else read) believed within it, up
@@ -51,7 +51,12 @@ src/
               lha.ts (LHA area, size rules and rent-vs-LHA check; rates from the database (lha_rates, 0018, loaded from the
                       gov.uk CSV with source and start date), else the built-in src/data/lha-rates.ts, marked not checked;
                       postcode corrections in postcode_brma; `rentShown` shows "1-Bed LHA" rents as pounds; `overLha`:
-                      over only when £1 or more above, so pennies over is at the LHA, used everywhere),
+                      over only when £1 or more above, so pennies over is at the LHA, used everywhere; areas nobody is sure of (1 January
+                      2027, his ask: "LHA uncertainties should be highlighted so I can edit it to the correct one"): `areaDoubt` is open ("TBC:
+                      one or the other" on the home, both read as choices), guess (only Keel's estimate) or missing, null once set on the home or
+                      its postcode is corrected by hand; `AreaChoices` (features/properties/Lha.tsx) settles it with a tap, on the home, the Mailer,
+                      Data health (`home_doubt`, `home_area_two`) and the list in Team settings (`areasToCheck` in propertyHealth.ts); every match
+                      on such a home says so. Keep all of them on `areaDoubt`, never a guess shown as certain; scripts/test-capped-and-areas.ts),
               whatsapp.ts (wa.me links and message wording for sending properties: per property in short sentences, the rent
                       against the client's own LHA (`lhaFitOf`), the kitchen only when known (set by hand, or a flat), floor
                       and lift, `billsWords`, furnished, when free, a photo or video link),
@@ -71,6 +76,9 @@ src/
                                = grey only (over LHA is red but still sendable from the Mailer, marked red); card and Mark
                                not ready / Mark ready in features/properties/Checks.tsx),
               matchRules.ts (Step 6, 0023: the rules on top of propertyMatch's scores; every screen matches through it:
+                           the benefit cap (1 January 2027, `over_cap`, `capFitOf`): recorded as capped, held to the lower of their LHA and
+                           Team settings `cappedRent` (£1,100, one figure for singles, one for couples and families; `cappedRentFor`), plus a
+                           top-up, whatever the switches say; not recorded, still offered with an amber "Ask if the benefit cap applies";
                            LHA at the rate the client is paid (`rateOf` in clientProfile.ts) in the property's BRMA, hidden
                            when over unless `showOverLha`; shared kitchen or HMO room never to couples or families;
                            `suitable_for` respected; families never under what they asked for (not asked: one fewer than
@@ -524,6 +532,8 @@ supabase/checks/live-vs-repo.sql  (read-only: which migrations the live database
   they said they can pay, even with Show over LHA (`ucOnlyCapFollowsLha`, the standard since the refinement spec, done in
   matchRules); `ucOnlyRentCap` (£1,100) is used only where a property's LHA area is not known, or everywhere with the
   switch off. Whatever budget they gave.
+  Capped clients (1 January 2027, his words: "why is a capped client (capped at 1100) being offered a 1.4k unit ??"): never offered
+  more than `cappedRent`, however high the LHA is there. A dearer home is a back-up with its reason, never a fit with a note on it.
   Two or more adults moving in are never offered a studio or a room, whatever they asked for (`one_room` in matchRules).
   Family homes (December 2026, Ridwan's ask: "a mess of clients that don't qualify"): a family is paid for the bedrooms
   their household needs, not only what they asked; a home with 2 bedrooms or more never goes to a client whose household

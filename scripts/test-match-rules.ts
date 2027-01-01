@@ -85,8 +85,9 @@ check('age not known: amber, with the shared rate here', rulesFor(under, client(
 check('benefit cap applies: amber', rulesFor(under, { ...over40, lcwra: false, benefit_cap: 'capped' }, { today }).warnings.some((w) => /benefit cap/.test(w.words)));
 
 // PIP: exempt from every cap and from the shared rate, whatever else is recorded (one rule everywhere)
+const settled = { ...under, lha_area: 'North West London' }; // nobody has to check its area
 const pipNoAge = client({ notes: 'Harrow please', pip: true, benefit_cap: 'capped' });
-const pr = ruledMatch(under, pipNoAge, { today });
+const pr = ruledMatch(settled, pipNoAge, { today });
 check('PIP, age not known: paid the 1 bed rate, so a 1 bed within it is offered', !!pr.match && pr.match.lha?.theirs === true && pr.match.lha.size === 1, JSON.stringify(pr.hidden));
 check('PIP: no "age not known" warning, no benefit cap warning even if capped was recorded', !!pr.match && pr.match.warnings.length === 0, JSON.stringify(pr.match?.warnings));
 check('PIP: benefit cap exempt, shared rate exempt', benefitCapOf(pipNoAge).status === 'exempt' && benefitCapOf(pipNoAge).why === 'gets PIP' && sharedRateExempt(pipNoAge));

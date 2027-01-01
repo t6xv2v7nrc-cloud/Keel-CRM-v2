@@ -11,7 +11,9 @@ import { bedsOfType, rentFrom, rentWords, TYPE_OPTIONS } from '../../lib/propert
 import { hasNumber } from '../../lib/propertyHealth';
 import { providerFor } from '../../lib/requests';
 import type { AccommodationType, Property, Provider } from '../../lib/types';
-import { BrmaSelect } from '../properties/Lha';
+import { AreaChoices, BrmaSelect } from '../properties/Lha';
+import { areaDoubt } from '../../lib/lha';
+import { areasDisagree } from '../../lib/propertyHealth';
 import { Do, Line, Pick, Quiet } from './pieces';
 import { box, small, useSaid } from './styles';
 
@@ -66,6 +68,11 @@ export function RentFix({ p }: { p: Property }) {
 export function AreaFix({ p }: { p: Property }) {
   const save = useSetLhaArea(), said = useSaid();
   return <BrmaSelect value="" placeholder="Pick its LHA area" label={`LHA area of ${p.address_line}`} className={`${box} w-full sm:w-[260px]`} onChange={(area) => { if (area) save.mutate({ properties: [p], area }, said(`${p.address_line}: ${area}`)); }} />;
+}
+
+/** An area nobody is sure of, or set differently from a home nearby: the ones it could be, to tap. */
+export function AreaDoubtFix({ p, homes }: { p: Property; homes: Property[] }) {
+  return <AreaChoices homes={[p]} options={areaDoubt(p)?.options ?? areasDisagree(homes).find((x) => x.property.id === p.id)?.options ?? []} />;
 }
 
 export function KitchenFix({ p }: { p: Property }) {

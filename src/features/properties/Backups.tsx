@@ -86,12 +86,12 @@ export function Backups<T>({ load, stopsOf, idOf, what, sub, start = [], startOp
 export const sizeNote = (m: { stops: Stop[]; cautions: string[] }) =>
   (m.stops.some((s) => ['size', 'too_big', 'wants_1bed', 'one_room'].includes(s.rule)) ? undefined : m.cautions.find((c) => /igger than|^Smaller than|^Size not stated|^En-suite studio/.test(c)));
 
-/** What is in the way, each in its own words: red over their LHA, a gold mark for the rest. */
+/** What is in the way, each in its own words: red over their LHA or the benefit cap, black for the rest. */
 export function StopChips({ stops }: { stops: Stop[] }) {
   return (
     <>
       {stops.map((s) => (
-        <InTheWay key={s.rule} red={s.rule === 'over_lha'}>{s.why}</InTheWay>
+        <InTheWay key={s.rule} red={s.rule === 'over_lha' || s.rule === 'over_cap'}>{s.why}</InTheWay>
       ))}
     </>
   );

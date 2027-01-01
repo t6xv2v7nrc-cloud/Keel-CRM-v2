@@ -223,9 +223,84 @@ export interface LhaArea {
 }
 
 export function lhaAreaFor(p: PropertyForLha): LhaArea | null {
-  const known = lhaTable().rates;
-  if (p.lha_area && known[p.lha_area]) return { brma: p.lha_area, how: 'set', basis: null };
+  const set = areaSetOn(p);
+  if (set) return { brma: set, how: 'set', basis: null };
   return areaFor(districtOf(p.postcode ?? '') ?? districtOf(p.address_line), p.borough, sectorOf(p.postcode ?? '') ?? sectorOf(p.address_line));
+}
+
+/** Every LHA area named in some words, in the order they come: "TBC: Outer South London (£950) or Outer South West London
+ *  (£1,200)" names two. The longest name wins, so "Outer South West London" is never also "South West London". */
+function areasNamed(words: string): string[] {
+  const table = lhaTable();
+  if (namedIn.table !== table) namedIn = { table, found: new Map() };
+  const hit = namedIn.found.get(words);
+  if (hit) return hit;
+  const w = ` ${words.toLowerCase().replace(/[^a-z]+/g, ' ')} `;
+  const taken: Array<[number, number, string]> = [];
+  for (const name of Object.keys(table.rates).sort((x, y) => y.length - x.length)) {
+    const n = ` ${name.toLowerCase().replace(/[^a-z]+/g, ' ').trim()} `;
+    const at = w.indexOf(n);
+    if (at >= 0 && !taken.some(([from, to]) => at < to - 1 && at + n.length - 1 > from)) taken.push([at, at + n.length, name]);
+  }
+  const found = taken.sort((x, y) => x[0] - y[0]).map((t) => t[2]);
+  namedIn.found.set(words, found);
+  return found;
+}
+let namedIn: { table: LhaTable | null; found: Map<string, string[]> } = { table: null, found: new Map() };
+
+/** The area settled on the property itself: an area's own name, or words that name one and say nothing is open ("Outer
+ *  South West London (3-bed rate)"). Null for "TBC: one or the other", which is a question, not an answer. */
+function areaSetOn(p: PropertyForLha): string | null {
+  const t = p.lha_area?.trim();
+  if (!t) return null;
+  if (lhaTable().rates[t]) return t;
+  if (OPEN_WORDS.test(t)) return null;
+  const named = areasNamed(t);
+  return named.length === 1 ? named[0] : null;
+}
+const OPEN_WORDS = /\btbc\b|\btbd\b|\?|\bor\b|\bcheck\b|\bunsure\b|\bnot\s+sure\b|\bunknown\b|\bmaybe\b|\bpossibly\b/i;
+
+// ── Areas nobody is sure of ────────────────────────────────────────
+
+export interface AreaDoubt {
+  /** open: its area is written as a question ("TBC: one or the other"); guess: nobody has said, so it is Keel's estimate;
+   *  missing: there is nothing to go by */
+  kind: 'open' | 'guess' | 'missing';
+  /** the area Keel uses until someone settles it */
+  using: string | null;
+  /** the areas it could be, to settle with one tap: the ones named on it, else Keel's guess and the others its borough reaches */
+  options: string[];
+  /** why it is not certain, in a sentence */
+  why: string;
+}
+
+const doubts = new WeakMap<PropertyForLha, { table: LhaTable; version: number; settings: unknown; doubt: AreaDoubt | null }>();
+
+/** Why a property's LHA area is not certain, or null when it is: set on the property, or its postcode or district
+ *  corrected by hand (Area corrections). Its area decides its LHA, so who it is offered to rests on it. */
+export function areaDoubt(p: PropertyForLha): AreaDoubt | null {
+  const table = lhaTable(), settings = activeSettings();
+  const hit = doubts.get(p);
+  if (hit && hit.table === table && hit.version === version && hit.settings === settings) return hit.doubt;
+  const doubt = areaDoubtNow(p);
+  doubts.set(p, { table, version, settings, doubt });
+  return doubt;
+}
+
+function areaDoubtNow(p: PropertyForLha): AreaDoubt | null {
+  const now = lhaAreaFor(p);
+  if (now && now.how !== 'estimated') return null;
+  const using = now?.brma ?? null;
+  const from = now?.basis ?? null;
+  const typed = p.lha_area?.trim() || null;
+  const named = typed ? areasNamed(typed) : [];
+  if (named.length > 1) {
+    return { kind: 'open', using, options: named.slice(0, 3), why: `It could be ${named.slice(0, 3).join(' or ')}.${using ? ` Keel uses ${using} until you say.` : ''}` };
+  }
+  if (!now) return { kind: 'missing', using, options: named, why: 'There is no postcode or borough to go by.' };
+  const near = canonicalBorough(p.borough) ?? boroughFromDistrict(districtFor(p));
+  const options = [...new Set([...named, using!, ...(near ? brmasOfBorough(near) : [])])].slice(0, 3);
+  return { kind: typed ? 'open' : 'guess', using, options, why: `${!typed ? 'Nobody has checked it.' : OPEN_WORDS.test(typed) ? 'Its area is marked to be confirmed.' : `It says "${typed}", which is not an LHA area.`} ${using} is Keel's estimate from ${from}.` };
 }
 
 let postcodeAreas: Record<string, string> = {};

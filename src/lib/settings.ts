@@ -117,6 +117,9 @@ export interface AppSettings {
    *  said they can pay), never shown over it even with Show over LHA. ucOnlyRentCap is then only used where a property's
    *  LHA area is not known. False keeps the one figure everywhere. */
   ucOnlyCapFollowsLha: boolean;
+  /** When the benefit cap is recorded as applying to a client: the most their rent can be, pcm, whatever the LHA is there
+   *  (plus any top-up they said they can pay). One figure for a single person, one for couples and families. 0 = no limit. */
+  cappedRent: { single: number; family: number };
   /** A client with PIP, LCWRA or work is offered homes over their LHA up to the budget they gave, with a check that they
    *  can pay the rest. Never on UC alone. A recorded top-up is used instead of the budget. */
   budgetOverLha: boolean;
@@ -468,6 +471,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   premiumRent: 1300,
   ucOnlyRentCap: 1100,
   ucOnlyCapFollowsLha: true,
+  cappedRent: { single: 1100, family: 1100 },
   budgetOverLha: true,
   premiumFor: { pip: true, lcwra: false, fullTime: true, partTime: false },
   showPossibleMatches: true,

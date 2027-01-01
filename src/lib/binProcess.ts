@@ -42,7 +42,7 @@ const ASK: Record<QuestionKey, [string, string]> = {
   age: ['How old are they?', 'Under 35 is paid the shared rate, 35 or over the 1 bed rate'],
   uc: ['Are they on Universal Credit?', 'Decides how the rent is paid'],
   health: ['PIP or LCWRA?', 'Either lifts the limits on what they are paid'],
-  cap: ['Does the benefit cap apply?', 'A capped client may not cover the rent'],
+  cap: ['Does the benefit cap apply?', 'Capped, they are only offered homes within the limit in Team settings'],
 };
 
 /** The questions that decide the homes they get, only the ones that apply to them, answered or still to ask. */

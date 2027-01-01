@@ -17,7 +17,7 @@ import { chanceWords, gapsOf } from '../../lib/prospects';
 import type { Prospect, ProspectContext } from '../../lib/prospects';
 import { LandlordShareLink, ROW_LINK } from './ShareLinks';
 import { activeSettings } from '../../lib/settings';
-import { rentShown } from '../../lib/lha';
+import { areaDoubt, rentShown } from '../../lib/lha';
 import { LhaChip, LhaLine } from './Lha';
 import { SentTag, WhatsAppLink } from './WhatsApp';
 import { DealChip } from '../progress/Progress';
@@ -124,6 +124,7 @@ export function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, ope
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <strong className="text-[17px] font-semibold text-[var(--text)]">{rentShown(p) ?? 'Rent not known'}</strong>
           <LhaChip property={p} />
+          {isAvailable(p) && areaDoubt(p) && <span className="keel-due text-[13px]">LHA area not certain</span>}
         </div>
         <div className="text-[14.5px] leading-snug text-[var(--text)]">{facts.length ? facts.join(', ') : 'No details yet'}</div>
         <div className="flex flex-wrap items-center gap-x-4 text-[14px] text-[var(--quiet)]">

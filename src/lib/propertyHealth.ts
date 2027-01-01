@@ -6,7 +6,8 @@ import type { Deal, Property, Provider } from './types';
 import { providerFor } from './requests';
 import { accessOf, typeOf } from './propertyMatch';
 import { hasMedia } from './matchRules';
-import { lhaAreaFor, lhaCheck } from './lha';
+import { areaDoubt, lhaAreaFor, lhaCheck, sectorOf } from './lha';
+import type { AreaDoubt } from './lha';
 import { availabilityOf } from './recheck';
 import { shortAddress } from './progress';
 
@@ -31,7 +32,7 @@ export function statusClashes(properties: Property[], deals: Deal[]): StatusClas
   return out;
 }
 
-export type PropertyFix = 'provider' | 'type' | 'rent' | 'area' | 'stale' | 'long' | 'status';
+export type PropertyFix = 'provider' | 'type' | 'rent' | 'area' | 'doubt' | 'stale' | 'long' | 'status';
 export const PROPERTY_FIXES: ReadonlyArray<{ key: PropertyFix; label: string; why: string }> = [
   { key: 'status', label: 'Status does not fit its clients', why: 'An accepted offer, a move-in or no offer at all: the status says something else' },
   { key: 'long', label: 'Not confirmed for a long time', why: 'Ask the supplier, or take it off' },
@@ -40,6 +41,7 @@ export const PROPERTY_FIXES: ReadonlyArray<{ key: PropertyFix; label: string; wh
   { key: 'type', label: 'Type not stated', why: 'Its size sets the LHA and who it suits' },
   { key: 'rent', label: 'Rent not known', why: 'It cannot be matched or sent without a monthly figure' },
   { key: 'area', label: 'LHA area not known', why: 'Matching cannot tell whether the rent is covered' },
+  { key: 'doubt', label: 'LHA area not certain', why: 'It decides their LHA, so who the home is offered to' },
 ];
 
 /** The available homes with one problem (status looks at homes under offer too). */
@@ -50,10 +52,44 @@ export function homesToFix(key: PropertyFix, properties: Property[], x: { provid
     type: (p) => typeOf(p) === 'unknown',
     rent: (p) => p.rent_pcm == null && lhaCheck(p)?.rent == null,
     area: (p) => !lhaAreaFor(p),
+    doubt: (p) => lhaAreaFor(p) !== null && areaDoubt(p) !== null,
     stale: (p) => availabilityOf(p, x.today) === 'check',
     long: (p) => availabilityOf(p, x.today) === 'long',
   };
   return properties.filter((p) => p.status === 'void' && test[key](p));
+}
+
+export interface AreaToCheck { homes: Property[]; doubt: AreaDoubt }
+/** The available homes whose LHA area nobody is sure of, those at one postcode together, as they are in the same area: the
+ *  ones marked as a question first, then Keel's guesses, then the ones with nothing to go by. Every home that is on
+ *  Data health as "LHA area not certain" or "not known" is here. */
+export function areasToCheck(properties: Property[]): AreaToCheck[] {
+  const by = new Map<string, AreaToCheck>();
+  for (const p of properties) {
+    const doubt = p.status === 'void' ? areaDoubt(p) : null;
+    if (!doubt) continue;
+    const code = (p.postcode ?? '').toUpperCase().replace(/\s+/g, '');
+    const k = code.length > 4 ? `${code}|${doubt.options.join('|')}` : p.id;
+    const g = by.get(k);
+    if (g) g.homes.push(p); else by.set(k, { homes: [p], doubt });
+  }
+  const rank = { open: 0, guess: 1, missing: 2 };
+  return [...by.values()].sort((x, y) => rank[x.doubt.kind] - rank[y.doubt.kind] || x.homes[0].address_line.localeCompare(y.homes[0].address_line));
+}
+
+/** Homes whose LHA area someone set by hand, but another available home in the same postcode sector ("NW10 6") is set to a
+ *  different one. Both can be right, as an area's edge can cross a sector: it asks someone to look. */
+export function areasDisagree(properties: Property[]): Array<{ property: Property; options: string[] }> {
+  const by = new Map<string, Array<{ p: Property; brma: string }>>();
+  for (const p of properties) {
+    if (p.status !== 'void') continue;
+    const a = lhaAreaFor(p), sector = sectorOf(p.postcode ?? '') ?? sectorOf(p.address_line);
+    if (a?.how === 'set' && sector) by.set(sector, [...(by.get(sector) ?? []), { p, brma: a.brma }]);
+  }
+  return [...by.values()].flatMap((l) => {
+    const options = [...new Set(l.map((x) => x.brma))];
+    return options.length > 1 ? l.map((x) => ({ property: x.p, options })) : [];
+  });
 }
 
 // ── More about the available homes (31 December 2026) ───────────────
