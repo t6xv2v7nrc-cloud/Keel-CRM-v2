@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Card, CardHeader } from '../../components/ui';
+import { Help, Ruled, Tabs } from '../../components/ui';
 import { money, moneyShort } from '../../lib/format';
 import { keelByMonth, moneyStages, owedByPayer, splitSince } from '../../lib/financeCharts';
 import type { MonthColumn, MoneyStage, PayerOwed, SplitChart, SplitPart } from '../../lib/financeCharts';
@@ -28,22 +28,16 @@ export function FinanceCharts({ receivables, pots }: { receivables: Receivable[]
   const split = useMemo(() => splitSince(receivables, partOf), [receivables, partOf]);
   const cameInYear = stages.find((s) => s.key === 'came_in')?.amount ?? 0;
   return (
-    <Card>
-      <CardHeader title="At a glance" help="financeCharts" sub={`Keel's part · ${money(cameInYear)} in since 6 April`}>
-        <div role="group" aria-label="Show as" className="flex rounded-md border border-[var(--edge)] bg-[var(--soft)] p-0.5">
-          {([[false, 'Charts'], [true, 'Figures']] as const).map(([v, label]) => (
-            <button key={label} type="button" aria-pressed={figures === v} onClick={() => setFigures(v)}
-              className={`rounded px-3 py-1 text-[13px] font-medium ${figures === v ? 'bg-[var(--card)] text-[var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>{label}</button>
-          ))}
-        </div>
-      </CardHeader>
-      <div className="flex flex-col gap-7 p-4 sm:p-5">
+    <Ruled title={<>At a glance <span className="ml-1.5 text-[15px] font-normal text-[var(--quiet)]" style={{ fontFamily: 'var(--font-body)' }}>Keel&apos;s part, {money(cameInYear)} in since 6 April</span></>} list={false}
+      side={<Tabs label="Show as" value={figures ? 'figures' : 'charts'} onPick={(k) => setFigures(k === 'figures')} options={[{ key: 'charts', label: 'Charts' }, { key: 'figures', label: 'Figures' }]} />}>
+      <Help topic="financeCharts" />
+      <div className="flex flex-col gap-9 pt-6">
         <Section title="Keel's money by month" sub="Paid by the month it came in; owed by the month it falls due">
           {figures ? <MonthTable months={month.months} /> : <MonthColumns months={month.months} />}
           {(month.lateBefore > 0 || month.undated > 0) && (
             <p className="m-0 mt-2 text-[12px] text-[var(--quiet)]">
               {[month.lateBefore > 0 ? `${money(month.lateBefore)} late from before ${month.months[0].label}` : null,
-                month.undated > 0 ? `${money(month.undated)} owed with no due date yet (after the first month's rent)` : null].filter(Boolean).join(' · ')}
+                month.undated > 0 ? `${money(month.undated)} owed with no due date yet (after the first month's rent)` : null].filter(Boolean).join(', ')}
             </p>
           )}
         </Section>
@@ -61,7 +55,7 @@ export function FinanceCharts({ receivables, pots }: { receivables: Receivable[]
             : figures ? <SplitTable split={split} /> : <SplitBar split={split} />}
         </Section>
       </div>
-    </Card>
+    </Ruled>
   );
 }
 
@@ -69,8 +63,8 @@ function Section({ title, sub, children }: { title: string; sub: string; childre
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <div>
-        <h4 className="m-0 text-[14px] font-semibold text-[var(--text)]">{title}</h4>
-        <p className="m-0 text-[12px] text-[var(--quiet)]">{sub}</p>
+        <h3 className="m-0 text-[17px] font-semibold text-[var(--text)]">{title}</h3>
+        <p className="m-0 text-[14px] text-[var(--quiet)]">{sub}</p>
       </div>
       {children}
     </section>

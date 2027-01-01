@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Icon, UpdateNote, useToast } from '../../components/ui';
+import { Button, Icon, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
 import { useSavePlacement } from '../../lib/hooks';
 import { money, shortDate } from '../../lib/format';
 import { shortAddress } from '../../lib/progress';
@@ -11,22 +11,15 @@ import type { Provider } from '../../lib/types';
 
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
-const TONE: Record<PlacementFlag['tone'], { bg: string; fg: string; icon: 'x' | 'alert' | 'clock' }> = {
-  red: { bg: 'var(--danger-soft)', fg: 'var(--danger)', icon: 'x' },
-  amber: { bg: 'var(--soft)', fg: 'var(--text)', icon: 'alert' },
-  grey: { bg: 'var(--soft)', fg: 'var(--text)', icon: 'clock' },
-};
-
+/** What is wrong with a placement, in words: an incentive with nothing in writing in red, the rest after it. */
 export function PlacementFlags({ flags }: { flags: PlacementFlag[] }) {
   if (!flags.length) return null;
+  const red = flags.filter((f) => f.tone === 'red'), rest = flags.filter((f) => f.tone !== 'red');
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {flags.map((f) => (
-        <span key={f.key} className={`inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold ${f.tone === 'amber' ? 'keel-flag' : ''}`} style={{ background: TONE[f.tone].bg, color: TONE[f.tone].fg }}>
-          <Icon name={TONE[f.tone].icon} size={12} className="mt-[2px] shrink-0" />{f.words}
-        </span>
-      ))}
-    </div>
+    <p className="m-0 flex items-start gap-2 text-[14.5px] leading-snug text-[var(--text)]">
+      <Icon name="alert" size={16} className={`mt-[2px] shrink-0 ${red.length ? 'text-[var(--late)]' : ''}`} />
+      <span>{red.length > 0 && <strong className="font-semibold text-[var(--late)]">{red.map((f) => f.words).join('. ')}{rest.length > 0 && '. '}</strong>}{rest.map((f) => f.words).join('. ')}</span>
+    </p>
   );
 }
 
@@ -62,7 +55,7 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
     <div className={`flex flex-col gap-2 ${bare ? '' : 'py-1.5'}`}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-[15px] font-semibold text-[var(--text)]">
-          {clientName ? <><Link to={`/applicants/${view.deal.applicant_id}`} className="hover:underline">{clientName}</Link> · </> : 'Placement · '}
+          {clientName ? <><Link to={`/applicants/${view.deal.applicant_id}`} className="text-[16px] text-[var(--action)] hover:underline">{clientName}</Link>, </> : 'Placement at '}
           {shortAddress(view.deal.address)}
         </span>
         {view.deal.move_in_on && <span className="text-[13px] text-[var(--quiet)]">moved in {shortDate(view.deal.move_in_on)}</span>}
@@ -70,12 +63,9 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
       </div>
       <PlacementFlags flags={view.flags} />
       {toDo.length > 0 && !editing && (
-        <p className="keel-due m-0 flex items-start gap-1.5 text-[13px]">
-          <Icon name="alert" size={13} className="mt-[3px] shrink-0" />
-          <span>Sign-up still needs {listWords(toDo)}.</span>
-        </p>
+        <p className="m-0 text-[14.5px] leading-snug text-[var(--text)]"><strong className="font-semibold">Sign-up still needs</strong> {listWords(toDo)}</p>
       )}
-      <dl className="m-0 grid gap-x-4 gap-y-0.5 text-[13px] sm:grid-cols-2">
+      <dl className="m-0 grid gap-x-8 gap-y-1 text-[14.5px] sm:grid-cols-2 lg:grid-cols-3">
         <Row k="Partner">{view.partner?.name ?? 'None'}</Row>
         <Row k="Route">{p?.route ? ROUTE_WORDS[p.route] : 'Not set'}</Row>
         <Row k="Keel is paid">{p?.fee_type ? FEE_TYPE_WORDS[p.fee_type] : 'Not set'}</Row>
@@ -88,9 +78,9 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
         <Row k="Renters' Rights sheet">{p?.renters_rights_sheet_on ? `Given ${shortDate(p.renters_rights_sheet_on)}` : 'Not recorded'}</Row>
         <Row k="Council">{p?.council ?? council ?? 'Not set'}</Row>
       </dl>
-      <div className="text-[13px] text-[var(--quiet)]">
-        {lines.length ? lines.join(' · ') : 'Nothing on Finances for this placement yet.'}
-        {view.keelIncome != null && <span className="text-[var(--text)]"> · Keel's income {money(view.keelIncome)}</span>}
+      <div className="text-[14.5px] text-[var(--quiet)]">
+        {lines.length ? lines.join('. ') : 'Nothing on Finances for this placement yet'}
+        {view.keelIncome != null && <span className="text-[var(--text)]">. Keel's income {money(view.keelIncome)}</span>}
       </div>
       {!full && <UpdateNote title="Who invoices and the split need a one-off database update." file="0021_placements.sql" />}
       {editing && <PlacementEditor view={view} providers={providers} council={council ?? null} defaultProviderId={defaultProviderId} defaultRoute={defaultRoute} onAddIncentive={onAddIncentive} onSaved={onSaved} onDone={() => setEditing(false)} />}
@@ -217,8 +207,8 @@ function PlacementEditor({ view, providers, council, defaultProviderId, defaultR
       </div>
       <p className="m-0 text-[12px] text-[var(--quiet)]">Amounts, invoices and payments come from Finances: change them there, not here.</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button busy={save.isPending} variant="primary" className={small} disabled={!urlOk || !pctOk || save.isPending} onClick={go}>{save.isPending ? 'Saving…' : 'Save the placement'}</Button>
-        <Button className={small} onClick={onDone}>Cancel</Button>
+        <Button busy={save.isPending} disabled={!urlOk || !pctOk || save.isPending} onClick={go}>{save.isPending ? 'Saving…' : 'Save the placement'}</Button>
+        <button type="button" className={`${WORD_LINK} px-2`} onClick={onDone}>Cancel</button>
       </div>
     </div>
   );

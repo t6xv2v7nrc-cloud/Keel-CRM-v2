@@ -18,5 +18,5 @@ export type { DayBar, Slice } from './Visuals';
 export { Help, PageHelp } from './Help';
 export { PenBoat, PenBox, PenPicture, PenRing, PenRule, PenUnderline } from './Pen';
 export type { Ink } from './Pen';
-export { Tabs } from './Tabs';
+export { Tabs, WordSelect } from './Tabs';
 export { Beside, DoFirst, FigureLink, MAIN_BUTTON, Ruled, WORD_LINK } from './DoFirst';

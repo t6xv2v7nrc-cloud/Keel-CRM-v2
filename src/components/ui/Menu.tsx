@@ -12,8 +12,8 @@ export type { MenuItem };
 
 /** One button that holds the things put away behind it (More, Tools, the Councils pages). It carries the total of the
  *  counts inside, red when one is late, so nothing put away is ever out of sight. */
-export function Menu({ label, icon, items, className = '', name }: {
-  label: string; icon?: IconName; items: MenuItem[]; className?: string;
+export function Menu({ label, before, icon, items, className = '', name }: {
+  label: string; /** "View:", where there is room for it */ before?: ReactNode; icon?: IconName; items: MenuItem[]; className?: string;
   /** what the menu holds, for a screen reader, when the label alone does not say ("Councils pages") */
   name?: string;
 }) {
@@ -21,7 +21,7 @@ export function Menu({ label, icon, items, className = '', name }: {
     <MenuButton items={items} render={({ ref, open, toggle }) => (
       <button ref={ref} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={name ? `${name}: ${label}` : undefined} onClick={toggle}
         className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border px-3.5 text-[15px] font-semibold transition-colors bg-[var(--card)] text-[var(--action)] hover:border-[var(--action)] ${open ? 'border-[var(--action)]' : 'border-[var(--edge)]'} ${className}`}>
-        {icon && <Icon name={icon} size={16} />}{label}
+        {icon && <Icon name={icon} size={16} />}<span>{before}{label}</span>
         <CountBadge badge={menuTotal(items)} />
         <Icon name="chevronDown" size={15} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
