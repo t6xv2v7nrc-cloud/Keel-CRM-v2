@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Card, CardHeader, Icon } from '../../components/ui';
+import { Card, CardHeader } from '../../components/ui';
 import type { AppSettings, BusinessDetails } from '../../lib/settings';
 import { missingBusiness } from '../../lib/business';
 
@@ -25,8 +25,7 @@ export function BusinessDetailsCard({ draft, set }: { draft: AppSettings; set: <
           Printed at the foot of every property alert and digest, every invoice, and under email signatures. Leave a box blank until Keel has joined: blank ones are left out.
         </p>
         {missing.length > 0 && (
-          <p className="keel-note m-0 flex gap-2 text-[14px]">
-            <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+          <p className="keel-note m-0 text-[14px]">
             <span>Still blank: {missing.join(', ')}. Councils ask for these before they take you on as a supplier (Islington&apos;s supplier check does), so add each once Keel has it.</span>
           </p>
         )}
@@ -46,10 +45,10 @@ function Text({ label, value, placeholder, hint, onChange }: { label: string; va
   useEffect(() => setV(value), [value]);
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
+      <span className="text-[14px] font-medium text-[var(--quiet)]">{label}</span>
       <input value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => v.trim() !== value && onChange(v.trim())}
-        className="h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
-      {hint && <span className="text-[12px] text-[var(--quiet)]">{hint}</span>}
+        className="min-h-[44px] w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
+      {hint && <span className="text-[13px] text-[var(--quiet)]">{hint}</span>}
     </label>
   );
 }

@@ -3,7 +3,7 @@ import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import { pushState, sendTestPush, turnOffPush, turnOnPush } from '../../lib/push';
 import type { PushState } from '../../lib/push';
 
-const small = 'min-h-0 px-3 py-1.5 text-[13px]';
+const small = 'min-h-0 px-3 py-1.5 text-[14px]';
 const WORDS: Record<PushState['kind'], string> = { on: 'On on this device', off: 'Off on this device', blocked: 'Blocked in this browser', unsupported: 'Not available here' };
 
 /** My settings: notifications on this device, sent when Keel is closed. */
@@ -36,17 +36,13 @@ export function PushCard() {
       <CardHeader title="Notifications on this device" help="notifications" sub={state ? WORDS[state.kind] : 'Checking…'} />
       <div className="flex flex-col gap-3 p-5 text-[15px]">
         <p className="m-0 text-[var(--quiet)]">When Keel is closed, a notification tells you when something needs you. The bell at the top shows the same while Keel is open.</p>
-        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[14px] text-[var(--text)]">
-          {[
-            ['inbox', 'Something new in the Bin, like a nomination from Outlook'],
-            ['mail', 'A nomination waiting on its first reply, and officers emailing about a client'],
-            ['calendar', 'A viewing within the hour, then asking how it went'],
-            ['clock', 'A client back from ice, and a short summary each working morning'],
-          ].map(([icon, words]) => (
-            <li key={words} className="flex items-start gap-2"><Icon name={icon as 'inbox'} size={15} className="mt-[3px] text-[var(--quiet)]" />{words}</li>
-          ))}
+        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-[14px] text-[var(--text)]">
+          <li>Something new in the Bin, like a nomination from Outlook</li>
+          <li>A nomination waiting on its first reply, and officers emailing about a client</li>
+          <li>A viewing within the hour, then asking how it went</li>
+          <li>A client back from ice, and a short summary each working morning</li>
         </ul>
-        <p className="m-0 text-[13px] text-[var(--quiet)]">First names and short addresses only, as they can show on a locked screen.</p>
+        <p className="m-0 text-[14px] text-[var(--quiet)]">First names and short addresses only, as they can show on a locked screen.</p>
 
         {state?.kind === 'unsupported' && (
           <div className="keel-note text-[14px]">

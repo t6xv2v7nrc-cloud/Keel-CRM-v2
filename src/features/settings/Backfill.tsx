@@ -41,9 +41,9 @@ export function BackfillCard() {
             <ul className="m-0 flex list-none flex-col p-0">
               {rows.slice(0, shown).map((r) => (
                 <li key={r.id} className="flex flex-col gap-1 border-b border-[var(--line)] py-2 last:border-b-0">
-                  <span className="text-[15px] font-medium text-[var(--text)]">{r.name}</span>
+                  <span className="text-[16px] font-semibold text-[var(--text)]">{r.name}</span>
                   {r.fills.map((f) => (
-                    <span key={f.field} className="flex flex-wrap items-baseline gap-x-2 text-[13px] text-[var(--quiet)]">
+                    <span key={f.field} className="flex flex-wrap items-baseline gap-x-2 text-[14px] text-[var(--quiet)]">
                       <span className="text-[var(--text)]">{FILL_LABEL[f.field]}</span>
                       <span>{f.from === null || f.from === '' ? 'empty' : String(f.from)} <Icon name="arrowRight" size={12} className="inline" /> <strong className="text-[var(--text)]">{f.words}</strong></span>
                       {f.source && <span className="min-w-0 break-words italic">“{f.source}”</span>}
@@ -53,7 +53,7 @@ export function BackfillCard() {
               ))}
             </ul>
             {rows.length > shown && (
-              <button type="button" onClick={() => setShown((n) => n + 40)} className="self-start text-[13px] font-medium text-[var(--action)] hover:underline">
+              <button type="button" onClick={() => setShown((n) => n + 40)} className="self-start text-[14px] font-semibold text-[var(--action)] hover:underline">
                 Show {Math.min(40, rows.length - shown)} more of {rows.length - shown}
               </button>
             )}

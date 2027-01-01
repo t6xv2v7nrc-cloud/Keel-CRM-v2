@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TasksFor } from '../tasks/Tasks';
 import type { ReactNode } from 'react';
-import { Button, Card, CardHeader, EmailProblem, Icon, UpdateNote, useToast } from '../../components/ui';
+import { Button, EmailProblem, Icon, Ruled, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
 import { useApplyRentRule, usePeople, useProperties, useProviders, useRequests, useSaveProvider } from '../../lib/hooks';
 import type { ProviderDraft } from '../../lib/hooks';
 import { placeKey } from '../../lib/geo';
@@ -9,6 +9,7 @@ import { asColour, colourOf, nextColour, officeWords, PROVIDER_COLOURS, whoHas }
 import { providerFor, rentRuleChanges, rulesSummary } from '../../lib/requests';
 import { moneyFee } from '../../lib/format';
 import { BOROUGHS, canonicalBorough } from '../../lib/london';
+import { useHelpFor } from '../../lib/helpHere';
 import { usualFeeWords } from '../../lib/money';
 import type { DueFrom, DueRule, FeeBasis, Provider, ProviderRules } from '../../lib/types';
 
@@ -19,7 +20,7 @@ const EMPTY: ProviderDraft = {
   colour: null, office_address: '', office_postcode: '',
 };
 /** "447700900123" shown as "+44 7700 900123" */
-const showNumber = (d: string | null) => (d ? (d.startsWith('44') && d.length === 12 ? `+44 ${d.slice(2, 6)} ${d.slice(6)}` : `+${d}`) : null);
+const showNumber = (given: string | null) => { const d = (given ?? '').replace(/\D/g, ''); return d ? (d.startsWith('44') && d.length === 12 ? `+44 ${d.slice(2, 6)} ${d.slice(6)}` : `+${d}`) : null; };
 
 /** Team settings: who supplies properties, how to reach them, and what they will take. */
 export function ProvidersTab() {
@@ -29,6 +30,8 @@ export function ProvidersTab() {
   const people = usePeople();
   const canEdit = people.canEditTeam;
   const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const [tasking, setTasking] = useState<string | null>(null);
+  useHelpFor('providers');
   const sorted = [...providers].sort((a, b) => Number(b.active) - Number(a.active) || a.tag.localeCompare(b.tag));
 
   if (!ready) {
@@ -40,56 +43,53 @@ export function ProvidersTab() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <p className="m-0 min-w-[240px] flex-1 text-[15px] text-[var(--quiet)]">
-          Who supplies your properties, by the tag on their lists. Their WhatsApp number is where requests go; their rules warn you before you send a client who does not fit.
-          {!canEdit && ` Only ${people.ownerName ?? 'the owner'} can change them.`}
-        </p>
-        {canEdit && editing !== 'new' && (
-          <Button variant="primary" onClick={() => setEditing('new')}><Icon name="plus" size={16} />Add a provider</Button>
-        )}
-      </div>
-
+    <div className="flex flex-col gap-6">
+      <p className="m-0 max-w-[70ch] text-[15px] text-[var(--quiet)]">
+        Who supplies your properties, by the tag on their lists. Their WhatsApp number is where requests go; their rules warn you before you send a client who does not fit.
+        {!canEdit && ` Only ${people.ownerName ?? 'the owner'} can change them.`}
+      </p>
+      {canEdit && editing !== 'new' && <div><Button onClick={() => setEditing('new')}><Icon name="plus" size={16} />Add a provider</Button></div>}
       {editing === 'new' && <ProviderForm initial={{ ...EMPTY, colour: nextColour(providers) }} onDone={() => setEditing(null)} />}
 
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {sorted.map((p) => {
-          const count = properties.filter((x) => (x.status === 'void' || x.status === 'under_offer') && providerFor(x, providers)?.id === p.id).length;
-          const open = requests.filter((r) => r.provider_id === p.id && r.status === 'sent').length;
-          if (editing === p.id) return <li key={p.id}><ProviderForm initial={p} onDone={() => setEditing(null)} /></li>;
-          return (
-            <li key={p.id}>
-              <Card className={`flex flex-wrap items-start gap-3 p-4 ${p.active ? '' : 'opacity-60'}`}>
-                <span className="grid h-10 min-w-10 place-items-center rounded-lg px-2 tabular-nums text-[14px] font-bold text-white" style={{ background: colourOf(p, providers) }}>{p.tag}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 text-[16px] font-semibold text-[var(--text)]">
-                    {p.name}{!p.active && <span className="rounded bg-[var(--soft)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--text)]">Switched off</span>}
-                  </div>
-                  <div className="text-[13px] text-[var(--quiet)]">
-                    {[p.contact_first_name, p.company, showNumber(p.whatsapp) ?? 'No WhatsApp number', p.email].filter(Boolean).join(', ')}
-                  </div>
-                  {officeWords(p) ? <div className="text-[13px] text-[var(--quiet)]"><Icon name="building" size={13} className="mr-1 inline align-[-2px]" />{officeWords(p)}</div>
-                    : canEdit && p.active && 'office_address' in p && <button type="button" onClick={() => setEditing(p.id)} className="text-[13px] text-[var(--action)] hover:underline">Add their office, to see it on the map</button>}
-                  <div className="mt-1 text-[13px] text-[var(--text)]">{rulesSummary(p.rules)}</div>
-                  <div className="mt-1 text-[12px] text-[var(--quiet)]">
-                    {count} available {count === 1 ? 'property' : 'properties'}{open ? `, ${open} open ${open === 1 ? 'request' : 'requests'}` : ''}
-                    {usualFeeWords(p.rules) ? `. Usual fee: ${usualFeeWords(p.rules)}` : ''}
-                    {p.rules.fee_due?.from === 'first_rent' ? ' after the first month\'s rent' : ''}
-                    {p.fee_terms ? `. Fee: ${p.fee_terms}` : ''}
-                  </div>
-                  <TasksFor about={{ provider_id: p.id }} className="mt-1" />
+      <Ruled title="Who supplies you" side={<span className="text-[14px] text-[var(--quiet)]">{sorted.filter((p) => p.active).length} switched on</span>}>
+        <ul className="m-0 flex list-none flex-col p-0">
+          {sorted.map((p) => {
+            const count = properties.filter((x) => (x.status === 'void' || x.status === 'under_offer') && providerFor(x, providers)?.id === p.id).length;
+            const open = requests.filter((r) => r.provider_id === p.id && r.status === 'sent').length;
+            if (editing === p.id) return <li key={p.id} className="border-b border-[var(--line)] py-4"><ProviderForm initial={p} onDone={() => setEditing(null)} /></li>;
+            return (
+              <li key={p.id} className="flex flex-col gap-1 border-b border-[var(--line)] py-4 text-[15px]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  {/* their colour on the map, with their tag on it */}
+                  <span className="grid min-h-7 min-w-[52px] place-items-center rounded px-2 text-[13px] font-bold text-white" style={{ background: colourOf(p, providers) }}>{p.tag}</span>
+                  <strong className="min-w-0 text-[17px] font-semibold text-[var(--text)]">{p.name}</strong>
+                  {!p.active && <span className="font-semibold text-[var(--text)]">Switched off</span>}
+                  <span className="text-[var(--quiet)]">{count} available {count === 1 ? 'property' : 'properties'}{open ? `, ${open} open ${open === 1 ? 'request' : 'requests'}` : ''}</span>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <span className="text-[var(--text)]">{rulesSummary(p.rules)}</span>
+                <span className="text-[14px] text-[var(--quiet)] [overflow-wrap:anywhere]">
+                  {[p.contact_first_name, p.company, showNumber(p.whatsapp) ?? 'no WhatsApp number', p.email].filter(Boolean).join(', ')}
+                  {officeWords(p) ? `. Office: ${officeWords(p)}` : ''}
+                </span>
+                {(usualFeeWords(p.rules) || p.fee_terms) && (
+                  <span className="text-[14px] text-[var(--quiet)]">
+                    {usualFeeWords(p.rules) ? `Usual fee: ${usualFeeWords(p.rules)}${p.rules.fee_due?.from === 'first_rent' ? ' after the first month\'s rent' : ''}` : ''}
+                    {p.fee_terms ? `${usualFeeWords(p.rules) ? '. ' : ''}Fee: ${p.fee_terms}` : ''}
+                  </span>
+                )}
+                <div className="flex flex-wrap items-center gap-x-5">
+                  {canEdit && <button type="button" className={WORD_LINK} onClick={() => setEditing(p.id)}>Edit</button>}
                   {canEdit && <RentRuleButton provider={p} />}
-                  {canEdit && <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setEditing(p.id)}><Icon name="pencil" size={14} />Edit</Button>}
+                  {canEdit && !officeWords(p) && p.active && 'office_address' in p && <button type="button" onClick={() => setEditing(p.id)} className={WORD_LINK} title="Puts their office on the map">Add their office</button>}
+                  <button type="button" className={WORD_LINK} onClick={() => setTasking(tasking === p.id ? null : p.id)}>Add a task</button>
                 </div>
-              </Card>
-            </li>
-          );
-        })}
-      </ul>
-      {sorted.length === 0 && <p className="m-0 text-[15px] text-[var(--quiet)]">No providers yet.</p>}
+                <TasksFor about={{ provider_id: p.id }} add={{ on: tasking === p.id, done: () => setTasking(null) }} />
+              </li>
+            );
+          })}
+        </ul>
+        {sorted.length === 0 && <p className="m-0 py-4 text-[15px] text-[var(--quiet)]">No providers yet.</p>}
+      </Ruled>
     </div>
   );
 }
@@ -112,9 +112,7 @@ function RentRuleButton({ provider }: { provider: Provider }) {
     });
   };
   return (
-    <Button busy={apply.isPending} disabled={apply.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" onClick={run}>
-      <Icon name="pound" size={14} />Set rents ({changes.length})
-    </Button>
+    <button type="button" disabled={apply.isPending} className={WORD_LINK} onClick={run}>{apply.isPending ? 'Setting…' : `Set rents (${changes.length})`}</button>
   );
 }
 
@@ -178,13 +176,13 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
       onError: (e) => toast((e as Error).message, 'danger'),
     });
   };
-  const input = 'h-10 w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
-  const chip = (on: boolean) => `rounded border px-3 py-1 text-[13px] font-medium ${on ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] text-[var(--quiet)] hover:text-[var(--text)]'}`;
+  const input = 'min-h-[44px] w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
+  const chip = (on: boolean) => `min-h-[40px] rounded border px-3 text-[14px] font-semibold ${on ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] text-[var(--action)] hover:border-[var(--action)]'}`;
 
   return (
-    <Card>
-      <CardHeader title={isNew ? 'New provider' : `Edit ${initial.tag}`} help="providers" />
-      <div className="grid gap-4 p-5 sm:grid-cols-2">
+    <div className="flex flex-col gap-5 border-l-2 border-[var(--text)] pl-4 sm:pl-5">
+      <h3 className="m-0 text-[17px] font-semibold text-[var(--text)]">{isNew ? 'New provider' : `Edit ${initial.tag}`}</h3>
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Name"><input value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="Provider or company name" className={input} /></Field>
         <Field label="Tag on their lists"><input value={d.tag} onChange={(e) => set('tag', e.target.value.toUpperCase())} placeholder="e.g. ABC" maxLength={12} className={`${input} tabular-nums uppercase`} /></Field>
         <Field label="Contact first name"><input value={d.contact_first_name ?? ''} onChange={(e) => set('contact_first_name', e.target.value)} placeholder="Used to start messages: Salam [first name]" className={input} /></Field>
@@ -194,20 +192,20 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
         <Field label="Office address"><input value={d.office_address ?? ''} onChange={(e) => set('office_address', e.target.value)} placeholder="Number, building and street" autoComplete="off" className={input} /></Field>
         <Field label="Office postcode">
           <input value={d.office_postcode ?? ''} onChange={(e) => set('office_postcode', e.target.value)} placeholder="Puts the office on the map" autoComplete="off" className={`${input} uppercase placeholder:normal-case`} />
-          {office && !placeable && <span className="text-[13px] keel-due">Add the full postcode and their office shows on the map.</span>}
+          {office && !placeable && <span className="text-[14px] keel-due">Add the full postcode and their office shows on the map.</span>}
         </Field>
         <ColourPicker value={mine} providers={providers} id={isNew ? undefined : (initial as Provider).id} onPick={(hex) => set('colour', hex)} />
 
-        <div className="flex flex-col gap-3 rounded-lg bg-[var(--soft)] p-4 sm:col-span-2">
-          <div className="text-[15px] font-medium text-[var(--text)]">What they will take</div>
+        <div className="flex flex-col gap-3 pt-2 sm:col-span-2">
+          <div className="text-[16px] font-semibold text-[var(--text)]">What they will take</div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] text-[var(--quiet)]">Benefits (any of these; none ticked means anyone)</span>
+            <span className="text-[14px] text-[var(--quiet)]">Benefits (any of these; none ticked means anyone)</span>
             <div className="flex flex-wrap gap-1.5">
               {BENEFIT_CHOICES.map((b) => <button key={b} type="button" aria-pressed={(d.rules.benefits_required ?? []).includes(b)} onClick={() => toggle('benefits_required', b)} className={chip((d.rules.benefits_required ?? []).includes(b))}>{b}</button>)}
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] text-[var(--quiet)]">Household</span>
+            <span className="text-[14px] text-[var(--quiet)]">Household</span>
             <div className="flex flex-wrap gap-1.5">
               {HOUSEHOLD_CHOICES.map((h) => <button key={h} type="button" aria-pressed={(d.rules.household_allowed ?? []).includes(h)} onClick={() => toggle('household_allowed', h)} className={chip((d.rules.household_allowed ?? []).includes(h))}>{h}</button>)}
             </div>
@@ -227,16 +225,16 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
             </Field>
           </div>
           <label className="flex items-start gap-2.5 text-[14px] text-[var(--text)]">
-            <input type="checkbox" checked={!!d.rules.rent_follows_lha} onChange={(e) => rule('rent_follows_lha', e.target.checked || null)} className="mt-1 h-4 w-4 accent-[var(--action)]" />
+            <input type="checkbox" checked={!!d.rules.rent_follows_lha} onChange={(e) => rule('rent_follows_lha', e.target.checked || null)} className="mt-1 h-5 w-5 accent-[var(--action)]" />
             <span>
               Rent follows the LHA: each property is let at the lower of the max rent above and its own LHA rate
-              <span className="block text-[13px] text-[var(--quiet)]">Set on every list you paste from them, and by Set rents on their card. Leave the max rent blank to use the LHA alone.</span>
+              <span className="block text-[14px] text-[var(--quiet)]">Set on every list you paste from them, and by Set rents on their card. Leave the max rent blank to use the LHA alone.</span>
             </span>
           </label>
         </div>
 
-        <div className="flex flex-col gap-3 rounded-lg bg-[var(--soft)] p-4 sm:col-span-2">
-          <div className="text-[15px] font-medium text-[var(--text)]">Letting fee they pay Keel</div>
+        <div className="flex flex-col gap-3 pt-2 sm:col-span-2">
+          <div className="text-[16px] font-semibold text-[var(--text)]">Letting fee they pay Keel</div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Usual fee">
               <div className="flex flex-wrap gap-2">
@@ -276,41 +274,40 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
                 </select>
               </div>
             </Field>
-            <p className="m-0 text-[13px] text-[var(--quiet)] sm:col-span-2">
+            <p className="m-0 text-[14px] text-[var(--quiet)] sm:col-span-2">
               When a client moves in to one of their properties, the fee goes on Finances worked out from the rent, with its due date. If they only pay once the
               client&apos;s first month&apos;s rent is in, the fee waits for it and the date it is expected goes on the calendar. Leave blank to use the team standard.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col gap-3">
-          <h4 className="m-0 text-[14px] font-semibold text-[var(--text)]">Usual split of a council incentive</h4>
+        <div className="flex flex-col gap-3 pt-2 sm:col-span-2">
+          <h4 className="m-0 text-[16px] font-semibold text-[var(--text)]">Usual split of a council incentive</h4>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Keel's share (%)">
               <input type="number" min={0} max={100} step={1} value={d.rules.split_pct ?? ''} placeholder="Not set"
                 onChange={(e) => rule('split_pct', e.target.value === '' ? null : Math.min(100, Math.max(0, Number(e.target.value))))} className={`${input} tabular-nums`} />
             </Field>
             <Field label="Who has the rest"><input value={d.rules.split_with ?? ''} onChange={(e) => rule('split_with', e.target.value || null)} placeholder="This partner" className={input} /></Field>
-            <p className="m-0 text-[13px] text-[var(--quiet)] sm:col-span-2">Offered on a placement with them, and saved only when someone presses Save there. Blank means Keel asks each time. Placements already recorded do not change.</p>
+            <p className="m-0 text-[14px] text-[var(--quiet)] sm:col-span-2">Offered on a placement with them, and saved only when someone presses Save there. Blank means Keel asks each time. Placements already recorded do not change.</p>
           </div>
         </div>
 
         <Field label="Fee terms"><textarea value={d.fee_terms ?? ''} onChange={(e) => set('fee_terms', e.target.value)} rows={2} className={`${input} h-auto py-2`} /></Field>
         <Field label="Notes"><textarea value={d.notes ?? ''} onChange={(e) => set('notes', e.target.value)} rows={2} className={`${input} h-auto py-2`} /></Field>
       </div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line)] px-5 py-3">
-        {!isNew && (
-          <button type="button" onClick={() => submit(!d.active)} disabled={save.isPending}
-            className="mr-auto text-[13px] text-[var(--quiet)] hover:text-[var(--text)] hover:underline">
-            {d.active ? `Switch off ${initial.tag}` : `Switch ${initial.tag} back on`}
-          </button>
-        )}
-        <Button onClick={onDone}>Cancel</Button>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Button variant="primary" onClick={() => submit()} disabled={save.isPending || !d.name.trim() || !d.tag.trim()}>
           {save.isPending ? 'Saving…' : isNew ? 'Add provider' : `Save ${d.tag || 'provider'}`}
         </Button>
+        <button type="button" className={WORD_LINK} onClick={onDone}>Cancel</button>
+        {!isNew && (
+          <button type="button" onClick={() => submit(!d.active)} disabled={save.isPending} className={`${WORD_LINK} sm:ml-auto`}>
+            {d.active ? `Switch off ${initial.tag}` : `Switch ${initial.tag} back on`}
+          </button>
+        )}
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -320,19 +317,19 @@ function ColourPicker({ value, providers, id, onPick }: { value: string | null; 
   const clash = value ? whoHas(value, providers, id) : null;
   return (
     <div className="flex flex-col gap-1.5 sm:col-span-2" role="radiogroup" aria-label="Their colour">
-      <span className="text-[13px] font-medium text-[var(--quiet)]">Their colour on the map{theirs ? `: ${theirs.name.toLowerCase()}` : ''}</span>
+      <span className="text-[14px] font-medium text-[var(--quiet)]">Their colour on the map{theirs ? `: ${theirs.name.toLowerCase()}` : ''}</span>
       <div className="flex flex-wrap gap-1.5">
         {PROVIDER_COLOURS.map((c) => {
           const on = c.hex === value, other = whoHas(c.hex, providers, id);
           return (
             <button key={c.hex} type="button" role="radio" aria-checked={on} aria-label={other ? `${c.name}, ${other.tag} has it` : c.name} title={other ? `${c.name}: ${other.tag} has it` : c.name} onClick={() => onPick(c.hex)}
-              className={`grid h-10 min-w-10 place-items-center rounded-lg px-1.5 text-[12px] font-semibold text-white ${on ? 'ring-2 ring-[var(--text)] ring-offset-2 ring-offset-[var(--card)]' : other ? 'opacity-55' : ''}`} style={{ background: c.hex }}>
+              className={`grid min-h-[44px] min-w-10 place-items-center rounded-lg px-1.5 text-[13px] font-semibold text-white ${on ? 'ring-2 ring-[var(--text)] ring-offset-2 ring-offset-[var(--card)]' : other ? 'opacity-55' : ''}`} style={{ background: c.hex }}>
               {on ? <Icon name="check" size={16} strokeWidth={2.8} /> : other ? other.tag : null}
             </button>
           );
         })}
       </div>
-      {clash && <span className="text-[13px] keel-due">{clash.tag} has this colour too, so their homes will look the same on the map.</span>}
+      {clash && <span className="text-[14px] keel-due">{clash.tag} has this colour too, so their homes will look the same on the map.</span>}
     </div>
   );
 }
@@ -340,7 +337,7 @@ function ColourPicker({ value, providers, id, onPick }: { value: string | null; 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
+      <span className="text-[14px] font-medium text-[var(--quiet)]">{label}</span>
       {children}
     </label>
   );

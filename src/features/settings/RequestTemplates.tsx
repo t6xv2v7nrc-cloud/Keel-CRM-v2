@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, CardHeader } from '../../components/ui';
+import { Card, CardHeader, Tabs } from '../../components/ui';
 import { usePeople } from '../../lib/hooks';
 import { DEFAULT_REQUEST_TEMPLATES } from '../../lib/settings';
 import type { AppSettings } from '../../lib/settings';
@@ -38,47 +38,40 @@ export function RequestTemplates({ draft, set }: { draft: AppSettings; set: <K e
 
   return (
     <Card fold="settings.requests" startsFolded>
-      <CardHeader title="Requests to providers" help="requests" />
+      <CardHeader title="Requests to providers" sub="What providers are asked" help="requests" />
       <div className="flex flex-col gap-4 p-5">
         <label className="flex flex-wrap items-center gap-3 text-[15px] text-[var(--text)]">
           <span className="min-w-[200px] flex-1">
-            Chase a provider after
-            <span className="block text-[13px] text-[var(--quiet)]">A request with no reply by then goes to the top of Awaiting providers on Home.</span>
+            <span className="text-[16px] font-semibold">Chase a provider after</span>
+            <span className="block text-[14px] text-[var(--quiet)]">A request with no reply by then goes to the top of Awaiting providers on Home.</span>
           </span>
-          <span className="flex items-center gap-2 text-[13px] text-[var(--quiet)]">
+          <span className="flex items-center gap-2 text-[14px] text-[var(--quiet)]">
             <input type="number" min={1} max={168} value={draft.requestFollowUpHours} aria-label="Hours before a chase is due"
               onChange={(e) => set('requestFollowUpHours', Math.min(168, Math.max(1, Number(e.target.value) || 24)))}
-              className="h-10 w-20 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 tabular-nums text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
+              className="min-h-[44px] w-20 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 tabular-nums text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
             hours
           </span>
         </label>
-        <div className="flex flex-wrap gap-1 rounded-lg bg-[var(--soft)] p-1" role="tablist" aria-label="Request type">
-          {KINDS.map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
-              className={`flex-1 rounded-md px-3 py-1.5 text-[13px] font-medium ${kind === k ? 'bg-[var(--card)] text-[var(--text)]' : 'text-[var(--quiet)]'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <Tabs small label="Request type" value={kind} onPick={setKind} options={KINDS.map(([key, label]) => ({ key, label }))} />
         <div className="grid gap-5 md:grid-cols-2">
           <div className="flex flex-col gap-2">
             <textarea rows={6} value={value} aria-label={`Wording for ${kind}`}
               onChange={(e) => set('requestTemplates', { ...draft.requestTemplates, [kind]: e.target.value })}
               className="w-full rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[14px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
-            <p className="m-0 text-[12px] text-[var(--quiet)]">
+            <p className="m-0 text-[13px] text-[var(--quiet)]">
               A line with a client placeholder is written once per client. There is no placeholder for phone numbers, surnames or health: they never go to providers.
             </p>
-            <ul className="m-0 grid list-none gap-0.5 p-0 text-[12px] text-[var(--quiet)]">
+            <ul className="m-0 grid list-none gap-0.5 p-0 text-[13px] text-[var(--quiet)]">
               {REQUEST_PLACEHOLDERS.map(([k, v]) => <li key={k}><code className="text-[var(--text)]">{k}</code> {v}</li>)}
             </ul>
             {value !== DEFAULT_REQUEST_TEMPLATES[kind] && (
               <button type="button" onClick={() => set('requestTemplates', { ...draft.requestTemplates, [kind]: DEFAULT_REQUEST_TEMPLATES[kind] })}
-                className="self-start text-[13px] text-[var(--action)] hover:underline">Use the standard wording</button>
+                className="min-h-[40px] self-start text-[14px] font-semibold text-[var(--action)] hover:underline">Use the standard wording</button>
             )}
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-[13px] font-medium text-[var(--quiet)]">How it looks{kind === 'reschedule' || kind === 'cancel' ? '' : ', with two clients'}</span>
-            <div className="whitespace-pre-wrap rounded-lg bg-[var(--soft)] p-3 text-[14px] leading-relaxed text-[var(--text)]">{preview}</div>
+            <span className="text-[14px] font-medium text-[var(--quiet)]">How it looks{kind === 'reschedule' || kind === 'cancel' ? '' : ', with two clients'}</span>
+            <div className="whitespace-pre-wrap border-l-2 border-[var(--edge)] pl-4 text-[14px] leading-relaxed text-[var(--text)]">{preview}</div>
           </div>
         </div>
       </div>
