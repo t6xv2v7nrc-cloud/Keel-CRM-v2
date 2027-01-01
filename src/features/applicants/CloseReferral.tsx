@@ -134,7 +134,7 @@ export function ReasonPicker({ kind, reason, note, onReason, onNote }: { kind: C
 }
 
 /** After closing: the drafted message to the client (only when Keel cannot help them), and the one to their officer. */
-export function TellThem({ applicant, kind, reason, owed }: { applicant: Applicant; kind: CloseKind; reason: string; owed: boolean }) {
+export function TellThem({ applicant, kind, reason, owed, onTold }: { applicant: Applicant; kind: CloseKind; reason: string; owed: boolean; onTold?: () => void }) {
   const { myName } = usePeople();
   const addNote = useAddNote();
   const first = applicant.full_name.split(' ')[0];
@@ -144,16 +144,16 @@ export function TellThem({ applicant, kind, reason, owed }: { applicant: Applica
         <section className="flex flex-col gap-2">
           <h4 className="m-0 text-[15px] font-semibold text-[var(--text)]">Tell {first}</h4>
           <ClientMessage applicant={applicant} draft={clientRejectText(applicant, reason, myName)} subject="Your enquiry with Keel Lettings" what="the message"
-            onSent={(by) => addNote.mutate({ applicantId: applicant.id, channel: by, text: 'Told them Keel cannot help at the moment' })} />
+            onSent={(by) => { onTold?.(); addNote.mutate({ applicantId: applicant.id, channel: by, text: 'Told them Keel cannot help at the moment' }); }} />
         </section>
       )}
-      {fromHousingOfficer(applicant) && <TellOfficer applicant={applicant} kind={kind} reason={reason} owed={owed} />}
+      {fromHousingOfficer(applicant) && <TellOfficer applicant={applicant} kind={kind} reason={reason} owed={owed} onTold={onTold} />}
     </>
   );
 }
 
 /** The drafted email to the officer who sent them, to send or copy. Sending it answers a first reply still owed. */
-function TellOfficer({ applicant, kind, reason, owed }: { applicant: Applicant; kind: CloseKind; reason: string; owed: boolean }) {
+function TellOfficer({ applicant, kind, reason, owed, onTold }: { applicant: Applicant; kind: CloseKind; reason: string; owed: boolean; onTold?: () => void }) {
   const { officers } = useOfficers();
   const { myName } = usePeople();
   const reply = useOfficerReply();
@@ -167,6 +167,7 @@ function TellOfficer({ applicant, kind, reason, owed }: { applicant: Applicant; 
   const told = () => {
     if (done) return;
     setDone(true);
+    onTold?.();
     if (owed) reply.mutate({ applicant, patch: { officer_replied_at: new Date().toISOString() }, officer });
     else addNote.mutate({ applicantId: applicant.id, channel: 'note', text: `Told ${officer} by email that the referral is closed` });
   };

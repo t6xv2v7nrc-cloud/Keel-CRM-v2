@@ -16,11 +16,11 @@ export const HELP = {
     title: 'The Bin',
     body: [
       'Where everyone new comes in: screenshots, website enquiries and officers\' emails. Press Start on one and Keel takes you through three steps.',
-      '1. Details. Keel fills in what it read. Tap the answers that are missing: who is moving in, where, age, Universal Credit, PIP or LCWRA, the benefit cap. A gold ring is still to ask. The count of homes that fit changes as you answer.',
+      '1. Details. Keel fills in what it read. Tap the answers that are missing: who is moving in, where, age, Universal Credit, PIP or LCWRA, the benefit cap. An empty black box is still to ask, a green tick is answered. The count of homes that fit changes as you answer.',
       '2. Homes. The homes they qualify for, by the same rules as everywhere else in Keel, with the best few ticked. Or press Can\'t help them and pick why.',
       '3. Message. Keel writes it: the homes, that you are looking, or a kind no. Read it, change it, then send it on WhatsApp or by email, or copy it. If an officer sent them, the reply to the officer is there too. Every send is noted on their timeline.',
       'Close a card at any point and it stays where you left it. The bin button throws one away, and Put it back undoes that.',
-      'To add something yourself: paste a screenshot anywhere with Ctrl+V, drop an image on the card, or paste the words. On an iPhone: take the screenshot, tap it, tap Copy, then open Keel and tap Paste screenshot. Nothing is saved until you save a card.',
+      'To add something yourself: paste a screenshot anywhere with Ctrl+V, drop a picture on the page, or paste the words. On an iPhone: take the screenshot, tap it, tap Copy, then open Keel and tap Paste a screenshot. Nothing is saved until you save a card.',
       'A new client is dated from when they got in touch, not when you save them. Change it under the line that starts In touch.',
       'Save several at once files the new clients who have an age and a name without the steps. They then wait in the Pipeline for their homes.',
     ],
@@ -94,7 +94,7 @@ export const HELP = {
     body: [
       'Tap a client\'s initials to give them a colour of your choosing (blue, sky, teal, green, gold, orange, red, pink or purple), or pick your own colour. Say what each colour means to you in the same box (Gold could be "Ready to sign"). Only you see your colours; your co-worker keeps their own.',
       'The colours you use sit above the list with how many clients have each. Tap one to see only those clients, and again to see everyone.',
-      'Shade (next to Sort by) puts a strip down the right of each row. How hot: gold for hot or late referrals, blue for warm ones, and the stronger the blue the hotter they are. How new: blue for referrals from the last few days, paler over a month, and grey once old. It is your own choice, and No shading turns it off.',
+      'Shade (next to Sort by) puts a strip down the right of each row. How hot: the darker the strip, the hotter they are. How new: dark for referrals from the last few days, paler over a month, and grey once old. It is your own choice, and No shading turns it off.',
     ],
   },
   pipelineCalls: {
@@ -384,7 +384,7 @@ export const HELP = {
     title: 'Needs a push',
     body: [
       'Every client still being housed who needs someone, once each, with all the reasons and the one thing to do first. Tap a row to go straight to where it is done.',
-      'The order: an officer waiting on you, a client waiting over 24 hours, a next step that is late, never contacted, stuck, then gone cold. The longest waits come first. A gold dot means someone is waiting on Keel or a date has passed.',
+      'The order: an officer waiting on you, a client waiting over 24 hours, a next step that is late, never contacted, stuck, then gone cold. The longest waits come first. Red words say who has been waiting too long, or which date has passed.',
       'Stuck and gone cold use the number of days in Team settings. The buttons show one reason at a time, and the list can show only one person\'s clients.',
       'Missing answers are the questions matching needs. They have a button of their own, as nobody has to be chased for them today.',
       'Under Gone cold you can move the ones left to Lost together. Keel names them and asks first.',
@@ -445,7 +445,7 @@ export const HELP = {
     title: 'Who needs you first',
     body: [
       'Every council in the order it needs you: a reply owed, homes in an area where you may email nobody, then a list worth sending. Tap one to open it: its emails lately, who you know there, your homes in its area and the next thing worth doing.',
-      'The Map, from the button at the top, puts every council at its main office, London boroughs filled in. The colour is how things stand: gold when they wrote last and nobody has answered, dark blue when you are talking, light blue when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
+      'The Map, from the button at the top, puts every council at its main office, London boroughs filled in. The colour is how things stand: red when they wrote last and nobody has answered, green when you are talking, blue-grey when you wrote and are waiting, grey when nothing has happened for 30 days, and empty when there has never been any contact. Switch the colour to emails, clients sent or homes there.',
       'The buttons with a coloured dot count each kind: tap one to see only those.',
       'It is fed by your Outlook, once connected (Settings, My settings), and looks back a year. Keel keeps only who, when and the subject of emails with councils: never the email itself, and nothing from anyone else. A mailer going out does not count as answering them.',
     ],
@@ -513,7 +513,7 @@ export const HELP = {
       'Outside London, and closer in, homes near each other are one circle with how many there are: tap it to zoom in. From about a borough across, each home on its own shows its rent. The button at the top says how many of the homes shown are outside London; tap it to see them all, and again to come back.',
       'Each provider has its own colour: a home on its own is in it, and a circle of several is ringed with each one\'s share. The key along the foot says whose is whose; tap one to see only their homes, and again for everyone\'s. Colours are chosen in Settings, Providers.',
       'The small white signs with a building are the providers\' offices, edged in their colour. Tap one for the address, directions and a message to them. A sign with a 2 is two offices close together: tap it to zoom in. An office shows once its full postcode is filled in under Settings, Providers; turn them off in Filters.',
-      'Tap a home for its address, type, rent, LHA and provider, with directions and a way to its full card. Homes at one address stay one circle, and a tap lists them. The one you picked turns gold.',
+      'Tap a home for its address, type, rent, LHA and provider, with directions and a way to its full card. Homes at one address stay one circle, and a tap lists them. The one you picked turns black, or white in dark mode.',
       'What to show, the type, borough, LHA and provider are behind Filters, which counts how many are on.',
       'Full screen (the square button) gives the map the whole screen, for a phone; Near me (the target button) shows where you are, handy between viewings. Your location stays on your device.',
       'Homes for one client, in Filters: type their name to see only the homes that suit them, with the places they asked for shaded (darker) and the wider borough or region (lighter). "Somewhere central" counts as central London.',

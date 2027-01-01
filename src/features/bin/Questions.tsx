@@ -66,8 +66,8 @@ function Row({ ask, why, needed, answered = !needed, children }: { ask: string; 
     <div className="flex flex-col gap-2 border-t border-[var(--line)] py-3 first:border-t-0 sm:flex-row sm:items-start sm:gap-4">
       <div className="flex min-w-0 items-start gap-2 sm:w-[200px] sm:shrink-0 sm:pt-2">
         <span aria-hidden className="mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded"
-          style={!answered ? { boxShadow: `inset 0 0 0 1.5px var(${needed ? '--text' : '--edge'})` } : { background: 'var(--soft)', color: 'var(--text)' }}>
-          {answered && <Icon name="check" size={11} strokeWidth={3} />}
+          style={!answered ? { boxShadow: `inset 0 0 0 1.5px var(${needed ? '--text' : '--edge'})` } : { color: 'var(--good)' }}>
+          {answered && <Icon name="check" size={15} strokeWidth={2.6} />}
         </span>
         <span className="min-w-0 text-[14px] font-medium leading-snug text-[var(--text)]">
           {ask}{needed && why && <span className="block text-[12px] font-normal text-[var(--quiet)]">{why}</span>}

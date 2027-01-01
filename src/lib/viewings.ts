@@ -159,6 +159,12 @@ export function binWait(createdAt: string, now = new Date()): { words: string; l
   return { words, late: now > addWorkingHours(new Date(createdAt), activeSettings().responses.replyHours) };
 }
 
+/** The order to see to them in: those waiting too long, the longest first, then the rest as they came. */
+export function binOrder<T extends { created_at: string }>(items: T[], now = new Date()): T[] {
+  const late = items.filter((i) => binWait(i.created_at, now).late).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return [...late, ...items.filter((i) => !late.includes(i))];
+}
+
 /** Working hours between two moments (for how long a reply took). */
 export function workingHoursBetween(from: Date, to: Date, rules: ResponseRules = activeSettings().responses): number {
   if (to <= from) return 0;

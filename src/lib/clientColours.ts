@@ -84,7 +84,7 @@ export interface Shade { token: 'hot' | 'warm' | 'new' | 'old'; strength: number
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-/** The mark a row carries: gold for hot or late, blue for the rest, grey for an old referral, and how strong (0 to 100). */
+/** The mark a row carries: the text colour for hot or late, slate for the rest, grey for an old referral, and how strong (0 to 100). */
 export function shadeFor(mode: Shading, w: ShadeInput): Shade | null {
   if (mode === 'off') return null;
   if (mode === 'heat') {

@@ -17,7 +17,7 @@ import type { Property, Provider } from './types';
 
 export interface ProviderColour { hex: string; name: string }
 
-/** White words read on every one, none is near the gold of the home picked, and the first eight are told apart by people
+/** White words read on every one, none is near the black or white of the home picked, and the first eight are told apart by people
  *  who are colour blind too (scripts/test-provider-colours.ts). The last four are for more than eight providers. */
 export const PROVIDER_COLOURS: ProviderColour[] = [
   { hex: '#046FC7', name: 'Blue' }, { hex: '#C8368F', name: 'Pink' }, { hex: '#1D8350', name: 'Green' }, { hex: '#8B3E09', name: 'Rust' },

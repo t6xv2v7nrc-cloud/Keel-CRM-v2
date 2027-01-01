@@ -76,10 +76,10 @@ const STRENGTH_STYLE: Record<Strength, { label: string; fg: string }> = {
 };
 
 /** "Strong 86": how well they fit, as a word and a score out of 100. */
-export function FitBadge({ strength, fit }: { strength: Strength; fit: number | null }) {
+export function FitBadge({ strength, fit, flush = false }: { strength: Strength; fit: number | null; /** no column of its own: at the end of a row */ flush?: boolean }) {
   const x = STRENGTH_STYLE[strength];
   return (
-    <span title={fit !== null ? `Fit ${fit} out of 100` : undefined} className="inline-flex shrink-0 items-baseline gap-1 text-[13px] font-semibold sm:w-[84px]" style={{ color: x.fg }}>
+    <span title={fit !== null ? `Fit ${fit} out of 100` : undefined} className={`inline-flex shrink-0 items-baseline gap-1 text-[13px] font-semibold ${flush ? '' : 'sm:w-[84px]'}`} style={{ color: x.fg }}>
       {x.label}{fit !== null && <span className="tabular-nums">{fit}</span>}
     </span>
   );

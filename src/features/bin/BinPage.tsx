@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Card, Empty, Field, Icon, PageHeader, Spinner, useToast } from '../../components/ui';
+import { Button, Card, Empty, Field, Icon, PageHeader, Ruled, Spinner, WORD_LINK, useToast } from '../../components/ui';
 import { extractFromText } from '../../lib/extract';
 import { readWithClaude } from '../../lib/claudeRead';
 import { runMatching } from '../../lib/matching';
@@ -12,7 +12,8 @@ import { useInbox, useCreateInboxItem, useUpdateInboxItem } from './useInbox';
 import { BinFiled } from './BinNotes';
 import type { InboxItem } from './useInbox';
 import { ReviewCard } from './ReviewCard';
-import { BinRow } from './BinRow';
+import { BinRow, FirstInBin } from './BinRow';
+import { binOrder, binWait } from '../../lib/viewings';
 import { AfterSave, useTopOf } from './BinSteps';
 import { readOpen } from '../../lib/binProcess';
 import type { OpenInBin } from '../../lib/binProcess';
@@ -67,8 +68,6 @@ export function BinPage() {
     if (open?.item === item.id) setOpen(null);
     updateItem.mutate({ id: item.id, status: 'discarded' }, { onSuccess: () => setThrown({ id: item.id, name: item.extraction?.applicant?.full_name?.trim() || 'It' }) });
   };
-  // on a phone the words box waits behind a button while there are people to see to
-  const [wordsOpen, setWordsOpen] = useState(false);
   const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
   const [asking, setAsking] = useState<Plan | null>(null);
 
@@ -82,7 +81,8 @@ export function BinPage() {
   const openItem = open && !open.client ? reviewItems.find((i) => i.id === open.item) ?? null : null;
   const openClient = open?.client ? applicants.find((a) => a.id === open.client) ?? null : null;
   const nameOf = (i: InboxItem) => i.extraction?.applicant?.full_name?.trim().split(/\s+/)[0] || 'the next one';
-  const waiting = reviewItems.filter((i) => i.id !== open?.item);
+  // those waiting too long come first, so the first on the page is the one to start with
+  const waiting = useMemo(() => binOrder(reviewItems.filter((i) => i.id !== open?.item)), [reviewItems, open?.item]);
   const onward = waiting.find((i) => defaultChoice(prepared(i.extraction!), matchesOf.get(i.id) ?? null).applicantTarget !== 'note_only') ?? null;
   // each step starts at its top; nothing jumps when the page opens on one left part way
   const [seen] = useState(open ? `${open.item}${open.step}` : '');
@@ -148,9 +148,9 @@ export function BinPage() {
         const type = item.types.find((t) => t.startsWith('image/'));
         if (type) { stageImage(await item.getType(type)); return; }
       }
-      toast('There is no picture on the clipboard. Copy a screenshot first, then tap Paste screenshot.', 'danger');
+      toast('There is no picture on the clipboard. Copy a screenshot first, then tap Paste a screenshot.', 'danger');
     } catch {
-      toast('Keel could not read the clipboard. Tap Paste when your phone asks, or use Choose image.', 'danger');
+      toast('Keel could not read the clipboard. Tap Paste when your phone asks, or use Choose a picture.', 'danger');
     }
   };
 
@@ -256,217 +256,188 @@ export function BinPage() {
     }
   };
 
-  const n = reviewItems.length;
-  const busyBin = n > 0 || !!openClient;
+  const n = reviewItems.length, late = reviewItems.filter((i) => binWait(i.created_at).late).length;
+  const working = !!open && !!(openItem || open.client);
+  // one thing at a time: a screenshot being read, the one open, or the check before several are saved goes first; else the first waiting
+  const first = stage === 'idle' && !working && !asking && !bulk ? waiting[0] ?? null : null;
+  const rest = first ? waiting.slice(1) : waiting;
+  const pick = () => fileRef.current?.click();
+  const rowOf = (item: InboxItem) => ({ extraction: item.extraction!, matches: matchesOf.get(item.id) ?? item.matches, receivedAt: item.created_at, sourceHint: item.source_hint, twin: twins.get(item.id), onStart: () => start(item.id), onDiscard: () => discard(item) });
+  const hasFile = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes('Files');
 
   return (
-    <div className="keel-wide keel-narrow flex flex-col gap-6">
-      <PageHeader title="The Bin" help="bin" tip="bin" sub="Everyone new lands here. Start one, check their details, then send their homes or say why not.">
-        {n > 0 && (
-          <a href="#bin-review" className="inline-flex min-h-[36px] items-center gap-1.5 rounded px-3 text-[14px] font-semibold no-underline"
-            style={{ background: 'var(--soft)', color: 'var(--text)' }}>
-            {n} to review
-          </a>
-        )}
+    // a picture can be dropped anywhere on the page, as it can be pasted anywhere
+    <div className="keel-wide flex flex-col gap-7"
+      onDragOver={(e) => { if (!hasFile(e)) return; e.preventDefault(); if (stage === 'idle') setDragOver(true); }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false); }}
+      onDrop={(e) => {
+        if (!hasFile(e)) return;
+        e.preventDefault();
+        setDragOver(false);
+        const file = e.dataTransfer.files[0];
+        if (stage === 'idle' && file?.type.startsWith('image/')) stageImage(file);
+      }}>
+      <PageHeader title="The Bin" help="bin" tip="bin" sub={n ? <>{n} to check{late ? <>, <span className="keel-late">{late} late</span></> : ''}</> : 'Everyone new lands here'}>
+        {n > 0 && stage === 'idle' && <Button onClick={canReadClipboard ? pasteFromClipboard : pick}><Icon name="inbox" size={16} />{canReadClipboard ? 'Paste a screenshot' : 'Choose a screenshot'}</Button>}
       </PageHeader>
-      <OutlookInbox />
+      <input ref={fileRef} type="file" accept="image/*" className="hidden"
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) stageImage(f); e.target.value = ''; }} />
 
-      {/* Add something: a screenshot (paste anywhere, drop on the card, or pick one) or the words of a message */}
-      <div
-        onDragOver={(e) => { e.preventDefault(); if (stage === 'idle') setDragOver(true); }}
-        onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false); }}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          const file = e.dataTransfer.files[0];
-          if (stage === 'idle' && file?.type.startsWith('image/')) stageImage(file);
-        }}
-      >
-        <Card className="keel-rise overflow-clip transition-shadow"
-          style={dragOver ? { boxShadow: '0 0 0 2px var(--action)' } : undefined}>
-          {stage === 'idle' && (
-            <div className="grid md:grid-cols-2">
-              <div className={`flex flex-col items-center justify-center gap-3 border-b border-[var(--line)] text-center transition-colors md:border-r md:border-b-0 md:p-6 ${busyBin ? 'p-3' : 'p-5'}`}
-                style={{ background: dragOver ? 'var(--picked)' : 'var(--soft)' }}>
-                <span className={`relative h-12 w-12 place-items-center rounded bg-[var(--card)] text-[var(--quiet)] ${busyBin ? 'hidden md:grid' : 'grid'}`}>
-                  <Icon name={dragOver ? 'download' : 'inbox'} size={22} />
-                </span>
-                <div className={busyBin ? 'hidden md:block' : ''}>
-                  <div className="text-[16px] font-semibold text-[var(--text)]">{dragOver ? 'Drop it to read it' : 'A screenshot'}</div>
-                  <p className="m-0 mt-1 text-[14px] text-[var(--quiet)]">
-                    A WhatsApp chat, a referral form, an officer's email or a property.
-                    <span className="pointer-coarse:hidden"> Paste it anywhere on this page, or drop it here.</span>
-                  </p>
-                </div>
-                <input ref={fileRef} type="file" accept="image/*" className="hidden"
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) stageImage(f); e.target.value = ''; }} />
-                <div className="flex flex-wrap justify-center gap-2">
-                  {canReadClipboard && <Button variant="primary" onClick={pasteFromClipboard}><Icon name="inbox" size={16} />Paste screenshot</Button>}
-                  <Button variant={canReadClipboard ? 'secondary' : 'primary'} onClick={() => fileRef.current?.click()}><Icon name="plus" size={16} />Choose image</Button>
-                  {busyBin && !wordsOpen && <Button className="md:hidden" onClick={() => setWordsOpen(true)}><Icon name="file" size={16} />Paste words</Button>}
-                </div>
-              </div>
-
-              <div className={`flex-col gap-3 p-5 sm:p-6 ${busyBin && !wordsOpen && !text ? 'hidden md:flex' : 'flex'}`}>
-                <div>
-                  <label htmlFor="bin-words" className="text-[16px] font-semibold text-[var(--text)]">Or the words</label>
-                  <p className="m-0 mt-1 text-[14px] text-[var(--quiet)]">A website enquiry, a referral email or a chat copied as text.</p>
-                </div>
-                <textarea id="bin-words" value={text} onChange={(e) => setText(e.target.value)} rows={4}
-                  placeholder="Paste it here"
-                  className="min-h-[112px] w-full flex-1 resize-y rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[15px] text-[var(--text)] outline-none transition-colors focus:border-[var(--action)]" />
-                {officerList && (
-                  <div role="note" className="keel-note keel-rise flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px]">
-                    <span className="min-w-0 flex-1 basis-[200px]">This looks like a list of housing officers, not a client.</span>
-                    <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={toCouncils}><Icon name="users" size={14} />Add them to the officer list</Button>
-                  </div>
-                )}
-                <div className="flex justify-end">
-                  <Button variant="primary" onClick={readText} disabled={!text.trim()} busy={readingText}>
-                    {readingText ? 'Reading…' : 'Read the words'}
-                  </Button>
-                </div>
-              </div>
+      {/* Staged: where it came from, then read it. The picture has its own space, so nothing moves when it arrives */}
+      {stage === 'staging' && staged && (
+        <Card className="keel-rise grid gap-5 p-4 sm:grid-cols-[220px_minmax(0,1fr)] sm:p-5">
+          <img src={staged.preview} alt="The screenshot to read" className="h-[240px] w-full border border-[var(--line)] bg-[var(--soft)] object-contain sm:h-[340px]" />
+          <div className="flex min-w-0 flex-col gap-3">
+            <h2 className="m-0 text-[20px] font-semibold text-[var(--text)]">Ready to read</h2>
+            <Field label="Where it came from (optional)" placeholder="For example: an officer at Harrow"
+              value={hint} onChange={(e) => setHint(e.target.value)} />
+            <p className="m-0 text-[15px] text-[var(--quiet)]">Keel reads it, then waits for you to check it. Nothing goes on a client until you save it.</p>
+            <div className="mt-auto flex flex-wrap items-center justify-end gap-x-5 gap-y-2">
+              <button type="button" className={WORD_LINK} onClick={reset}>Cancel</button>
+              <Button variant="primary" onClick={process}>Read screenshot</Button>
             </div>
-          )}
-
-          {/* Staged: where it came from, then read it */}
-          {stage === 'staging' && staged && (
-            <div className="keel-rise grid gap-4 p-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:p-6">
-              <img src={staged.preview} alt="The screenshot to read" className="max-h-56 w-full rounded-md border border-[var(--line)] bg-[var(--soft)] object-contain" />
-              <div className="flex min-w-0 flex-col gap-3">
-                <div className="text-[16px] font-semibold text-[var(--text)]">Ready to read</div>
-                <Field label="Where it came from (optional)" placeholder="For example: an officer at Harrow"
-                  value={hint} onChange={(e) => setHint(e.target.value)} />
-                <p className="m-0 text-[14px] text-[var(--quiet)]">
-                  Keel reads it, then waits here for you to check it. Nothing goes on a client until you confirm.
-                </p>
-                <div className="mt-auto flex flex-wrap justify-end gap-2">
-                  <Button onClick={reset}>Cancel</Button>
-                  <Button variant="primary" onClick={process}>Read screenshot</Button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Reading: each step, one under another */}
-          {stage === 'processing' && (
-            <div className="grid gap-4 p-5 sm:grid-cols-[140px_minmax(0,1fr)] sm:p-6">
-              {staged && <img src={staged.preview} alt="" className="hidden max-h-40 w-full rounded-md border border-[var(--line)] bg-[var(--soft)] object-contain opacity-80 sm:block" />}
-              <div className="min-w-0">
-                <div className="text-[16px] font-semibold text-[var(--text)]" aria-live="polite">{BIN_STEPS[Math.min(step, BIN_STEPS.length - 1)]}…</div>
-                <ol className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0">
-                  {BIN_STEPS.map((label, i) => {
-                    const state = i < step ? 'done' : i === step ? 'now' : 'todo';
-                    return (
-                      <li key={label} className="flex items-center gap-2.5 text-[14px]"
-                        style={{ color: state === 'todo' ? 'var(--quiet)' : 'var(--text)', fontWeight: state === 'now' ? 600 : 400 }}>
-                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded"
-                          style={state === 'done'
-                            ? { background: 'var(--action)', color: 'var(--on-action)' }
-                            : state === 'now'
-                              ? { background: 'var(--soft)', color: 'var(--text)' }
-                              : { boxShadow: 'inset 0 0 0 1.5px var(--edge)' }}>
-                          {state === 'done' ? <Icon name="check" size={14} strokeWidth={2.6} /> : state === 'now' ? <Spinner size={14} /> : null}
-                        </span>
-                        <span className="min-w-0">
-                          {label}
-                          {i === 1 && state !== 'todo' && (
-                            <span className="font-normal text-[var(--quiet)]">
-                              {readBy === 'claude' ? ' with Claude' : ' on this device (the first time takes a little longer)'}
-                            </span>
-                          )}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ol>
-                <div className="mt-4 h-1.5 w-full overflow-hidden rounded bg-[var(--soft)]" role="progressbar"
-                  aria-label="Reading the screenshot" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stepsDone(step, within) * 100)}>
-                  <div className="h-full rounded bg-[var(--chart)] transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(stepsDone(step, within) * 100))}%` }} />
-                </div>
-              </div>
-            </div>
-          )}
-        </Card>
-      </div>
-
-      {/* Review queue */}
-      {(n > 0 || openClient) && (
-        <section id="bin-review" className="flex scroll-mt-[var(--land)] flex-col gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="m-0 flex items-center gap-2 text-[20px] font-semibold text-[var(--text)]">
-                To review
-                <span className="rounded px-2 py-0.5 text-[13px] font-semibold" style={{ background: 'var(--soft)', color: 'var(--text)' }}>{n}</span>
-              </h2>
-              <p className="m-0 mt-0.5 text-[14px] text-[var(--quiet)]">{n > 0 ? 'Start one: their details, the homes they qualify for or why not, then the message.' : 'That was the last one.'}</p>
-            </div>
-            {n > 1 && (
-              <Button onClick={() => setAsking(planOf())} busy={bulk !== null} disabled={!clientsLoaded || asking !== null}>
-                {bulk ? `Saving ${bulk.done} of ${bulk.total}…` : 'Save several at once'}
-              </Button>
-            )}
           </div>
-          {bulk && (
-            <div className="h-1.5 w-full overflow-hidden rounded bg-[var(--soft)]" aria-hidden>
-              <div className="h-full rounded bg-[var(--chart)] transition-[width] duration-300" style={{ width: `${Math.round((bulk.done / Math.max(1, bulk.total)) * 100)}%` }} />
+        </Card>
+      )}
+
+      {/* Reading: each step, one under another */}
+      {stage === 'processing' && (
+        <Card className="grid gap-5 p-4 sm:grid-cols-[220px_minmax(0,1fr)] sm:p-5">
+          {staged && <img src={staged.preview} alt="" className="hidden h-[340px] w-full border border-[var(--line)] bg-[var(--soft)] object-contain opacity-80 sm:block" />}
+          <div className="min-w-0">
+            <h2 className="m-0 text-[20px] font-semibold text-[var(--text)]" aria-live="polite">{BIN_STEPS[Math.min(step, BIN_STEPS.length - 1)]}…</h2>
+            <ol className="m-0 mt-3 flex list-none flex-col gap-2.5 p-0">
+              {BIN_STEPS.map((label, i) => {
+                const state = i < step ? 'done' : i === step ? 'now' : 'todo';
+                return (
+                  <li key={label} className={`flex items-center gap-2.5 text-[15px] ${state === 'todo' ? 'text-[var(--quiet)]' : 'text-[var(--text)]'} ${state === 'now' ? 'font-semibold' : ''}`}>
+                    <span className="grid h-6 w-6 shrink-0 place-items-center">
+                      {state === 'done' ? <Icon name="check" size={17} strokeWidth={2.6} className="text-[var(--good)]" /> : state === 'now' ? <Spinner size={15} /> : <span aria-hidden className="h-2 w-2 rounded-full border border-[var(--edge)]" />}
+                    </span>
+                    <span className="min-w-0">
+                      {label}
+                      {i === 1 && state !== 'todo' && (
+                        <span className="font-normal text-[var(--quiet)]">
+                          {readBy === 'claude' ? ' with Claude' : ' on this device (the first time takes a little longer)'}
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="mt-4 h-2 w-full overflow-hidden bg-[var(--track)]" role="progressbar"
+              aria-label="Reading the screenshot" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(stepsDone(step, within) * 100)}>
+              <div className="h-full bg-[var(--chart)] transition-[width] duration-300" style={{ width: `${Math.max(4, Math.round(stepsDone(step, within) * 100))}%` }} />
             </div>
-          )}
-          {asking && <ConfirmPlan plan={asking} onGo={() => void confirmAll(asking.go)} onCancel={() => setAsking(null)} />}
-          {thrown && (
-            <div role="status" className="keel-rise flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[var(--line)] bg-[var(--card)] px-4 py-2 text-[14px] text-[var(--quiet)]">
-              <span className="min-w-0 flex-1 basis-[160px]">{thrown.name} was discarded.</span>
-              <button type="button" className="min-h-[36px] font-medium text-[var(--action)] hover:underline" onClick={() => updateItem.mutate({ id: thrown.id, status: 'review' }, { onSuccess: () => setThrown(null) })}>Put it back</button>
-              <button type="button" aria-label="Close" onClick={() => setThrown(null)} className="grid h-9 w-9 place-items-center rounded hover:bg-[var(--soft)]"><Icon name="x" size={15} /></button>
-            </div>
-          )}
-          {/* the one open, first; the rest wait under it */}
-          {open && (openItem || open.client) && (
-            <div ref={openRef} className="scroll-mt-[var(--land)] empty:hidden">
-              {openItem ? (
-                <ReviewCard
-                  key={openItem.id}
-                  itemId={openItem.id}
-                  receivedAt={openItem.created_at}
-                  sourceHint={openItem.source_hint}
-                  imagePath={openItem.image_path}
-                  extraction={openItem.extraction!}
-                  matches={matchesOf.get(openItem.id) ?? openItem.matches}
-                  twin={twins.get(openItem.id)}
-                  kept={cardStates.current.get(openItem.id)}
-                  onDone={() => { setOpen(null); refreshAfterConfirm(); }}
-                  onSaved={(client, next) => { move({ client, homes: [], ...next }); refreshAfterConfirm(); }}
-                  onClose={() => setOpen(null)}
-                  onDiscard={() => discard(openItem)}
-                  onStateChange={onCardState}
-                />
-              ) : openClient ? (
-                <AfterSave key={openClient.id} applicant={openClient} open={open} move={move} onClose={() => setOpen(null)}
-                  next={onward ? { name: nameOf(onward), start: () => start(onward.id) } : null} />
-              ) : clientsLoaded && !clientsFetching ? null : <Card><div className="flex items-center gap-2 p-5 text-[15px] text-[var(--quiet)]"><Spinner />Opening them…</div></Card>}
-            </div>
-          )}
-          {waiting.map((item) => (
-            <BinRow key={item.id} extraction={item.extraction!} matches={matchesOf.get(item.id) ?? item.matches} receivedAt={item.created_at} sourceHint={item.source_hint} twin={twins.get(item.id)}
-              onStart={() => start(item.id)} onDiscard={() => discard(item)} />
-          ))}
-        </section>
+          </div>
+        </Card>
+      )}
+
+      {thrown && (
+        <div role="status" className="keel-rise flex flex-wrap items-center gap-x-4 border-y border-[var(--line)] text-[15px] text-[var(--quiet)]">
+          <span className="min-w-0 flex-1 basis-[160px] py-2">{thrown.name} was discarded.</span>
+          <button type="button" className={WORD_LINK} onClick={() => updateItem.mutate({ id: thrown.id, status: 'review' }, { onSuccess: () => setThrown(null) })}>Put it back</button>
+          <button type="button" aria-label="Close" onClick={() => setThrown(null)} className="grid h-11 w-11 place-items-center hover:bg-[var(--soft)]"><Icon name="x" size={16} /></button>
+        </div>
+      )}
+
+      {/* the one open, first; the rest wait under it */}
+      {open && (openItem || open.client) && (
+        <div ref={openRef} className="scroll-mt-[var(--land)] empty:hidden">
+          {openItem ? (
+            <ReviewCard
+              key={openItem.id}
+              itemId={openItem.id}
+              receivedAt={openItem.created_at}
+              sourceHint={openItem.source_hint}
+              imagePath={openItem.image_path}
+              extraction={openItem.extraction!}
+              matches={matchesOf.get(openItem.id) ?? openItem.matches}
+              twin={twins.get(openItem.id)}
+              kept={cardStates.current.get(openItem.id)}
+              onDone={() => { setOpen(null); refreshAfterConfirm(); }}
+              onSaved={(client, next) => { move({ client, homes: [], ...next }); refreshAfterConfirm(); }}
+              onClose={() => setOpen(null)}
+              onDiscard={() => discard(openItem)}
+              onStateChange={onCardState}
+            />
+          ) : openClient ? (
+            <AfterSave key={openClient.id} applicant={openClient} open={open} move={move} onClose={() => setOpen(null)}
+              next={onward ? { name: nameOf(onward), start: () => start(onward.id) } : null} />
+          ) : clientsLoaded && !clientsFetching ? null : <Card><div className="flex items-center gap-2 p-5 text-[15px] text-[var(--quiet)]"><Spinner />Opening them…</div></Card>}
+        </div>
+      )}
+      {bulk && (
+        <div role="status" className="flex flex-col gap-2 text-[15px] text-[var(--text)]">
+          Saving {bulk.done} of {bulk.total}…
+          <div className="h-2 w-full overflow-hidden bg-[var(--track)]" aria-hidden>
+            <div className="h-full bg-[var(--chart)] transition-[width] duration-300" style={{ width: `${Math.round((bulk.done / Math.max(1, bulk.total)) * 100)}%` }} />
+          </div>
+        </div>
+      )}
+      {asking && <ConfirmPlan plan={asking} onGo={() => void confirmAll(asking.go)} onCancel={() => setAsking(null)} />}
+
+      {first && <FirstInBin key={first.id} {...rowOf(first)} late={late} />}
+
+      {rest.length > 0 && (
+        <Ruled title={<>{first ? 'Then these' : 'Waiting'} <span className="ml-1.5 whitespace-nowrap text-[15px] font-normal text-[var(--quiet)]" style={{ fontFamily: 'var(--font-body)' }}>{rest.length}{first ? ' more' : ''}</span></>}
+          side={n > 1 && !bulk && !asking && !working ? <button type="button" className={WORD_LINK} onClick={() => setAsking(planOf())} disabled={!clientsLoaded}>Save several at once</button> : undefined}>
+          {rest.map((item) => <BinRow key={item.id} {...rowOf(item)} />)}
+        </Ruled>
       )}
 
       {/* Nothing waiting */}
-      {n === 0 && !openClient && stage === 'idle' && (
-        <Card>
-          <Empty title={inbox.length ? 'All checked' : 'Nothing here yet'}>
-            {inbox.length
-              ? "Nothing is waiting for you. New screenshots, enquiries and officers' emails wait here until someone checks them."
-              : 'Paste your first screenshot, or the words of an enquiry, above. Keel reads it and waits for you to check it.'}
-          </Empty>
-        </Card>
+      {n === 0 && !working && stage === 'idle' && (
+        <Empty boat title={inbox.length ? 'All checked' : 'Nothing here yet'} action={<>
+          {canReadClipboard && <Button variant="primary" onClick={pasteFromClipboard}><Icon name="inbox" size={16} />Paste a screenshot</Button>}
+          <Button variant={canReadClipboard ? 'secondary' : 'primary'} onClick={pick}><Icon name="plus" size={16} />Choose a picture</Button>
+        </>}>
+          {inbox.length
+            ? "New screenshots, enquiries and officers' emails wait here until someone checks them."
+            : 'Paste your first screenshot, or the words of an enquiry. Keel reads it and waits for you to check it.'}
+        </Empty>
       )}
 
-      {/* Filed: notes in full, and what went to clients */}
-      <BinFiled inbox={inbox} />
+      {/* Add something: a screenshot (paste or drop it anywhere, or pick one) or the words of a message */}
+      {stage === 'idle' && (
+        <Ruled title="Add something" list={false} className={dragOver ? 'outline outline-2 outline-offset-8 outline-[var(--action)]' : ''}>
+          <div className="grid gap-x-12 gap-y-6 pt-4 md:grid-cols-2">
+            <div className="flex flex-col items-start gap-3">
+              <div>
+                <h3 className="m-0 text-[16px] font-semibold text-[var(--text)]">{dragOver ? 'Drop it to read it' : 'A screenshot'}</h3>
+                <p className="m-0 mt-1 text-[15px] text-[var(--quiet)]">
+                  A WhatsApp chat, a referral form, an officer's email or a home.
+                  <span className="pointer-coarse:hidden"> Paste it anywhere on this page, or drop it here.</span>
+                </p>
+              </div>
+              <Button onClick={pick}><Icon name="plus" size={16} />Choose a picture</Button>
+            </div>
+            <div className="flex flex-col gap-3">
+              <div>
+                <label htmlFor="bin-words" className="text-[16px] font-semibold text-[var(--text)]">Or the words</label>
+                <p className="m-0 mt-1 text-[15px] text-[var(--quiet)]">A website enquiry, a referral email or a chat copied as text.</p>
+              </div>
+              <textarea id="bin-words" value={text} onChange={(e) => setText(e.target.value)} rows={4}
+                placeholder="Paste it here"
+                className="min-h-[112px] w-full flex-1 resize-y rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[15px] text-[var(--text)] outline-none transition-colors focus:border-[var(--action)]" />
+              {officerList && (
+                <div role="note" className="keel-note keel-rise flex flex-wrap items-center gap-x-4 text-[15px]">
+                  <span className="min-w-0 flex-1 basis-[200px]">This looks like a list of housing officers, not a client.</span>
+                  <button type="button" className={WORD_LINK} onClick={toCouncils}>Add them to the officer list<Icon name="arrowRight" size={17} /></button>
+                </div>
+              )}
+              <Button className="self-start" onClick={readText} disabled={!text.trim()} busy={readingText}>{readingText ? 'Reading…' : 'Read the words'}</Button>
+            </div>
+          </div>
+        </Ruled>
+      )}
+
+      {/* Officers' emails waiting; what was filed: notes in full, and what went to clients */}
+      <Ruled className="empty:hidden has-[.keel-rows:empty]:hidden">
+        <OutlookInbox />
+        <BinFiled inbox={inbox} />
+      </Ruled>
 
       <DiscardCleanup inbox={inbox} />
     </div>
@@ -504,8 +475,8 @@ function ConfirmPlan({ plan, onGo, onCancel }: { plan: Plan; onGo: () => void; o
             </section>
           )}
         </div>
-        <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--line)] bg-[var(--soft)] px-5 py-3">
-          <Button onClick={onCancel}>{plan.go.length ? 'Not now' : 'Close'}</Button>
+        <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 px-5 pb-5 sm:px-6">
+          <button type="button" className={WORD_LINK} onClick={onCancel}>{plan.go.length ? 'Not now' : 'Close'}</button>
           {plan.go.length > 0 && <Button variant="primary" onClick={onGo}><Icon name="check" size={16} strokeWidth={2.4} />Save {plan.go.length === 1 ? 'it' : `these ${plan.go.length}`}</Button>}
         </div>
       </div>

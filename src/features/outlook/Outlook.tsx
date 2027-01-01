@@ -196,14 +196,14 @@ export function OutlookInbox() {
   if (!configured || (!account && !pending.length)) return null;
   return (
     <Card fold="bin.outlook">
-      <CardHeader title="Officer emails from Outlook" help="outlook" sub={pending.length ? `${pending.length} waiting` : account ? 'Nothing waiting' : 'Not connected'}>
+      <CardHeader title="Officer emails from Outlook" help="outlook" badge={{ count: pending.length, what: 'emails waiting' }} sub={pending.length ? 'Waiting to be filed' : account ? 'Nothing waiting' : 'Not connected'}>
         {account && ready && (
           <Button busy={sync.isPending} className={small} disabled={!sync.ready || sync.isPending} onClick={() => sync.mutate(undefined, { onError: (e) => toast((e as Error).message, 'danger') })}>
             {sync.isPending ? 'Checking…' : 'Check Outlook now'}
           </Button>
         )}
       </CardHeader>
-      <div className="flex flex-col gap-3 px-5 py-4">
+      <div className="flex flex-col gap-3 pb-4">
         {!ready ? (
           <p className="keel-note m-0 text-[13px]">{OUTLOOK_UPDATE}</p>
         ) : !account ? (
@@ -239,7 +239,7 @@ function WaitingEmail({ row }: { row: OutlookMessageRow }) {
     <li className="flex flex-col gap-1.5 py-3">
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-[15px] font-medium text-[var(--text)]">{row.from_name ?? row.from_address}</span>
-        <span className="text-[13px] text-[var(--quiet)]">{council ? `${council} · ` : ''}{when(row.received_at)}</span>
+        <span className="text-[13px] text-[var(--quiet)]">{council ? `${council}, ` : ''}{when(row.received_at)}</span>
       </div>
       {row.subject && <div className="text-[14px] text-[var(--text)]">{row.subject}</div>}
       {row.snippet && <div className="text-[13px] text-[var(--quiet)] [overflow-wrap:anywhere]">{row.snippet}</div>}

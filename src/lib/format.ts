@@ -138,3 +138,7 @@ export function normalisePostcode(raw: string): string {
   if (s.length < 5) return raw.toUpperCase().trim();
   return `${s.slice(0, -3)} ${s.slice(-3)}`;
 }
+
+/** Reasons joined for a message ("In Harrow · £40 under LHA"), as short sentences for the screen: "In Harrow. £40 under LHA". */
+export const asSentences = (line: string): string => line.split(' · ').map((x) => x.trim()).filter(Boolean)
+  .map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join('. ');
