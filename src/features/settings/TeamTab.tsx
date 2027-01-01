@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Avatar, Button, Card, CardHeader, Field, Icon, UpdateNote, useToast } from '../../components/ui';
+import { Avatar, Button, Card, CardHeader, Field, Icon, Ruled, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
 import { useApplicants, useHandOver, usePeople } from '../../lib/hooks';
 import { useAccounts, useAssignMany, useInvite, useSetAccess } from '../../lib/securityHooks';
 import type { Account } from '../../lib/securityHooks';
@@ -12,8 +12,8 @@ import { isActive } from '../../lib/search';
 import { timeAgo } from '../../lib/format';
 import { waLink } from '../../lib/whatsapp';
 
-const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-const pick = 'h-10 max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]';
+const small = 'min-h-0 px-3 py-1.5 text-[14px]';
+const pick = 'min-h-[44px] max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]';
 
 /** Settings, Team: who is on it and what they may do, inviting someone, and clients nobody looks after. */
 export function TeamTab() {
@@ -33,10 +33,11 @@ export function TeamTab() {
       {!people.ready && <UpdateNote file="0006_team.sql" title="The team list, names and assigning clients need a one-off database update." />}
       {!ready && <UpdateNote file="0047_members_only.sql" title="Letting people in and out needs a one-off database update." />}
 
+      <Ruled>
       <Card id="people" fold="settings.signin" className="scroll-mt-[var(--land)]">
-        <CardHeader title="On the team" sub={String(team.length)} help="team" />
-        {isLoading ? <div className="p-5"><div className="keel-skeleton h-12 rounded-md" /></div> : error ? (
-          <p className="m-0 p-5 text-[15px] text-[var(--danger)]">Could not read the team: {error.message}</p>
+        <CardHeader title="On the team" sub={`${team.length} ${team.length === 1 ? 'person' : 'people'}`} help="team" />
+        {isLoading ? <div className="py-5"><div className="keel-skeleton h-12 rounded-md" /></div> : error ? (
+          <p className="m-0 py-5 text-[15px] text-[var(--danger)]">Could not read the team: {error.message}</p>
         ) : (
           <ul className="m-0 list-none p-0">
             {team.map((m) => <Person key={m.user_id} account={m} name={people.members.some((p) => p.id === m.user_id) ? people.nameOf(m.user_id) ?? m.email ?? 'Someone' : m.email ?? 'Someone'} known={people.members.some((p) => p.id === m.user_id)} isMe={m.user_id === people.meId} meId={people.meId} canChange={people.isOwner && ready} clients={clientsOf(m.user_id)} />)}
@@ -55,6 +56,7 @@ export function TeamTab() {
 
       {people.isOwner && ready && <InviteCard ownerName={people.myName} />}
       <Unassigned clients={active.filter((a) => !a.assigned_to)} />
+      </Ruled>
     </>
   );
 }
@@ -72,28 +74,25 @@ function Person({ account: m, name, known, isMe, meId, canChange, clients }: { a
     });
   };
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] px-4 py-3 last:border-b-0 sm:px-5">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] py-3 last:border-b-0">
       <Avatar name={name} size={40} accent={isMe} />
       <div className="min-w-0 flex-1 basis-[180px]">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] font-medium text-[var(--text)]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[16px] font-semibold text-[var(--text)]">
           <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-          {isMe && <span className="rounded bg-[var(--soft)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--text)]">You</span>}
-          {m.access === 'owner' && <span className="inline-flex items-center gap-1 rounded bg-[var(--text)] px-1.5 py-0.5 text-[12px] font-semibold text-[var(--card)]"><Icon name="key" size={11} />Owner</span>}
-          {canChange && (m.has_code
-            ? <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold" style={{ background: 'var(--soft)', color: 'var(--good)' }}><Icon name="check" size={11} strokeWidth={2.6} />Sign-in code</span>
-            : <span className="keel-flag rounded px-1.5 py-0.5 text-[12px] font-semibold">No sign-in code</span>)}
+          {(isMe || m.access === 'owner') && <span className="text-[14px] font-normal text-[var(--quiet)]">{[isMe && 'you', m.access === 'owner' && 'the owner'].filter(Boolean).join(', ')}</span>}
         </div>
-        <div className="text-[13px] text-[var(--quiet)] [overflow-wrap:anywhere]">
+        <div className="text-[14px] text-[var(--quiet)] [overflow-wrap:anywhere]">
           {[name === m.email ? null : m.email, m.access === 'limited' ? 'sees no clients' : `${clients} active ${clients === 1 ? 'client' : 'clients'}`, m.last_sign_in_at ? `signed in ${timeAgo(m.last_sign_in_at)}` : null].filter(Boolean).join(', ')}
         </div>
+        {canChange && <div className={`text-[14px] ${m.has_code ? 'text-[var(--good)]' : 'keel-due'}`}>{m.has_code ? 'Signs in with a code too' : 'No sign-in code'}</div>}
       </div>
       {canChange && !isMe && m.access !== 'owner' && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           <select value={m.access ?? 'limited'} aria-label={`What ${name} may do`} disabled={setAccess.isPending} onChange={(e) => change(e.target.value as Access)} className={pick}>
             {(['limited', 'viewer', 'member'] as const).map((a) => <option key={a} value={a}>{ACCESS_WORDS[a]}</option>)}
           </select>
           {m.access === 'member' && known && <HandOver toId={m.user_id} toName={name} meId={meId!} />}
-          <Button variant="danger" className={small} disabled={setAccess.isPending} onClick={() => change('none')}>Shut out</Button>
+          <button type="button" className={WORD_LINK} disabled={setAccess.isPending} onClick={() => change('none')}>Shut out</button>
         </div>
       )}
     </li>
@@ -107,10 +106,10 @@ function Outsider({ account: m }: { account: Account }) {
     onSuccess: () => toast(`${m.email ?? 'They'} can see available homes now, nothing else`, 'success'), onError: (e) => toast((e as Error).message, 'danger'),
   });
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] px-4 py-3 last:border-b-0 sm:px-5">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--line)] py-3 last:border-b-0">
       <div className="min-w-0 flex-1 basis-[200px]">
-        <div className="text-[15px] font-medium text-[var(--text)] [overflow-wrap:anywhere]">{m.email ?? 'No email'}</div>
-        <div className="text-[13px] text-[var(--quiet)]">{m.access ? 'Shut out' : `Account made ${timeAgo(m.created_at)}`}{m.last_sign_in_at ? `, last tried ${timeAgo(m.last_sign_in_at)}` : ''}</div>
+        <div className="text-[16px] font-semibold text-[var(--text)] [overflow-wrap:anywhere]">{m.email ?? 'No email'}</div>
+        <div className="text-[14px] text-[var(--quiet)]">{m.access ? 'Shut out' : `Account made ${timeAgo(m.created_at)}`}{m.last_sign_in_at ? `, last tried ${timeAgo(m.last_sign_in_at)}` : ''}</div>
       </div>
       <Button className={small} disabled={setAccess.isPending} onClick={letIn}>Let in, homes only</Button>
     </li>
@@ -141,7 +140,7 @@ function InviteCard({ ownerName }: { ownerName: string | null }) {
         {made ? (
           <div className="keel-rise flex flex-col gap-3">
             <p className="m-0 text-[15px] text-[var(--text)]"><strong>{made.email}</strong> is on the team, seeing available homes only. Send them this link so they can choose a password. It works once and runs out, so send it now.</p>
-            <p className="m-0 select-all break-all rounded-md bg-[var(--soft)] p-3 text-[13px] text-[var(--text)]">{made.link}</p>
+            <p className="m-0 select-all break-all border-l-2 border-[var(--edge)] pl-4 text-[14px] text-[var(--text)]">{made.link}</p>
             <div className="flex flex-wrap gap-2">
               <a href={waLink(null, words)} target="_blank" rel="noreferrer" className="no-underline"><Button variant="primary" className={small}><Icon name="chat" size={14} />Send on WhatsApp</Button></a>
               <a href={`mailto:${made.email}?subject=${encodeURIComponent('Your invite to Keel')}&body=${encodeURIComponent(words)}`} className="no-underline"><Button className={small}><Icon name="mail" size={14} />Email it</Button></a>
@@ -152,11 +151,10 @@ function InviteCard({ ownerName }: { ownerName: string | null }) {
         ) : (
           <form onSubmit={go} noValidate className="flex flex-col gap-4">
             <Field label="Their work email" type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@keellettings.com" hint={problem ?? undefined} />
-            <p className="m-0 flex items-start gap-2.5 rounded-md bg-[var(--soft)] px-3 py-2.5 text-[14px] text-[var(--text)]">
-              <Icon name="key" size={16} className="mt-0.5 shrink-0 text-[var(--quiet)]" />
+            <p className="keel-note m-0 text-[14px]">
               <span>They start with available homes only: no clients, no officers, no figures. When you are ready, open more to them under On the team, above.</span>
             </p>
-            <div className="flex justify-end"><Button type="submit" variant="primary" busy={invite.isPending} disabled={!email.trim()}><Icon name="plus" size={16} />Make their invite link</Button></div>
+            <div><Button type="submit" variant="primary" busy={invite.isPending} disabled={!email.trim()}><Icon name="plus" size={16} />Make their invite link</Button></div>
           </form>
         )}
       </div>
@@ -209,5 +207,5 @@ function HandOver({ toId, toName, meId }: { toId: string; toName: string; meId: 
       onError: (e) => toast(`Could not hand over: ${(e as Error).message}`, 'danger'),
     });
   };
-  return <Button variant="ghost" className={small} disabled={hand.isPending} onClick={go}>Make owner</Button>;
+  return <button type="button" className={WORD_LINK} disabled={hand.isPending} onClick={go}>Make owner</button>;
 }

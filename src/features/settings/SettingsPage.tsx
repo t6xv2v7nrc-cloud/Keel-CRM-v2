@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Card, CardHeader, Icon, PageHeader, UpdateNote, useToast } from '../../components/ui';
+import { Button, Card, CardHeader, Icon, PageHeader, Ruled, Tabs, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
 import { ASSIGN_WORDS } from '../../lib/newClient';
 import type { AssignRule } from '../../lib/newClient';
-import type { IconName } from '../../components/ui';
 import {
   useApplicants, useBulkShare, usePeople, useProviders, useReceivables, useSaveProfile, useSaveSettings, useSettings,
 } from '../../lib/hooks';
@@ -19,7 +18,7 @@ import { BusinessDetailsCard } from './BusinessDetails';
 import { FocusBoroughs } from './FocusBoroughs';
 import { WhatsAppSettings } from './WhatsAppSettings';
 import { ProvidersTab } from './ProvidersTab';
-import { Row, Switch, WhoNote } from './pieces';
+import { Row, Switch, Toggle, WhoNote } from './pieces';
 import { TeamTab } from './TeamTab';
 import { SecurityTab } from './SecurityTab';
 import { RequestTemplates } from './RequestTemplates';
@@ -33,13 +32,7 @@ import { targetClashes, targetsFromMonth } from '../../lib/targets';
 const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
 
 type Tab = 'me' | 'team' | 'providers' | 'people' | 'security';
-const TABS: Array<{ key: Tab; label: string; icon: IconName; who: string }> = [
-  { key: 'me', label: 'My settings', icon: 'user', who: 'Only you' },
-  { key: 'team', label: 'Team settings', icon: 'users', who: 'Everyone' },
-  { key: 'providers', label: 'Providers', icon: 'building', who: 'Everyone' },
-  { key: 'people', label: 'Team', icon: 'users', who: '' },
-  { key: 'security', label: 'Security', icon: 'key', who: '' },
-];
+const TABS: Array<[Tab, string]> = [['me', 'My settings'], ['team', 'Team settings'], ['providers', 'Providers'], ['people', 'Team'], ['security', 'Security']];
 
 /** My settings (only me), team settings (everyone) and who is on the team. */
 export function SettingsPage() {
@@ -87,22 +80,9 @@ export function SettingsPage() {
         <UpdateNote file="0005_calls_settings.sql" title="Settings cannot be saved yet.">The standard rules apply until then.</UpdateNote>
       )}
 
-      {/* Tabs */}
-      <div className="grid grid-cols-6 gap-1 rounded-lg bg-[var(--soft)] p-1 sm:flex" role="tablist">
-        {TABS.map((t) => {
-          const on = t.key === tab;
-          const dirty = t.key === 'me' ? myDirty : t.key === 'team' ? teamDirty : false;
-          return (
-            <button key={t.key} role="tab" aria-selected={on} title={t.who || undefined} onClick={() => setParams(t.key === 'me' ? {} : { tab: t.key }, { replace: true })}
-              className={`${t.key === 'me' || t.key === 'team' ? 'col-span-3' : 'col-span-2'} flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-[14px] transition-colors sm:gap-2 sm:px-3 sm:text-[15px] ${
-                on ? 'bg-[var(--card)] font-semibold text-[var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>
-              <Icon name={t.icon} size={16} />
-              <span className="whitespace-nowrap">{t.label}</span>
-              {dirty && <span className="h-2 w-2 rounded-full bg-[var(--action)]" title="Unsaved changes" />}
-            </button>
-          );
-        })}
-      </div>
+      <Tabs label="Which settings" value={tab} onPick={(k) => setParams(k === 'me' ? {} : { tab: k }, { replace: true })}
+        options={TABS.map(([key, label]) => ({ key, label: (key === 'me' ? myDirty : key === 'team' && teamDirty)
+          ? <>{label}<span className="text-[13px] font-normal text-[var(--quiet)]">not saved</span></> : label }))} />
 
       {tab === 'me' && (
         <MySettingsTab draft={draft} set={set} name={name} setName={setName} teamReady={people.ready}
@@ -143,20 +123,21 @@ function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
 }) {
   return (
     <>
-      <WhoNote icon="user">These only change Keel for you. Your co-worker has their own.</WhoNote>
+      <WhoNote>These only change Keel for you. Your co-worker has their own.</WhoNote>
+      <Ruled>
       <PushCard />
       <OutlookConnectCard />
       <Card id="you" fold="settings.you" startsFolded className="scroll-mt-[var(--land)]">
-        <CardHeader title="You" help="mySettings" />
+        <CardHeader title="You" sub="Your name and the page Keel opens on" help="mySettings" />
         <div className="flex flex-col gap-5 p-5">
-          <Row icon="pencil" title="Your name" text={`Shown to your co-worker next to calls and changes you make${email ? ` (signed in as ${email})` : ''}.`}>
+          <Row title="Your name" text={`Shown to your co-worker next to calls and changes you make${email ? ` (signed in as ${email})` : ''}.`}>
             <input value={name} onChange={(e) => setName(e.target.value)} disabled={!teamReady} placeholder="Your first name" aria-label="Your name"
-              className="h-10 w-48 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)] disabled:opacity-50" />
+              className="min-h-[44px] w-48 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)] disabled:opacity-50" />
           </Row>
           {!teamReady && <UpdateNote file="0006_team.sql" title={'Names, assigning clients and "who did what" need a one-off database update.'} />}
-          <Row icon="home" title="Start page" text="The page Keel opens on when you sign in.">
+          <Row title="Start page" text="The page Keel opens on when you sign in.">
             <select value={draft.startPage} onChange={(e) => set('startPage', e.target.value as AppSettings['startPage'])} aria-label="Start page"
-              className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
+              className="min-h-[44px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
               {START_PAGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </Row>
@@ -164,38 +145,37 @@ function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
       </Card>
 
       <Card fold="settings.yourcalls" startsFolded>
-        <CardHeader title="Your calls" help="logCall" />
+        <CardHeader title="Your calls" sub="When to call someone again" help="logCall" />
         <div className="flex flex-col gap-5 p-5">
-          <Row icon="users" title="Calls page shows first" text="Everyone's clients, or only the ones assigned to you. You can switch on the Calls page at any time.">
-            <Segmented value={draft.callsView} onChange={(v) => set('callsView', v)} options={[['everyone', 'Everyone'], ['mine', 'Only mine']]} />
+          <Row title="Calls page shows first" text="Everyone's clients, or only the ones assigned to you. You can switch on the Calls page at any time.">
+            <Tabs label="Calls page shows first" small value={draft.callsView} onPick={(v) => set('callsView', v)} options={[{ key: 'everyone', label: 'Everyone' }, { key: 'mine', label: 'Only mine' }]} />
           </Row>
-          <Row icon="phoneMissed" title="Call again after no answer" text="Suggested follow-up when a call is not answered, goes to voicemail or is busy.">
+          <Row title="Call again after no answer" text="Suggested follow-up when a call is not answered, goes to voicemail or is busy.">
             <NumberField label="Days" value={draft.callAgainAfterNoAnswer} min={0} onChange={(v) => set('callAgainAfterNoAnswer', v)} />
           </Row>
-          <Row icon="check" title="Call again after a good call" text="Suggested follow-up when the client answers.">
+          <Row title="Call again after a good call" text="Suggested follow-up when the client answers.">
             <NumberField label="Days" value={draft.callAgainAfterAnswered} min={0} onChange={(v) => set('callAgainAfterAnswered', v)} />
           </Row>
         </div>
       </Card>
 
       <Card fold="settings.yourmatches" startsFolded>
-        <CardHeader title="Your property matches" help="matchStrength" />
+        <CardHeader title="Your property matches" sub="Which homes you see for a client" help="matchStrength" />
         <div className="flex flex-col gap-5 p-5">
-          <Row icon="search" title="Show Possible matches" text="Possible matches are a looser fit (another area, or area not stated). Turn off to see only Good and Strong.">
+          <Row title="Show Possible matches" text="Possible matches are a looser fit (another area, or area not stated). Turn off to see only Good and Strong.">
             <Switch on={draft.showPossibleMatches} onChange={(v) => set('showPossibleMatches', v)} label="Show Possible matches" />
           </Row>
-          <Row icon="pound" title="Show properties over a client's LHA" text="As standard these wait in Back-up homes on the client's page. Turn on and that rule starts let go there, and on Properties such clients are listed in red after everyone it fits.">
+          <Row title="Show properties over a client's LHA" text="As standard these wait in Back-up homes on the client's page. Turn on and that rule starts let go there, and on Properties such clients are listed in red after everyone it fits.">
             <Switch on={draft.showOverLha} onChange={(v) => set('showOverLha', v)} label="Show properties over LHA" />
           </Row>
-          <Row icon="pin" title="Show outside London to London officers' clients" text="As standard a client sent by a London housing officer is never offered anything outside Greater London. Turn on and that rule starts let go in Back-up homes, and it says so elsewhere.">
+          <Row title="Show outside London to London officers' clients" text="As standard a client sent by a London housing officer is never offered anything outside Greater London. Turn on and that rule starts let go in Back-up homes, and it says so elsewhere.">
             <Switch on={draft.showOutsideLondon} onChange={(v) => set('showOutsideLondon', v)} label="Show outside London" />
           </Row>
         </div>
       </Card>
+      </Ruled>
 
-      <p className="m-0 flex items-center gap-2 text-[13px] text-[var(--quiet)]">
-        <Icon name="moon" size={14} /> Light or dark mode is set on each device with the moon button at the top.
-      </p>
+      <p className="m-0 text-[15px] text-[var(--quiet)]">Light or dark is set on each device, with the moon button at the top.</p>
     </>
   );
 }
@@ -213,38 +193,32 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
   return (
     <fieldset disabled={!canEdit} className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0">
       {canEdit ? (
-        <WhoNote icon="users">
+        <WhoNote>
           These rules apply to everyone. Changing them updates tiers, urgent flags and matches for all of you straight away.
           {rolesReady ? ' Only you, as the owner, can change them.' : ''}
         </WhoNote>
       ) : (
-        <WhoNote icon="key">Only {ownerName ?? 'the owner'} can change team settings. You can see them here, and set your own preferences under My settings.</WhoNote>
+        <WhoNote>Only {ownerName ?? 'the owner'} can change team settings. You can see them here, and set your own preferences under My settings.</WhoNote>
       )}
       {!rolesReady && <UpdateNote file="0007_owner.sql" title="To make team settings yours alone, run a one-off database update.">Until then anyone signed in can change them.</UpdateNote>}
 
+      <Ruled title="Who comes first">
       <Card fold="settings.tiers" startsFolded>
-        <CardHeader title="Referral triage: tier logic" help="tiers" />
+        <CardHeader title="Tiers" sub={`${draft.tierLogic.tiers.length} tiers, checked from the top`} help="tiers" />
         <div className="flex flex-col gap-4 p-5">
           <p className="m-0 text-[15px] text-[var(--quiet)]">
             Tiers are checked from the top. A client gets the first tier whose conditions they meet; the last tier is everyone else.
             Add, rename, reorder or remove tiers as the business changes.
           </p>
           <TierLogicEditor logic={draft.tierLogic} saved={saved.tierLogic} onChange={(l) => set('tierLogic', l)} active={active} />
-          <div className="flex flex-wrap items-center gap-4 border-t border-[var(--line)] pt-4">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--soft)] text-[var(--quiet)]"><Icon name="pencil" size={16} /></span>
-            <div className="min-w-[220px] flex-1">
-              <div className="text-[15px] font-medium text-[var(--text)]">Co-workers can set a tier by hand</div>
-              <div className="text-[13px] text-[var(--quiet)]">When off, only the owner can override a client's tier on the client page.</div>
-            </div>
+          <Row title="Co-workers can set a tier by hand" text="When off, only the owner can override a client's tier on the client page.">
             <Switch on={draft.membersCanSetTier} onChange={(v) => set('membersCanSetTier', v)} label="Co-workers can set a tier by hand" />
-          </div>
+          </Row>
         </div>
       </Card>
 
-      <BackfillCard />
-
       <Card fold="settings.urgency" startsFolded>
-        <CardHeader title="Referral triage: urgency" sub={`${urgentDraft} active flagged`} help="urgent" />
+        <CardHeader title="Urgent clients" sub={`${urgentDraft} active flagged`} help="urgent" />
         <div className="flex flex-col gap-3 p-5">
           <p className="m-0 text-[15px] text-[var(--quiet)]">Urgent clients are flagged, sorted first in the pipeline and call list, and ranked higher for properties.</p>
           <div className="flex flex-wrap gap-2">
@@ -256,117 +230,124 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
         </div>
       </Card>
 
+      <BackfillCard />
+      </Ruled>
+
+      <Ruled title="Matching homes">
       <Card fold="settings.matching" startsFolded>
-        <CardHeader title="Property matching" help="matchStrength" />
+        <CardHeader title="Property matching" sub="Rent limits, budgets and old referrals" help="matchStrength" />
         <div className="flex flex-col gap-5 p-5">
-          <Row icon="flag" title="Premium properties" text={`Anything over ${money(draft.premiumRent)} pcm is always offered to these clients, whatever their budget or area.`}>
+          <Row title="Premium properties" text={`Anything over ${money(draft.premiumRent)} pcm is always offered to these clients, whatever their budget or area.`}>
             <NumberField label="Rent over" prefix="£" value={draft.premiumRent} min={0} step={50} onChange={(v) => set('premiumRent', v)} />
           </Row>
-          <div className="flex flex-wrap gap-2 pl-12">
+          <div className="flex flex-wrap gap-2">
             <Toggle on={draft.premiumFor.pip} label="PIP (alone, or with UC or LCWRA)" onChange={(v) => set('premiumFor', { ...draft.premiumFor, pip: v })} />
             <Toggle on={draft.premiumFor.fullTime} label="Full-time work" onChange={(v) => set('premiumFor', { ...draft.premiumFor, fullTime: v })} />
             <Toggle on={draft.premiumFor.lcwra} label="LCWRA" onChange={(v) => set('premiumFor', { ...draft.premiumFor, lcwra: v })} />
             <Toggle on={draft.premiumFor.partTime} label="Part-time work" onChange={(v) => set('premiumFor', { ...draft.premiumFor, partTime: v })} />
           </div>
-          <Row icon="pound" title="Limit for clients on UC alone"
+          <Row title="Limit for clients on UC alone"
             text={draft.ucOnlyCapFollowsLha
               ? `A client on UC with no PIP or LCWRA, and not working, is never matched above their own LHA where the property is (plus any top-up they said they can pay), even with Show over LHA on. Where a property's LHA area is not known, this figure is used instead. 0 turns the limit off.`
               : 'A client on UC with no PIP or LCWRA, and not working, is never matched to a property above this rent, whatever budget they gave. 0 turns the limit off.'}>
             <NumberField label="Rent up to" prefix="£" value={draft.ucOnlyRentCap} min={0} step={50} onChange={(v) => set('ucOnlyRentCap', v)} />
           </Row>
-          <div className="flex flex-wrap gap-2 pl-12">
+          <div className="flex flex-wrap gap-2">
             <Toggle on={draft.ucOnlyCapFollowsLha} label="Follow their LHA where the property is" onChange={(v) => set('ucOnlyCapFollowsLha', v)} />
           </div>
-          <Row icon="pound" title="Budgets over the LHA"
+          <Row title="Budgets over the LHA"
             text="A client with PIP, LCWRA or work is offered homes over their LHA, up to the budget on their details, marked to check they can pay the rest. A top-up on their details counts instead when there is one. Off, only a top-up counts. Never for clients on UC alone.">
             <Switch on={draft.budgetOverLha} onChange={(v) => set('budgetOverLha', v)} label="Count their budget" />
           </Row>
-          <Row icon="clock" title="Old referrals" text="On each property's list, a client referred longer ago than this sits below newer ones, unless they are a Good or Strong match. 0 turns it off.">
+          <Row title="Old referrals" text="On each property's list, a client referred longer ago than this sits below newer ones, unless they are a Good or Strong match. 0 turns it off.">
             <NumberField label="Days" value={draft.staleReferralDays} min={0} onChange={(v) => set('staleReferralDays', v)} />
           </Row>
-          <Row icon="trash" title="Old property lists" text="Properties, Tools, Saved lists offers to delete lists older than this.">
+          <Row title="Old property lists" text="Properties, Tools, Saved lists offers to delete lists older than this.">
             <NumberField label="Days" value={draft.purgeAfterDays} min={1} onChange={(v) => set('purgeAfterDays', v)} />
           </Row>
         </div>
       </Card>
 
       <FocusBoroughs draft={draft} set={set} />
-
       <LhaSettings draft={draft} set={set} />
+      </Ruled>
 
+      <Ruled title="Messages and sharing">
       <WhatsAppSettings draft={draft} set={set} />
-
       <RequestTemplates draft={draft} set={set} />
-
       <SharingSettings draft={draft} set={set} clients={active} />
+      <OutlookTeamCard draft={draft} set={set} />
+      </Ruled>
 
+      <Ruled title="Money and the business">
       <MoneySettings draft={draft} set={set} />
       <InvoiceSettingsCard draft={draft} set={set} />
       <BusinessDetailsCard draft={draft} set={set} />
-      <OutlookTeamCard draft={draft} set={set} />
+      </Ruled>
 
+      <Ruled title="Following up">
       <Card fold="settings.progress" startsFolded>
-        <CardHeader title="Client progress" help="progress" />
+        <CardHeader title="Client progress" sub="When someone is stuck, cold or owed a reply" help="progress" />
         <div className="flex flex-col gap-4 p-5">
-          <p className="m-0 text-[15px] text-[var(--quiet)]">
+          <p className="m-0 max-w-[70ch] text-[15px] text-[var(--quiet)]">
             A client is flagged as stuck when nothing has moved for this many days: not their stage, and not any property they are going for.
             A viewing coming up always counts as moving. 0 turns the flag off for that stage.
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {(['lead', 'referred', 'viewing', 'offer'] as const).map((st) => (
-              <div key={st} className="flex flex-col gap-1.5 rounded-lg bg-[var(--soft)] p-3">
-                <span className="text-[15px] font-medium text-[var(--text)]">{({ lead: 'Lead', referred: 'Referred', viewing: 'Viewing', offer: 'Offer' })[st]}</span>
+              <div key={st} className="flex flex-col gap-1.5">
+                <span className="text-[16px] font-semibold text-[var(--text)]">{({ lead: 'Lead', referred: 'Referred', viewing: 'Viewing', offer: 'Offer' })[st]}</span>
                 <NumberField label="Days" value={draft.stuckAfterDays[st]} min={0}
                   onChange={(v) => set('stuckAfterDays', { ...draft.stuckAfterDays, [st]: v })} />
               </div>
             ))}
           </div>
-          <Row icon="clock" title="Leads go cold after" text="A lead or referral not going for any home, no next step booked and nothing moving for this long. Home offers to move them all to Lost in one tap (0 means never).">
+          <Row title="Leads go cold after" text="A lead or referral not going for any home, no next step booked and nothing moving for this long. Home offers to move them all to Lost in one tap (0 means never).">
             <NumberField label="Days" value={draft.coldAfterDays} min={0} onChange={(v) => set('coldAfterDays', v)} />
           </Row>
-          <Row icon="clock" title="Clients count as cooled off after" text="Nobody has been in touch either way for this long, and no next step is booked. They go to Cooled off on the Pipeline, to be warmed up or closed.">
+          <Row title="Clients count as cooled off after" text="Nobody has been in touch either way for this long, and no next step is booked. They go to Cooled off on the Pipeline, to be warmed up or closed.">
             <NumberField label="Days" value={draft.quietDays} min={1} onChange={(v) => set('quietDays', v)} />
           </Row>
-          <Row icon="clock" title="Enough tries before closing a cooled off client" text="Warm up says OK to close once they have been tried on this many different days, then given this many days to answer. The messages are under WhatsApp message.">
+          <Row title="Enough tries before closing a cooled off client" text="Warm up says OK to close once they have been tried on this many different days, then given this many days to answer. The messages are under WhatsApp message.">
             <NumberField label="Tries" value={draft.warmUp.tries} min={1} onChange={(v) => set('warmUp', { ...draft.warmUp, tries: v })} />
             <NumberField label="Days to answer" value={draft.warmUp.waitDays} min={0} onChange={(v) => set('warmUp', { ...draft.warmUp, waitDays: v })} />
           </Row>
-          <Row icon="clock" title="Look again at clients on ice after" text="Someone on ice with no return date for this long is listed under On ice on the Pipeline, for you to set a date or close them (0 means never).">
+          <Row title="Look again at clients on ice after" text="Someone on ice with no return date for this long is listed under On ice on the Pipeline, for you to set a date or close them (0 means never).">
             <NumberField label="Days" value={draft.iceReviewDays} min={0} onChange={(v) => set('iceReviewDays', v)} />
           </Row>
-          <Row icon="building" title="A home is unconfirmed too long after" text="Nobody has confirmed with the supplier that it is still free for this long. Still available? on Properties shows it in gold (0 means never).">
+          <Row title="A home is unconfirmed too long after" text="Nobody has confirmed with the supplier that it is still free for this long. Still available? on Properties marks it (0 means never).">
             <NumberField label="Days" value={draft.availability.longDays} min={0} onChange={(v) => set('availability', { ...draft.availability, longDays: v })} />
           </Row>
-          <Row icon="send" title="Leave those homes out of council lists" text="Off: they still go out, marked to check. On: the Mailer holds them back and says why, until someone confirms them. The website already leaves out homes not confirmed for 30 days, whichever you choose.">
-            <Toggle on={draft.availability.holdBack} onChange={(v) => set('availability', { ...draft.availability, holdBack: v })} label="Hold back" />
+          <Row title="Leave those homes out of council lists" text="Off: they still go out, marked to check. On: the Mailer holds them back and says why, until someone confirms them. The website already leaves out homes not confirmed for 30 days, whichever you choose.">
+            <Switch on={draft.availability.holdBack} onChange={(v) => set('availability', { ...draft.availability, holdBack: v })} label="Leave those homes out of council lists" />
           </Row>
-          <Row icon="chat" title="WhatsApp outreach: no reply after" text="A client messaged on WhatsApp with nothing back for this long shows No reply on the Pipeline and their page.">
+          <Row title="WhatsApp outreach: no reply after" text="A client messaged on WhatsApp with nothing back for this long shows No reply on the Pipeline and their page.">
             <NumberField label="Days" value={draft.outreach.noReplyDays} min={0} onChange={(v) => set('outreach', { ...draft.outreach, noReplyDays: v })} />
           </Row>
-          <Row icon="trash" title="Move to Lost after no reply" text={draft.outreach.lostAfterDays > 0
+          <Row title="Move to Lost after no reply" text={draft.outreach.lostAfterDays > 0
             ? `Each morning, an active client with no reply to Keel's WhatsApp for ${draft.outreach.lostAfterDays} days moves to Lost, with a line on their timeline. Never one on ice, with a viewing booked or further, or with a note, call or message since. 0 turns it off.`
             : 'Off. Set the days and, each morning, an active client with no reply to Keel\'s WhatsApp for that long moves to Lost, with a line on their timeline. Never one on ice, with a viewing booked or further, or with a note, call or message since.'}>
             <NumberField label="Days" value={draft.outreach.lostAfterDays} min={0} onChange={(v) => set('outreach', { ...draft.outreach, lostAfterDays: Math.round(v) })} />
           </Row>
-          <Row icon="user" title="New clients go to" text="Who looks after a client once they are confirmed from the Bin. Everyone on the team still sees them, and you can give them to someone else on their page.">
+          <Row title="New clients go to" text="Who looks after a client once they are confirmed from the Bin. Everyone on the team still sees them, and you can give them to someone else on their page.">
             <select value={draft.newClients.assign} aria-label="New clients go to" onChange={(e) => set('newClients', { assign: e.target.value as AssignRule })}
-              className="h-10 max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
+              className="min-h-[44px] max-w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
               {(Object.keys(ASSIGN_WORDS) as AssignRule[]).map((r) => <option key={r} value={r}>{ASSIGN_WORDS[r]}</option>)}
             </select>
           </Row>
-          <Row icon="mail" title="First reply to a housing officer" text="When an officer sends a client, the first reply is due within this many working hours. The viewing's outcome is due back to them the same day. Both show on Home under Waiting on us.">
+          <Row title="First reply to a housing officer" text="When an officer sends a client, the first reply is due within this many working hours. The viewing's outcome is due back to them the same day. Both show on Home under Waiting on us.">
             <NumberField label="Hours" value={draft.responses.replyHours} min={0} step={0.5} onChange={(v) => set('responses', { ...draft.responses, replyHours: v })} />
           </Row>
-          <Row icon="clock" title="Working hours" text="Monday to Friday. Reply targets only count these hours, so a nomination at 5pm on Friday is due by Monday morning.">
-            <span className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--quiet)]">
+          <Row title="Working hours" text="Monday to Friday. Reply targets only count these hours, so a nomination at 5pm on Friday is due by Monday morning.">
+            <span className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--quiet)]">
               <input type="time" value={draft.responses.dayStart} aria-label="Working day starts" onChange={(e) => e.target.value && set('responses', { ...draft.responses, dayStart: e.target.value })}
-                className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 tabular-nums text-[15px] text-[var(--text)]" />
+                className="min-h-[44px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 tabular-nums text-[15px] text-[var(--text)]" />
               to
               <input type="time" value={draft.responses.dayEnd} aria-label="Working day ends" onChange={(e) => e.target.value && set('responses', { ...draft.responses, dayEnd: e.target.value })}
-                className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 tabular-nums text-[15px] text-[var(--text)]" />
+                className="min-h-[44px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 tabular-nums text-[15px] text-[var(--text)]" />
             </span>
           </Row>
-          <Row icon="calendar" title="Stop chasing after" text="Nominations and viewings older than this drop off Waiting on us.">
+          <Row title="Stop chasing after" text="Nominations and viewings older than this drop off Waiting on us.">
             <NumberField label="Days" value={draft.responses.watchDays} min={1} onChange={(v) => set('responses', { ...draft.responses, watchDays: v })} />
           </Row>
         </div>
@@ -377,26 +358,27 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
       <ChecklistSettings draft={draft} set={set} />
 
       <Card fold="settings.calls" startsFolded>
-        <CardHeader title="Calls" help="calls" />
+        <CardHeader title="Calls" sub="How soon a new client is called" help="calls" />
         <div className="flex flex-col gap-5 p-5">
-          <Row icon="user" title="First call for new clients" text="A new client not called within this many days of arriving shows as late on the Calls page for both of you.">
+          <Row title="First call for new clients" text="A new client not called within this many days of arriving shows as late on the Calls page for both of you.">
             <NumberField label="Days" value={draft.firstCallWithinDays} min={0} onChange={(v) => set('firstCallWithinDays', v)} />
           </Row>
-          <p className="m-0 pl-12 text-[13px] text-[var(--quiet)]">How long to wait before calling again is a personal setting, under My settings.</p>
+          <p className="m-0 text-[14px] text-[var(--quiet)]">How long to wait before calling again is a personal setting, under My settings.</p>
         </div>
       </Card>
+      </Ruled>
     </fieldset>
   );
 }
 
 /** Team settings: when letting fees and incentives fall due, when a first month's rent is expected, and the wording for chasing a fee. */
 function MoneySettings({ draft, set }: { draft: AppSettings; set: <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => void }) {
-  const box = 'h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]';
+  const box = 'min-h-[44px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]';
   const due = (key: 'feeDue' | 'incentiveDue' | 'officerIncentiveDue' | 'firstRentExpected', label: string, canWait: boolean) => (
     <span className="flex flex-wrap items-center gap-2">
       <input type="number" min={0} value={draft[key].n} aria-label={`${label}: how long`}
         onChange={(e) => set(key, { ...draft[key], n: Math.max(0, Number(e.target.value) || 0) })}
-        className="h-10 w-20 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 tabular-nums text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
+        className="min-h-[44px] w-20 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 tabular-nums text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
       <select value={draft[key].unit} aria-label={`${label}: unit`} onChange={(e) => set(key, { ...draft[key], unit: e.target.value as DueRule['unit'] })} className={box}>
         <option value="days">days</option><option value="weeks">weeks</option><option value="months">months</option>
       </select>
@@ -405,34 +387,34 @@ function MoneySettings({ draft, set }: { draft: AppSettings; set: <K extends key
           <option value="sign_up">after sign up</option>
           <option value="first_rent">after first rent is paid</option>
         </select>
-      ) : <span className="text-[13px] text-[var(--quiet)]">after sign up</span>}
+      ) : <span className="text-[14px] text-[var(--quiet)]">after sign up</span>}
     </span>
   );
   return (
     <Card fold="settings.finances" startsFolded>
-      <CardHeader title="Finances" help="money" />
+      <CardHeader title="When money falls due" sub="Letting fees, incentives and first rents" help="money" />
       <div className="flex flex-col gap-5 p-5">
-        <Row icon="calendar" title="Letting fees fall due" text="For the landlord, or a provider with no rule of its own. A provider's own rule (Settings, Providers) wins.">
+        <Row title="Letting fees fall due" text="For the landlord, or a provider with no rule of its own. A provider's own rule (Settings, Providers) wins.">
           {due('feeDue', 'Letting fees fall due', true)}
         </Row>
-        <Row icon="calendar" title="Council incentives should arrive by" text="Incentives claimed from the council, counted from the sign-up date. Anything not paid by then shows as late.">
+        <Row title="Council incentives should arrive by" text="Incentives claimed from the council, counted from the sign-up date. Anything not paid by then shows as late.">
           {due('incentiveDue', 'Incentives due', false)}
         </Row>
-        <Row icon="calendar" title="Incentives that come with a housing officer's referral fall due" text="Nothing to claim: they are owed from sign up. 0 days means due on the sign-up date.">
+        <Row title="Incentives that come with a housing officer's referral fall due" text="Nothing to claim: they are owed from sign up. 0 days means due on the sign-up date.">
           {due('officerIncentiveDue', 'Incentives with a referral due', false)}
         </Row>
-        <Row icon="clock" title="First month's rent usually arrives" text="For fees that wait for it: the date it is expected goes on the calendar, and you are asked to check if it is late.">
+        <Row title="First month's rent usually arrives" text="For fees that wait for it: the date it is expected goes on the calendar, and you are asked to check if it is late.">
           {due('firstRentExpected', 'First rent expected', false)}
         </Row>
         <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
-          <label htmlFor="fee-chase" className="text-[15px] font-medium text-[var(--text)]">Wording when chasing a provider for a fee</label>
+          <label htmlFor="fee-chase" className="text-[16px] font-semibold text-[var(--text)]">Wording when chasing a provider for a fee</label>
           <textarea id="fee-chase" rows={4} value={draft.feeChaseMessage} onChange={(e) => set('feeChaseMessage', e.target.value)}
             className="w-full rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[14px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
-          <p className="m-0 text-[12px] text-[var(--quiet)]">
+          <p className="m-0 text-[13px] text-[var(--quiet)]">
             Placeholders: <code className="text-[var(--text)]">{'{provider_first_name} {amount} {client_first_name} {property_address} {due_date} {my_name}'}</code>
           </p>
           {draft.feeChaseMessage !== DEFAULT_FEE_CHASE && (
-            <button type="button" onClick={() => set('feeChaseMessage', DEFAULT_FEE_CHASE)} className="self-start text-[13px] text-[var(--action)] hover:underline">Use the standard wording</button>
+            <button type="button" onClick={() => set('feeChaseMessage', DEFAULT_FEE_CHASE)} className="min-h-[40px] self-start text-[14px] font-semibold text-[var(--action)] hover:underline">Use the standard wording</button>
           )}
         </div>
       </div>
@@ -448,37 +430,37 @@ function TargetsSettings({ draft, set }: { draft: AppSettings; set: <K extends k
   const clashes = targetClashes(draft.targets, draft.monthlyGoal);
   return (
     <Card fold="settings.targets" startsFolded id="targets" className="scroll-mt-[var(--land)]">
-      <CardHeader title="Targets" help="targets" />
+      <CardHeader title="Targets" sub="The week, the month and the year" help="targets" />
       <div className="flex flex-col gap-3 p-5">
         <p className="m-0 text-[15px] text-[var(--quiet)]">
           Shown on Home as progress bars: the week on its own, the month and year in a card that opens. Placements are clients who moved in;
           fees are letting fees and incentives signed up. 0 leaves a target out.
         </p>
         {rows.map(([k, label]) => (
-          <div key={k} className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-[var(--soft)] px-3 py-2.5">
-            <span className="w-[110px] text-[15px] font-medium text-[var(--text)]">{label}</span>
+          <div key={k} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--line)] pb-3">
+            <span className="w-[110px] text-[16px] font-semibold text-[var(--text)]">{label}</span>
             <span className="flex items-center gap-2">
               <NumberField label="Placements" value={draft.targets[k].placements} min={0} onChange={(v) => put(k, 'placements', Math.round(v))} />
-              <span className="text-[13px] text-[var(--quiet)] sm:hidden">placements</span>
+              <span className="text-[14px] text-[var(--quiet)] sm:hidden">placements</span>
             </span>
             <span className="flex items-center gap-2">
               <NumberField label="Fees" prefix="£" value={draft.targets[k].fees} min={0} step={100} onChange={(v) => put(k, 'fees', v)} />
-              <span className="text-[13px] text-[var(--quiet)] sm:hidden">in fees</span>
+              <span className="text-[14px] text-[var(--quiet)] sm:hidden">in fees</span>
             </span>
           </div>
         ))}
         {clashes.length > 0 && (
           <div className="flex flex-col gap-2 text-[14px] text-[var(--text)]">
-            <span className="flex items-start gap-2"><Icon name="alert" size={14} className="keel-mark mt-0.5" />
+            <span className="keel-note">
               <span>These do not agree: {clashes.map((c, i) => <span key={c}>{i ? '; ' : ''}{c.charAt(0).toLowerCase() + c.slice(1)}</span>)}. Home shows On track or Behind pace from each, so they should tell the same story.</span>
             </span>
             {draft.targets.month.placements > 0 && (
-              <span><Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => set('targets', targetsFromMonth(draft.targets))}>Work the week and year out from the month</Button></span>
+              <span><Button className="min-h-0 px-3 py-1.5 text-[14px]" onClick={() => set('targets', targetsFromMonth(draft.targets))}>Work the week and year out from the month</Button></span>
             )}
           </div>
         )}
-        <div className="flex flex-col gap-2 rounded-lg bg-[var(--soft)] px-3 py-2.5">
-          <span className="text-[15px] font-medium text-[var(--text)]">The month's goal, on Weekly numbers</span>
+        <div className="flex flex-col gap-2">
+          <span className="text-[16px] font-semibold text-[var(--text)]">The month's goal, on Weekly numbers</span>
           <span className="flex flex-wrap items-center gap-2 text-[14px] text-[var(--quiet)]">
             <GoalBox label="Placements at least" value={draft.monthlyGoal.placementsMin} onChange={(v) => set('monthlyGoal', { ...draft.monthlyGoal, placementsMin: v })} />
             to
@@ -496,7 +478,7 @@ function TargetsSettings({ draft, set }: { draft: AppSettings; set: <K extends k
 function GoalBox({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <input type="number" min={0} value={value} aria-label={label} onChange={(e) => { const n = Math.round(Number(e.target.value)); if (Number.isFinite(n)) onChange(Math.max(0, n)); }}
-      className="h-10 w-20 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 tabular-nums text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
+      className="min-h-[44px] w-20 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 tabular-nums text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
   );
 }
 
@@ -513,7 +495,7 @@ function ChecklistSettings({ draft, set }: { draft: AppSettings; set: <K extends
 
   return (
     <Card fold="settings.checklist" startsFolded>
-      <CardHeader title="Move-in checklist" help="checklist" />
+      <CardHeader title="Move-in checklist" sub={`${draft.moveInChecklist.length} checks for every move-in`} help="checklist" />
       <div className="flex flex-col gap-2 p-5">
         <label htmlFor="move-in-checklist" className="text-[15px] text-[var(--quiet)]">
           What to tick off for every move-in, once an offer is accepted. One check per line, in the order you do them.
@@ -521,9 +503,9 @@ function ChecklistSettings({ draft, set }: { draft: AppSettings; set: <K extends
         <textarea id="move-in-checklist" rows={Math.max(6, lines(text).length + 1)} value={text}
           onChange={(e) => { setText(e.target.value); set('moveInChecklist', lines(e.target.value)); }}
           className="w-full rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[14px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
-        <p className="m-0 text-[12px] text-[var(--quiet)]">Renaming a check starts it unticked again for clients already moving in.</p>
+        <p className="m-0 text-[13px] text-[var(--quiet)]">Renaming a check starts it unticked again for clients already moving in.</p>
         {!standard && (
-          <button type="button" onClick={() => set('moveInChecklist', DEFAULT_MOVE_IN_CHECKLIST)} className="self-start text-[13px] text-[var(--action)] hover:underline">Use the standard checklist</button>
+          <button type="button" onClick={() => set('moveInChecklist', DEFAULT_MOVE_IN_CHECKLIST)} className="min-h-[40px] self-start text-[14px] font-semibold text-[var(--action)] hover:underline">Use the standard checklist</button>
         )}
       </div>
     </Card>
@@ -537,29 +519,28 @@ function InvoiceSettingsCard({ draft, set }: { draft: AppSettings; set: <K exten
   const next = invoiceNumber(inv.prefix, nextInvoiceAtLeast(inv.prefix, inv.startAt, receivables.map((r) => r.invoice_number)));
   const missing = missingDetails(inv);
   const put = <K extends keyof InvoiceSettings>(k: K, v: InvoiceSettings[K]) => set('invoice', { ...inv, [k]: v });
-  const box = 'h-10 w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
+  const box = 'min-h-[44px] w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
   const text = (k: 'businessName' | 'email' | 'phone' | 'companyNumber' | 'vatNumber' | 'bankName' | 'accountName' | 'sortCode' | 'accountNumber' | 'prefix', label: string, extra: { placeholder?: string; figures?: boolean } = {}) => (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium text-[var(--quiet)]">{label}</span>
+      <span className="text-[14px] font-medium text-[var(--quiet)]">{label}</span>
       <input value={inv[k]} onChange={(e) => put(k, e.target.value)} placeholder={extra.placeholder} className={`${box} ${extra.figures ? 'tabular-nums' : ''}`} />
     </label>
   );
   return (
     <Card fold="settings.invoices" startsFolded id="invoices">
-      <CardHeader title="Invoices" help="invoices" />
+      <CardHeader title="Invoices" sub={`Next one is ${next}`} help="invoices" />
       <div className="flex flex-col gap-5 p-5">
         <p className="m-0 text-[14px] text-[var(--quiet)]">Printed on every invoice. Raise one from the Invoice button next to a fee on Finances.</p>
         {missing.length > 0 && (
-          <p className="keel-note m-0 flex gap-2 text-[14px]">
-            <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
-            <span>Your {missing.join(' and ')} {missing.length === 1 ? 'is' : 'are'} blank, so invoices go out without {missing.includes('bank details') ? 'anywhere to pay' : 'them'}. Fill {missing.length === 1 ? 'it' : 'them'} in below and save team settings.</span>
+          <p className="keel-note m-0 text-[14px]">
+            <span>Your {missing.join(' and ')} {missing.length === 1 && missing[0] !== 'bank details' ? 'is' : 'are'} blank, so invoices go out without {missing.includes('bank details') ? 'anywhere to pay' : 'them'}. Fill {missing.length === 1 && missing[0] !== 'bank details' ? 'it' : 'them'} in below and save team settings.</span>
           </p>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           {text('businessName', 'Business name')}
           {text('companyNumber', 'Company number', { placeholder: 'Optional', figures: true })}
           <label className="flex flex-col gap-1.5 sm:row-span-2">
-            <span className="text-[13px] font-medium text-[var(--quiet)]">Address (one line each)</span>
+            <span className="text-[14px] font-medium text-[var(--quiet)]">Address (one line each)</span>
             <textarea rows={4} value={inv.address} onChange={(e) => put('address', e.target.value)} className={`${box} h-auto py-2`} />
           </label>
           {text('email', 'Email')}
@@ -571,32 +552,32 @@ function InvoiceSettingsCard({ draft, set }: { draft: AppSettings; set: <K exten
           {text('sortCode', 'Sort code', { placeholder: '00-00-00', figures: true })}
           {text('accountNumber', 'Account number', { figures: true })}
           <label className="flex flex-col gap-1.5 sm:col-span-2">
-            <span className="text-[13px] font-medium text-[var(--quiet)]">Line under the bank details</span>
+            <span className="text-[14px] font-medium text-[var(--quiet)]">Line under the bank details</span>
             <input value={inv.terms} onChange={(e) => put('terms', e.target.value)} className={box} />
           </label>
         </div>
         <div className="grid gap-4 border-t border-[var(--line)] pt-4 sm:grid-cols-2">
           {text('prefix', 'Invoice numbers start with', { figures: true })}
           <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-[var(--quiet)]">Lowest number to use</span>
+            <span className="text-[14px] font-medium text-[var(--quiet)]">Lowest number to use</span>
             <input type="number" min={1} value={inv.startAt} onChange={(e) => put('startAt', Math.max(1, Math.floor(Number(e.target.value) || 1)))} className={`${box} tabular-nums`} />
-            <span className="text-[12px] text-[var(--quiet)]">Next invoice: <strong className="tabular-nums text-[var(--text)]">{next}</strong> (never a number already used; numbers are 4 digits, so start with KL-INV- for KL-INV-0105)</span>
+            <span className="text-[13px] text-[var(--quiet)]">Next invoice: <strong className="tabular-nums text-[var(--text)]">{next}</strong> (never a number already used; numbers are 4 digits, so start with KL-INV- for KL-INV-0105)</span>
           </label>
           <label className="flex items-center gap-2 text-[15px] text-[var(--text)]">
-            <input type="checkbox" checked={inv.vatRegistered} onChange={(e) => put('vatRegistered', e.target.checked)} className="h-4 w-4 accent-[var(--action)]" />
+            <input type="checkbox" checked={inv.vatRegistered} onChange={(e) => put('vatRegistered', e.target.checked)} className="h-5 w-5 accent-[var(--action)]" />
             VAT registered (fees include VAT at 20%, shown on the invoice)
           </label>
           {inv.vatRegistered && text('vatNumber', 'VAT number', { figures: true })}
         </div>
         <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
-          <label htmlFor="invoice-message" className="text-[15px] font-medium text-[var(--text)]">Wording when sending an invoice on WhatsApp</label>
+          <label htmlFor="invoice-message" className="text-[16px] font-semibold text-[var(--text)]">Wording when sending an invoice on WhatsApp</label>
           <textarea id="invoice-message" rows={4} value={draft.invoiceMessage} onChange={(e) => set('invoiceMessage', e.target.value)}
             className="w-full rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[14px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
-          <p className="m-0 text-[12px] text-[var(--quiet)]">
+          <p className="m-0 text-[13px] text-[var(--quiet)]">
             Placeholders: <code className="text-[var(--text)]">{'{provider_first_name} {invoice_number} {amount} {client_first_name} {property_address} {due_date} {account_name} {sort_code} {account_number} {my_name}'}</code>
           </p>
           {draft.invoiceMessage !== DEFAULT_INVOICE_MESSAGE && (
-            <button type="button" onClick={() => set('invoiceMessage', DEFAULT_INVOICE_MESSAGE)} className="self-start text-[13px] text-[var(--action)] hover:underline">Use the standard wording</button>
+            <button type="button" onClick={() => set('invoiceMessage', DEFAULT_INVOICE_MESSAGE)} className="min-h-[40px] self-start text-[14px] font-semibold text-[var(--action)] hover:underline">Use the standard wording</button>
           )}
         </div>
       </div>
@@ -626,19 +607,19 @@ function SharingSettings({ draft, set, clients }: {
       onError: (e) => toast((e as Error).message, 'danger'),
     });
   };
-  const small = 'min-h-0 px-3 py-1.5 text-[13px]';
+  const small = 'min-h-0 px-3 py-1.5 text-[14px]';
   return (
     <Card fold="settings.sharing" startsFolded>
       <CardHeader title="Sharing with landlords" sub={`${on} of ${clients.length} OK`} help="requests" />
       <div className="flex flex-col gap-5 p-5">
-        <Row icon="plus" title="New clients start as OK to share"
-          text="Only turn this on if your intake form asks clients to agree. Applies to every new client, website ones too, once the 0011 database update is run.">
+        <Row title="New clients start as OK to share"
+          text="Only turn this on if your intake form asks clients to agree. Applies to every new client, website ones too.">
           <Switch on={draft.shareWithLandlordsByDefault} onChange={(v) => set('shareWithLandlordsByDefault', v)} label="New clients start as OK to share" />
         </Row>
         <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-4">
           <div>
-            <div className="text-[15px] font-medium text-[var(--text)]">Everyone at once</div>
-            <div className="text-[13px] text-[var(--quiet)]">
+            <div className="text-[16px] font-semibold text-[var(--text)]">Everyone at once</div>
+            <div className="text-[14px] text-[var(--quiet)]">
               {on} of {clients.length} active clients are OK to share now. These buttons change clients straight away; they are not part of Save team settings.
             </div>
           </div>
@@ -653,8 +634,6 @@ function SharingSettings({ draft, set, clients }: {
   );
 }
 
-// ── Team ───────────────────────────────────────────────────────────
-
 // ── Pieces ─────────────────────────────────────────────────────────
 
 function SaveBar({ dirty, who, saving, disabled, onUndo, onStandard, standardLabel, isStandard, onSave, saveLabel }: {
@@ -662,42 +641,13 @@ function SaveBar({ dirty, who, saving, disabled, onUndo, onStandard, standardLab
   standardLabel: string; isStandard: boolean; onSave: () => void; saveLabel: string;
 }) {
   return (
-    <div className={`${dirty ? 'keel-float sticky bottom-[calc(var(--dock)+16px)] z-10' : 'keel-pane'} flex flex-wrap items-center justify-between gap-3 rounded-lg px-5 py-3`}>
-      <span className="text-[15px] text-[var(--quiet)]">{dirty ? `Unsaved changes. Saving affects ${who}.` : 'All changes saved.'}</span>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={onStandard} disabled={isStandard}>{standardLabel}</Button>
-        {dirty && <Button onClick={onUndo}>Undo changes</Button>}
-        <Button variant="primary" onClick={onSave} disabled={!dirty || disabled || saving}>
-          <Icon name="check" size={16} />{saving ? 'Saving…' : saveLabel}
-        </Button>
+    <div className={`${dirty ? 'keel-float sticky bottom-[calc(var(--dock)+16px)] z-10 px-5 py-3' : ''} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg`}>
+      <span className={`text-[15px] ${dirty ? 'font-semibold text-[var(--text)]' : 'text-[var(--quiet)]'}`}>{dirty ? `Not saved yet. Saving changes it for ${who}.` : 'All changes saved.'}</span>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        {!isStandard && <button type="button" className={WORD_LINK} onClick={onStandard}>{standardLabel}</button>}
+        {dirty && <button type="button" className={WORD_LINK} onClick={onUndo}>Undo changes</button>}
+        {dirty && <Button variant="primary" onClick={onSave} disabled={disabled || saving}><Icon name="check" size={16} />{saving ? 'Saving…' : saveLabel}</Button>}
       </div>
-    </div>
-  );
-}
-
-/** A pill that is ticked or not. */
-function Toggle({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
-  return (
-    <button onClick={() => onChange(!on)} aria-pressed={on}
-      className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-[13px] font-medium transition-colors ${
-        on ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] text-[var(--quiet)] hover:text-[var(--text)]'}`}>
-      <span className={`grid h-4 w-4 place-items-center rounded ${on ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'border border-[var(--edge)]'}`}>
-        {on && <Icon name="check" size={11} strokeWidth={3} />}
-      </span>
-      {label}
-    </button>
-  );
-}
-
-function Segmented<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: Array<[T, string]> }) {
-  return (
-    <div className="inline-flex rounded-md border border-[var(--edge)] p-0.5">
-      {options.map(([v, l]) => (
-        <button key={v} onClick={() => onChange(v)} aria-pressed={v === value}
-          className={`rounded px-3 py-1.5 text-[13px] font-medium transition-colors ${v === value ? 'bg-[var(--picked)] text-[var(--text)] shadow-[inset_0_-2px_0_var(--text)]' : 'text-[var(--quiet)] hover:text-[var(--text)]'}`}>
-          {l}
-        </button>
-      ))}
     </div>
   );
 }
@@ -706,13 +656,13 @@ function NumberField({ label, value, onChange, min, step = 1, prefix }: {
   label: string; value: number; onChange: (v: number) => void; min?: number; step?: number; prefix?: string;
 }) {
   return (
-    <label className="flex items-center gap-2 text-[13px] text-[var(--quiet)]">
-      <span className="sr-only sm:not-sr-only">{label}</span>
+    <label className="flex items-center gap-2 text-[14px] text-[var(--quiet)]">
+      <span>{label}</span>
       <span className="flex items-center rounded-md border border-[var(--edge)] bg-[var(--card)] focus-within:border-[var(--action)]">
         {prefix && <span className="pl-2.5 tabular-nums text-[15px] text-[var(--quiet)]">{prefix}</span>}
         <input type="number" value={value} min={min} step={step} aria-label={label}
           onChange={(e) => { const n = Number(e.target.value); if (!Number.isNaN(n)) onChange(Math.max(min ?? -Infinity, n)); }}
-          className="h-10 w-24 bg-transparent px-2.5 tabular-nums text-[15px] text-[var(--text)] outline-none" />
+          className="min-h-[44px] w-24 bg-transparent px-2.5 tabular-nums text-[15px] text-[var(--text)] outline-none" />
       </span>
     </label>
   );
