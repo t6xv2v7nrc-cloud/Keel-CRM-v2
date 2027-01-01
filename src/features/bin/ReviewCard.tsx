@@ -173,20 +173,20 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
     <div className="flex flex-col gap-3">
       {imgUrl ? (
         <a href={imgUrl} target="_blank" rel="noreferrer" title="Open the screenshot full size">
-          <img src={imgUrl} alt="The screenshot" className="max-h-[70vh] w-full rounded-md border border-[var(--line)] bg-[var(--card)] object-contain" />
+          <img src={imgUrl} alt="The screenshot" className="h-[340px] w-full border border-[var(--line)] bg-[var(--card)] object-contain" />
         </a>
       ) : (
-        <div className="keel-skeleton h-48 rounded-md" aria-label="Loading the screenshot" />
+        <div className="keel-skeleton h-[340px]" aria-label="Loading the screenshot" />
       )}
       <details>
         <summary className="cursor-pointer text-[13px] font-medium text-[var(--quiet)]">The words Keel read</summary>
-        <p className="m-0 mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-md bg-[var(--card)] p-3 text-[14px] text-[var(--quiet)]">
+        <p className="m-0 mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-[14px] text-[var(--quiet)]">
           {words || 'No words found.'}
         </p>
       </details>
     </div>
   ) : (
-    <p className="m-0 max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--line)] bg-[var(--card)] p-3 text-[14px] leading-relaxed text-[var(--text)]">
+    <p className="m-0 max-h-[60vh] overflow-auto whitespace-pre-wrap break-words text-[15px] leading-relaxed text-[var(--text)]">
       {words || 'No words.'}
     </p>
   );
@@ -194,7 +194,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
   const title = notClient || asNote ? a.full_name?.trim() || kind.label : a.full_name?.trim() || 'New client';
   const head = (
     <StepsHead step={rejecting ? 'reject' : 'details'} rejecting={rejecting} title={title} onClose={onClose} closeWords="Put it back in the list"
-      sub={[kind.label, received.replace(/ \(.*\)$/, ''), wait.late ? `${wait.words}, late` : wait.words, sourceHint, sure.tone === 'sure' ? null : sure.label.toLowerCase()].filter(Boolean).join(' · ')} />
+      sub={[kind.label, received.replace(/ \(.*\)$/, ''), wait.late ? `${wait.words}, late` : wait.words, sourceHint, sure.tone === 'sure' ? null : sure.label].filter(Boolean).join('. ')} />
   );
 
   // Who it is: first when it may be someone already here, or is not a client; otherwise a new client, with one line to say so
@@ -218,12 +218,12 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
         </fieldset>
       ) : null}
       {!asNote && (
-        <details className="group rounded-md border border-[var(--line)]">
-          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3 text-[14px] text-[var(--quiet)] [&::-webkit-details-marker]:hidden">
-            <Icon name="chevronRight" size={15} className="shrink-0 transition-transform group-open:rotate-90" />
+        <details className="group border-y border-[var(--line)]">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-[14px] text-[var(--quiet)] [&::-webkit-details-marker]:hidden">
+            <Icon name="chevronRight" size={15} className="shrink-0 text-[var(--action)] transition-transform group-open:rotate-90" />
             <span className="min-w-0 truncate">{creating ? `In touch ${shortDate(firstContactOn)}, from ${(SOURCES.find((x) => x.key === from)?.label ?? 'elsewhere').toLowerCase()}, starts at ${advanceStage || 'referred'}` : advanceStage ? `Moves on to ${advanceStage}` : 'Stays at the stage they are at'}</span>
           </summary>
-          <div className="flex flex-col gap-2 border-t border-[var(--line)] px-3 py-2.5">
+          <div className="flex flex-col gap-2 pb-3 pl-[23px]">
             {/* When a new client first got in touch: they are dated from this, not from today */}
             {creating && (
               <label className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px]">
@@ -343,7 +343,7 @@ export function ReviewCard({ itemId, imagePath, extraction, matches, onDone, onS
                 <div className="flex flex-wrap items-center gap-x-1.5 text-[14px] text-[var(--quiet)]">
                   <Icon name="building" size={14} />
                   Officer: <span className="text-[var(--text)]">{a.officer_name}</span>
-                  {(a.officer_email || a.officer_phone) && <span className="min-w-0 break-all">· {[a.officer_email, a.officer_phone].filter(Boolean).join(' / ')}</span>}
+                  {(a.officer_email || a.officer_phone) && <span className="min-w-0 break-all">{[a.officer_email, a.officer_phone].filter(Boolean).join(', ')}</span>}
                 </div>
               )}
             </Part>

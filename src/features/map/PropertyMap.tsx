@@ -126,8 +126,8 @@ const NO_OFFICES: Office[] = [];
 /** Homes on a map, placed by postcode. It opens on London, with each borough shaded and its number of homes on it when
  *  `boroughs` is given: a tap opens that borough. Homes close together on the screen are one circle with a count,
  *  which a tap zooms into (or lists, when they are at one address), and from about a borough across each home on its own
- *  shows its rent (lib/mapPins.ts). Each provider's homes are its own colour (lib/providerColours.ts); gold is only ever
- *  the one picked. Full screen and Near me for phones. */
+ *  shows its rent (lib/mapPins.ts). Each provider's homes are its own colour (lib/providerColours.ts); black (white in the dark) is
+ *  only ever the one picked. Full screen and Near me for phones. */
 export default function PropertyMap({ properties, focus = null, selected = null, onSelect, height = 480, officers = NO_OFFICERS, selectedCouncil = null, onSelectCouncil, boroughs,
   look, shade = null, offices = NO_OFFICES, selectedOffice = null, onSelectOffice, legend, sheet }: PropertyMapProps) {
   const el = useRef<HTMLDivElement>(null);

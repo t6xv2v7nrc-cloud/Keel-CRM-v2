@@ -39,7 +39,7 @@ export function Backups<T>({ load, stopsOf, idOf, what, sub, start = [], startOp
         <Icon name="chevronDown" size={16} className={`shrink-0 text-[var(--quiet)] transition-transform ${open ? '' : '-rotate-90'}`} />
         <span className="min-w-0 flex-1 text-[14px]">
           <span className="font-medium text-[var(--text)]">{what === 'homes' ? 'Back-up homes' : 'Back-up clients'}</span>
-          {sub && <span className="text-[var(--quiet)]"> · {sub}</span>}
+          {sub && <span className="text-[var(--quiet)]">, {sub}</span>}
         </span>
       </button>
       {open && (

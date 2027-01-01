@@ -5,7 +5,7 @@ import { closeLine, CLOSE_REASONS, reopenStage } from '../src/lib/closeReferral'
 import { funnelOf, furthest } from '../src/lib/funnel';
 import { clientCounts } from '../src/lib/counts';
 import { applyFilters, councilOf, DEFAULT_FILTERS, filtersFromParams, filtersToParams, isActive, sortApplicants } from '../src/lib/search';
-import { binWait } from '../src/lib/viewings';
+import { binOrder, binWait } from '../src/lib/viewings';
 import { DEFAULT_SETTINGS, setActiveSettings } from '../src/lib/settings';
 import type { Applicant, Deal } from '../src/lib/types';
 
@@ -51,6 +51,14 @@ check('the new filters survive a refresh', JSON.stringify(filtersFromParams(filt
 const iced = client({ iced_at: ago(45), iced_until: null }), dated = client({ iced_at: ago(45), iced_until: '2099-01-01' }), fresh = client({ iced_at: ago(5), iced_until: null });
 check('on ice with no date for 30 days is listed; with a date, or newer, is not', iceToReview([iced, dated, fresh], 30, now).map((x) => x.id).join() === iced.id && !iceToReview([iced], 0, now).length);
 check('the Bin: late after 4 working hours, not over a weekend', binWait(new Date(2026, 9, 20, 9, 0).toISOString(), new Date(2026, 9, 20, 14, 0)).late && !binWait(new Date(2026, 9, 23, 17, 0).toISOString(), new Date(2026, 9, 26, 9, 30)).late);
+{
+  const now = new Date(2026, 9, 21, 14, 0);
+  const came = (id: string, h: number) => ({ id, created_at: new Date(2026, 9, 21, 14 - h, 0).toISOString() });
+  const day = (id: string, d: number) => ({ id, created_at: new Date(2026, 9, d, 10, 0).toISOString() });
+  check('the Bin: waiting too long comes first, the longest wait at the top, the rest as they came',
+    binOrder([came('new', 1), day('tue', 20), came('newer', 2), day('mon', 19)], now).map((x) => x.id).join() === 'mon,tue,new,newer');
+  check('the Bin: nobody is lost from the order', binOrder([came('a', 0), came('b', 3)], now).length === 2 && binOrder([], now).length === 0);
+}
 
 // ── Funnel ──
 const f1 = client({ source: 'officer' }), f2 = client({}), f3 = client({ stage: 'lost' }), f4 = client({ stage: 'placed', source: 'officer' }), f5 = client({ created_at: ago(200) });

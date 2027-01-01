@@ -4,6 +4,7 @@ import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import { timeAgo, shortDate } from '../../lib/format';
 import { useFiledLinks, useUpdateInboxItem } from './useInbox';
 import type { InboxItem } from './useInbox';
+import { docTypeWords } from '../../lib/binWords';
 
 /**
  * What happened to everything filed from the Bin. Notes ("Just log a note")
@@ -44,7 +45,7 @@ export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
       {notes.length > 0 && (
         <Card fold="bin.notes">
           <CardHeader title="Notes" sub={String(notes.length)} help="binNotes" />
-          <div className="flex flex-col gap-3 p-5">
+          <div className="flex flex-col gap-3 pb-5">
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes: a name, phone, area" aria-label="Search notes"
               className="h-10 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
             <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
@@ -59,7 +60,7 @@ export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
                         <span className="block text-[15px] text-[var(--text)]">{item.extraction?.summary ?? 'Note'}</span>
                         <span className="block text-[12px] text-[var(--quiet)]">
                           Filed {shortDate(item.confirmed_at ?? item.created_at)} ({timeAgo(item.confirmed_at ?? item.created_at)})
-                          {a?.full_name ? ` · ${a.full_name}` : ''}{a?.phone ? ` · ${a.phone}` : ''}
+                          {a?.full_name ? `, ${a.full_name}` : ''}{a?.phone ? `, ${a.phone}` : ''}
                         </span>
                       </span>
                     </button>
@@ -95,12 +96,12 @@ export function BinFiled({ inbox }: { inbox: InboxItem[] }) {
           <ul className="m-0 list-none p-0">
             {toClients.map((item) => (
               <li key={item.id} className="border-b border-[var(--line)] last:border-b-0">
-                <Link to={`/applicants/${clientOf.get(item.id)}`} className="flex items-center gap-3 px-5 py-3 hover:bg-[var(--soft)]">
-                  <span className="rounded bg-[var(--soft)] px-2 py-0.5 text-[13px] text-[var(--good)]">
-                    {item.detected_type?.replace(/_/g, ' ') ?? 'filed'}
+                <Link to={`/applicants/${clientOf.get(item.id)}`} className="flex items-center gap-3 py-3 hover:bg-[var(--soft)]">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] text-[var(--text)]">{item.extraction?.summary ?? 'Filed'}</span>
+                    <span className="block text-[13px] text-[var(--quiet)]">{item.extraction ? docTypeWords(item.extraction.doc_type).label : 'Filed'}, {timeAgo(item.confirmed_at)}</span>
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[15px] text-[var(--text)]">{item.extraction?.summary ?? '·'}</span>
-                  <span className="tabular-nums text-[13px] text-[var(--quiet)]">{timeAgo(item.confirmed_at)}</span>
+                  <Icon name="arrowRight" size={17} className="shrink-0 text-[var(--action)]" />
                 </Link>
               </li>
             ))}
