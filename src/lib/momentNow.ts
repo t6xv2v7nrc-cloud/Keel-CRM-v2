@@ -1,0 +1,71 @@
+// What is playing on this screen right now: how much moves for this person, which drawing has the floor (never two), and the
+// money that has just come in. The rules are in moments.ts.
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { howItPlays, together, wins } from './moments';
+import type { Moment, Movement, Plays } from './moments';
+
+let movement: Movement | null = null;
+/** Shell says what the person's own setting is, once it has loaded. */
+export const setMovement = (m: Movement | null) => { movement = m; };
+/** Reduce Motion on the phone or computer, which always wins. */
+export const isStill = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+export const playsNow = (what: Plays) => howItPlays(what, movement, isStill());
+/** The same for a drawing someone asked to see (Show me): whatever the setting, but still with Reduce Motion on. */
+const asShown = (what: Moment) => howItPlays(what, 'full', isStill());
+
+// ── who has the floor ─────────────────────────────────────────────
+type How = 'drawn' | 'finished';
+let floor: { id: number; moment: Moment } | null = null;
+/** `total` is Keel's part of what was marked paid, null when nobody recorded it */
+export interface MoneyIn { id: number; total: number | null; how: How }
+let money: MoneyIn | null = null;
+let ids = 0;
+const watching = new Set<() => void>();
+const tell = () => watching.forEach((f) => f());
+const watch = (f: () => void) => { watching.add(f); return () => { watching.delete(f); }; };
+
+function take(moment: Moment): number | null {
+  if (!wins(moment, floor?.moment ?? null)) return null;
+  floor = { id: ++ids, moment };
+  tell();
+  return floor.id;
+}
+function leave(id: number | null) {
+  if (id === null || floor?.id !== id) return;
+  floor = null;
+  tell();
+}
+
+/** A pop-up that may carry a drawing: how to draw it, or null for an ordinary one (the setting says so, something bigger is
+ *  on the screen, or something bigger arrives). `shown`: from Show me, whatever the setting. */
+export function useMoment(moment: Moment | null, shown = false): How | null {
+  const [mine, setMine] = useState<{ id: number | null; how: How | null }>({ id: null, how: null });
+  useEffect(() => {
+    const how = moment && (shown ? asShown(moment) : playsNow(moment));
+    if (!moment || !how) return;
+    const id = take(moment);
+    setMine({ id, how });
+    return () => leave(id);
+  }, [moment, shown]);
+  const has = useSyncExternalStore(watch, () => floor?.id ?? null);
+  return mine.id !== null && mine.id === has ? mine.how : null;
+}
+
+/** Something was marked paid, and it has been saved. Another one while this is on the screen adds to it. */
+export function moneyIn(part: number | null, shown = false) {
+  const how = shown ? asShown('paid') : playsNow('paid');
+  if (!how) return;
+  if (money) { money = { ...money, total: together(money.total, part) }; tell(); return; }
+  const id = take('paid');
+  if (id === null) return;
+  money = { id, total: part, how };
+  tell();
+}
+export function closeMoney() {
+  if (!money) return;
+  const { id } = money;
+  money = null;
+  leave(id);
+  tell();
+}
+export const useMoneyIn = () => useSyncExternalStore(watch, () => money);

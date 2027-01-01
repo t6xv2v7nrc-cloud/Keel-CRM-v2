@@ -15,6 +15,7 @@ import { BADGE_TABS, newCounts, NO_NEW, tabOpen, thingsUnder } from '../../lib/n
 import type { Activity, Receivable } from '../../lib/types';
 import { useAccess } from '../auth/session';
 import { useKeelParts } from '../money/useFinanceTasks';
+import { playsNow } from '../../lib/momentNow';
 import type { InboxItem } from '../bin/useInbox';
 import { NoticesContext } from './useNotices';
 
@@ -135,7 +136,7 @@ export function NoticesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const up = BADGE_TABS.filter((t) => fresh[t] > last.current[t]);
     last.current = fresh;
-    if (settled && up.length) setPops((was) => ({ ...was, ...Object.fromEntries(up.map((t) => [t, was[t] + 1])) }));
+    if (settled && up.length && playsNow('badge')) setPops((was) => ({ ...was, ...Object.fromEntries(up.map((t) => [t, was[t] + 1])) }));
   }, [fresh, settled]);
 
   const value = useMemo(() => ({ notices, unread, read, markRead, settled, fresh, pops }), [notices, unread, read, markRead, settled, fresh, pops]);

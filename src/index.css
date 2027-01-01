@@ -310,6 +310,11 @@ h1, h2, h3 { font-family: var(--font-display); }
 /* a page eases in; cards and rows in a .keel-stagger list rise one after another */
 /* backwards, not both: once in, a page holds no opacity of its own, so a full-screen map inside it can sit over the top bar */
 .keel-page { animation: keel-fade var(--dur-slow) var(--ease-out) backwards; }
+/* one that spread out from its tab with the flow lines (features/flow) does not fade in as well. The lines are on a canvas of
+   their own, over the page and under the top bar and the dock, and never in the way of a tap */
+.keel-page.is-flowed { animation: none; }
+.keel-flow { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; pointer-events: none; }
+.keel-flow[hidden] { display: none; }
 /* a map gone full screen has the whole screen */
 .keel-map-full .keel-bar { display: none; }
 .keel-rise { animation: keel-rise var(--dur-slow) var(--ease-out) both; }
