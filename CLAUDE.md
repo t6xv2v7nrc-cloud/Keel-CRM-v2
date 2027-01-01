@@ -375,7 +375,8 @@ src/
               pipelineView.ts, buckets.ts (31 December 2026, his brief: the Pipeline opens as Buckets, with Classic (the list) one tap away;
                         personal setting `pipelineView`, ?view=). `bucketsOf`: everyone still being housed in exactly one of six, first match
                         wins (On ice, Do today, Close to a home, Cooled off, Missing info, Ready to match), adding up to Active plus On ice
-                        (`addsUp`). Quiet is `quietOf` (last contact, their last message, last outreach, else received), never `coldDays`;
+                        (`addsUp`). Missing info is only for not knowing who is moving in (`holdsUp`, 1 January 2027, his rule): the
+                        other blanks never hold anyone up, they are said on the card to check before a viewing. Quiet is `quietOf` (last contact, their last message, last outreach, else received), never `coldDays`;
                         "Quiet for 34 days" and "No reply from us logged, 34 days" are different things, never mix them up; Team setting
                         `quietDays` (30). A link with filters opens Classic for that visit (`visitView`), so old links land on the same list;
                         ?bucket=, ?warm=, ?pick= open a bucket, a client in Warm up, the people behind part of a picture. No kanban, no

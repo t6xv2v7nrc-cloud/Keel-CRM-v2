@@ -273,6 +273,11 @@ export function matchingGaps(a: Applicant, today = todayIso()): string[] {
   return out;
 }
 
+/** The only answer that holds a client up: who is moving in, as it decides the size of home. Age, PIP or LCWRA, the benefit
+ *  cap, UC and the area can be not known: homes are still found, and each one says what to check first (matchRules.ts). */
+const HOLDS_UP: ReadonlySet<string> = new Set(['Who is moving in']);
+export const holdsUp = (gaps: string[]): string[] => gaps.filter((g) => HOLDS_UP.has(g));
+
 /** Everything known or worked out about a client, and where they can be placed among the properties given. */
 export function profileOf(a: Applicant, opts: { properties?: Array<RuleProperty & { status?: string }>; schemes?: CouncilScheme[]; today?: string; rules?: RuleOptions } = {}): ClientProfile {
   const today = opts.today ?? todayIso();

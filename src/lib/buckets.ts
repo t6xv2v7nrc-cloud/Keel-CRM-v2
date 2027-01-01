@@ -5,8 +5,8 @@
 //   today    Do today: anything late, a reply owed to their officer, or a next step due today or before
 //   play     Close to a home (names.ts): a viewing or offer, or a home they are going for that is still moving
 //   cooled   Cooled off: no contact either way for `quietDays` (Team settings, 30), and no next step booked
-//   missing  Missing info: an answer matching needs is not known (clientProfile.ts `matchingGaps`)
-//   ready    Ready to match: everyone else
+//   missing  Missing info: nobody knows who is moving in (clientProfile.ts `holdsUp`). The other answers can be not known
+//   ready    Ready to match: everyone else, with what is still to check said on their card
 //
 // Quiet is counted from the latest of Keel's last contact, their last message and the last outreach; with none of them, from
 // when they were received. It is not `coldDays`, which goes by when a stage or a deal last moved. A warm-up try (warmUp.ts)
@@ -25,7 +25,7 @@ import { effectiveTier, receivedAt } from './search';
 import { tierNumbers } from './tiering';
 import { activeSettings } from './settings';
 import { outcomeBack, replyState, toRecord } from './viewings';
-import { gapWords } from './clientProfile';
+import { gapWords, holdsUp } from './clientProfile';
 import { isoDay } from './calls';
 import { shortDate, shortDay } from './format';
 import { CLOSE_TO_A_HOME } from './names';
@@ -51,8 +51,8 @@ export function bucketHint(key: BucketKey, quietDays = activeSettings().quietDay
     case 'today': return 'Late, owed a reply, or due today';
     case 'play': return 'A viewing, an offer or a home they want';
     case 'cooled': return `Quiet for ${quietDays} days or more`;
-    case 'missing': return 'We need an answer before we can match';
-    case 'ready': return 'We have everything we need';
+    case 'missing': return 'We need to know who is moving in';
+    case 'ready': return 'Ready for homes, some with a check first';
     default: return 'Paused until they are ready';
   }
 }
@@ -189,8 +189,9 @@ export function placeOf(a: Applicant, mine: Deal[], x: Omit<BucketInput, 'deals'
   // a next step booked for a day still to come: someone has a plan, so they have not cooled off
   if (quiet.days >= quietDays && !a.next_call_at) return put('cooled', quiet.words);
   const gaps = gapsOf(a);
-  if (gaps.length) return put('missing', `Missing: ${gapWords(gaps)}`);
-  return put('ready', a.next_call_at ? `Next step booked for ${dayOf(a.next_call_at, now)}` : 'We have everything we need');
+  if (holdsUp(gaps).length) return put('missing', `Missing: ${gapWords(gaps)}`);
+  if (a.next_call_at) return put('ready', `Next step booked for ${dayOf(a.next_call_at, now)}`);
+  return put('ready', gaps.length ? `Check before a viewing: ${gapWords(gaps)}` : 'We have everything we need');
 }
 
 export interface Buckets { by: Record<BucketKey, Placed[]>; of: Map<string, Placed>; total: number }
