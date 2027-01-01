@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Icon } from './Icon';
 import { PenUnderline } from './Pen';
 
 /** A choice of a few, as words: the chosen one in black ink with a pen line under it, the others in blue, each with how many
@@ -26,5 +27,18 @@ export function Tabs<T extends string>({ label, value, options, onPick, classNam
         );
       })}
     </div>
+  );
+}
+
+/** One of a longer list, as blue words with a chevron: "Anyone paying". */
+export function WordSelect({ label, value, onChange, disabled, children, className = '' }: {
+  label: string; value: string; onChange: (v: string) => void; disabled?: boolean; children: ReactNode; className?: string;
+}) {
+  return (
+    <span className={`relative inline-flex min-w-0 max-w-full items-center ${className}`}>
+      <select aria-label={label} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}
+        className="min-h-[38px] w-full min-w-0 max-w-[230px] cursor-pointer appearance-none truncate bg-transparent pr-6 text-[15.5px] font-semibold text-[var(--action)] pointer-coarse:min-h-[44px]">{children}</select>
+      <Icon name="chevronDown" size={16} className="pointer-events-none absolute right-0 text-[var(--action)]" />
+    </span>
   );
 }

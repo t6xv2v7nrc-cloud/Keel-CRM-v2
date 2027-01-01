@@ -38,15 +38,17 @@ export function Avatar({ name, size = 36, accent = false, colour = null }: { nam
 
 /** Every page's title: on the same starting line, with no icon before it, a pen line under it, the page's buttons and its
  *  one "?" at the far end. `after` sits beside the title (a star, a tag). */
-export function PageHeader({ title, sub, help, tip, children, after, above, instead }: {
+export function PageHeader({ title, sub, help, tip, children, after, above, instead, tight = false }: {
   title: string; sub?: ReactNode; help?: HelpTopic; tip?: TipId; children?: ReactNode; after?: ReactNode; above?: ReactNode;
+  /** its buttons are one small one on a phone, which stays on the title's line */
+  tight?: boolean;
   /** on a phone, when one part of the page has the screen to itself (an open bucket): its name, its line and the way back */
   instead?: { title: string; sub?: ReactNode; above: ReactNode };
 }) {
   return (
     <header className="flex flex-col gap-1">
       {above}{instead && <div className="sm:hidden">{instead.above}</div>}
-      <div className="keel-head">
+      <div className={`keel-head ${tight ? 'is-tight' : ''}`}>
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 [grid-area:title]">
           <div className="min-w-0">
             <h1 className="m-0 -ml-px text-[30px] font-bold leading-[1.15] text-[var(--text)] [overflow-wrap:anywhere] lg:text-[36px]">{instead ? <><span className="max-sm:hidden">{title}</span><span className="sm:hidden">{instead.title}</span></> : title}</h1>

@@ -7,9 +7,9 @@ export const HELP = {
   home: {
     title: 'Home',
     body: [
-      'The team\'s day at a glance: active clients, available properties, what is owed and the ghost total, this week\'s viewings, next steps due, how clients split across tiers, the pipeline and the latest activity.',
+      'The team\'s day at a glance: active clients, available properties, what is owed and what it comes to if it all comes in, this week\'s viewings, next steps due, how clients split across tiers, the pipeline and the latest activity.',
       'Click any tile, chart or row to open the list behind it.',
-      'Every card starts folded, so Home reads as a short list. The number by a card\'s title is how many things inside want someone: blue when they are waiting, gold when one is late, overdue or urgent. Tap the title to open it; Keel remembers which ones you keep open on this device.',
+      'Every card starts folded, so Home reads as a short list. The number by a card\'s title is how many things inside want someone, red when one is late or urgent. Tap the title to open it; Keel remembers which ones you keep open on this device.',
     ],
   },
   bin: {
@@ -84,8 +84,8 @@ export const HELP = {
     title: 'At a glance',
     body: [
       'Pictures of Keel\'s money, in Keel\'s part: what Keel keeps after a partner\'s share (one with no share recorded counts whole, as in the figures at the top).',
-      'By month: blue is what came in, by the month it was paid; gold is money that fell due that month and is late; light blue is due and not late yet. Tap a month for its figures.',
-      'From a viewing to money in: fees for clients at a viewing, on an offer (and offers waiting for sign up), owed now, and what came in since 6 April. Who owes Keel: what each payer owes in full, gold for the late part. Who gets what: everything signed up since 6 April, split between Keel and its partners; Split not recorded is money whose share is not on its placement yet.',
+      'By month: green is what came in, by the month it was paid; red is money that fell due that month and is late; blue grey is due and not late yet. Tap a month for its figures.',
+      'From a viewing to money in: fees for clients at a viewing, on an offer (and offers waiting for sign up), owed now, and what came in since 6 April. Who owes Keel: what each payer owes in full, red for the late part. Who gets what: everything signed up since 6 April, split between Keel and its partners; Split not recorded is money whose share is not on its placement yet.',
       'Figures shows every chart as a table.',
     ],
   },
@@ -257,7 +257,7 @@ export const HELP = {
     title: 'Arrange this page',
     body: [
       'Move the cards on a client\'s page up or down, say Timeline nearer the top. The order is yours: it is the same for every client, follows you from phone to computer, and does not change your co-worker\'s page.',
-      'Every card starts folded, with a number by its title saying how many things in it want you: blue when they are waiting, gold when one is late or overdue. Tap a title to open it; the cards you open stay open on that device, for every client.',
+      'Every card starts folded, with a number by its title saying how many things in it want you, red when one is late. Tap a title to open it; the cards you open stay open on that device, for every client.',
     ],
   },
   ice: {
@@ -351,7 +351,7 @@ export const HELP = {
   workload: {
     title: 'Who has what',
     body: [
-      'Each person\'s active clients, how many of those have something overdue (an officer or client waiting, or a next step past its day) and their tasks due by today. With Nobody yet, the figures add up to every active client.',
+      'Each person\'s active clients, how many of those have something late (an officer or client waiting, or a next step past its day) and their tasks due by today. With Nobody yet, the figures add up to every active client.',
       'Tap a name to see their clients. Someone who has left keeps a line until their clients are given to someone else, in Settings, Team.',
     ],
   },
@@ -524,13 +524,13 @@ export const HELP = {
   money: {
     title: 'Finances',
     body: [
-      'What Keel is owed and what could come in. The top shows three figures: Owed now (every letting fee and council incentive for clients who have signed up, still to come in; anything past its due date is overdue), Coming (offers waiting for sign up, and fees from clients at a viewing or offer) and Came in this month. Tap one to open its list. Under them, Do next says what to do: chase, raise an invoice, claim, check a first rent, or finish a sign-up.',
+      'What Keel is owed and what could come in. It opens on the first thing to do (money to chase, an invoice to raise, a claim, a first rent to check, a sign-up to finish) with the rest beside it. Then four figures: Owed now (every letting fee and council incentive for clients who have signed up, still to come in; anything past its due date is late), Coming (offers waiting for sign up, and fees from clients at a viewing or offer), Came in this month, and If it all comes in. Tap one to open its list.',
       'Keel\'s share: an incentive split with a partner shows what Keel keeps ("Keel keeps £2,200 (44%), SLE £2,800"), from the placement\'s split. Set the split under Placements or the client\'s Finances card. While an incentive has no split recorded it counts whole, so the figure says "up to" with the amount still to record beside it. Placements, Record them one by one, goes through each.',
       'Each row leads with the one thing to do next (Mark signed up, Raise invoice, Mark claim submitted, Chase, First rent paid), then Mark paid and the invoice. The pencil changes anything, the status included.',
       'When a client is marked as moved in on their Progress, the letting fee is added by itself: from the property\'s provider (Watermint, Zuber...) at their usual fee, or from the landlord. Add an incentive from the client\'s page if the council pays one.',
       'An incentive that came with a housing officer\'s referral is owed from sign up, with nothing to claim: Keel sets that up for clients who came through a housing officer, and asks for it once they are placed. Any other incentive is claimed from the council and falls due on the rule in Settings. Change which it is with How it is paid when you edit it.',
       'Placements: every client who has moved in is a placement. Councils pay whoever is on the paperwork, so each one records who invoices the council, whether the split with the partner is agreed in writing (with a link to the agreement), Keel\'s share and the day the tenant was given the Renters\' Rights information sheet. Amounts, invoices and payments are read from the fees and incentives here, never typed twice. An incentive with no split in writing is flagged red.',
-      'Anything added before the client has signed up (an incentive at the offer, say) has no sign-up date yet and waits as Waiting for sign up: it is not counted as owed and never shows as overdue, though it is in the ghost total with the offers. When they are marked as moved in on Progress, or you tap Signed up, it is dated and falls due.',
+      'Anything added before the client has signed up (an incentive at the offer, say) has no sign-up date yet and waits as Waiting for sign up: it is not counted as owed and never shows as late, though it is in If it all comes in with the offers. When they are marked as moved in on Progress, or you tap Signed up, it is dated and falls due.',
       'An amount can be typed in, or worked out from the property\'s rent: a percentage of a month\'s rent, or a number of weeks\' rent (a week is the monthly rent times 12, divided by 52). Change the rent if the listing was wrong.',
       'The due date is worked out from the sign-up date: the provider\'s own rule if it has one (say 1 month after sign up), otherwise the standard in Team settings. Some providers only pay once the client\'s first month\'s rent is in: those fees wait for it, with the date it is expected on the calendar. Press First rent paid when it arrives and the fee falls due. You can change any date by hand.',
       'Sign-up: when a client moves in, their Finances card opens the sign-up step: the partner, how Keel is paid, the incentive, who it is split with and Keel\'s share, who invoices the council, and the split in writing. Until those are in, the placement says what is missing. If a partner has a usual split (Settings, Providers), Use the usual split fills it in; nothing is saved until you press Save.',
@@ -538,11 +538,11 @@ export const HELP = {
     ],
   },
   moneyNext: {
-    title: 'Do next',
+    title: 'What to do first',
     body: [
-      'Everything on Finances that needs you, most pressing first: anything late (longest late first), then invoices to raise, incentives to claim, a first month\'s rent to check, and placements from the last 60 days whose sign-up details are missing. Older placements still missing details are one line that opens them.',
+      'Everything on Finances that needs you: the first thing in the box, the rest beside it, most pressing first: anything late (longest late first), then invoices to raise, incentives to claim, a first month\'s rent to check, and placements from the last 60 days whose sign-up details are missing. Older placements still missing details are one line that opens them.',
       'An incentive the partner invoices (set on its placement) never asks you to raise an invoice: Keel is paid through the partner.',
-      'Each line has the button that does it. Chase opens WhatsApp to the provider with the message written; for a council, Mark chased records that you chased them.',
+      'The box has the button that does it, and a line in the list opens where it is done or has its button under it. Chase opens WhatsApp to the provider with the message written; for a council, Mark chased records that you chased them.',
     ],
   },
   accountant: {
@@ -561,10 +561,10 @@ export const HELP = {
     ],
   },
   ghost: {
-    title: 'Ghost total',
+    title: 'If it all comes in',
     body: [
-      'The size of the whole pipeline as one number: everything still owed, plus a fee for every client with a viewing booked or further (viewed, an offer made or accepted). Properties only sent do not count. It is what would come in if every one of them came good, so it is a ghost, not money in the bank. Paid money is not in it.',
-      'It sits under the three figures at the top of Finances: Owed now, Coming (offers and viewings) and Came in this month.',
+      'The size of the whole pipeline as one number: everything still owed, plus a fee for every client with a viewing booked or further (viewed, an offer made or accepted). Properties only sent do not count. It is what would come in if every one of them came good, so it is not money in the bank. Paid money is not in it.',
+      'It is the last of the four figures on Finances, after Owed now, Coming (offers and viewings) and Came in this month.',
       'Several clients booked to view the same property each count. Each client counts once, at the property they have got furthest with. Fees are the provider\'s usual fee, worked out from the rent where they pay that way; fees nobody can work out yet (a landlord, or no rent) are counted as not known.',
     ],
   },
@@ -610,7 +610,7 @@ export const HELP = {
   summary: {
     title: 'Today',
     body: [
-      'Today in a few lines: viewings, next steps due, providers to chase, money overdue or due this week, first rents to check, move-in checks still open, and who has stopped moving. Tap a line to open the list behind it.',
+      'Today in a few lines: viewings, next steps due, providers to chase, money late or due this week, first rents to check, move-in checks still open, and who has stopped moving. Tap a line to open the list behind it.',
       'Send to WhatsApp opens WhatsApp with the summary written out: pick your own chat (Message yourself) or your co-worker\'s. It carries first names and short addresses only, never phone numbers.',
     ],
   },
@@ -645,7 +645,7 @@ export const HELP = {
   notifications: {
     title: 'Notifications',
     body: [
-      'The bell at the top shows what needs you, worked out by the same rules as Home: something new in the Bin, a nomination waiting on its first reply (with its 4 working hours), a viewing in the next 3 hours, how a viewing went and telling the officer, next steps due, payments overdue, officers\' emails from Outlook, and clients back from ice. Urgent ones come first. Something new pops up at the top right while you are in Keel.',
+      'The bell at the top shows what needs you, worked out by the same rules as Home: something new in the Bin, a nomination waiting on its first reply (with its 4 working hours), a viewing in the next 3 hours, how a viewing went and telling the officer, next steps due, payments late, officers\' emails from Outlook, and clients back from ice. Urgent ones come first. Something new pops up at the top right while you are in Keel.',
       'Marking one read (opening it, or Mark all as read) is remembered on this device. Anything new, like another item in the Bin or a viewing moved, comes back unread.',
       'Notifications on this device (Settings, My settings) send the same to your phone or computer when Keel is closed: something new in the Bin, a reply waiting, a viewing within the hour, officers\' emails, and a short summary each working morning. Each is sent once. Turn them on for each device you use; on an iPhone, open Keel from your Home Screen first.',
       'They carry first names and short addresses only, as they can show on a locked screen.',
@@ -740,7 +740,7 @@ export const HELP = {
       'Every client is in one group, and the groups add up to All. Active: a lead, referred, at a viewing or on an offer, and not on ice. On ice: the same, but paused until they are ready. Housed: moved in (Placed, and the older Fee invoiced and Fee paid). Lost: closed.',
       'The stages (Lead, Referred, Viewing, Offer) count active clients only, so together they make Active.',
       'Properties: Available, Under offer, Let and Withdrawn add up to All. On the website counts the available homes keellettings.com is showing.',
-      'Money: Owed is everything signed up and not paid yet. Coming is offers and viewings. The ghost total is both together, if every one of them goes ahead.',
+      'Money: Owed is everything signed up and not paid yet. Coming is offers and viewings. If it all comes in is both together, if every one of them goes ahead.',
       'These mean the same on Home, the Pipeline, Properties, Finances and Weekly numbers.',
     ],
   },

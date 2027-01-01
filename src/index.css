@@ -128,6 +128,10 @@ h1, h2, h3 { font-family: var(--font-display); }
 /* a page's title, its buttons and its one "?": the buttons drop under the title on a phone */
 .keel-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; grid-template-areas: 'title help' 'sub sub' 'acts acts'; align-items: start; }
 .keel-head > [class*='grid-area:acts'] { margin-top: 12px; }
+@media (min-width: 22.5rem) and (max-width: 47.98rem) {
+  .keel-head.is-tight { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'title acts help' 'sub sub sub'; }
+  .keel-head.is-tight > [class*='grid-area:acts'] { margin-top: -3px; }
+}
 @media (min-width: 48rem) {
   .keel-head { grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 18px; grid-template-areas: 'title acts help' 'sub sub sub'; }
   .keel-head > [class*='grid-area:acts'] { margin-top: 0; justify-content: flex-end; }
@@ -138,6 +142,21 @@ h1, h2, h3 { font-family: var(--font-display); }
 /* Data health: the worst first, the other checks, then the score; on a computer the score stands beside them */
 .keel-health { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 28px; grid-template-areas: 'first' 'lists' 'side' 'below'; }
 @media (min-width: 64rem) { .keel-health { grid-template-columns: minmax(0, 1fr) 380px; column-gap: 60px; grid-template-rows: auto auto 1fr; grid-template-areas: 'first side' 'lists side' 'below side'; } }
+/* Finances: the one thing first with the rest beside it, the four figures, then who owes what */
+.keel-money { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px 50px; }
+@media (min-width: 64rem) { .keel-money { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .keel-money > .is-full { grid-column: 1 / -1; } }
+@media (min-width: 48rem) { .keel-money > .is-add { order: -1; } } /* its button is at the top there */
+.keel-figures { display: grid; grid-template-columns: minmax(0, 1fr); }
+.keel-figure { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 14px; row-gap: 3px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); grid-template-areas: 'label value go' 'words words go'; }
+@media (min-width: 64rem) {
+  .keel-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 40px; padding: 12px 0; }
+  .keel-figure { grid-template-columns: minmax(0, 1fr); align-content: start; row-gap: 9px; padding: 0; border: 0; grid-template-areas: 'label' 'value' 'words'; }
+}
+/* one fee or incentive: one line across where its list is wide enough, else who and how much, then the rest under it */
+.keel-owed { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 2px; grid-template-areas: 'who amount' 'where where' 'due due' 'acts acts'; }
+@container (min-width: 60rem) {
+  .keel-owed { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.5fr) minmax(0, 1fr) 104px 312px; column-gap: 22px; align-items: center; grid-template-areas: 'who where due amount acts'; }
+}
 /* Home: the one thing first, then the list, then the figures; on a computer the list is beside them. More on Home stands
    under the list, and what it opens is full width below */
 .keel-home { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 28px; grid-template-areas: 'first' 'list' 'paste' 'figures' 'more'; }

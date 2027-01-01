@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Button, Card, CardHeader, Help, Icon } from '../../components/ui';
+import { Card, CardHeader, Help, Icon, Ruled, WORD_LINK } from '../../components/ui';
 import { todayIso } from '../../lib/calls';
 import { moneyShort, monthName, shortDay } from '../../lib/format';
 import { awaitingFirstRent, calendarEntries, eventTitle, icsFile, moneyEvents, monthGrid, nextMonth } from '../../lib/money';
@@ -11,7 +11,6 @@ import { saveFile } from '../../lib/files';
 
 const KIND_WORDS: Record<MoneyEvent['kind'], string> = { due: 'Due', first_rent: 'First month\'s rent expected', paid: 'Paid' };
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const small = 'min-h-0 px-3 py-1.5 text-[13px]';
 const day = (iso: string) => shortDay(`${iso}T12:00:00`);
 
 function markStyle(e: MoneyEvent): CSSProperties {
@@ -48,23 +47,21 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
   const go = (n: number) => setMonth((m) => nextMonth(m, n));
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card className="p-3 sm:p-4">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1">
-            <button type="button" onClick={() => go(-1)} aria-label="Previous month" title="Previous month"
-              className="grid h-9 w-9 place-items-center rounded-md border border-[var(--line)] text-[var(--quiet)] hover:text-[var(--text)]"><Icon name="chevronLeft" size={16} /></button>
-            <h2 className="m-0 min-w-[140px] text-center text-[17px] font-semibold text-[var(--text)]">{monthName(month)}</h2>
-            <button type="button" onClick={() => go(1)} aria-label="Next month" title="Next month"
-              className="grid h-9 w-9 place-items-center rounded-md border border-[var(--line)] text-[var(--quiet)] hover:text-[var(--text)]"><Icon name="chevronRight" size={16} /></button>
-          </div>
-          {month !== thisMonth && <Button className={small} onClick={() => { setMonth(thisMonth); setPicked(today); }}>Today</Button>}
-          <Help topic="moneyCalendar" />
-          <Button className={`${small} ml-auto`} disabled={!toCome.length} onClick={saveAll} title="Save every date still to come into your own calendar">
-            <Icon name="download" size={14} />Add all to my calendar
-          </Button>
-        </div>
-
+    <div className="flex flex-col gap-9">
+      <Ruled title={monthName(month)} list={false} side={
+        <div className="flex flex-wrap items-center gap-x-4">
+          {month !== thisMonth && <button type="button" className={WORD_LINK} onClick={() => { setMonth(thisMonth); setPicked(today); }}>Today</button>}
+          <button type="button" className={`${WORD_LINK} disabled:opacity-50`} disabled={!toCome.length} onClick={saveAll} title="Save every date still to come into your own calendar">
+            <Icon name="download" size={16} />Add all to my calendar
+          </button>
+          <span className="flex">
+            {([[-1, 'Previous month', 'chevronLeft'], [1, 'Next month', 'chevronRight']] as const).map(([n, label, icon]) => (
+              <button key={n} type="button" onClick={() => go(n)} aria-label={label} title={label} className="grid h-11 w-11 place-items-center rounded-md text-[var(--action)] hover:bg-[var(--soft)]"><Icon name={icon} size={20} /></button>
+            ))}
+          </span>
+        </div>}>
+        <Help topic="moneyCalendar" />
+        <div className="h-4" />
         <div className="grid grid-cols-7 gap-1">
           {WEEKDAYS.map((w) => (
             <div key={w} className="pb-1 text-center text-[11px] font-medium text-[var(--quiet)]">
@@ -80,7 +77,7 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
               <button key={d} type="button" onClick={() => setPicked(d)} aria-pressed={isPicked}
                 aria-label={`${day(d)}${evs.length ? `: ${evs.length} ${evs.length === 1 ? 'thing' : 'things'}` : ''}`}
                 className={`flex min-h-[54px] min-w-0 flex-col items-stretch gap-0.5 overflow-hidden rounded-md border p-1 text-left sm:min-h-[84px] ${
-                  isPicked ? 'border-[var(--text)] bg-[var(--picked)]' : evs.length ? 'border-[var(--edge)] bg-[var(--card)]' : 'border-[var(--line)] bg-[var(--soft)]'}`}>
+                  isPicked ? 'border-[var(--text)] bg-[var(--picked)]' : evs.length ? 'border-[var(--edge)] bg-[var(--card)]' : 'border-[var(--line)] bg-[var(--card)]'}`}>
                 <span className={`text-[12px] leading-none ${d === today ? 'font-bold text-[var(--text)]' : 'text-[var(--text)]'}`}>{Number(d.slice(8))}</span>
                 {/* phone: dots and the day's total */}
                 {evs.length > 0 && (
@@ -107,12 +104,13 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
             <span key={label} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={style} />{label}</span>
           ))}
         </div>
-      </Card>
+      </Ruled>
 
+      <Ruled>
       <Card fold="finances.day">
         <CardHeader title={picked === today ? `Today, ${day(picked)}` : day(picked)}
           sub={onDay.length ? `${onDay.length} ${onDay.length === 1 ? 'thing' : 'things'}` : undefined} />
-        <div className="flex flex-col px-4 py-2 sm:px-5">
+        <div className="flex flex-col pb-2">
           {onDay.length === 0 && <p className="m-0 py-2 text-[14px] text-[var(--quiet)]">Nothing on this day.</p>}
           {onDay.map((e) => (
             <div key={`${e.r.id}-${e.kind}`} className="border-b border-[var(--line)] py-2 last:border-b-0">
@@ -121,8 +119,8 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
                   {e.kind === 'due' && awaitingFirstRent(e.r) ? 'Due once the first rent is in' : KIND_WORDS[e.kind]}{e.late ? ', late' : ''}
                 </span>
                 {e.kind !== 'paid' && (
-                  <button type="button" onClick={() => saveOne(e)} className="ml-auto inline-flex items-center gap-1 text-[13px] text-[var(--action)] hover:underline">
-                    <Icon name="download" size={13} />Add to my calendar
+                  <button type="button" onClick={() => saveOne(e)} className={`${WORD_LINK} ml-auto`}>
+                    <Icon name="download" size={16} />Add to my calendar
                   </button>
                 )}
               </div>
@@ -137,7 +135,7 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
       {nextUp.length > 0 && (
         <Card fold="finances.comingup">
           <CardHeader title="Coming up" />
-          <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] px-4 py-0 sm:px-5">
+          <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
             {nextUp.map((e) => (
               <li key={`${e.r.id}-${e.kind}`}>
                 <button type="button" onClick={() => { setMonth(e.day.slice(0, 7)); setPicked(e.day); }}
@@ -150,6 +148,7 @@ export function MoneyCalendar({ receivables, byId, providers }: { receivables: R
           </ul>
         </Card>
       )}
+      </Ruled>
     </div>
   );
 }

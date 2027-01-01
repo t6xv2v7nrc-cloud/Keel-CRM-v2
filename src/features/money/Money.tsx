@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, CardHeader, Icon, UpdateNote, useToast } from '../../components/ui';
+import { Button, Card, CardHeader, Icon, MAIN_BUTTON, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
 import { useFold } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
 import {
@@ -41,13 +41,11 @@ export function FinancesNeedsUpdate() {
 }
 
 /** "Late by 5 days" in red, "Waiting for first rent", or the due date. */
-function DueChip({ r }: { r: Receivable }) {
+function DueWords({ r }: { r: Receivable }) {
   const late = overdueDays(r) !== null || firstRentLate(r) !== null;
-  const paid = r.status === 'paid';
   return (
-    <span className={late ? 'keel-late inline-flex items-center gap-1 text-[13px]' : `text-[13px] ${paid ? 'font-medium text-[var(--good)]' : 'text-[var(--text)]'}`}>
-      {late && <Icon name="alert" size={13} strokeWidth={2} />}
-      {paid ? `Paid${r.paid_on ? ` ${shortDate(r.paid_on)}` : ''}` : r.status === 'declined' ? 'Declined' : dueWords(r)}
+    <span className={late ? 'keel-late' : r.status === 'paid' ? 'font-semibold text-[var(--good)]' : 'text-[var(--text)]'}>
+      {r.status === 'paid' ? `Paid${r.paid_on ? ` ${shortDate(r.paid_on)}` : ''}` : r.status === 'declined' ? 'Declined' : dueWords(r)}
     </span>
   );
 }
@@ -92,29 +90,34 @@ export function useMoneyActions(r: Receivable, provider: Provider | null, client
 }
 type MoneyActions = ReturnType<typeof useMoneyActions>;
 
-const linkPrimary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--action)] bg-[var(--action)] px-3 py-1.5 text-[13px] font-medium text-[var(--on-action)] hover:bg-[var(--action-hover)] pointer-coarse:min-h-[44px]';
-const linkSecondary = 'inline-flex min-h-0 items-center gap-1.5 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 py-1.5 text-[13px] font-medium text-[var(--text)] hover:border-[var(--action)] pointer-coarse:min-h-[44px]';
-
-/** The button for the one thing to do next (`moneyStep`); nothing when only Paid is left. */
-export function StepAction({ step, r, a }: { step: MoneyStep; r: Receivable; a: MoneyActions }) {
-  if (step === 'sign_up') return <Button busy={a.busy} className={small} onClick={a.signedUp} title="They signed up today, so this falls due">Mark signed up</Button>;
-  if (step === 'first_rent') return <Button busy={a.busy} className={small} onClick={a.rentIn} title="Their first month's rent is in, so the fee falls due">First rent paid</Button>;
-  if (step === 'claim') return <Button busy={a.busy} className={small} onClick={() => a.set('submitted', { claim_submitted_on: todayIso() }, 'claim submitted')}>Mark claim submitted</Button>;
-  if (step === 'invoice') return <Link to={`/finances/invoice/${r.id}`} className={linkPrimary}><Icon name="file" size={14} />Raise invoice</Link>;
+/** The one thing to do next (`moneyStep`), in blue words on a row, or as the page's filled button (`main`); nothing when only
+ *  Paid is left. */
+export function StepAction({ step, r, a, main = false }: { step: MoneyStep; r: Receivable; a: MoneyActions; main?: boolean }) {
+  const look = main ? MAIN_BUTTON : `${WORD_LINK} disabled:opacity-50`, busy = { type: 'button' as const, disabled: a.busy, className: look };
+  if (step === 'sign_up') return <button {...busy} onClick={a.signedUp} title="They signed up today, so this falls due">Mark signed up</button>;
+  if (step === 'first_rent') return <button {...busy} onClick={a.rentIn} title="Their first month's rent is in, so the fee falls due">First rent paid</button>;
+  if (step === 'claim') return <button {...busy} onClick={() => a.set('submitted', { claim_submitted_on: todayIso() }, 'claim submitted')}>Mark claim submitted</button>;
+  if (step === 'invoice') return <Link to={`/finances/invoice/${r.id}`} className={look}>{main ? 'Raise the invoice' : 'Raise invoice'}</Link>;
   if (step === 'chase') {
     return a.chaseLink ? (
-      <a href={a.chaseLink} target="_blank" rel="noreferrer" onClick={() => a.set('chased')} title={`Chase ${r.payer} on WhatsApp`} className={linkPrimary}>
-        <Icon name="chat" size={14} />Chase on WhatsApp
+      <a href={a.chaseLink} target="_blank" rel="noreferrer" onClick={() => a.set('chased')} title={`Chase ${r.payer} on WhatsApp`} className={look}>
+        <Icon name="chat" size={main ? 17 : 15} />Chase on WhatsApp
       </a>
-    ) : <Button busy={a.busy} className={small} onClick={() => a.set('chased')} title={`You chased ${r.payer}`}>Mark chased</Button>;
+    ) : <button {...busy} onClick={() => a.set('chased')} title={`You chased ${r.payer}`}>Mark chased</button>;
   }
   return null;
 }
 
+/** Mark paid, in words with a tick. */
+export const MarkPaid = ({ a }: { a: MoneyActions }) => (
+  <button type="button" disabled={a.busy} onClick={() => a.set('paid', { paid_on: todayIso() })} className={`${WORD_LINK} disabled:opacity-50`}><Icon name="check" size={16} />Mark paid</button>
+);
+
 // ── One fee or incentive, with its next action ─────────────────────
 
 /** One fee or incentive: who, what, how much (and Keel's part of a split), where it has got to, and the next thing to do
- *  first. Mark paid is always there while it is owed; the invoice and the pencil sit after. */
+ *  first. Mark paid is always there while it is owed; the invoice and the pencil sit after. One line across where there is
+ *  room (index.css .keel-owed), stacked where there is not. */
 export function MoneyRow({ r, client, provider, showClient = true }: { r: Receivable; client: Applicant | null; provider: Provider | null; showClient?: boolean }) {
   const [editing, setEditing] = useState(false);
   const a = useMoneyActions(r, provider, client);
@@ -122,50 +125,36 @@ export function MoneyRow({ r, client, provider, showClient = true }: { r: Receiv
   const viaPartner = partnerInvoices(r);
   const step = moneyStep(r, viaPartner);
   const part = keelPartWords(partOf(r), r.status === 'paid');
-  const how = basisWords(r);
   const status = statusWords(r);
+  const named = showClient && client;
+  const what = `${KIND_LABEL[r.kind]} from ${r.payer}`;
 
-  if (editing) return <li className="py-3"><ReceivableForm initial={r} was={r} council={client ? councilOf(client) : null} onDone={() => setEditing(false)} /></li>;
+  if (editing) return <li className="border-b border-[var(--line)] py-4"><ReceivableForm initial={r} was={r} council={client ? councilOf(client) : null} onDone={() => setEditing(false)} /></li>;
 
   return (
-    <li className="flex flex-col gap-2 py-3.5">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-x-2 text-[15px] leading-snug">
-            {showClient && client && <Link to={`/applicants/${client.id}`} className="font-semibold text-[var(--text)] hover:underline">{client.full_name}</Link>}
-            <span className={showClient && client ? 'text-[var(--quiet)]' : 'font-semibold text-[var(--text)]'}>{KIND_LABEL[r.kind]} from {r.payer}</span>
-          </div>
-          <div className="text-[13px] text-[var(--quiet)]">
-            {[r.property_address ? shortAddress(r.property_address) : 'No property set', r.sign_up_on && !awaitingSignUp(r) ? `signed up ${shortDate(r.sign_up_on)}` : null,
-              how, viaPartner ? 'the partner invoices' : null].filter(Boolean).join(' · ')}
-          </div>
-        </div>
-        <div className="shrink-0 text-right">
-          <div className="tabular-nums text-[17px] font-semibold text-[var(--text)]">{amountWords(r)}</div>
-        </div>
+    <li className="keel-owed border-b border-[var(--line)] py-3.5 text-[15px] leading-snug">
+      <div className="min-w-0 [grid-area:who]">
+        {named ? <Link to={`/applicants/${client.id}`} className="text-[16px] font-semibold text-[var(--action)] hover:underline">{client.full_name}</Link> : <span className="text-[16px] font-semibold text-[var(--text)]">{what}</span>}
+        {named && <div className="text-[var(--text)]">{what}</div>}
       </div>
-      {part && <div className="text-[13px] font-medium text-[var(--text)]">{part}</div>}
-      {r.notes?.trim() && <div className="line-clamp-2 text-[13px] text-[var(--quiet)]">{r.notes.replace(/^\s*\|\s*/, '')}</div>}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <DueChip r={r} />
-          {status && <span className="text-[13px] text-[var(--quiet)]">· {status}</span>}
+      <div className="min-w-0 text-[14.5px] text-[var(--quiet)] [grid-area:where]">
+        <div>{[r.property_address ? shortAddress(r.property_address) : 'No property set', r.sign_up_on && !awaitingSignUp(r) ? `signed up ${shortDate(r.sign_up_on)}` : null,
+          basisWords(r), viaPartner ? 'the partner invoices' : null].filter(Boolean).join(', ')}</div>
+        {part && <div className="text-[var(--text)]">{part}</div>}
+        {r.notes?.trim() && <div className="line-clamp-2">{r.notes.replace(/^\s*\|\s*/, '')}</div>}
+      </div>
+      <div className="[grid-area:due]"><DueWords r={r} />{status && <span className="text-[14px] text-[var(--quiet)]">, {status.charAt(0).toLowerCase() + status.slice(1)}</span>}</div>
+      <div className={`whitespace-nowrap text-right font-bold tabular-nums text-[var(--text)] [grid-area:amount] ${r.amount == null ? 'text-[14px] font-normal' : 'text-[18px]'}`} style={r.amount == null ? undefined : { fontFamily: 'var(--font-display)' }}>{amountWords(r)}</div>
+      <div className="flex min-w-0 items-center gap-3 [grid-area:acts]">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5">
+        <StepAction step={step} r={r} a={a} />
+        {isOpen(r) && step !== 'sign_up' && <MarkPaid a={a} />}
+        {step !== 'invoice' && step !== 'sign_up' && (r.invoice_number || isOpen(r)) && (
+          <Link to={`/finances/invoice/${r.id}`} title={r.invoice_number ? `Open invoice ${r.invoice_number}` : 'Raise an invoice for this'} className={WORD_LINK}>{r.invoice_number ?? 'Invoice'}</Link>
+        )}
         </div>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          <StepAction step={step} r={r} a={a} />
-          {isOpen(r) && step !== 'sign_up' && (
-            <Button busy={a.busy} variant="secondary" className={small} onClick={() => a.set('paid', { paid_on: todayIso() })}>
-              <Icon name="check" size={14} />Mark paid
-            </Button>
-          )}
-          {step !== 'invoice' && step !== 'sign_up' && (r.invoice_number || isOpen(r)) && (
-            <Link to={`/finances/invoice/${r.id}`} title={r.invoice_number ? `Open invoice ${r.invoice_number}` : 'Raise an invoice for this'} className={linkSecondary}>
-              <Icon name="file" size={14} />{r.invoice_number ?? 'Invoice'}
-            </Link>
-          )}
-          <button type="button" onClick={() => setEditing(true)} aria-label={`Edit this ${KIND_LABEL[r.kind].toLowerCase()}`} title="Edit"
-            className="grid h-9 w-9 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]"><Icon name="pencil" size={15} /></button>
-        </div>
+        <button type="button" onClick={() => setEditing(true)} aria-label={`Edit this ${KIND_LABEL[r.kind].toLowerCase()}`} title="Edit"
+          className="grid h-11 w-9 shrink-0 place-items-center justify-items-end text-[var(--action)]"><Icon name="pencil" size={17} /></button>
       </div>
     </li>
   );
@@ -376,14 +365,14 @@ export function ReceivableForm({ initial, was = null, council, onDone }: { initi
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {was && (
-          <button type="button" disabled={remove.isPending} className="mr-auto text-[13px] text-[var(--danger)] hover:underline"
-            onClick={() => { if (window.confirm(`Remove this ${KIND_LABEL[was.kind].toLowerCase()}? This cannot be undone.`)) remove.mutate(was, { onSuccess: () => { toast('Removed', 'success'); onDone(); } }); }}>
-            Remove it
+          <button type="button" disabled={remove.isPending} className="mr-auto inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-[var(--danger)] hover:underline"
+            onClick={() => { if (window.confirm(`Delete this ${KIND_LABEL[was.kind].toLowerCase()}? This cannot be undone.`)) remove.mutate(was, { onSuccess: () => { toast('Deleted', 'success'); onDone(); } }); }}>
+            <Icon name="trash" size={16} />Delete this {KIND_LABEL[was.kind].toLowerCase()}
           </button>
         )}
         <span className={was ? '' : 'mr-auto'} />
-        <Button className={small} onClick={onDone}>Cancel</Button>
-        <Button busy={save.isPending} variant="primary" className={small} disabled={save.isPending || !d.payer.trim()} onClick={submit}>
+        <button type="button" className={`${WORD_LINK} px-2`} onClick={onDone}>Cancel</button>
+        <Button busy={save.isPending} disabled={save.isPending || !d.payer.trim()} onClick={submit}>
           {save.isPending ? 'Saving…' : was ? 'Save changes' : `Add ${KIND_LABEL[d.kind].toLowerCase()}`}
         </Button>
       </div>
@@ -464,7 +453,7 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
         {mine.length === 0 && !adding && placed && !askIncentive && (
           <p className="m-0 py-1 text-[14px] text-[var(--quiet)]">Nothing recorded yet. A letting fee is added here by itself when they move in; add an incentive if the council pays one.</p>
         )}
-        <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
+        <ul className="m-0 flex list-none flex-col p-0 [&>:last-child]:border-b-0">
           {[...open, ...mine.filter((r) => !isOpen(r))].map((r) => (
             <MoneyRow key={r.id} r={r} client={applicant} provider={providers.find((p) => p.id === r.provider_id) ?? null} showClient={false} />
           ))}
@@ -476,7 +465,7 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
 
 // ── On Home ────────────────────────────────────────────────────────
 
-/** Home: what is owed, what is overdue and what could come in, with the most pressing few. */
+/** Home: what is owed, what is late and what could come in, with the most pressing few. */
 export function MoneyOwedSummary({ applicants }: { applicants: Applicant[] }) {
   const { receivables, ready } = useReceivables();
   const { providers } = useProviders();
