@@ -1,4 +1,4 @@
-/** Shared extraction contract (§5.2 of KEEL_CRM_PLAN.md).
+/** Shared extraction contract (§5.2 of docs/old/KEEL_CRM_PLAN.md).
  *  Imported by both the client review card and the Netlify extract function.
  *  No `any` — this file is the source of truth for the tool schema. */
 
