@@ -41,7 +41,7 @@ export default function CouncilMap({ councils, lens, selected, onSelect, sheet, 
     const offTaps = touch ? doubleTapZoom(m) : () => {};
     m.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 17, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors · Contains OS and ONS data &copy; Crown copyright',
+      maxZoom: 17, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors. Contains OS and ONS data &copy; Crown copyright',
     }).addTo(m);
     layers.current = { shapes: L.layerGroup().addTo(m), pins: L.layerGroup().addTo(m) };
     map.current = m;

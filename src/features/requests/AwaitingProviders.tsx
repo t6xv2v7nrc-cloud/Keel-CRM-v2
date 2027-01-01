@@ -114,12 +114,12 @@ function AwaitingRow({ request, overdue, provider, clients }: { request: Provide
         ) : (
           <span className="text-[12px] text-[var(--quiet)]">Sent {timeAgo(request.sent_at)}</span>
         )}
-        <span className="text-[15px] font-medium text-[var(--text)]">{REQUEST_LABEL[request.type].done} · {tag}</span>
+        <span className="text-[15px] font-medium text-[var(--text)]">{REQUEST_LABEL[request.type].done}, {tag}</span>
       </div>
       <div className="text-[13px] text-[var(--quiet)]">
         {short}
-        {clients.length > 0 && <> · {clients.map((c, i) => <span key={c.id}>{i ? ', ' : ''}<Link to={`/applicants/${c.id}`} className="text-[var(--text)] hover:underline">{c.full_name.split(' ')[0]}</Link></span>)}</>}
-        {request.slots.length > 0 && <> · offered {request.slots.map(slotWords).join(', ')}</>}
+        {clients.length > 0 && <>, {clients.map((c, i) => <span key={c.id}>{i ? ', ' : ''}<Link to={`/applicants/${c.id}`} className="text-[var(--text)] hover:underline">{c.full_name.split(' ')[0]}</Link></span>)}</>}
+        {request.slots.length > 0 && <>, offered {request.slots.map(slotWords).join(', ')}</>}
       </div>
 
       {mode === null && (

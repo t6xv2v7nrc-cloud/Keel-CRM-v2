@@ -22,14 +22,14 @@ export function OnWebsiteCard({ properties, onShow }: { properties: Property[]; 
       {off.length > 0 && (
         <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
           {off.map((g) => (
-            <li key={g.reason} className="flex flex-col gap-2 px-4 py-3 sm:px-5">
+            <li key={g.reason} className="flex flex-col gap-2 py-3">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span className="min-w-0 flex-1 basis-[180px] text-[14px] text-[var(--text)]"><strong>{g.homes.length}</strong> {g.reason.charAt(0).toLowerCase() + g.reason.slice(1)}</span>
-                <Button className="min-h-0 px-3 py-1.5 text-[13px]" aria-expanded={open === g.reason} onClick={() => setOpen(open === g.reason ? null : g.reason)}>{open === g.reason ? 'Hide' : 'Which'}</Button>
-                <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => onShow(g.reason, g.homes)}><Icon name="list" size={14} />Show in the list</Button>
+                <span className="min-w-0 flex-1 basis-[180px] text-[15px] text-[var(--text)]"><strong>{g.homes.length}</strong> {g.reason.charAt(0).toLowerCase() + g.reason.slice(1)}</span>
+                <Button className="min-h-0 px-3 py-1.5 text-[14px]" aria-expanded={open === g.reason} onClick={() => setOpen(open === g.reason ? null : g.reason)}>{open === g.reason ? 'Hide' : 'Which'}</Button>
+                <Button className="min-h-0 px-3 py-1.5 text-[14px]" onClick={() => onShow(g.reason, g.homes)}><Icon name="list" size={14} />Show in the list</Button>
               </div>
               {open === g.reason && (
-                <ul className="keel-rise m-0 flex list-none flex-col gap-1 rounded-lg bg-[var(--soft)] p-3 text-[13px] text-[var(--text)]">
+                <ul className="keel-rise m-0 flex list-none flex-col gap-1 border-l-2 border-[var(--edge)] py-1 pl-4 text-[14px] text-[var(--text)]">
                   {g.homes.map((p) => <li key={p.id} className="[overflow-wrap:anywhere]">{p.address_line}</li>)}
                 </ul>
               )}

@@ -72,7 +72,7 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
 
   return (
     <Card id="lha" fold="settings.lha" startsFolded className="scroll-mt-[var(--land)]">
-      <CardHeader title="LHA rates" sub={`${table.year} · ${names.length} areas`} help="lha" />
+      <CardHeader title="LHA rates" sub={`${table.year}, ${names.length} areas`} help="lha" />
       <div className="flex flex-col gap-5 p-5">
         {/* Which rates, and where they came from */}
         <div className="flex flex-wrap items-start gap-3">
@@ -162,7 +162,7 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
                 <li key={`db-${r.postcode_prefix}`} className="flex items-center gap-3 px-3 py-2 text-[15px]">
                   <span className="w-16 shrink-0 tabular-nums font-semibold text-[var(--text)]">{r.postcode_prefix}</span>
                   <Icon name="arrowRight" size={14} className="shrink-0 text-[var(--quiet)]" />
-                  <span className="min-w-0 flex-1 text-[var(--text)]">{r.brma}{r.manual_override && <span className="text-[13px] text-[var(--quiet)]"> · checked by hand</span>}</span>
+                  <span className="min-w-0 flex-1 text-[var(--text)]">{r.brma}{r.manual_override && <span className="text-[13px] text-[var(--quiet)]">, checked by hand</span>}</span>
                   {isOwner && (
                     <button type="button" disabled={setPostcode.isPending} onClick={() => setPostcode.mutate({ prefix: r.postcode_prefix, brma: null }, {
                       onSuccess: () => toast(`${r.postcode_prefix} is back to the estimate`, 'success'), onError: (e) => toast((e as Error).message, 'danger'),
@@ -273,7 +273,7 @@ function GovImport() {
           {samples.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
               {samples.map((n) => (
-                <li key={n}><strong>{n}:</strong> {f.rates[n].map((v, i) => `${pounds(v)} ${SIZES[i]}`).join(' · ')}
+                <li key={n}><strong>{n}:</strong> {f.rates[n].map((v, i) => `${pounds(v)} ${SIZES[i]}`).join(', ')}
                   <span className="text-[var(--quiet)]"> (1 bed {pounds(monthlyToWeekly(f.rates[n][1]))} a week)</span></li>
               ))}
             </ul>

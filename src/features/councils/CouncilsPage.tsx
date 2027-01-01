@@ -63,7 +63,7 @@ export function CouncilsPage() {
   return (
     <div className="keel-wide flex flex-col gap-5">
       <PageHeader title="Councils" help={guide} tip={guide}
-        sub={tab === 'mailer' || tab === 'officers' ? `${plural(ok.length, 'home')} ready to send · ${plural(mailing.to.length, 'contact')} can be sent lists`
+        sub={tab === 'mailer' || tab === 'officers' ? `${plural(ok.length, 'home')} ready to send, ${plural(mailing.to.length, 'contact')} can be sent lists`
           : waiting ? `${plural(waiting, 'council')} waiting for you` : 'Nobody is waiting for you'}>
         {/* the pages put away here; who is waiting stays counted on the others */}
         <Menu label={here.label} name="Councils page" icon={here.icon} items={PAGES.map((t) => ({
@@ -265,7 +265,7 @@ function OfficerRow({ o, sends, nominatedFromClients, canMark }: { o: OfficerRec
               bulk > 1 ? <span key="bulk" className="keel-due">{bulk} bulk sends in 30 days</span> : null,
               (o.bounce_count ?? 0) > 0 ? `${o.bounce_count} ${o.bounce_count === 1 ? 'bounce' : 'bounces'}` : null,
               o.opt_out_note ? `"${o.opt_out_note}"` : null,
-            ].filter(Boolean).map((x, i) => <span key={i}>{i > 0 && ' · '}{x}</span>)}
+            ].filter(Boolean).map((x, i) => <span key={i}>{i > 0 && ', '}{x}</span>)}
           </div>
         </div>
         {canMark && (

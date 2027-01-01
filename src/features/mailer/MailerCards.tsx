@@ -36,7 +36,7 @@ export function FoundMailboxes({ found }: { found: Unlisted[] }) {
             <li key={u.address}>
               <label className="flex cursor-pointer items-start gap-2 text-[14px] text-[var(--text)]">
                 <input type="checkbox" checked={!off.has(u.address)} className={tick} onChange={(e) => setOff((s) => { const n = new Set(s); if (e.target.checked) n.delete(u.address); else n.add(u.address); return n; })} />
-                <span className="min-w-0"><span className="font-medium">{u.council ?? 'Not one of the councils on the map'}</span><span className="block break-all text-[12px] text-[var(--quiet)]">{u.address} · last {agoWords(u.last, Date.now())}</span></span>
+                <span className="min-w-0"><span className="font-medium">{u.council ?? 'Not one of the councils on the map'}</span><span className="block break-all text-[12px] text-[var(--quiet)]">{u.address}, last {agoWords(u.last, Date.now())}</span></span>
               </label>
             </li>
           ))}
@@ -159,7 +159,7 @@ export function PastMailers({ results, officers }: { results: MailerResult[]; of
                 <span aria-hidden className="flex h-3 w-full gap-[2px] overflow-hidden rounded">
                   {back > 0 && <span style={{ flexGrow: back, background: 'var(--chart-in)' }} />}{silent > 0 && <span style={{ flexGrow: silent, background: 'var(--chart-none)' }} />}{failed > 0 && <span style={{ flexGrow: failed, background: 'var(--chart-late)' }} />}
                 </span>
-                <span className="text-[13px] text-[var(--text)]">{plural(total, 'address', 'addresses')}{r.councils.length ? ` at ${plural(r.councils.length, 'council')}` : ''} · <strong className="font-semibold">{back} wrote back</strong>{failed ? ` · ${failed} not delivered` : ''}{r.away ? ` · ${plural(r.away, 'automatic reply', 'automatic replies')}` : ''}</span>
+                <span className="text-[13px] text-[var(--text)]">{plural(total, 'address', 'addresses')}{r.councils.length ? ` at ${plural(r.councils.length, 'council')}` : ''}, <strong className="font-semibold">{back} wrote back</strong>{failed ? `, ${failed} not delivered` : ''}{r.away ? `, ${plural(r.away, 'automatic reply', 'automatic replies')}` : ''}</span>
               </button>
               {isOpen && (
                 <div className="keel-rise mt-2 flex flex-col gap-2 text-[13px] text-[var(--text)]">

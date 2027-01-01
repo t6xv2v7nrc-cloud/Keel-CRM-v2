@@ -205,7 +205,7 @@ function StepDo({ s, a, w, stock, sentTo, onWrite }: { s: WarmStep; a: Applicant
     return (
       <>
         <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[14px] text-[var(--text)]">
-          {stock.homes.map((p) => <li key={p.id}>{homeWords(p)}{sentTo.includes(p.id) && <span className="text-[var(--quiet)]"> · sent before</span>}</li>)}
+          {stock.homes.map((p) => <li key={p.id}>{homeWords(p)}{sentTo.includes(p.id) && <span className="text-[var(--quiet)]">, sent before</span>}</li>)}
         </ul>
         {s.state === 'todo' && <Button className={does} onClick={onWrite}>Write to them about {stock.homes.length === 1 ? 'it' : 'these'}</Button>}
       </>
@@ -215,7 +215,7 @@ function StepDo({ s, a, w, stock, sentTo, onWrite }: { s: WarmStep; a: Applicant
   return null;
 }
 
-const homeWords = (p: Property) => [shortAddress(p.address_line), p.property_type, rentShown(p)].filter(Boolean).join(' · ');
+const homeWords = (p: Property) => [shortAddress(p.address_line), p.property_type, rentShown(p)].filter(Boolean).join(', ');
 
 /** Their own officer, asked whether there is another way to reach them: an email to read, then send or copy. */
 function OfficerStep({ a, w }: { a: Applicant; w: Warm }) {

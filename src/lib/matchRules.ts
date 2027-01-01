@@ -326,6 +326,11 @@ export function rulesFor(p: RuleProperty, a: Applicant, opts: RuleOptions = {}):
   return { hidden: null, why: null, warnings, lha, travel, stops };
 }
 
+/** Whether a warning is about the home itself (not confirmed, no photos, held back) rather than this client: the home says
+ *  those once, so they are not repeated on every client under it. */
+export const aboutTheHome = (w: Warning, p: RuleProperty, today = todayIso()): boolean =>
+  w.words === staleAvailability(p, today) || w.words.startsWith('No photos or video') || w.words.startsWith('Not ready to send');
+
 // ── Helpers for the rules ──────────────────────────────────────────
 
 /** The client's LHA against a property's rent: the rate they are paid in its LHA area for their size (the property's

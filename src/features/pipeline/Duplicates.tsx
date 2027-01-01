@@ -81,7 +81,7 @@ export function GroupCard({ g, ready, canUndo, bare = false }: { g: DuplicateGro
             <span className="min-w-0 flex-1 basis-[160px] text-[15px] font-medium text-[var(--text)]">{c.full_name}</span>
             <StageBadge stage={c.stage} />
             <span className="text-[13px] text-[var(--quiet)]">
-              {[c.phone, c.email, c.date_of_birth ? `born ${fullDate(c.date_of_birth)}` : null, `added ${shortDate(c.created_at)}`].filter(Boolean).join(' · ')}
+              {[c.phone, c.email, c.date_of_birth ? `born ${fullDate(c.date_of_birth)}` : null, `added ${shortDate(c.created_at)}`].filter(Boolean).join(', ')}
             </span>
             <Link to={`/applicants/${c.id}`} className="text-[13px] text-[var(--action)] hover:underline">Open</Link>
           </label>

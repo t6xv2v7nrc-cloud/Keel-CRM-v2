@@ -285,7 +285,7 @@ export function ReceivableForm({ initial, was = null, council, onDone }: { initi
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="text-[15px] font-semibold text-[var(--text)]">{was ? 'Edit' : 'Add'} {KIND_LABEL[d.kind].toLowerCase()}{d.property_address ? ` · ${shortAddress(d.property_address)}` : ''}</div>
+      <div className="text-[15px] font-semibold text-[var(--text)]">{was ? 'Edit' : 'Add'} {KIND_LABEL[d.kind].toLowerCase()}{d.property_address ? `, ${shortAddress(d.property_address)}` : ''}</div>
       {was?.invoice_number && (
         <p className="m-0 text-[13px] text-[var(--quiet)]">Invoiced as {was.invoice_number}{was.invoiced_on ? ` on ${shortDate(was.invoiced_on)}` : ''}. If the amount changes, print the invoice again.</p>
       )}

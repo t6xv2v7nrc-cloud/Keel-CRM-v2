@@ -77,14 +77,14 @@ export default function HomesOnly() {
 function HomeCard({ h }: { h: Home }) {
   const link = h.media_url ?? h.photo_urls?.[0] ?? null;
   const from = h.available_from && h.available_from > new Date().toISOString().slice(0, 10) ? `Available from ${shortDate(h.available_from)}` : 'Available now';
-  const facts = [h.property_type?.replace(/_/g, ' '), floorWords(h.floor, h.lift), billsWords(h), h.furnished].filter(Boolean).join(' · ');
+  const facts = [h.property_type?.replace(/_/g, ' '), floorWords(h.floor, h.lift), billsWords(h), h.furnished].filter(Boolean).join(', ');
   return (
     <li className="flex flex-col gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--card)] p-4">
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 text-[15px] font-medium text-[var(--text)] [overflow-wrap:anywhere]">{h.address}</span>
         <span className="shrink-0 text-[17px] font-semibold text-[var(--text)]">{h.rent_pcm ? `£${grouped(Math.round(h.rent_pcm))}` : h.rent_text ?? 'Ask'}</span>
       </div>
-      <div className="text-[13px] text-[var(--quiet)]">{[...new Set([h.borough, h.postcode && !h.address.includes(h.postcode) ? h.postcode : null])].filter(Boolean).join(' · ')}</div>
+      <div className="text-[13px] text-[var(--quiet)]">{[...new Set([h.borough, h.postcode && !h.address.includes(h.postcode) ? h.postcode : null])].filter(Boolean).join(', ')}</div>
       {facts && <div className="text-[14px] text-[var(--text)]">{facts}</div>}
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--quiet)]">
         <span>{from}{h.confirmed_on ? `, confirmed ${shortDate(h.confirmed_on)}` : ''}</span>

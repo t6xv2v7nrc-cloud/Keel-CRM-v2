@@ -59,7 +59,7 @@ export function CallsPage() {
 
   return (
     <div className="keel-wide flex flex-col gap-6">
-      <PageHeader title="Calls" help="calls" sub={`${queue.length} to call now · ${weekTotal} logged in the last 7 days`}>
+      <PageHeader title="Calls" help="calls" sub={`${queue.length} to call now, ${weekTotal} logged in the last 7 days`}>
         <div className="inline-flex rounded-lg bg-[var(--soft)] p-1" role="group" aria-label="Whose clients">
           {([['everyone', 'Everyone'], ['mine', 'Mine'], ['unassigned', 'Unassigned']] as Array<[View, string]>).map(([v, l]) => (
             <button key={v} onClick={() => setView(v)} aria-pressed={view === v} disabled={v !== 'everyone' && !people.ready}
@@ -233,7 +233,7 @@ function RecentRow({ c, a }: { c: Call; a?: Applicant }) {
         <div className="flex flex-wrap items-baseline gap-x-2">
           {a ? <Link to={`/applicants/${a.id}`} className="text-[15px] font-medium text-[var(--text)] hover:underline">{a.full_name}</Link>
             : <span className="text-[15px] text-[var(--quiet)]">Deleted client</span>}
-          <span className="text-[13px] text-[var(--quiet)]">{OUTCOME_LABEL[c.outcome]} · {callWho(c)}</span>
+          <span className="text-[13px] text-[var(--quiet)]">{OUTCOME_LABEL[c.outcome]}, {callWho(c)}</span>
         </div>
         {c.notes && <p className="m-0 mt-0.5 truncate text-[13px] text-[var(--text)]" title={c.notes}>{c.notes}</p>}
       </div>

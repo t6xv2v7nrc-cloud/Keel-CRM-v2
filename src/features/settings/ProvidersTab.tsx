@@ -67,16 +67,16 @@ export function ProvidersTab() {
                     {p.name}{!p.active && <span className="rounded bg-[var(--soft)] px-1.5 py-0.5 text-[12px] font-medium text-[var(--text)]">Switched off</span>}
                   </div>
                   <div className="text-[13px] text-[var(--quiet)]">
-                    {[p.contact_first_name, p.company, showNumber(p.whatsapp) ?? 'No WhatsApp number', p.email].filter(Boolean).join(' · ')}
+                    {[p.contact_first_name, p.company, showNumber(p.whatsapp) ?? 'No WhatsApp number', p.email].filter(Boolean).join(', ')}
                   </div>
                   {officeWords(p) ? <div className="text-[13px] text-[var(--quiet)]"><Icon name="building" size={13} className="mr-1 inline align-[-2px]" />{officeWords(p)}</div>
                     : canEdit && p.active && 'office_address' in p && <button type="button" onClick={() => setEditing(p.id)} className="text-[13px] text-[var(--action)] hover:underline">Add their office, to see it on the map</button>}
                   <div className="mt-1 text-[13px] text-[var(--text)]">{rulesSummary(p.rules)}</div>
                   <div className="mt-1 text-[12px] text-[var(--quiet)]">
-                    {count} available {count === 1 ? 'property' : 'properties'}{open ? ` · ${open} open ${open === 1 ? 'request' : 'requests'}` : ''}
-                    {usualFeeWords(p.rules) ? ` · Usual fee: ${usualFeeWords(p.rules)}` : ''}
+                    {count} available {count === 1 ? 'property' : 'properties'}{open ? `, ${open} open ${open === 1 ? 'request' : 'requests'}` : ''}
+                    {usualFeeWords(p.rules) ? `. Usual fee: ${usualFeeWords(p.rules)}` : ''}
                     {p.rules.fee_due?.from === 'first_rent' ? ' after the first month\'s rent' : ''}
-                    {p.fee_terms ? ` · Fee: ${p.fee_terms}` : ''}
+                    {p.fee_terms ? `. Fee: ${p.fee_terms}` : ''}
                   </div>
                   <TasksFor about={{ provider_id: p.id }} className="mt-1" />
                 </div>

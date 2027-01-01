@@ -322,6 +322,31 @@ h1, h2, h3 { font-family: var(--font-display); }
 .keel-tiles > [data-open] { grid-column: 1 / -1; }
 .keel-section:has(> .keel-tiles:empty) { display: none; }
 
+/* a home on Properties (features/properties/PropertyCard.tsx): its tick and address, then its photo beside its rent and
+   facts, then the rest at full width. On a computer the photo has the address beside it, and its two buttons at the end */
+.keel-unit { display: grid; grid-template-columns: 28px 76px minmax(0, 1fr); column-gap: 12px; row-gap: 10px; padding: 20px 0 14px; border-top: 1.5px solid var(--edge); }
+div:first-child > .keel-unit { border-top: 0; padding-top: 4px; }
+.keel-unit-tick { grid-column: 1; grid-row: 1; display: flex; align-items: flex-start; min-height: 28px; padding-top: 2px; cursor: pointer; }
+.keel-unit-name { grid-column: 2 / -1; grid-row: 1; overflow-wrap: anywhere; }
+.keel-unit-photo { grid-column: 1 / 3; grid-row: 2; }
+.keel-unit-facts { grid-column: 3; grid-row: 2; display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.keel-unit-acts, .keel-unit-rest { grid-column: 1 / -1; min-width: 0; }
+.keel-unit.is-folded { row-gap: 2px; padding-block: 14px; }
+.keel-unit.is-folded .keel-unit-facts { grid-column: 2 / -1; }
+.keel-photo { position: relative; display: block; overflow: hidden; width: 100%; aspect-ratio: 4 / 3.6; background: var(--soft); border: 1px solid var(--line); }
+.keel-photo > img { width: 100%; height: 100%; object-fit: cover; transition: filter 300ms ease; }
+.keel-photo > img[data-ready='false'] { filter: blur(14px); transform: scale(1.1); }
+@media (min-width: 48rem) {
+  .keel-unit { grid-template-columns: 28px 172px minmax(0, 1fr) auto; column-gap: 20px; padding: 24px 0 18px; }
+  .keel-unit-name { grid-column: 3; }
+  .keel-unit-photo { grid-column: 2; grid-row: 1 / 3; }
+  .keel-unit-facts { grid-column: 3 / 4; grid-row: 2; }
+  .keel-unit-acts { grid-column: 4; grid-row: 1 / 3; }
+  .keel-unit-rest { grid-column: 2 / -1; }
+  .keel-unit.is-folded .keel-unit-name, .keel-unit.is-folded .keel-unit-facts { grid-column: 2 / 4; }
+  .keel-photo { aspect-ratio: 4 / 3; }
+}
+
 /* loading: plain bars where the content will be */
 .keel-skeleton { border-radius: 2px; background: var(--track); }
 

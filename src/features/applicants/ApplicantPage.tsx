@@ -15,7 +15,7 @@ import type { Prospect, ProspectContext } from '../../lib/prospects';
 import type { Hidden, RuledPropertyMatch } from '../../lib/matchRules';
 import { OfficerMatchesLink } from '../properties/ShareLinks';
 import { activeSettings } from '../../lib/settings';
-import { timeAgo } from '../../lib/format';
+import { asSentences, timeAgo } from '../../lib/format';
 import { isActive, isIced } from '../../lib/search';
 import { callState, dayWord } from '../../lib/calls';
 import type { Activity, Applicant, Property } from '../../lib/types';
@@ -182,9 +182,7 @@ function TimelineRow({ act }: { act: Activity }) {
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--quiet)]">
           {note && <Icon name={CHANNEL_ICON[note.channel]} size={12} />}
           <span>{note ? (note.channel === 'note' ? 'Note' : CHANNEL_LABEL[note.channel]) : isCall ? 'Call' : isWhatsApp ? 'WhatsApp' : act.kind === 'request' ? 'Request' : act.kind === 'shared' ? 'Shared' : act.kind === 'money' ? 'Finances' : isProgress ? 'Progress' : act.kind === OK_KIND ? 'Checked' : act.kind.replace('_', ' ')}</span>
-          <span>·</span>
-          <span>{timeAgo(act.created_at)}</span>
-          {who && <><span>·</span><span>by {who}</span></>}
+          <span>{timeAgo(act.created_at)}{who ? `, by ${who}` : ''}</span>
           {fromScreenshot && <span className="rounded bg-[var(--soft)] px-1.5 py-0.5 text-[12px] text-[var(--text)]">from the Bin</span>}
         </div>
       </div>
@@ -343,7 +341,7 @@ function SuitablePropertiesCard({ applicant }: { applicant: Applicant }) {
           {whose.length > 0 && <ProviderKey shares={whose} />}
           {pinned && matches.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--quiet)]">
-              <span>{matches.map((x) => x.property.address_line).join(' · ')}</span>
+              <span>{matches.map((x) => x.property.address_line).join('. ')}</span>
               <button type="button" onClick={() => setPinned(null)} className="text-[var(--action)] hover:underline">Show the list again</button>
             </div>
           )}
@@ -412,31 +410,32 @@ function SuitableRow({ x, applicant, prospect, ctx, sent, ask, backup = false }:
 }) {
   const [why, setWhy] = useState(false);
   const { property: p, match: m } = x;
+  const check = backup ? (sizeNote(m) ? brief(sizeNote(m)!) : null) : !m.warnings.length && m.cautions[0] ? brief(m.cautions[0]) : null;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-      {!ask && !backup && <span className="hidden sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+      {!ask && !backup && <span className="hidden self-start pt-0.5 sm:inline-flex"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
       <div className="min-w-0 flex-1 basis-[260px]" title={[m.line, ...m.warnings.map((w) => w.words), ...m.cautions.map((c) => `Check: ${c}`), m.income.words ? `Keel could expect: ${m.income.words}` : null].filter(Boolean).join('\n')}>
-        <span className="block text-[15px] font-medium text-[var(--text)]">{p.address_line}</span>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <span className="text-[15.5px] font-semibold text-[var(--text)]">{p.address_line}</span>
           {!ask && !backup && <span className="sm:hidden"><FitBadge strength={m.strength} fit={prospect?.fit ?? null} /></span>}
-          {/* the line under it, or what to ask, already says how far over */}
-          {!m.lha?.withinTopUp && !ask && !backup && <LhaChip property={p} />}
-          <IncomeTag income={m.income} prospect={prospect} />
-          {prospect && <ProspectTag prospect={prospect} open={why} onToggle={() => setWhy((v) => !v)} />}
           <SentTag sent={sent} />
         </div>
-        <div className="text-[13px] text-[var(--quiet)] sm:truncate">
-          {[p.property_type, rentShown(p), billsWords(p)].filter(Boolean).join(' · ')}
-          {m.line && <> · <span className="text-[var(--text)]">{m.line}</span></>}
-          {backup && sizeNote(m) && <> · <span className="keel-due">{brief(sizeNote(m)!)}</span></>}
-          {!m.warnings.length && !backup && m.cautions[0] && <> · <span className="keel-due">{brief(m.cautions[0])}</span></>}
+        <div className="flex flex-wrap items-baseline gap-x-3 text-[14px] leading-snug text-[var(--text)]">
+          <span>{[p.property_type, rentShown(p), billsWords(p)?.toLowerCase()].filter(Boolean).join(', ')}</span>
+          {/* the line under it, or what to ask, already says how far over */}
+          {!m.lha?.withinTopUp && !ask && !backup && <LhaChip property={p} />}
+        </div>
+        {(m.line || check) && <div className="text-[14px] leading-snug text-[var(--quiet)]">{m.line && asSentences(m.line)}{check && <>{m.line ? '. ' : ''}<span className="keel-due">{check}</span></>}</div>}
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          {prospect && <ProspectTag prospect={prospect} open={why} onToggle={() => setWhy((v) => !v)} />}
+          <IncomeTag income={m.income} prospect={prospect} />
         </div>
         {(m.warnings.length > 0 || ask || backup) && <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5">{ask && <AskChip ask={ask} />}{backup && <StopChips stops={m.stops} />}<RuleWarnings warnings={m.warnings} /></div>}
         {why && prospect && <ProspectWhy prospect={prospect} ctx={ctx} />}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <RequestButton property={p} client={applicant} compact />
+      <div className="flex shrink-0 items-center gap-x-5">
         <WhatsAppLink to={applicant} properties={[p]} icon />
+        <RequestButton property={p} client={applicant} compact />
       </div>
     </div>
   );

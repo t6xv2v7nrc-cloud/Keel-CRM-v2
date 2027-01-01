@@ -32,7 +32,7 @@ export function LhaChip({ property }: { property: PropertyForLha }) {
   );
 }
 
-/** The full LHA line for a property card, with a way to correct its area. */
+/** The LHA a home is measured against, with a way to correct its area. How far under or over is beside its rent (LhaChip). */
 export function LhaLine({ property }: { property: Property }) {
   const c = lhaCheck(property);
   const [editing, setEditing] = useState(false);
@@ -40,24 +40,20 @@ export function LhaLine({ property }: { property: Property }) {
 
   if (!c) {
     return (
-      <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--quiet)]">
-        <Icon name="pound" size={14} /> LHA: {property.postcode || property.borough ? 'size not known' : 'area not known (no postcode)'}
-        <button type="button" onClick={() => setEditing(true)} className="text-[var(--action)] hover:underline">Set the LHA area</button>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] text-[var(--quiet)]">
+        LHA: {property.postcode || property.borough ? 'size not known' : 'area not known (no postcode)'}
+        <button type="button" onClick={() => setEditing(true)} className="min-h-[28px] font-semibold text-[var(--action)] hover:underline">Set the LHA area</button>
         {editing && <AreaEditor property={property} district={district} current={null} onClose={() => setEditing(false)} />}
       </div>
     );
   }
 
-  const t = tone(c);
   const source = c.area.how === 'set' ? 'Set by hand' : c.area.how === 'team' ? `Team setting for ${c.area.basis}` : `Estimated from ${c.area.basis}: check on LHA Direct if unsure`;
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--quiet)]">
-        <span className="rounded px-1.5 py-0.5 font-semibold" style={{ background: t.bg, color: t.fg }}>{lhaWords(c)}</span>
-        <span>{sizeWords(c.size)} rate <span className="tabular-nums text-[var(--text)]">{pounds(c.rate)}</span>{!lhaVerified() && <span title={lhaSourceWords()}> (rate not checked)</span>}</span>
-        <span>·</span>
-        <span title={source} className={c.area.how === 'estimated' ? 'cursor-help underline decoration-dotted underline-offset-2' : undefined}>{c.area.brma}</span>
-        {!editing && <button type="button" onClick={() => setEditing(true)} className="text-[var(--quiet)] underline-offset-2 hover:text-[var(--action)] hover:underline">Change</button>}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] text-[var(--quiet)]">
+        <span>{sizeWords(c.size)} LHA is <span className="font-medium tabular-nums text-[var(--text)]">{pounds(c.rate)}</span> in <span title={source}>{c.area.brma}</span>{c.area.how === 'estimated' ? ' (area estimated)' : ''}{!lhaVerified() && <span title={lhaSourceWords()}> (rate not checked)</span>}</span>
+        {!editing && <button type="button" onClick={() => setEditing(true)} aria-label={`Change the LHA area, now ${c.area.brma}`} className="min-h-[28px] font-semibold text-[var(--action)] hover:underline">Change area</button>}
       </div>
       {editing && <AreaEditor property={property} district={district} current={c.area.brma} onClose={() => setEditing(false)} />}
     </div>
@@ -104,20 +100,20 @@ function AreaEditor({ property, district, current, onClose }: { property: Proper
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--soft)] px-3 py-2 text-[13px]">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px]">
       <BrmaSelect value={area} onChange={setArea} placeholder="Choose the LHA area…"
-        className="h-8 max-w-[240px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-1.5 text-[13px] text-[var(--text)]" />
+        className="h-10 max-w-[240px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)]" />
       {district && (lhaDb.ready ? people.isOwner : people.canEditTeam) && (
-        <label className="inline-flex items-center gap-1.5 text-[var(--text)]">
-          <input type="checkbox" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} className="accent-[var(--action)]" />
+        <label className="inline-flex min-h-[40px] items-center gap-2 text-[var(--text)]">
+          <input type="checkbox" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} className="h-5 w-5 accent-[var(--action)]" />
           Use for every {district} property
         </label>
       )}
       <button type="button" onClick={apply} disabled={!area || busy}
-        className="rounded-md bg-[var(--action)] px-2.5 py-1 font-medium text-[var(--on-action)] disabled:opacity-40">Save area</button>
-      {property.lha_area && <button type="button" onClick={useEstimate} disabled={busy} className="text-[var(--action)] hover:underline">Use the estimate</button>}
-      <button type="button" onClick={onClose} className="text-[var(--quiet)] hover:text-[var(--text)]">Cancel</button>
-      <a href={LHA_DIRECT_URL} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-[var(--action)] hover:underline">
+        className="min-h-[40px] rounded-md border border-[var(--edge)] px-3 font-semibold text-[var(--action)] hover:border-[var(--action)] disabled:opacity-40">Save area</button>
+      {property.lha_area && <button type="button" onClick={useEstimate} disabled={busy} className="min-h-[40px] font-semibold text-[var(--action)] hover:underline">Use the estimate</button>}
+      <button type="button" onClick={onClose} className="min-h-[40px] font-semibold text-[var(--action)] hover:underline">Cancel</button>
+      <a href={LHA_DIRECT_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-[40px] items-center gap-1 font-semibold text-[var(--action)] hover:underline">
         Check on LHA Direct <Icon name="arrowRight" size={12} className="-rotate-45" />
       </a>
       <span className="w-full text-[12px] text-[var(--quiet)]">Rates: {lhaTable().year}, {lhaSourceWords()}.</span>
@@ -146,8 +142,8 @@ export function BrmaSelect({ value, onChange, placeholder, className, label = 'L
   );
 }
 
-/** "Golders Green, Hampstead Garden Suburb · Barnet" */
-export const whereWords = (l: PostcodeLookup) => [l.places, l.borough && !l.places?.includes(l.borough) ? l.borough : null].filter(Boolean).join(' · ');
+/** "Golders Green, Hampstead Garden Suburb, Barnet" */
+export const whereWords = (l: PostcodeLookup) => [l.places, l.borough && !l.places?.includes(l.borough) ? l.borough : null].filter(Boolean).join(', ');
 
 /** Type a postcode or a place and see where it is, its LHA area and the rates; or pick an area. */
 export function LhaLookup() {
@@ -175,7 +171,7 @@ export function LhaLookup() {
       {hit && (
         <div className="text-[15px] text-[var(--text)]">
           <strong className="tabular-nums">{hit.district}</strong>
-          {whereWords(hit) && <span className="text-[var(--quiet)]"> · {whereWords(hit)}</span>}
+          {whereWords(hit) && <span className="text-[var(--quiet)]">, {whereWords(hit)}</span>}
           {hit.area ? (
             <> <Icon name="arrowRight" size={14} className="mx-1 inline align-[-2px] text-[var(--quiet)]" />
               <strong>{hit.area.brma}</strong> <span className="text-[13px] text-[var(--quiet)]">({areaSource(hit.area)})</span></>
@@ -192,7 +188,7 @@ export function LhaLookup() {
             <li key={l.district}>
               <button type="button" onClick={() => setQ(l.district)} className="text-left hover:underline">
                 <strong className="tabular-nums text-[var(--text)]">{l.district}</strong>
-                <span className="text-[var(--quiet)]"> · {whereWords(l)}{l.area ? ` · ${l.area.brma}` : ''}</span>
+                <span className="text-[var(--quiet)]">, {whereWords(l)}{l.area ? `. LHA area ${l.area.brma}` : ''}</span>
               </button>
             </li>
           ))}
@@ -207,7 +203,7 @@ export function LhaLookup() {
           {['Shared room', '1 bed', '2 bed', '3 bed', '4 bed'].map((label, i) => (
             <div key={label} className="rounded-md bg-[var(--card)] px-2 py-2">
               <div className="text-[12px] text-[var(--quiet)]">{label}</div>
-              <div className="tabular-nums text-[15px] font-semibold text-[var(--text)]">{rates[i] != null && Number.isFinite(rates[i]) ? pounds(rates[i]) : '·'}</div>
+              <div className="tabular-nums text-[15px] font-semibold text-[var(--text)]">{rates[i] != null && Number.isFinite(rates[i]) ? pounds(rates[i]) : 'None'}</div>
             </div>
           ))}
         </div>

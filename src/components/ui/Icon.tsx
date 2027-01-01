@@ -28,6 +28,7 @@ const PATHS = {
   alert: <><path d="M12 3.5l9.5 16.5h-19z" /><path d="M12 10v4.5M12 17.3h.01" /></>,
   trend: <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
   pin: <><path d="M12 21.5s7-7.2 7-12.5a7 7 0 0 0-14 0c0 5.3 7 12.5 7 12.5z" /><circle cx="12" cy="9" r="2.5" /></>,
+  picture: <><rect x="3" y="4.5" width="18" height="15" /><circle cx="15.8" cy="9" r="1.6" /><path d="M3 16l5-5 4 4 2.5-2.5L21 18.5" /></>,
   trash: <><path d="M4 7h16M9.5 7V4h5v3" /><path d="M6.5 7l1 13.5h9l1-13.5" /></>,
   pencil: <><path d="M4 20l1-4.5L16 4.5l3.5 3.5-11 11z" /><path d="M13.5 7l3.5 3.5" /></>,
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.6v.4" /></>,

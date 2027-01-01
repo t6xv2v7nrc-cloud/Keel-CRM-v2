@@ -84,7 +84,7 @@ function Person({ account: m, name, known, isMe, meId, canChange, clients }: { a
             : <span className="keel-flag rounded px-1.5 py-0.5 text-[12px] font-semibold">No sign-in code</span>)}
         </div>
         <div className="text-[13px] text-[var(--quiet)] [overflow-wrap:anywhere]">
-          {[name === m.email ? null : m.email, m.access === 'limited' ? 'sees no clients' : `${clients} active ${clients === 1 ? 'client' : 'clients'}`, m.last_sign_in_at ? `signed in ${timeAgo(m.last_sign_in_at)}` : null].filter(Boolean).join(' · ')}
+          {[name === m.email ? null : m.email, m.access === 'limited' ? 'sees no clients' : `${clients} active ${clients === 1 ? 'client' : 'clients'}`, m.last_sign_in_at ? `signed in ${timeAgo(m.last_sign_in_at)}` : null].filter(Boolean).join(', ')}
         </div>
       </div>
       {canChange && !isMe && m.access !== 'owner' && (

@@ -249,13 +249,12 @@ export function Empty({ title, children, action, boat = false }: { title: string
   );
 }
 
-/** "Urgent" in inverted ink, with the reason on hover; `showReason` writes it out too: "Urgent · In temporary accommodation". */
+/** "Urgent" in inverted ink, with the reason on hover; `showReason` writes it out too: "Urgent: In temporary accommodation". */
 export function UrgentChip({ reason, showReason = false }: { reason?: string; showReason?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[12px] font-semibold"
       style={{ background: 'var(--text)', color: 'var(--page)' }} title={reason ? `Urgent: ${reason}` : 'Urgent'}>
-      <Icon name="alert" size={12} strokeWidth={2.2} /> <span>Urgent</span>
-      {showReason && reason && <span className="font-medium">· {reason}</span>}
+      <Icon name="alert" size={12} strokeWidth={2.2} /> <span>Urgent</span>{showReason && reason && <span className="font-medium">: {reason}</span>}
     </span>
   );
 }

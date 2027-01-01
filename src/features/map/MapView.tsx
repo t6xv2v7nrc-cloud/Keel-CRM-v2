@@ -171,7 +171,7 @@ export function MapView({ properties, everyone, borough, onBorough, provider, on
     <div className="flex flex-col gap-3">
       {focus && (
         <div className="flex items-center gap-x-4 rounded-md bg-[var(--soft)] py-1 pl-3 pr-1 text-[13px] text-[var(--text)]">
-          <span className="min-w-0 flex-1"><strong>{everywhere.length} of {properties.length}</strong> homes suit <strong>{focus.full_name}</strong> · {clientAreas(focus).label}</span>
+          <span className="min-w-0 flex-1"><strong>{everywhere.length} of {properties.length}</strong> homes suit <strong>{focus.full_name}</strong>, {clientAreas(focus).label}</span>
           <span className="hidden md:block"><AreaKey /></span>
           <button type="button" onClick={() => choices.setClient('')} aria-label="Show every home" title="Show every home" className="grid h-10 w-10 shrink-0 place-items-center rounded-md hover:bg-[var(--card)]"><Icon name="x" size={16} /></button>
         </div>
@@ -229,7 +229,7 @@ function BoroughSheet({ name, homes, counts, focus, providers, onClose, onBoroug
         <div className="min-w-0 flex-1">
           <h2 className="m-0 truncate text-[15px] font-semibold leading-tight text-[var(--text)]">{name}</h2>
           <div className="truncate text-[13px] text-[var(--quiet)]">
-            {homes.length} {homes.length === 1 ? 'home' : 'homes'}{who}{rents.length > 0 && ` · ${poundsRounded(rents[0])}${rents.length > 1 && rents[rents.length - 1] !== rents[0] ? ` to ${poundsRounded(rents[rents.length - 1])}` : ''}`}
+            {homes.length} {homes.length === 1 ? 'home' : 'homes'}{who}{rents.length > 0 && `, ${poundsRounded(rents[0])}${rents.length > 1 && rents[rents.length - 1] !== rents[0] ? ` to ${poundsRounded(rents[rents.length - 1])}` : ''}`}
           </div>
         </div>
         {homes.length > 0 && !focus && (
@@ -263,10 +263,10 @@ function BoroughSheet({ name, homes, counts, focus, providers, onClose, onBoroug
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-medium text-[var(--text)]">{p.address_line}</span>
                   <span className="block text-[13px] text-[var(--quiet)]">
-                    <strong className="text-[var(--text)]">{rentShown(p)}</strong> · {p.property_type || 'Type not stated'}
-                    {lha && lha.status !== 'unknown' && <> · <span className={lha.status === 'over' ? 'text-[var(--danger)]' : ''}>{lhaWords(lha)}</span></>}
-                    {p.status === 'under_offer' && ' · Under offer'}
-                    {p.not_ready_at && <span className="font-medium text-[var(--danger)]"> · Not ready</span>}
+                    <strong className="text-[var(--text)]">{rentShown(p)}</strong>, {p.property_type || 'Type not stated'}
+                    {lha && lha.status !== 'unknown' && <>, <span className={lha.status === 'over' ? 'text-[var(--danger)]' : ''}>{lhaWords(lha)}</span></>}
+                    {p.status === 'under_offer' && ', under offer'}
+                    {p.not_ready_at && <span className="font-medium text-[var(--danger)]">, not ready</span>}
                   </span>
                 </span>
                 <span className="shrink-0 text-[12px] font-medium text-[var(--quiet)]"><ProviderTag look={lookOf(p, providers)} /></span>
@@ -313,7 +313,7 @@ function PlaceSheet({ properties, matches, providers, focus, onClose, onCard, ba
       {many && (
         <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--card)] px-4 py-1.5">
           <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[var(--text)]">
-            {properties.length} homes here<span className="font-normal text-[var(--quiet)]">{place ? ` · ${place}` : ''}{place && POSTCODE_PLACES[place.split(' ')[0]] ? `, ${POSTCODE_PLACES[place.split(' ')[0]]}` : ''}</span>
+            {properties.length} homes here<span className="font-normal text-[var(--quiet)]">{place ? `, ${place}` : ''}{place && POSTCODE_PLACES[place.split(' ')[0]] ? `, ${POSTCODE_PLACES[place.split(' ')[0]]}` : ''}</span>
           </span>
           {place && directions(place, true)}
           {closeButton}
@@ -330,7 +330,7 @@ function PlaceSheet({ properties, matches, providers, focus, onClose, onCard, ba
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-semibold leading-snug text-[var(--text)]">{p.address_line}</div>
                   <div className="mt-0.5 text-[14px] text-[var(--text)]">
-                    <strong>{rentShown(p)}</strong> <span className="text-[var(--quiet)]">· {p.property_type || 'Type not stated'}{p.available_from ? ` · free ${shortDate(p.available_from)}` : ''}</span>
+                    <strong>{rentShown(p)}</strong> <span className="text-[var(--quiet)]">{p.property_type || 'Type not stated'}{p.available_from ? `, free ${shortDate(p.available_from)}` : ''}</span>
                   </div>
                 </div>
                 {many ? open(p.id, 'Open') : closeButton}
@@ -370,7 +370,7 @@ function OfficeSheet({ office, homes, where, only, onOnly, onClose }: {
         <div className="min-w-0 flex-1">
           <h2 className="m-0 text-[15px] font-semibold leading-snug text-[var(--text)]"><ProviderTag look={office.look} long /></h2>
           <div className="mt-0.5 text-[14px] text-[var(--text)]">{office.address}</div>
-          <div className="text-[13px] text-[var(--quiet)]">Their office{p.contact_first_name ? ` · ask for ${p.contact_first_name}` : ''} · {homes} {homes === 1 ? 'home' : 'homes'} shown{where ? ` in ${where}` : ''}</div>
+          <div className="text-[13px] text-[var(--quiet)]">Their office{p.contact_first_name ? `, ask for ${p.contact_first_name}` : ''}, {homes} {homes === 1 ? 'home' : 'homes'} shown{where ? ` in ${where}` : ''}</div>
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]"><Icon name="x" size={18} /></button>
       </div>
@@ -396,7 +396,7 @@ function CouncilSheet({ place, onClose, onMore }: { place: OfficerPlace; onClose
       <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-[var(--line)] bg-[var(--card)] px-4 py-2">
         <Icon name="users" size={16} className="text-[var(--text)]" />
         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-[var(--quiet)]">
-          {place.council} · {place.officers.length} {place.officers.length === 1 ? 'officer' : 'officers'}, {place.sendable} can be emailed
+          {place.council}, {place.officers.length} {place.officers.length === 1 ? 'officer' : 'officers'}, {place.sendable} can be emailed
         </span>
         <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)] hover:text-[var(--text)]"><Icon name="x" size={18} /></button>
       </div>
@@ -438,7 +438,7 @@ function OfficerList({ place }: { place: OfficerPlace }) {
                 {[
                   o.clients ? `${o.clients} ${o.clients === 1 ? 'client' : 'clients'} referred${o.active ? `, ${o.active} still being housed` : ''}` : 'No clients referred yet',
                   o.lastSent ? `last sent ${shortDate(o.lastSent)}` : null,
-                ].filter(Boolean).join(' · ')}
+                ].filter(Boolean).join(', ')}
               </div>
             </div>
             {/* nobody who left is called or written to; nor is a bounced address */}

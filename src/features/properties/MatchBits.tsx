@@ -60,7 +60,7 @@ export function CloseList<P extends RuleProperty>({ items }: { items: CloseMatch
         {items.map(({ property: p, ask }) => (
           <li key={p.id} className="py-2.5">
             <span className="block text-[15px] font-medium text-[var(--text)]">{p.address_line}</span>
-            <span className="mb-1.5 mt-0.5 block text-[14px] text-[var(--quiet)]">{[p.property_type, rentShown(p)].filter(Boolean).join(' · ')}</span>
+            <span className="mb-1.5 mt-0.5 block text-[14px] text-[var(--quiet)]">{[p.property_type, rentShown(p)].filter(Boolean).join(', ')}</span>
             <AskChip ask={ask} />
           </li>
         ))}
@@ -85,14 +85,14 @@ export function FitBadge({ strength, fit, flush = false }: { strength: Strength;
   );
 }
 
-/** "Easy money · 70%", "45% to place", "Hard work · 15%": tap for why. */
+/** "Easy money, 70% likely, about £2,550 with incentive", "45% likely", "Hard work, 15% likely": tap for why. */
 export function ProspectTag({ prospect, open, onToggle }: { prospect: Prospect; open: boolean; onToggle: () => void }) {
-  const words = prospect.label ? `${prospect.label} · ${chanceWords(prospect)}` : `${chanceWords(prospect)} to place`;
+  const words = `${prospect.label ? `${prospect.label}, ` : ''}${chanceWords(prospect)} likely`;
   return (
     <button type="button" onClick={onToggle} aria-expanded={open} title="Chance this ends in a placement: tap for why"
       className={`keel-ask relative text-left text-[13px] text-[var(--action)] hover:underline ${prospect.ease === 'easy' ? 'font-semibold' : 'font-medium'}`}>
       {words}
-      {prospect.expected !== null && prospect.expected > 0 && <span className="font-normal"> · ≈{money(prospect.expected)}{prospect.estimated ? ' estimated' : prospect.brings === 'incentive' ? ' with incentive' : ' fee only'}</span>}
+      {prospect.expected !== null && prospect.expected > 0 && <span className="font-normal">, about {money(prospect.expected)}{prospect.estimated ? ' estimated' : prospect.brings === 'incentive' ? ' with incentive' : ' fee only'}</span>}
     </button>
   );
 }
@@ -102,8 +102,8 @@ export function GapsNote({ gaps, id }: { gaps: string[]; id: string }) {
   if (!gaps.length) return null;
   return (
     <button type="button" onClick={() => askForInfo(id)} title="A best guess until these are answered: tap to ask them, or fill them in"
-      className="keel-ask keel-flag relative inline-flex max-w-full items-start gap-1 rounded px-1.5 py-0.5 text-left text-[12px] font-semibold hover:underline">
-      <Icon name="chat" size={12} className="mt-[2px] shrink-0" />Missing: {gapWords(gaps)}
+      className="keel-ask relative inline-flex max-w-full items-start gap-1.5 text-left text-[14px] font-semibold text-[var(--action)] hover:underline">
+      <Icon name="chat" size={14} className="mt-[3px] shrink-0" />Ask for {gapWords(gaps)}
     </button>
   );
 }

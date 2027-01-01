@@ -94,7 +94,7 @@ function Row({ item }: { item: DueItem }) {
       <div className="min-w-0 flex-1 basis-[200px]">
         <Link to={`/applicants/${a.id}`} className="block truncate text-[15px] font-medium text-[var(--text)] hover:underline">{a.full_name}</Link>
         <div className="text-[13px] text-[var(--quiet)]">
-          {what} · <span className={item.overdue ? 'keel-late' : ''}>{due}</span>
+          {what}, <span className={item.overdue ? 'keel-late' : ''}>{due}</span>
         </div>
       </div>
       {action}

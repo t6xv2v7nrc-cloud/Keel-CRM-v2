@@ -95,7 +95,7 @@ function ViewingChangeSheet({ dealId, onClose }: { dealId: string; onClose: () =
         <div className="flex items-start gap-3 border-b border-[var(--line)] px-5 py-4">
           <div className="min-w-0 flex-1">
             <div className="text-[18px] font-semibold text-[var(--text)]">{done ? `Viewing ${word}` : 'Move or cancel the viewing'}</div>
-            <div className="truncate text-[14px] text-[var(--quiet)]">{shortAddress(deal.address)} · {applicant.full_name} · {slotWords(oldAt)}</div>
+            <div className="truncate text-[14px] text-[var(--quiet)]">{shortAddress(deal.address)}, {applicant.full_name}, {slotWords(oldAt)}</div>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-md text-[var(--quiet)] hover:bg-[var(--soft)]">
             <Icon name="x" size={18} />

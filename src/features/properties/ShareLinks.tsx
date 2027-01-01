@@ -10,8 +10,9 @@ import { waLink, waNumber } from '../../lib/whatsapp';
 import type { RuledMatch } from '../../lib/matchRules';
 import type { Applicant, Property } from '../../lib/types';
 
-const button = 'inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--edge)] px-3 text-[13px] font-medium text-[var(--action)] transition-colors hover:border-[var(--action)] hover:bg-[var(--soft)]';
-const iconButton = 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--line)] px-2 text-[13px] font-medium text-[var(--action)] transition-colors hover:border-[var(--action)] hover:bg-[var(--soft)]';
+const button = 'inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md border border-[var(--edge)] px-3 text-[14px] font-semibold text-[var(--action)] transition-colors hover:border-[var(--action)] hover:bg-[var(--soft)]';
+/** Something to do at the end of a row: blue words with a small icon and no box, so a long list stays calm. */
+export const ROW_LINK = 'inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]';
 const off = 'cursor-not-allowed opacity-40';
 const first = (name: string) => (name === 'the officer' ? name : name.trim().split(/\s+/)[0]);
 
@@ -66,15 +67,14 @@ export function LandlordShareLink({ applicant, property }: { applicant: Applican
   const provider = providerFor(property, providers);
   const blocked = landlordShareBlocked(applicant);
   const who = provider?.name ?? 'the landlord or agent';
-  const label = <span className="hidden sm:inline">Landlord</span>;
-  if (blocked) return <span className={`${iconButton} ${off}`} title={blocked} aria-disabled><Icon name="share" size={15} />{label}</span>;
+  if (blocked) return <span className={`${ROW_LINK} ${off}`} title={blocked} aria-disabled><Icon name="share" size={15} />Tell landlord</span>;
   const number = waNumber(provider?.whatsapp ?? null);
   const title = number ? `Share ${first(applicant.full_name)} with ${who} for ${shortAddress(property.address_line)} on WhatsApp`
     : `No WhatsApp number for ${who}: WhatsApp will ask who to send it to`;
   return (
     <a href={waLink(number, landlordShareText(applicant, property, provider, myName))} target="_blank" rel="noreferrer" title={title} aria-label={title}
-      onClick={() => log.mutate({ applicant, how: `WhatsApp to ${who} for ${shortAddress(property.address_line)}` })} className={iconButton}>
-      <Icon name="share" size={15} />{label}
+      onClick={() => log.mutate({ applicant, how: `WhatsApp to ${who} for ${shortAddress(property.address_line)}` })} className={ROW_LINK}>
+      <Icon name="share" size={15} />Tell landlord
     </a>
   );
 }

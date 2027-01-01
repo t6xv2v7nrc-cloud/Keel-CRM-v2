@@ -187,7 +187,7 @@ function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
           <Row icon="pound" title="Show properties over a client's LHA" text="As standard these wait in Back-up homes on the client's page. Turn on and that rule starts let go there, and on Properties such clients are listed in red after everyone it fits.">
             <Switch on={draft.showOverLha} onChange={(v) => set('showOverLha', v)} label="Show properties over LHA" />
           </Row>
-          <Row icon="pin" title="Show outside London to London officers' clients" text="As standard a client sent by a London housing officer is never offered anything outside Greater London. Turn on and that rule starts let go in Back-up homes, and shows in amber elsewhere.">
+          <Row icon="pin" title="Show outside London to London officers' clients" text="As standard a client sent by a London housing officer is never offered anything outside Greater London. Turn on and that rule starts let go in Back-up homes, and it says so elsewhere.">
             <Switch on={draft.showOutsideLondon} onChange={(v) => set('showOutsideLondon', v)} label="Show outside London" />
           </Row>
         </div>
@@ -284,7 +284,7 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
           <Row icon="clock" title="Old referrals" text="On each property's list, a client referred longer ago than this sits below newer ones, unless they are a Good or Strong match. 0 turns it off.">
             <NumberField label="Days" value={draft.staleReferralDays} min={0} onChange={(v) => set('staleReferralDays', v)} />
           </Row>
-          <Row icon="trash" title="Old property lists" text="Properties, Tools, Saved lists offers to purge lists older than this.">
+          <Row icon="trash" title="Old property lists" text="Properties, Tools, Saved lists offers to delete lists older than this.">
             <NumberField label="Days" value={draft.purgeAfterDays} min={1} onChange={(v) => set('purgeAfterDays', v)} />
           </Row>
         </div>

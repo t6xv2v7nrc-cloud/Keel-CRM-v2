@@ -150,7 +150,7 @@ export function CallHistory({ calls }: { calls: Call[] }) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 <span className="text-[15px] font-medium text-[var(--text)]">{OUTCOME_LABEL[c.outcome]}</span>
-                <span className="text-[13px] text-[var(--quiet)]">{callWho(c)} · {timeAgo(c.created_at)}</span>
+                <span className="text-[13px] text-[var(--quiet)]">{callWho(c)}, {timeAgo(c.created_at)}</span>
               </div>
               {c.notes && <p className="m-0 mt-0.5 whitespace-pre-wrap text-[15px] text-[var(--text)]">{c.notes}</p>}
             </div>

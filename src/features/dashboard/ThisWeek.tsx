@@ -80,8 +80,8 @@ export function ThisWeek({ applicants }: { applicants: Applicant[] }) {
       </div>
       {month.sent > 0 && (
         <div className="px-4 pb-4 text-[13px] text-[var(--quiet)] sm:px-5">
-          Last 30 days: <strong className="text-[var(--text)]">{month.sent}</strong> properties sent · <strong className="text-[var(--text)]">{month.viewed}</strong> got to a viewing ·{' '}
-          <strong className="text-[var(--text)]">{month.offers}</strong> to an offer · <strong className="text-[var(--text)]">{month.moved}</strong> moved in
+          Last 30 days: <strong className="text-[var(--text)]">{month.sent}</strong> properties sent, <strong className="text-[var(--text)]">{month.viewed}</strong> got to a viewing,{' '}
+          <strong className="text-[var(--text)]">{month.offers}</strong> to an offer, <strong className="text-[var(--text)]">{month.moved}</strong> moved in
         </div>
       )}
     </Card>

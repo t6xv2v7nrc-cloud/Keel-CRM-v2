@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Help, UpdateNote, useToast } from '../../components/ui';
 import { useUpdateProperty } from '../../lib/hooks';
@@ -12,8 +12,8 @@ import type { AccommodationType, Property } from '../../lib/types';
 
 const FURNISHED = ['Furnished', 'Part furnished', 'Unfurnished'];
 const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2.5 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
-const chip = (on: boolean) => `inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[13px] font-medium ${on
-  ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--quiet)] hover:text-[var(--text)]'}`;
+const chip = (on: boolean) => `inline-flex min-h-[36px] items-center gap-1.5 rounded border px-3 text-[14px] font-medium ${on
+  ? 'border-[var(--text)] bg-[var(--picked)] text-[var(--text)]' : 'border-[var(--edge)] bg-[var(--card)] text-[var(--text)] hover:border-[var(--action)]'}`;
 const yesNo = (v: boolean | null | undefined) => (v == null ? '' : v ? 'yes' : 'no');
 const fromYesNo = (v: string): boolean | null => (v === 'yes' ? true : v === 'no' ? false : null);
 const whole = (v: string): number | null => (v.trim() === '' || !Number.isFinite(Number(v)) ? null : Math.round(Number(v)));
@@ -31,7 +31,15 @@ function checkForm(p: Property) {
 type CheckForm = ReturnType<typeof checkForm>;
 
 /** Change a saved property's details. Matches, the LHA check and the map follow the new details straight away. */
-export function EditProperty({ p, onDone }: { p: Property; onDone: () => void }) {
+/** `at` is where to start: the top, or the photo links (Add a photo). */
+export function EditProperty({ p, onDone, at = 'details' }: { p: Property; onDone: () => void; at?: 'details' | 'photos' }) {
+  const form = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const find = (...names: string[]) => names.map((n) => form.current?.querySelector<HTMLElement>(`[aria-label="${n}"]`)).find(Boolean);
+    const box = at === 'photos' ? find('Photo link 1', 'Photos or video link', 'Address') : find('Address');
+    box?.focus({ preventScroll: true });
+    (at === 'photos' ? box : form.current)?.scrollIntoView({ block: at === 'photos' ? 'center' : 'nearest' });
+  }, [at]);
   const update = useUpdateProperty();
   const { toast } = useToast();
   const [f, setF] = useState({
@@ -102,7 +110,7 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
   };
 
   return (
-    <div className="flex flex-col gap-3 border-t border-[var(--line)] bg-[var(--soft)] px-4 py-4 sm:px-5">
+    <div ref={form} className="keel-rise flex flex-col gap-4 border-l-2 border-[var(--text)] pl-4 sm:pl-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <Labelled label="Address" wide>
           <input value={f.address_line} onChange={(e) => set('address_line')(e.target.value)} className={box} aria-label="Address" />
@@ -147,7 +155,7 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
       </div>
 
       <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
-        <div className="flex items-center gap-2 text-[15px] font-semibold text-[var(--text)]">Letting details and safety papers <Help topic="propertyChecks" /></div>
+        <div className="flex items-center gap-2 text-[16px] font-semibold text-[var(--text)]">Letting details and safety papers <Help topic="propertyChecks" /></div>
         {!canCheck ? (
           <UpdateNote title="Letting details and safety papers need a one-off database update." file="0019_property_checks.sql" />
         ) : (
@@ -292,10 +300,10 @@ export function EditProperty({ p, onDone }: { p: Property; onDone: () => void })
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button busy={update.isPending} variant="primary" className="min-h-0 px-4 py-2 text-[14px]" disabled={update.isPending || !f.address_line.trim() || !linksOk || !mediaOk} onClick={save}>
+        <Button busy={update.isPending} disabled={update.isPending || !f.address_line.trim() || !linksOk || !mediaOk} onClick={save}>
           {update.isPending ? 'Saving…' : 'Save changes'}
         </Button>
-        <Button busy={update.isPending} className="min-h-0 px-4 py-2 text-[14px]" disabled={update.isPending} onClick={onDone}>Cancel</Button>
+        <Button variant="ghost" disabled={update.isPending} onClick={onDone}>Cancel</Button>
         <span className="text-[12px] text-[var(--quiet)]">Matches and the LHA check update straight away. Status and provider are changed on the card.</span>
       </div>
     </div>

@@ -61,12 +61,12 @@ export function CommandSearch() {
     const terms = parseQuery(q);
     for (const a of applicants) {
       if (matchesTerms(searchText(a), terms)) {
-        out.push({ id: a.id, label: a.full_name, sub: [areaOf(a), a.stage].filter(Boolean).join(' · '), group: 'Clients', to: `/applicants/${a.id}` });
+        out.push({ id: a.id, label: a.full_name, sub: [areaOf(a), a.stage].filter(Boolean).join(', '), group: 'Clients', to: `/applicants/${a.id}` });
       }
     }
     for (const p of properties) {
       if (p.address_line.toLowerCase().includes(s) || p.postcode?.toLowerCase().includes(s) || p.borough?.toLowerCase().includes(s)) {
-        out.push({ id: p.id, label: p.address_line, sub: [p.postcode, p.status].filter(Boolean).join(' · '), group: 'Properties', to: '/properties' });
+        out.push({ id: p.id, label: p.address_line, sub: [p.postcode, p.status].filter(Boolean).join(', '), group: 'Properties', to: '/properties' });
       }
     }
     return out.slice(0, 12);
@@ -117,7 +117,7 @@ export function CommandSearch() {
               {places.map((l) => (
                 <button key={l.district} onClick={() => setQ(l.district)} className="block w-full truncate py-1 text-left text-[15px] hover:underline">
                   <strong className="tabular-nums text-[var(--text)]">{l.district}</strong>
-                  <span className="text-[var(--quiet)]"> · {whereWords(l)}{l.area ? ` · ${l.area.brma}` : ''}</span>
+                  <span className="text-[var(--quiet)]">, {whereWords(l)}{l.area ? `, ${l.area.brma}` : ''}</span>
                 </button>
               ))}
             </div>
@@ -163,7 +163,7 @@ function PostcodeCard({ l }: { l: PostcodeLookup }) {
         <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded bg-[var(--soft)] text-[var(--text)]"><Icon name="pin" size={16} /></span>
         <span className="min-w-0">
           <strong className="tabular-nums">{l.district}</strong>
-          <span className="text-[var(--quiet)]">{whereWords(l) ? ` · ${whereWords(l)}` : ''}</span>
+          <span className="text-[var(--quiet)]">{whereWords(l) ? `, ${whereWords(l)}` : ''}</span>
         </span>
       </div>
       {l.area ? (
@@ -173,7 +173,7 @@ function PostcodeCard({ l }: { l: PostcodeLookup }) {
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums text-[13px] text-[var(--quiet)]">
             {['Shared', '1 bed', '2 bed', '3 bed', '4 bed'].map((label, i) => (
-              <span key={label}>{label} <span className="text-[var(--text)]">{rates[i] != null ? pounds(rates[i]) : '·'}</span></span>
+              <span key={label}>{label} <span className="text-[var(--text)]">{rates[i] != null ? pounds(rates[i]) : 'none'}</span></span>
             ))}
           </div>
         </div>
