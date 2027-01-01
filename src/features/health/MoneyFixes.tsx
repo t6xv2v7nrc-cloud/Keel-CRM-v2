@@ -20,7 +20,7 @@ import type { Applicant, Deal, Receivable } from '../../lib/types';
 import { PlacementPanel } from '../money/Placement';
 import { ReceivableForm } from '../money/Money';
 import type { HealthData } from './useHealth';
-import { Line, Pick, Quiet } from './pieces';
+import { Do, Line, Pick, Quiet } from './pieces';
 import { box, small, useSaid } from './styles';
 
 export function PlacementFix({ a, view, h, open }: { a: Applicant; view: PlacementView; h: HealthData; open: boolean }) {
@@ -72,7 +72,7 @@ export function MovedInFix({ a, h }: { a: Applicant; h: HealthData }) {
     <Line onSubmit={go}>
       <Pick label={`Where ${a.full_name} moved in`} first="Where they moved in" value={id} options={theirs.map((d): [string, string] => [d.id, shortAddress(d.address)])} onPick={setId} />
       <input type="date" value={on} max={todayIso()} onChange={(e) => setOn(e.target.value)} aria-label="The day they moved in" className={box} />
-      <Button type="submit" variant="primary" className={small} busy={move.isPending} disabled={!deal || !on}>They moved in</Button>
+      <Do type="submit" busy={move.isPending} disabled={!deal || !on}>They moved in</Do>
     </Line>
   );
 }
@@ -85,7 +85,7 @@ export function OwedDateFix({ r, field }: { r: Receivable; field: 'due_on' | 'pa
   return (
     <Line onSubmit={() => save.mutate({ draft: { ...r, [field]: v }, was: r }, said(`${paid ? 'Paid' : 'Due'} ${shortDate(v)}`))}>
       <input type="date" value={v} max={paid ? todayIso() : undefined} onChange={(e) => setV(e.target.value)} aria-label={paid ? 'The day it was paid' : 'The day it is due'} className={box} />
-      <Button type="submit" variant="primary" className={small} busy={save.isPending} disabled={!v}>{paid ? 'Save the day it was paid' : 'Save the due date'}</Button>
+      <Do type="submit" busy={save.isPending} disabled={!v}>{paid ? 'Save the day it was paid' : 'Save the due date'}</Do>
     </Line>
   );
 }
@@ -134,6 +134,6 @@ export function LooseFix({ a, item, h }: { a: Applicant; item: HealthItem; h: He
   const row = h.placementRows.find((p) => p.id === item.also?.[0]);
   const taken = new Set(h.placementRows.map((p) => p.deal_id));
   const deal = h.deals.find((d) => d.applicant_id === a.id && d.status === 'moved_in' && !taken.has(d.id));
-  if (row && deal) return <Line><Button type="button" variant="primary" className={small} busy={save.isPending} onClick={() => save.mutate({ placement: row, deal }, said('Put with their move-in'))}>Put it with their move-in at {shortAddress(deal.address)}</Button></Line>;
+  if (row && deal) return <Line><Do type="button" busy={save.isPending} onClick={() => save.mutate({ placement: row, deal }, said('Put with their move-in'))}>Put it with their move-in at {shortAddress(deal.address)}</Do></Line>;
   return <Line><Quiet>Mark the home they moved into on Progress, and the two can be put together.</Quiet><Button type="button" className={small} onClick={() => { openCard(clientFold('progress')); navigate(`/applicants/${a.id}`); }}>Open their page</Button></Line>;
 }

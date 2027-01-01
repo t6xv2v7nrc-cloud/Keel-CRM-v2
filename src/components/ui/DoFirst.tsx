@@ -4,9 +4,11 @@ import { PenBox, PenRing, PenRule } from './Pen';
 
 /** The one thing to do on a page, in a box ruled in blue pen: what is late is ringed in red. It holds the page's one filled
  *  button. */
-export function DoFirst({ ring, title, late, children, actions, plain = false, className = '' }: {
+export function DoFirst({ ring, label, title, late, children, actions, plain = false, className = '' }: {
   /** "8 late", ringed in red */
   ring?: string;
+  /** a few quiet words over the title: "Fix this first" */
+  label?: string;
   title: ReactNode;
   /** when it was due, in red words that say so */
   late?: ReactNode;
@@ -18,8 +20,9 @@ export function DoFirst({ ring, title, late, children, actions, plain = false, c
   className?: string;
 }) {
   return (
-    <section aria-label={plain ? 'Where they are' : 'Do this first'} className={`relative flex flex-col gap-2 ${plain ? '' : 'px-4 pb-4 pt-5 sm:px-7 sm:pb-6 sm:pt-6'} ${className}`}>
+    <section aria-label={plain ? 'Where they are' : label ?? 'Do this first'} className={`relative flex flex-col gap-2 ${plain ? '' : 'px-4 pb-4 pt-5 sm:px-7 sm:pb-6 sm:pt-6'} ${className}`}>
       {!plain && <PenBox />}
+      {label && <p className="relative m-0 -mb-1 text-[14.5px] text-[var(--quiet)]">{label}</p>}
       <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2.5 text-[23px] font-semibold leading-[1.2] text-[var(--text)] lg:text-[28px]" style={{ fontFamily: 'var(--font-display)' }}>
         {ring && <PenRing><span className="font-bold">{ring}</span></PenRing>}
         <h2 className="m-0 min-w-0 text-[1em] font-semibold leading-[1.2] [overflow-wrap:anywhere]">{title}</h2>

@@ -1,12 +1,17 @@
 // The small parts every fix on Data health is made of: a line of controls, a quiet word, and a list to pick from.
 
-import type { ReactNode } from 'react';
-import { box } from './styles';
+import { useContext } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { Button } from '../../components/ui';
+import { box, OneAtATime, small } from './styles';
 
 /** The fix's controls on one line, wrapping on a phone. */
 export const Line = ({ children, onSubmit }: { children: ReactNode; onSubmit?: () => void }) => (onSubmit
   ? <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>{children}</form>
   : <div className="flex flex-wrap items-center gap-2">{children}</div>);
+
+/** The button that puts it right: outlined down a list, filled when going through them one at a time. */
+export const Do = (props: ComponentProps<typeof Button>) => <Button {...props} variant={useContext(OneAtATime) ? 'primary' : 'secondary'} className={small} />;
 
 export const Quiet = ({ children }: { children: ReactNode }) => <span className="text-[13px] text-[var(--quiet)]">{children}</span>;
 

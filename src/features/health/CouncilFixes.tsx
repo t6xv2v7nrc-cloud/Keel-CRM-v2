@@ -11,7 +11,7 @@ import type { ContactGap } from '../../lib/councilActivity';
 import type { HealthCheck, HealthItem } from '../../lib/dataHealth';
 import { isEmail } from '../../lib/email';
 import { shortDate } from '../../lib/format';
-import { Line, Quiet } from './pieces';
+import { Do, Line, Quiet } from './pieces';
 import { box, small, useSaid } from './styles';
 
 const link = 'text-[13px] font-medium text-[var(--action)] underline-offset-2 hover:underline';
@@ -29,7 +29,7 @@ export function MailboxFix({ council, gap }: { council: string; gap: ContactGap 
   return (
     <Line onSubmit={go}>
       <input type="email" value={v} onChange={(e) => setV(e.target.value)} placeholder="Their lettings mailbox" aria-label={`Lettings mailbox at ${council}`} autoCapitalize="none" spellCheck={false} className={`${box} flex-1 basis-[200px]`} />
-      <Button type="submit" variant="primary" className={small} busy={save.isPending || add.isPending} disabled={!isEmail(email)}>Add the mailbox</Button>
+      <Do type="submit" busy={save.isPending || add.isPending} disabled={!isEmail(email)}>Add the mailbox</Do>
       {gap?.box && email === gap.box.address && <Quiet>You have written to it before.</Quiet>}
       <Link to={listOf(council)} className={link}>{gap?.why === 'not_allowed' ? 'See who is listed' : 'Add an officer instead'}</Link>
     </Line>
@@ -44,7 +44,7 @@ export function BouncedFix({ o }: { o: OfficerRecord }) {
   return (
     <Line onSubmit={() => save.mutate({ before: o, patch: { email, status: 'active', bounce_count: 0 } }, said(`${o.name ?? email}: new address saved`))}>
       <input type="email" value={v} onChange={(e) => setV(e.target.value)} placeholder="Their right email" aria-label={`Right email for ${o.name ?? 'this officer'}`} autoCapitalize="none" spellCheck={false} className={`${box} flex-1 basis-[200px]`} />
-      <Button type="submit" variant="primary" className={small} busy={save.isPending} disabled={!isEmail(email) || email === o.email?.trim().toLowerCase()}>Save the address</Button>
+      <Do type="submit" busy={save.isPending} disabled={!isEmail(email) || email === o.email?.trim().toLowerCase()}>Save the address</Do>
       <Button type="button" className={small} busy={status.isPending} onClick={() => status.mutate({ officer: o, status: 'left' }, said(`${o.name ?? 'They'}: marked as left`))}>They have left</Button>
     </Line>
   );
@@ -61,7 +61,7 @@ export function TookOverFix({ o, item, check }: { o: OfficerRecord; item: Health
     <Line onSubmit={go}>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Who took over" aria-label="Name of who took over" className={`${box} flex-1 basis-[150px]`} />
       <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Their email" aria-label="Email of who took over" autoCapitalize="none" spellCheck={false} className={`${box} flex-1 basis-[180px]`} />
-      <Button type="submit" variant="primary" className={small} busy={save.isPending || right.isPending} disabled={!isEmail(to)}>Add them</Button>
+      <Do type="submit" busy={save.isPending || right.isPending} disabled={!isEmail(to)}>Add them</Do>
     </Line>
   );
 }
@@ -103,7 +103,7 @@ export function CouncilNameFix({ item, officers }: { item: HealthItem; officers:
     <div className="flex flex-col gap-2">
       <Line onSubmit={() => save.mutate({ officers: change, to }, said(`Written as ${to} on ${change.length === 1 ? '1 officer' : `${change.length} officers`}`))}>
         <select value={to} onChange={(e) => setTo(e.target.value)} aria-label={`How to write ${item.name}`} className={`${box} w-full sm:w-[300px]`}>{ways.map((w) => <option key={w} value={w}>{w}</option>)}</select>
-        <Button type="submit" variant="primary" className={small} busy={save.isPending} disabled={!change.length}>Write it this way</Button>
+        <Do type="submit" busy={save.isPending} disabled={!change.length}>Write it this way</Do>
       </Line>
       <Quiet>{change.length ? `Changes ${change.map((o) => o.name?.trim() || o.email?.trim() || 'one with no name').join(', ')}.` : 'Everyone has it written this way.'}</Quiet>
     </div>
