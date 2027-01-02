@@ -199,22 +199,20 @@ export interface PipelineFilters {
   councilReg: YesNoAny;
   urgency: 'any' | 'urgent' | 'homeless_tonight' | 'at_risk_56' | 'temp_accommodation' | 'overcrowding';
   benefits: BenefitKey[]; // must have all of these
-  calls: 'any' | 'due' | 'never' | 'scheduled'; // applied by the Pipeline, which has the call log
+  calls: 'any' | 'due' | 'never' | 'scheduled'; // their next step; applied by the Pipeline, which knows who was ever contacted
   owner: string; // 'any' | 'me' | 'none' | a team member's id; applied by the Pipeline, which knows who is signed in
   progress: 'any' | 'stuck' | 'cold' | 'viewing' | 'offer' | 'nothing'; // applied by the Pipeline, which has the deals
   officer: 'any' | 'yes' | 'no'; // has a housing officer (case worker)
   council: string; // 'any', 'none', or a borough
-  starred: boolean; // only the clients this person starred; applied by the Pipeline, which knows who is signed in
   age: 'any' | 'missing'; // missing: single (or not known) with no date of birth and no age band recorded
   lost: 'any' | LostGroup; // under Lost: why; applied by the Pipeline, which has the timeline lines
   ice: 'any' | 'review'; // under On ice: no return date for longer than the review time; applied by the Pipeline
   atStage: 'any' | '7' | '14' | '30' | '60'; // days at this stage, or more
   missing: 'any' | '1'; // answers matching needs are missing; applied by the Pipeline
-  colour: string; // 'any', or a colour this person gave clients (clientColours.ts); applied by the Pipeline, which has their settings
 }
 
 export const DEFAULT_FILTERS: PipelineFilters = {
-  q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', starred: false, age: 'any', lost: 'any', ice: 'any', atStage: 'any', missing: 'any', colour: 'any',
+  q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', age: 'any', lost: 'any', ice: 'any', atStage: 'any', missing: 'any',
 };
 
 /** Is a client in a stage chip's list? The same rule as the chip's figure (clientCounts), so the two always agree. */
@@ -273,13 +271,11 @@ export function filtersFromParams(p: URLSearchParams): PipelineFilters {
     progress: oneOf(p.get('progress'), ['any', 'stuck', 'cold', 'viewing', 'offer', 'nothing'] as const, 'any'),
     officer: oneOf(p.get('officer'), ['any', 'yes', 'no'] as const, 'any'),
     council: p.get('council') || 'any',
-    starred: p.get('starred') === '1',
     age: oneOf(p.get('age'), ['any', 'missing'] as const, 'any'),
     lost: oneOf(p.get('why'), ['any', 'elsewhere', 'quiet', 'cannot', 'changed', 'duplicate', 'other', 'none'] as const, 'any'),
     ice: oneOf(p.get('ice'), ['any', 'review'] as const, 'any'),
     atStage: oneOf(p.get('days'), ['any', '7', '14', '30', '60'] as const, 'any'),
     missing: oneOf(p.get('missing'), ['any', '1'] as const, 'any'),
-    colour: p.get('colour') || 'any',
   };
 }
 
@@ -299,13 +295,11 @@ export function filtersToParams(f: PipelineFilters, base = new URLSearchParams()
   set('progress', f.progress, 'any');
   set('officer', f.officer, 'any');
   set('council', f.council, 'any');
-  set('starred', f.starred ? '1' : '', '');
   set('age', f.age, 'any');
   set('why', f.lost, 'any');
   set('ice', f.ice, 'any');
   set('days', f.atStage, 'any');
   set('missing', f.missing, 'any');
-  set('colour', f.colour, 'any');
   return p;
 }
 
@@ -369,12 +363,6 @@ export function sortApplicants(list: Applicant[], key: SortKey, dir: 1 | -1, las
     }
   };
   return [...list].sort(cmp);
-}
-
-/** Starred clients first, each group keeping the order it had. */
-export function starredFirst(list: Applicant[], starred: ReadonlySet<string>): Applicant[] {
-  if (!starred.size) return list;
-  return [...list.filter((a) => starred.has(a.id)), ...list.filter((a) => !starred.has(a.id))];
 }
 
 // ── When a client reached Keel ──────────────────────────────────────

@@ -2,7 +2,7 @@ import type { Extraction } from '../types/extraction';
 import { readAgeText, readHouseholdText } from './readNotes';
 import { readBeds } from './propertyMatch';
 import { readWishes } from './readWishes';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 import { toE164 } from './format';
 import { enquiryKind, enquirySummary } from './enquiryKind';
 

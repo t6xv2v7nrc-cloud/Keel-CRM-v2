@@ -23,7 +23,7 @@ import { moneyExact, poundsRounded, shortDate } from './format';
 import { credentialLines } from './business';
 import { activeSettings } from './settings';
 import type { AppSettings } from './settings';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 
 // ── The LHA a home is judged against ───────────────────────────────
 

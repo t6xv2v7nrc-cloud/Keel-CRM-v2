@@ -5,9 +5,9 @@ import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useIsFetching, useQuery } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
-import { useApplicants, useCalls, useClientTriage, useDeals, useOutlookMessages, usePeople, useReceivables, useTasks } from '../../lib/hooks';
+import { useApplicants, useClientTriage, useDeals, useOutlookMessages, usePeople, useReceivables, useTasks } from '../../lib/hooks';
+import { stepsDue } from '../../lib/nextStep';
 import { tasksDueFor } from '../../lib/tasks';
-import { callQueue, lastCallMap } from '../../lib/calls';
 import { noticesFor, unreadOf } from '../../lib/notifications';
 import type { Notice } from '../../lib/notifications';
 import { paidByOthers, seesFinances } from '../../lib/moneyIn';
@@ -37,7 +37,6 @@ function useEverything(): { notices: Notice[]; loaded: boolean } {
   const { deals } = useDeals();
   const { receivables } = useReceivables();
   const { pending } = useOutlookMessages();
-  const { calls } = useCalls();
   const { door } = useAccess();
   const { meId, members } = usePeople();
   const inbox = useQuery({
@@ -53,7 +52,7 @@ function useEverything(): { notices: Notice[]; loaded: boolean } {
     queryFn: async (): Promise<Activity[]> => {
       const since = new Date(Date.now() - 3 * 86_400_000).toISOString();
       const { data, error } = await supabase.from('activities').select('*').eq('kind', 'email').gte('created_at', since).order('created_at', { ascending: false }).limit(30);
-      if (error) return [];
+      if (error) throw error;
       return data as Activity[];
     },
   });
@@ -64,16 +63,18 @@ function useEverything(): { notices: Notice[]; loaded: boolean } {
     queryFn: async (): Promise<{ lines: Activity[]; receivables: Receivable[] }> => {
       const since = new Date(Date.now() - 86_400_000).toISOString();
       const lines = await supabase.from('activities').select('*').eq('kind', 'money').gte('created_at', since).order('created_at', { ascending: false }).limit(100);
-      const theirs = lines.error ? [] : (lines.data as Activity[]).filter((l) => l.actor && l.actor !== meId && l.body.endsWith(' paid'));
+      if (lines.error) throw lines.error;
+      const theirs = (lines.data as Activity[]).filter((l) => l.actor && l.actor !== meId && l.body.endsWith(' paid'));
       if (!theirs.length) return { lines: [], receivables: [] };
       const paid = await supabase.from('receivables').select('*').eq('status', 'paid').in('applicant_id', [...new Set(theirs.map((l) => l.entity_id))]);
-      return { lines: theirs, receivables: paid.error ? [] : (paid.data as Receivable[]).map((r) => ({ ...r, amount: r.amount == null ? null : Number(r.amount) })) };
+      if (paid.error) throw paid.error;
+      return { lines: theirs, receivables: (paid.data as Receivable[]).map((r) => ({ ...r, amount: r.amount == null ? null : Number(r.amount) })) };
     },
   });
   const { partOf } = useKeelParts();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t); }, []);
-  const stepsDue = useMemo(() => callQueue(applicants, lastCallMap(calls)).filter((q) => q.state.kind === 'due').length, [applicants, calls]);
+  const steps = useMemo(() => stepsDue(applicants).length, [applicants]);
   const { rows: triage } = useClientTriage();
   const { tasks } = useTasks();
   const reading = useIsFetching({ predicate: (q) => q.state.data === undefined });
@@ -83,8 +84,8 @@ function useEverything(): { notices: Notice[]; loaded: boolean } {
     ...moneyIn.data, meId, keelPart: (r) => partOf(r).keel, nameOf: (id) => members.find((m) => m.id === id)?.display_name ?? null, now,
   }) : []), [moneySeen, moneyIn.data, meId, partOf, members, now]);
   const notices = useMemo(() => noticesFor({
-    applicants, deals, receivables, inbox: inbox.data ?? [], officerEmails: pending, emails: emails.data ?? [], stepsDue, triage, tasksDue: tasksDueFor(tasks, meId, now), paid, now,
-  }), [applicants, deals, receivables, inbox.data, pending, emails.data, stepsDue, triage, tasks, meId, paid, now]);
+    applicants, deals, receivables, inbox: inbox.data ?? [], officerEmails: pending, emails: emails.data ?? [], stepsDue: steps, triage, tasksDue: tasksDueFor(tasks, meId, now), paid, now,
+  }), [applicants, deals, receivables, inbox.data, pending, emails.data, steps, triage, tasks, meId, paid, now]);
   return { notices, loaded };
 }
 

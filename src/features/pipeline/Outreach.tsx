@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import { useSetOutreach } from '../../lib/hooks';
 import { activeSettings } from '../../lib/settings';
-import { hasOutreach, OUTREACH_STATUSES, OUTREACH_WORDS, outreachOf, readOutreachPaste } from '../../lib/outreach';
+import { OUTREACH_STATUSES, OUTREACH_WORDS, outreachOf, readOutreachPaste } from '../../lib/outreach';
 import { shortDate } from '../../lib/format';
 import type { Applicant, OutreachStatus } from '../../lib/types';
 
@@ -24,7 +24,6 @@ export function OutreachChip({ applicant: a }: { applicant: Applicant }) {
 export function OutreachRow({ applicant: a }: { applicant: Applicant }) {
   const set = useSetOutreach();
   const { toast } = useToast();
-  if (!hasOutreach(a)) return null;
   const rules = activeSettings().outreach;
   const st = outreachOf(a, rules.noReplyDays);
   const first = a.full_name.split(' ')[0];
@@ -73,7 +72,6 @@ export function OutreachPaste({ applicants, onClose }: { applicants: Applicant[]
     }
     return n;
   }, [applicants]);
-  if (!applicants.some(hasOutreach)) return null;
   const sub = [counts.no_reply ? `${counts.no_reply} no reply` : null, counts.not_on_whatsapp ? `${counts.not_on_whatsapp} not on WhatsApp` : null,
     counts.ai_locked ? `${counts.ai_locked} AI locked` : null].filter(Boolean).join(', ') || 'Mark who replied, who did not, and who is not on WhatsApp';
   const names = read.matched.map((id) => applicants.find((a) => a.id === id)?.full_name ?? '').filter(Boolean);

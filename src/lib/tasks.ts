@@ -2,7 +2,7 @@
 // provider, or nothing in particular. A client's own next step stays on the client; Home shows both together. Pure.
 
 import type { Applicant, Property, Provider } from './types';
-import { dayWord, isoDay } from './calls';
+import { dayWord, isoDay } from './days';
 import { shortAddress } from './progress';
 
 export interface Task {

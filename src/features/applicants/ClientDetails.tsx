@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { emailProblem } from '../../lib/email';
-import { Card, CardHeader, EmailProblem, Help, Icon, UpdateNote, useToast } from '../../components/ui';
+import { Card, CardHeader, EmailProblem, Help, Icon, useToast } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import type { HelpTopic } from '../../lib/help';
-import { useKeepEmail, useKeptEmails, usePeople, useProviders, useUpdateTriage } from '../../lib/hooks';
+import { useKeepEmail, useKeptEmails, usePeople, useUpdateTriage } from '../../lib/hooks';
 import { activeSettings } from '../../lib/settings';
 import { computeTier, HOUSEHOLD_LABEL, tierLabel, tierNumbers, tierReason, tierStyle, URGENCY_LABEL, WORK_STATUS_LABEL } from '../../lib/tiering';
 import { benefitCapOf, effectiveTier, householdOf } from '../../lib/search';
@@ -44,10 +44,9 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
   const { toast } = useToast();
   const a = applicant;
   const effective = effectiveTier(a);
-  const { ready: sharingReady } = useProviders(); // the landlord-sharing field arrives with 0010
   const auto = computeTier(a);
   const locked = a.tier_locked === true || (a.tier_locked === undefined && a.tier != null && a.tier !== auto);
-  const canSetTier = people.isOwner || !people.rolesReady || activeSettings().membersCanSetTier;
+  const canSetTier = people.isOwner || activeSettings().membersCanSetTier;
 
   /** Save a change, note it on the timeline, and say if the tier moved. */
   const save = (patch: Partial<Applicant>, note: string) => {
@@ -135,15 +134,11 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
         <NothingShared applicant={a} busy={triage.isPending}
           onChange={(on) => save({ requirements: withSelfContained(a.requirements, on) },
             on ? 'Self-contained only: no rooms, en-suites or shared houses' : 'Shared accommodation is fine again')} />
-        {'benefit_cap' in a ? (
-          <Box label="Postcode area they want" value={a.postcode_area ?? ''} placeholder="e.g. HA1, HA2 or UB" figures onSave={(v) => {
-            const value = v.trim().toUpperCase().replace(/\s*,\s*/g, ', ') || null;
-            if ((a.postcode_area ?? null) === value) return;
-            save({ postcode_area: value }, value ? `Postcode area set to ${value}` : 'Postcode area cleared');
-          }} wide />
-        ) : (
-          <UpdateNote title="Postcode area, age band and benefit cap need a one-off database update." file="0023_matching.sql" />
-        )}
+        <Box label="Postcode area they want" value={a.postcode_area ?? ''} placeholder="e.g. HA1, HA2 or UB" figures onSave={(v) => {
+          const value = v.trim().toUpperCase().replace(/\s*,\s*/g, ', ') || null;
+          if ((a.postcode_area ?? null) === value) return;
+          save({ postcode_area: value }, value ? `Postcode area set to ${value}` : 'Postcode area cleared');
+        }} wide />
         <NotesReader applicant={a} save={save} busy={triage.isPending} />
       </Section>
 
@@ -172,13 +167,11 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           <Box label="Children" value={a.children != null ? String(a.children) : ''} type="number" onSave={number('Children', 'children')} />
           <Box label="Budget pcm" value={a.budget_pcm != null ? String(a.budget_pcm) : ''} type="number" figures prefix="£"
             onSave={number('Budget', 'budget_pcm', (n) => `£${grouped(n)}`)} />
-          {'bedrooms_needed' in a ? (
-            <Row label="Bedrooms needed">
-              <Choice value={a.bedrooms_needed != null ? String(a.bedrooms_needed) : ''}
-                options={[['', beds.asked ? `From their words: ${bedsWords(beds.min).toLowerCase()}` : 'Not known'], ...BEDROOM_CHOICES]}
-                onChange={(v) => save({ bedrooms_needed: v === '' ? null : Number(v) }, v === '' ? 'Bedrooms needed cleared' : `Bedrooms needed set to ${bedsWords(Number(v)).toLowerCase()}`)} />
-            </Row>
-          ) : null}
+          <Row label="Bedrooms needed">
+            <Choice value={a.bedrooms_needed != null ? String(a.bedrooms_needed) : ''}
+              options={[['', beds.asked ? `From their words: ${bedsWords(beds.min).toLowerCase()}` : 'Not known'], ...BEDROOM_CHOICES]}
+              onChange={(v) => save({ bedrooms_needed: v === '' ? null : Number(v) }, v === '' ? 'Bedrooms needed cleared' : `Bedrooms needed set to ${bedsWords(Number(v)).toLowerCase()}`)} />
+          </Row>
           {/* the LHA rate they are paid is worked out, never typed (the old free-text band is no longer used) */}
           <Row label="LHA rate">
             <span className="text-right text-[15px] text-[var(--text)]" title={rate.size.why}>
@@ -186,31 +179,25 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
               {rate.size.value && rate.size.why && <span className="block text-[12px] text-[var(--quiet)]">{rate.size.why}</span>}
             </span>
           </Row>
-          {'age_band' in a && (
-            <Row label="Age band">
-              <Choice value={a.age_band ?? ''} options={[['', a.date_of_birth ? 'From date of birth' : 'Not known'], ...Object.entries(AGE_BAND_WORDS)]}
-                onChange={(v) => save({ age_band: (v || null) as Applicant['age_band'] }, `Age band set to ${v ? AGE_BAND_WORDS[v].toLowerCase() : 'not known'}`)} />
-            </Row>
-          )}
-          {'sar_exempt' in a && (
-            <>
-              <Row label="Shared rate exemption">
-                <Choice value={a.sar_exempt === true ? a.sar_exempt_reason ?? 'other' : a.sar_exempt === false ? 'no' : ''}
-                  options={[['', 'Not checked'], ['no', 'Not exempt'], ...(Object.entries(SAR_REASON_WORDS) as Array<[string, string]>).map(([k, w]): [string, string] => [k, `Exempt: ${w.toLowerCase()}`])]}
-                  onChange={(v) => save(
-                    v === '' ? { sar_exempt: null, sar_exempt_reason: null } : v === 'no' ? { sar_exempt: false, sar_exempt_reason: null } : { sar_exempt: true, sar_exempt_reason: v as SarReason },
-                    v === '' ? 'Shared rate exemption: not checked' : v === 'no' ? 'Not exempt from the shared rate' : `Exempt from the shared rate: ${SAR_REASON_WORDS[v as SarReason].toLowerCase()}`)} />
-              </Row>
-              {sar && (
-                <Amber>
-                  May be exempt: {sar.why.toLowerCase()}.{' '}
-                  <button type="button" disabled={triage.isPending} className="font-medium underline"
-                    onClick={() => save({ sar_exempt: true, sar_exempt_reason: sar.reason }, `Exempt from the shared rate: ${SAR_REASON_WORDS[sar.reason].toLowerCase()}`)}>
-                    Mark exempt ({SAR_REASON_WORDS[sar.reason].toLowerCase()})
-                  </button>
-                </Amber>
-              )}
-            </>
+          <Row label="Age band">
+            <Choice value={a.age_band ?? ''} options={[['', a.date_of_birth ? 'From date of birth' : 'Not known'], ...Object.entries(AGE_BAND_WORDS)]}
+              onChange={(v) => save({ age_band: (v || null) as Applicant['age_band'] }, `Age band set to ${v ? AGE_BAND_WORDS[v].toLowerCase() : 'not known'}`)} />
+          </Row>
+          <Row label="Shared rate exemption">
+            <Choice value={a.sar_exempt === true ? a.sar_exempt_reason ?? 'other' : a.sar_exempt === false ? 'no' : ''}
+              options={[['', 'Not checked'], ['no', 'Not exempt'], ...(Object.entries(SAR_REASON_WORDS) as Array<[string, string]>).map(([k, w]): [string, string] => [k, `Exempt: ${w.toLowerCase()}`])]}
+              onChange={(v) => save(
+                v === '' ? { sar_exempt: null, sar_exempt_reason: null } : v === 'no' ? { sar_exempt: false, sar_exempt_reason: null } : { sar_exempt: true, sar_exempt_reason: v as SarReason },
+                v === '' ? 'Shared rate exemption: not checked' : v === 'no' ? 'Not exempt from the shared rate' : `Exempt from the shared rate: ${SAR_REASON_WORDS[v as SarReason].toLowerCase()}`)} />
+          </Row>
+          {sar && (
+            <Amber>
+              May be exempt: {sar.why.toLowerCase()}.{' '}
+              <button type="button" disabled={triage.isPending} className="font-medium underline"
+                onClick={() => save({ sar_exempt: true, sar_exempt_reason: sar.reason }, `Exempt from the shared rate: ${SAR_REASON_WORDS[sar.reason].toLowerCase()}`)}>
+                Mark exempt ({SAR_REASON_WORDS[sar.reason].toLowerCase()})
+              </button>
+            </Amber>
           )}
         </Section>
 
@@ -225,19 +212,17 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
             <Choice value={a.work_status ?? ''} options={[['', 'Not known'], ...Object.entries(WORK_STATUS_LABEL)]}
               onChange={(v) => save({ work_status: v || null }, `Work set to ${v ? WORK_STATUS_LABEL[v].toLowerCase() : 'not known'}`)} />
           </Row>
-          {'benefit_cap' in a && (
-            <Row label="Benefit cap">
-              {benefitCapOf(a).why ? (
-                <span className="text-[14px] text-[var(--text)]">Exempt: {benefitCapOf(a).why}</span>
-              ) : (
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Choice value={a.benefit_cap ?? ''} options={[['', 'Not known'], ...Object.entries(CAP_WORDS)]}
-                    onChange={(v) => save({ benefit_cap: (v || null) as Applicant['benefit_cap'] }, `Benefit cap set to ${v ? CAP_WORDS[v].toLowerCase() : 'not known'}`)} />
-                  {a.benefit_cap === 'capped' && cappedRentFor(householdOf(a)) !== null && <span className="text-[13px] text-[var(--quiet)]">Offered homes up to {money(cappedRentFor(householdOf(a))!)}</span>}
-                </span>
-              )}
-            </Row>
-          )}
+          <Row label="Benefit cap">
+            {benefitCapOf(a).why ? (
+              <span className="text-[14px] text-[var(--text)]">Exempt: {benefitCapOf(a).why}</span>
+            ) : (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Choice value={a.benefit_cap ?? ''} options={[['', 'Not known'], ...Object.entries(CAP_WORDS)]}
+                  onChange={(v) => save({ benefit_cap: (v || null) as Applicant['benefit_cap'] }, `Benefit cap set to ${v ? CAP_WORDS[v].toLowerCase() : 'not known'}`)} />
+                {a.benefit_cap === 'capped' && cappedRentFor(householdOf(a)) !== null && <span className="text-[13px] text-[var(--quiet)]">Offered homes up to {money(cappedRentFor(householdOf(a))!)}</span>}
+              </span>
+            )}
+          </Row>
         </Section>
 
         <Section icon="home" title="Housing">
@@ -262,49 +247,38 @@ export function ClientDetails({ applicant }: { applicant: Applicant }) {
           <Row label="Consent to share">
             <YesNo value={a.consent} onChange={(v) => save({ consent: v }, `Consent set to ${yesNoWord(v)}`)} />
           </Row>
-          {sharingReady && (
-            <Row label="OK to share with landlords">
-              <Choice value={a.share_with_landlords ? 'yes' : 'no'} options={[['no', 'Not yet'], ['yes', 'Yes, they agreed']]}
-                onChange={(v) => save({ share_with_landlords: v === 'yes' },
-                  v === 'yes' ? 'Agreed their details can be sent to landlords' : 'No longer OK to send their details to landlords')} />
-            </Row>
-          )}
+          <Row label="OK to share with landlords">
+            <Choice value={a.share_with_landlords ? 'yes' : 'no'} options={[['no', 'Not yet'], ['yes', 'Yes, they agreed']]}
+              onChange={(v) => save({ share_with_landlords: v === 'yes' },
+                v === 'yes' ? 'Agreed their details can be sent to landlords' : 'No longer OK to send their details to landlords')} />
+          </Row>
         </Section>
       </div>
 
       <Section icon="key" title="What the home must be" help="homeNeeds">
-        {'move_by' in a && 'max_top_up' in a && 'anchor' in a && 'female_only' in a ? (
-          <div className="grid grid-cols-1 gap-x-6 md:grid-cols-2">
-            <Box label="Must move by" type="date" value={a.move_by ?? ''} onSave={(v) => {
-              const value = v || null;
-              if ((a.move_by ?? null) === value) return;
-              save({ move_by: value }, value ? `Must move by ${shortDate(value)}` : 'Move-by date cleared');
-            }} />
-            <Box label="Top-up they can pay" value={a.max_top_up != null ? String(a.max_top_up) : ''} type="number" figures prefix="£" placeholder="0"
-              onSave={number('Top-up a month', 'max_top_up', (n) => `£${grouped(n)}`)} />
-            <Box label="Must live near" value={a.anchor ?? ''} placeholder="e.g. mum, they care for her" onSave={text('Must live near', 'anchor')} />
-            <Box label="Its postcode" value={a.anchor_postcode ?? ''} figures placeholder="e.g. HA1 3UJ" onSave={(v) => {
-              const value = v.trim().toUpperCase() || null;
-              if ((a.anchor_postcode ?? null) === value) return;
-              save({ anchor_postcode: value }, value ? `Must live near ${value}` : 'Postcode they must live near cleared');
-            }} />
-            <Box label="Longest journey (minutes)" value={a.max_travel_mins != null ? String(a.max_travel_mins) : ''} type="number" figures placeholder="e.g. 30"
-              onSave={number('Longest journey', 'max_travel_mins', (n) => `${n} minutes`)} />
-            <Row label="Women only">
-              <YesNo value={a.female_only} onChange={(v) => save({ female_only: v }, `Women only set to ${yesNoWord(v)}`)} />
-            </Row>
-            {'wants_outdoor' in a && (
-              <Row label="Garden or balcony">
-                <YesNo value={a.wants_outdoor} onChange={(v) => save({ wants_outdoor: v }, `Garden or balcony set to ${yesNoWord(v)}`)} />
-              </Row>
-            )}
-          </div>
-        ) : (
-          <UpdateNote title="Move-by date, top-up, who they must live near and women only need one-off database updates."
-            file={!('max_top_up' in a) ? '0030_max_top_up.sql' : !('anchor' in a) ? '0033_anchor.sql' : !('female_only' in a) ? '0034_female_only.sql' : '0038_intake_wishes.sql'}>
-            Run each update from 0028 in order.
-          </UpdateNote>
-        )}
+        <div className="grid grid-cols-1 gap-x-6 md:grid-cols-2">
+          <Box label="Must move by" type="date" value={a.move_by ?? ''} onSave={(v) => {
+            const value = v || null;
+            if ((a.move_by ?? null) === value) return;
+            save({ move_by: value }, value ? `Must move by ${shortDate(value)}` : 'Move-by date cleared');
+          }} />
+          <Box label="Top-up they can pay" value={a.max_top_up != null ? String(a.max_top_up) : ''} type="number" figures prefix="£" placeholder="0"
+            onSave={number('Top-up a month', 'max_top_up', (n) => `£${grouped(n)}`)} />
+          <Box label="Must live near" value={a.anchor ?? ''} placeholder="e.g. mum, they care for her" onSave={text('Must live near', 'anchor')} />
+          <Box label="Its postcode" value={a.anchor_postcode ?? ''} figures placeholder="e.g. HA1 3UJ" onSave={(v) => {
+            const value = v.trim().toUpperCase() || null;
+            if ((a.anchor_postcode ?? null) === value) return;
+            save({ anchor_postcode: value }, value ? `Must live near ${value}` : 'Postcode they must live near cleared');
+          }} />
+          <Box label="Longest journey (minutes)" value={a.max_travel_mins != null ? String(a.max_travel_mins) : ''} type="number" figures placeholder="e.g. 30"
+            onSave={number('Longest journey', 'max_travel_mins', (n) => `${n} minutes`)} />
+          <Row label="Women only">
+            <YesNo value={a.female_only} onChange={(v) => save({ female_only: v }, `Women only set to ${yesNoWord(v)}`)} />
+          </Row>
+          <Row label="Garden or balcony">
+            <YesNo value={a.wants_outdoor} onChange={(v) => save({ wants_outdoor: v }, `Garden or balcony set to ${yesNoWord(v)}`)} />
+          </Row>
+        </div>
       </Section>
 
       <Section icon="user" title="Housing officer">

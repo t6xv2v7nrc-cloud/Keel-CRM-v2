@@ -9,7 +9,7 @@ import { fromHousingOfficer } from '../../lib/money';
 import { money, phoneShown, shortDate } from '../../lib/format';
 import { isFresh, isHoused, isIced, isUrgent, receivedWords, stillToHouse } from '../../lib/search';
 import { URGENCY_LABEL } from '../../lib/tiering';
-import { dayWord, todayIso } from '../../lib/calls';
+import { dayWord, todayIso } from '../../lib/days';
 import { nextWords } from '../../lib/nextThing';
 import { stuckDays } from '../../lib/progress';
 import { openCard } from '../../lib/collapse';
@@ -17,8 +17,6 @@ import { clientFold } from '../../lib/clientLayout';
 import { progressLineOf } from '../../lib/progressLine';
 import type { Triage } from '../../lib/triage';
 import type { Activity, Applicant } from '../../lib/types';
-import { ColourMark } from '../pipeline/Colour';
-import { StarButton } from '../pipeline/Star';
 import { StuckChip } from '../progress/Progress';
 import { ProgressBar } from '../triage/ProgressBar';
 import { ReplyFirst } from '../triage/Triage';
@@ -54,7 +52,6 @@ export function ClientHeader({ applicant }: { applicant: Applicant }) {
           <Icon name="chevronDown" size={17} className="-ml-1 rotate-90" />Pipeline
         </button>
       )}
-      after={<span className="flex items-center gap-1"><StarButton applicant={applicant} size={21} /><ColourMark applicant={applicant} /></span>}
       sub={(
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
           <NeedsBadge applicant={applicant} contact={lastContact} />
@@ -84,7 +81,7 @@ export function ClientFirst({ applicant, activities, triage, arrange }: {
   const open = (f: Form) => { setForm(f); setTimeout(() => top.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 40); };
   const edit = () => { openCard(clientFold('details')); setTimeout(() => document.getElementById('details')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); };
   const del = () => {
-    if (!window.confirm(`Delete ${applicant.full_name}? This removes their record, calls and activity. This cannot be undone.`)) return;
+    if (!window.confirm(`Delete ${applicant.full_name}? This removes their record and activity. This cannot be undone.`)) return;
     remove.mutate(applicant.id, {
       onSuccess: () => { toast(`Deleted ${applicant.full_name}`, 'success'); navigate('/pipeline'); },
       onError: (e) => toast(`Delete failed: ${(e as Error).message}`, 'danger'),
@@ -97,7 +94,6 @@ export function ClientFirst({ applicant, activities, triage, arrange }: {
       ...(iced ? [] : [{ key: 'ice', label: 'Put on ice', sub: 'Pause them until a date you pick', icon: 'clock', onPick: () => open('ice') }]),
       { key: 'close', label: 'Reject referral', sub: 'We cannot help, or they went elsewhere', icon: 'x', onPick: () => open('close') },
     ] : []),
-    { key: 'colour', label: 'Give them a colour', sub: 'Only you see it', icon: 'palette', onPick: () => window.dispatchEvent(new CustomEvent('keel:colour', { detail: applicant.id })) },
     { key: 'arrange', label: 'Arrange the cards', icon: 'layers', onPick: () => open('arrange') },
     { key: 'delete', label: remove.isPending ? 'Deleting…' : 'Delete', sub: 'Asks you first', icon: 'trash', danger: true, onPick: del },
   ];
@@ -228,7 +224,7 @@ function AssignFact({ applicant }: { applicant: Applicant }) {
   const people = usePeople();
   const assign = useAssign();
   const { toast } = useToast();
-  if (!people.ready || people.members.length === 0) return null;
+  if (people.members.length === 0) return null;
   const change = (userId: string | null) => {
     const name = people.nameOf(userId);
     assign.mutate({ applicant, userId, name }, {

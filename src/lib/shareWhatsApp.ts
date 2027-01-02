@@ -20,7 +20,7 @@ import { activeSettings } from './settings';
 import type { AppSettings } from './settings';
 import { isUrgent, councilOf } from './search';
 import { money } from './format';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 import { shortAddress } from './progress';
 import { waNumber } from './whatsapp';
 import { placeholder } from './template';

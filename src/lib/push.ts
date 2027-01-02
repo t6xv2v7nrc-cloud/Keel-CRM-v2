@@ -71,7 +71,7 @@ export async function turnOnPush(): Promise<PushState> {
     { endpoint: j.endpoint, p256dh: j.keys?.p256dh ?? '', auth: j.keys?.auth ?? '', device: deviceName() }, { onConflict: 'endpoint' });
   if (error) {
     await sub.unsubscribe().catch(() => {});
-    throw new Error(/push_subscriptions/.test(error.message) ? 'Notifications need a one-off database update: run 0027_push.sql in the Supabase SQL Editor.' : error.message);
+    throw new Error(error.message);
   }
   return { kind: 'on', endpoint: j.endpoint };
 }

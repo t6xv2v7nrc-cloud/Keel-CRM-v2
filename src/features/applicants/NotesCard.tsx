@@ -4,7 +4,7 @@ import { useAddNote, usePeople } from '../../lib/hooks';
 import { CHANNEL_LABEL, CHANNELS, lastContacts, readNote } from '../../lib/contacts';
 import type { Channel } from '../../lib/contacts';
 import { clockTime, shortDay, timeAgo } from '../../lib/format';
-import type { Activity, Applicant, Call } from '../../lib/types';
+import type { Activity, Applicant } from '../../lib/types';
 import { CHANNEL_ICON } from './channelIcon';
 import { useFold } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
@@ -18,7 +18,7 @@ const firstChannel = (): Channel => {
 const SHOWN = 5;
 
 /** Notes on a client: how you last spoke to them and what about, newest first, with who wrote each. */
-export function NotesCard({ applicant, activities, calls }: { applicant: Applicant; activities: Activity[]; calls: Call[] }) {
+export function NotesCard({ applicant, activities }: { applicant: Applicant; activities: Activity[] }) {
   const add = useAddNote();
   const { whoOf } = usePeople();
   const { toast } = useToast();
@@ -28,9 +28,9 @@ export function NotesCard({ applicant, activities, calls }: { applicant: Applica
   const first = applicant.full_name.split(' ')[0];
   const fold = useFold(clientFold('notes'), false);
 
-  // notes and logged calls (properties sent on WhatsApp stay on the timeline, but count as contact)
+  // notes (properties sent on WhatsApp stay on the timeline, but count as contact)
   const notes = useMemo(() => activities.filter((a) => a.kind === 'contact' || a.kind === 'note' || a.kind === 'call'), [activities]);
-  const last = useMemo(() => lastContacts(activities, calls).get(applicant.id) ?? null, [activities, calls, applicant.id]);
+  const last = useMemo(() => lastContacts(activities).get(applicant.id) ?? null, [activities, applicant.id]);
   // their last message with no reply since (red on the Pipeline after a day)
   const waiting = useMemo(() => awaitingReply([applicant], () => last?.at ?? null)[0] ?? null, [applicant, last]);
 

@@ -32,7 +32,7 @@ export interface Applicant {
   housing_situation: string | null;
   consent: boolean | null;
   tier: number | null;
-  // 0005_calls_settings.sql (undefined until that update is run)
+  // 0005_calls_settings.sql
   tier_locked?: boolean;      // tier set by hand; rule changes leave it alone
   next_call_at?: string | null; // YYYY-MM-DD
   // 0006_team.sql
@@ -42,7 +42,7 @@ export interface Applicant {
   stage_changed_at?: string | null; // when the stage last moved
   // 0010_providers_requests.sql
   share_with_landlords?: boolean;   // OK to send their details to landlords and agents
-  // 0017_on_ice.sql (undefined until that update is run)
+  // 0017_on_ice.sql
   iced_at?: string | null;          // put on ice: paused until they are ready
   iced_until?: string | null;       // YYYY-MM-DD they come back by themselves; null until taken off by hand
   iced_reason?: string | null;
@@ -90,7 +90,7 @@ export interface Property {
   source_tag: string | null;
   lha_area?: string | null; // 0008: LHA area (BRMA) chosen by hand
   provider_id?: string | null; // 0010: who supplied it
-  // 0019: what it is, who it suits and its safety papers (undefined until 0019 is run)
+  // 0019: what it is, who it suits and its safety papers
   accommodation_type?: AccommodationType | null;
   bills_included?: string[] | null;
   floor?: number | null;
@@ -137,18 +137,6 @@ export interface Activity {
   body: string;
   inbox_item_id: string | null;
   actor?: string | null; // who did it (0006); empty for website intake
-  created_at: string;
-}
-
-export type CallOutcome = 'answered' | 'no_answer' | 'voicemail' | 'busy' | 'wrong_number';
-
-export interface Call {
-  id: string;
-  applicant_id: string;
-  direction: 'outgoing' | 'incoming';
-  outcome: CallOutcome;
-  notes: string | null;
-  created_by?: string | null; // who logged it (0006)
   created_at: string;
 }
 
@@ -227,7 +215,7 @@ export interface Receivable {
   status: ReceivableStatus;
   paid_on: string | null;
   notes: string | null;
-  // 0013_finances.sql (undefined until that update is run)
+  // 0013_finances.sql
   rent_pcm?: number | null;            // the rent a fee is worked out from
   fee_basis?: FeeBasis | null;         // how the amount was worked out; null means typed in
   fee_rate?: number | null;            // the percentage, or the number of weeks
@@ -255,7 +243,7 @@ export interface Provider {
   fee_terms: string | null;
   notes: string | null;
   active: boolean;
-  /** 0055: their own colour on the map (#RRGGBB), and their office. Missing before it is run. */
+  /** 0055: their own colour on the map (#RRGGBB), and their office */
   colour?: string | null;
   office_address?: string | null;
   office_postcode?: string | null;

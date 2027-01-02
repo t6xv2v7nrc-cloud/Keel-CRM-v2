@@ -5,7 +5,6 @@ import { availabilityOf, daysSinceConfirmed } from '../../lib/recheck';
 import { billsWords } from '../../lib/whatsapp';
 import { criteriaWords } from '../../lib/propertyEdit';
 import { dayWords } from '../../lib/format';
-import { isLocalProperty } from '../../lib/localProperties';
 import { ACCOMMODATION_LABEL, checksFor, floorWords, SUITS_LABEL } from '../../lib/propertyChecks';
 import type { Flag } from '../../lib/propertyChecks';
 import type { Property } from '../../lib/types';
@@ -42,7 +41,6 @@ export function PropertyChecks({ property }: { property: Property }) {
   const overLha = c.flags.some((f) => f.key === 'over_lha');
   // still free? confirmed by the provider in the last 7 days, else it asks (0031)
   const confirm = useConfirmAvailable();
-  const canConfirm = isLocalProperty(property.id) || 'availability_confirmed_at' in property;
   const fresh = availabilityOf(property);
   const days = daysSinceConfirmed(property);
   const confirmIt = () => confirm.mutate(property, {
@@ -63,7 +61,7 @@ export function PropertyChecks({ property }: { property: Property }) {
               {overLha ? 'Ready to send, marked over LHA' : `Ready to send${c.papers.known && c.papers.complete ? `, papers recorded${c.photos ? `, ${c.photos} photos` : ''}` : ''}`}
             </span>
           )}
-          {canConfirm && (
+          {(
             <span className="inline-flex flex-wrap items-center gap-x-2.5">
               {fresh === 'long' ? <span className="keel-late">Late: not confirmed for {days} days</span>
                 : fresh === 'check' ? <span className="keel-due">Not confirmed for {days} days</span>

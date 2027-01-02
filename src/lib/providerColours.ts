@@ -1,6 +1,6 @@
 // A colour for each provider (28 December 2026, his ask: "different providers different colours"), and their offices on the
-// map. The colour is kept with the provider (0055), so it never changes with what is shown; until then, or for one saved
-// without, Keel gives the next one nobody has, in the order the providers were added.
+// map. The colour is kept with the provider (0055), so it never changes with what is shown. For one saved without,
+// Keel gives the next one nobody has, in the order the providers were added.
 //
 //   colourOf      a provider's colour
 //   nextColour    the first colour nobody has, for a new provider

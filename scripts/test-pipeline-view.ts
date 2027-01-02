@@ -1,4 +1,4 @@
-// Buckets or Classic: which way the Pipeline opens. Run: npx tsx scripts/test-pipeline-view.ts
+// Buckets or List (saved as `classic`, its first name): which way the Pipeline opens. Run: npx tsx scripts/test-pipeline-view.ts
 import { bucketsCanShow, viewOf, visitView, withView } from '../src/lib/pipelineView';
 import type { PipelineView } from '../src/lib/pipelineView';
 import { DEFAULT_FILTERS, filtersFromParams } from '../src/lib/search';
@@ -15,9 +15,10 @@ check('Buckets is the standard, and it is each person\'s own', DEFAULT_SETTINGS.
 check('a plain address follows the setting', shows('') === 'buckets' && shows('', 'classic') === 'classic');
 check('a search on its own works in both', shows('q=example') === 'buckets' && shows('q=example', 'classic') === 'classic');
 check('the tools open over either', ['duplicates=1', 'emails=1', 'officers=1', 'outreach=1'].every((x) => shows(x) === 'buckets' && shows(x, 'classic') === 'classic'));
-for (const link of ['stage=lost', 'stage=lost&why=quiet', 'missing=1', 'owner=none', 'calls=due', 'progress=cold', 'progress=stuck', 'urgency=urgent', 'tier=2', 'stage=iced', 'stage=viewing', 'sort=triage', 'starred=1', 'colour=gold', 'progress=iced']) {
+for (const link of ['stage=lost', 'stage=lost&why=quiet', 'missing=1', 'owner=none', 'calls=due', 'progress=cold', 'progress=stuck', 'urgency=urgent', 'tier=2', 'stage=iced', 'stage=viewing', 'sort=triage', 'progress=iced']) {
   check(`a link with ${link} lands on the list`, shows(link) === 'classic', shows(link));
 }
+check('a link to starred or coloured clients, which Keel no longer has, is ignored', ['starred=1', 'colour=gold', 'starred=1&colour=gold'].every((x) => shows(x) === 'buckets' && shows(x, 'classic') === 'classic'));
 check('a link to a bucket opens the buckets, whatever the setting', shows('bucket=cooled', 'classic') === 'buckets');
 check('so does a link to the people behind part of a picture', shows('pick=council:Harrow', 'classic') === 'buckets');
 check('?view= wins', shows('view=classic') === 'classic' && shows('view=buckets&tier=2') === 'buckets' && shows('view=buckets', 'classic') === 'buckets' && shows('view=sideways') === 'buckets');

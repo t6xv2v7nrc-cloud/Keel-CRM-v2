@@ -5,7 +5,7 @@
 
 import type { Deal, Receivable } from './types';
 import type { MonthlyGoal, Target, Targets } from './settings';
-import { isoDay, todayIso } from './calls';
+import { isoDay, todayIso } from './days';
 import { awaitingSignUp } from './money';
 import { money, shortDay } from './format';
 

@@ -34,7 +34,7 @@ export default async (req: Request): Promise<Response> => {
   if (!already.data) {
     const saved = await db.from('team_members').upsert(
       { user_id: user.id, email, access: 'limited', active: true, invited_by: who.id, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-    if (saved.error) return json({ error: 'The team list needs 0050_new_people_see_homes_only.sql: run it in the Supabase SQL Editor' }, 503);
+    if (saved.error) return json({ error: `Keel could not add them to the team: ${saved.error.message}` }, 500);
   }
   return json({ link: `${new URL(req.url).origin}/#join=${token}&kind=${kind}` });
 };

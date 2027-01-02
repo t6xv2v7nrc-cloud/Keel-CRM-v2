@@ -1,7 +1,7 @@
 // Each morning: active clients whose WhatsApp outreach has had no reply for Team settings' "Move to Lost after" days
 // move to Lost, each with a line on their timeline. Who moves is decided by src/lib/outreach.ts (`outreachLostDue`), the
 // same rule the app shows: never a client on ice, with a viewing booked or further, or with a message, note or call since.
-// Off while that setting is 0 (as standard), and quiet until 0043_outreach.sql is run.
+// Off while that setting is 0 (as standard).
 
 process.env.TZ = 'Europe/London';
 
@@ -22,7 +22,7 @@ export default async (): Promise<Response> => {
   if (!(rules.lostAfterDays > 0)) return new Response('Off: Move to Lost after is 0 in Team settings');
 
   const apps = await db.from('applicants').select('*').not('last_outreach_at', 'is', null);
-  if (apps.error) return new Response('Outreach needs 0043_outreach.sql');
+  if (apps.error) return new Response(`Could not read the clients: ${apps.error.message}`);
   const applicants = (apps.data ?? []) as Applicant[];
   if (!applicants.length) return new Response('Nobody messaged yet');
   const oldest = applicants.map((a) => a.last_outreach_at!).sort()[0];

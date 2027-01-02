@@ -18,9 +18,11 @@ against the live data.
 - Claude has the Supabase connection (project "Keel CRM") and applies a migration to the live database only when Ridwan has
   asked for that change, and only after it passes the check above. The file is always kept in the repo too. Until he says,
   do not ask him to run anything.
-- The app may be ahead of the database for a while, so a feature must keep working before its migration has been run: hooks
-  return a `ready` flag (`missingTable()` / `isMissingColumn()` in `src/lib/hooks.ts`), the page shows a note naming the file
-  to run, and `writeDropping` (`src/lib/columns.ts`) tries a write again without a column the database lacks.
+- **The app expects every migration in the repo to be live.** Run a new one on the live database before the code that needs
+  it is merged. (Until January 2027 Keel coped with a database that was behind, and asked on screen for one-off updates.)
+- A read that fails is never an empty list: every query in `src/lib/hooks.ts` throws, and `src/components/LoadProblem.tsx`
+  says over the page what did not load, with Try again (words in `src/lib/loadProblem.ts`). A page waits on `isLoading`,
+  never on "no data yet", so a failed read never waits for ever.
 
 ## What the live database has
 
@@ -49,7 +51,7 @@ Run them in number order. Never run 0047 again without 0050 after it.
 | 0002 | Tiers on clients |
 | 0003 | Filled in old notes, once |
 | 0004 | Properties brought in from a list |
-| 0005 | Calls and settings |
+| 0005 | Calls and settings. The call log left the app in January 2027; the `calls` table stays, and a merge still moves its rows |
 | 0006 | The team |
 | 0007 | The owner (`profiles.role`): only the owner can change team settings |
 | 0008 | LHA area on properties |

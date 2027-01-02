@@ -16,7 +16,7 @@ import { gapsOf } from '../src/lib/prospects';
 import { sendables } from '../src/lib/mailer';
 import { workload } from '../src/lib/workload';
 import { DEFAULT_SETTINGS, setActiveSettings } from '../src/lib/settings';
-import { todayIso } from '../src/lib/calls';
+import { todayIso } from '../src/lib/days';
 import type { Applicant, Deal, Property, Provider, Receivable } from '../src/lib/types';
 import type { OfficerRecord } from '../src/lib/councils';
 import type { Task } from '../src/lib/tasks';

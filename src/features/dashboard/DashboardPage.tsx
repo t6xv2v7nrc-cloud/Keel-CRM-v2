@@ -3,15 +3,16 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Button, Card, CardHeader, CountUp, DoFirst, Donut, Empty, FigureLink, Help, Icon, Legend, MAIN_BUTTON, Meter, PageHeader, PageSkeleton, Ruled, Sparkline, UrgentChip, WORD_LINK,
+  Button, Card, CardHeader, CountUp, DoFirst, Donut, Empty, FigureLink, HeadingOnly, Help, Icon, Legend, MAIN_BUTTON, Meter, PageHeader, PageSkeleton, Ruled, Sparkline, UrgentChip, WORD_LINK,
 } from '../../components/ui';
 import type { IconName } from '../../components/ui';
-import { useApplicants, useCalls, useDeals, useMatchOptions, usePeople, useProperties, useProviders, useReceivables, useRecentActivity } from '../../lib/hooks';
+import { useApplicants, useDeals, useMatchOptions, usePeople, useProperties, useProviders, useReceivables, useRecentActivity } from '../../lib/hooks';
 import { longDay, money, timeAgo } from '../../lib/format';
 import { ghostTotal, potentials, totals as moneyTotals } from '../../lib/money';
 import { effectiveTier, isActive, isUrgent } from '../../lib/search';
 import { matchesForProperty } from '../../lib/matchRules';
-import { addDays, callQueue, isoDay, lastCallMap } from '../../lib/calls';
+import { addDays, isoDay } from '../../lib/days';
+import { stepsDue } from '../../lib/nextStep';
 import { tierColor, tierCount, tierLabel, tierNumbers } from '../../lib/tiering';
 import { clientCounts } from '../../lib/counts';
 import type { StageFilter } from '../../lib/search';
@@ -41,7 +42,8 @@ const FUNNEL: Array<{ stage: StageFilter; label: string }> = [
 export function DashboardPage() {
   const clients = useApplicants();
   const homes = useProperties();
-  if (clients.isPending || homes.isLoading) return <PageSkeleton />;
+  if (clients.isLoading || homes.isLoading) return <PageSkeleton />;
+  if (!clients.data) return <HeadingOnly title="Home" />; // or it would say nothing is waiting
   return <Home />;
 }
 
@@ -54,7 +56,6 @@ function Home() {
   const more = params.get('more') === '1';
   const { data: applicants = [] } = useApplicants();
   const { data: properties = [] } = useProperties();
-  const { calls } = useCalls();
   const { data: recent = [] } = useRecentActivity(10);
 
   const nameOf = useMemo(() => {
@@ -83,12 +84,10 @@ function Home() {
   const newThisWeek = newPerDay.slice(-7).reduce((s, n) => s + n, 0);
 
   // Next steps due today or earlier, set on a client's page or by their progress (a viewing to book, an answer to chase)
-  const last = useMemo(() => lastCallMap(calls), [calls]);
-  const queue = useMemo(() => callQueue(applicants, last), [applicants, last]);
-  const stepsDue = queue.filter((q) => q.state.kind === 'due');
+  const steps = useMemo(() => stepsDue(applicants), [applicants]);
 
   // Finances at a glance
-  const { receivables, ready: moneyReady } = useReceivables();
+  const { receivables, loaded: moneyLoaded, isLoading: moneyLoading } = useReceivables();
   const { deals } = useDeals();
   const { providers } = useProviders();
   const owedNow = moneyTotals(receivables);
@@ -142,7 +141,7 @@ function Home() {
           <WaitingOnUs applicants={applicants} />
           <MachineCard />
           <NeedsPush applicants={applicants} />
-          <ToDoCard steps={stepsDue} />
+          <ToDoCard steps={steps} />
           <ThisWeek applicants={applicants} />
           <AwaitingProviders applicants={applicants} />
         </Ruled>
@@ -154,18 +153,18 @@ function Home() {
           <Link to="/pipeline"><FigureLink value={<CountUp value={active.length} />} label="Active clients" beside={<Sparkline values={newPerDay} />}
             hint={`${newThisWeek} new this week${housed ? `, ${housed} housed` : ''}`} /></Link>
           <Link to="/properties"><FigureLink value={<CountUp value={available.length} />} label="Available properties" hint={`${strongCount} with a strong match`} /></Link>
-          <Link to="/finances"><FigureLink value={moneyReady ? money(owedNow.owed) : '\u00a0'} label="Owed"
-            late={moneyReady && owedNow.overdueCount ? `${money(owedNow.overdue)} late` : undefined}
-            hint={!moneyReady ? 'Finances not set up yet' : owedNow.overdueCount ? undefined : `${owedNow.owedCount} ${owedNow.owedCount === 1 ? 'item' : 'items'}, none late`} /></Link>
-          <Link to="/finances?view=potential"><FigureLink value={moneyReady ? money(ghost.total) : '\u00a0'} label={ALL_IN} hint="Owed, viewings and offers" /></Link>
+          <Link to="/finances"><FigureLink value={moneyLoaded ? money(owedNow.owed) : '\u00a0'} label="Owed"
+            late={moneyLoaded && owedNow.overdueCount ? `${money(owedNow.overdue)} late` : undefined}
+            hint={!moneyLoaded ? (moneyLoading ? undefined : 'Did not load') : owedNow.overdueCount ? undefined : `${owedNow.owedCount} ${owedNow.owedCount === 1 ? 'item' : 'items'}, none late`} /></Link>
+          <Link to="/finances?view=potential"><FigureLink value={moneyLoaded ? money(ghost.total) : '\u00a0'} label={ALL_IN} hint="Owed, viewings and offers" /></Link>
         </div>
 
         {/* what is put away says so when money inside is late */}
         <Ruled className="[grid-area:more]">
           <Card>
             <CardHeader title={more ? 'Less on Home' : 'More on Home'} open={more} onToggle={() => setParams(more ? {} : { more: '1' }, { replace: true })}
-              badge={{ count: moneyReady ? owedNow.overdueCount : 0, late: true, what: owedNow.overdueCount === 1 ? 'payment late' : 'payments late' }}
-              late={moneyReady && owedNow.overdueCount ? `${owedNow.overdueCount} ${owedNow.overdueCount === 1 ? 'payment' : 'payments'} late` : undefined}
+              badge={{ count: moneyLoaded ? owedNow.overdueCount : 0, late: true, what: owedNow.overdueCount === 1 ? 'payment late' : 'payments late' }}
+              late={moneyLoaded && owedNow.overdueCount ? `${owedNow.overdueCount} ${owedNow.overdueCount === 1 ? 'payment' : 'payments'} late` : undefined}
               sub={more ? undefined : 'money, targets, your clients, what is new'} />
           </Card>
         </Ruled>

@@ -111,7 +111,7 @@ providers, or any message that sends a home. What a client is paid is in [lha.md
 
 ## The files in `src/lib`
 
-### `calls.ts`, `propertyMatch.ts`
+### `propertyMatch.ts`
 
 - `readBeds`: "2/3 bed", "1 bed, 2 bed", "preferably a 2 bed".
 - Where they live now and "no studios" are not asks.

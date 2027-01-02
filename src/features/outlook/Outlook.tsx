@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, CardHeader, Icon, useToast, WORD_LINK } from '../../components/ui';
 import {
-  lastOutlookCheck, OUTLOOK_UPDATE, useAddOutlookOfficers, useApplicants, useCouncilMailSync, useFileOutlookMessage, useFindOutlookOfficers, useOfficers, useOutlook,
+  lastOutlookCheck, useAddOutlookOfficers, useApplicants, useCouncilMailSync, useFileOutlookMessage, useFindOutlookOfficers, useOfficers, useOutlook,
   useOutlookMessages, useOutlookState, useOutlookSync, useSendFromOutlook,
 } from '../../lib/hooks';
 import type { OutlookCheck, OutlookMessageRow } from '../../lib/hooks';
@@ -189,7 +189,7 @@ function AutoSyncRunner() {
 export function OutlookInbox() {
   const { configured, account } = useOutlook();
   const sync = useOutlookSync();
-  const { pending, ready } = useOutlookMessages();
+  const { pending } = useOutlookMessages();
   const { toast } = useToast();
   const check = useMemo(() => lastOutlookCheck(account?.email), [account?.email, sync.isSuccess, sync.isError]); // eslint-disable-line react-hooks/exhaustive-deps
   // connecting it is asked for in one place, not on every page: nothing here until it is, or emails are waiting
@@ -197,16 +197,14 @@ export function OutlookInbox() {
   return (
     <Card fold="bin.outlook">
       <CardHeader title="Officer emails from Outlook" help="outlook" badge={{ count: pending.length, what: 'emails waiting' }} sub={pending.length ? 'Waiting to be filed' : account ? 'Nothing waiting' : 'Not connected'}>
-        {account && ready && (
+        {account && (
           <Button busy={sync.isPending} className={small} disabled={!sync.ready || sync.isPending} onClick={() => sync.mutate(undefined, { onError: (e) => toast((e as Error).message, 'danger') })}>
             {sync.isPending ? 'Checking…' : 'Check Outlook now'}
           </Button>
         )}
       </CardHeader>
       <div className="flex flex-col gap-3 pb-4">
-        {!ready ? (
-          <p className="keel-note m-0 text-[13px]">{OUTLOOK_UPDATE}</p>
-        ) : !account ? (
+        {!account ? (
           <p className="m-0 text-[14px] text-[var(--quiet)]">Connect your Outlook in <Link to="/settings" className="text-[var(--action)] hover:underline">Settings, My settings</Link> and officers' emails come in by themselves: replies about a client go on their timeline, nominations come here to the Bin.</p>
         ) : (
           <p className="m-0 text-[13px] text-[var(--quiet)]">{checkWords(check)}. Replies about a client go on their timeline and nominations come to the Bin by themselves; the rest wait here.</p>

@@ -21,7 +21,7 @@ export const ROUTE_WORDS: Record<PlacementRoute, string> = { procurement: 'Procu
 export const FEE_TYPE_WORDS: Record<FeeType, string> = { week_rent: "A week's rent", incentive: 'Council incentive', mixed: 'Both' };
 export const INVOICER_WORDS: Record<Invoicer, string> = { keel: 'Keel', partner: 'The partner' };
 
-/** A row of placements (0001, with the 0021 columns undefined until it is run). */
+/** A row of placements (0001 and 0021). */
 export interface Placement {
   id: string;
   applicant_id: string;

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, CardHeader, Help, Icon, UpdateNote, useToast } from '../../components/ui';
+import { Button, Card, CardHeader, Help, Icon, useToast } from '../../components/ui';
 import {
   useAddDeals, useDeals, useMoveDeal, usePeople, useProperties, useRemoveDeal, useSetNextStep, useSettings, useTickMoveInCheck,
 } from '../../lib/hooks';
-import { addDays, dayLabel, dayWord, todayIso } from '../../lib/calls';
+import { addDays, dayLabel, dayWord, todayIso } from '../../lib/days';
 import { timeAgo, shortDate } from '../../lib/format';
 import { momentOf } from '../../lib/moments';
 import { matchesForApplicant } from '../../lib/matchRules';
@@ -104,7 +104,7 @@ const tomorrowAt11 = () => `${addDays(1)}T11:00`;
 
 /** Where the client is: their stage, each property they are going for and how far it has got. */
 export function ProgressCard({ applicant }: { applicant: Applicant }) {
-  const { deals: all, ready, outcomes } = useDeals();
+  const { deals: all, loaded } = useDeals();
   const fold = useFold(clientFold('progress'), false);
   const [adding, setAdding] = useState(false);
   const [showGone, setShowGone] = useState(false);
@@ -112,14 +112,14 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
   const order = (d: Deal) => DEAL_STEPS.findIndex((s) => s.key === d.status);
   const live = mine.filter((d) => d.status !== 'fell_through').sort((a, b) => order(b) - order(a) || b.updated_at.localeCompare(a.updated_at));
   const gone = mine.filter((d) => d.status === 'fell_through');
-  const stuck = ready ? stuckDays(applicant, all) : null;
+  const stuck = loaded ? stuckDays(applicant, all) : null;
   const { data: properties = [] } = useProperties();
   const byId = useMemo(() => new Map(properties.map((p) => [p.id, p])), [properties]);
   const propertyOf = (d: Deal) => (d.property_id ? byId.get(d.property_id) : properties.find((p) => p.address_line === d.address)) ?? null;
 
   const inPlay = live.filter(isLive);
-  // what is owed here: the first reply to their officer, viewings to record, outcomes to send back (before 0022, recording only)
-  const owedHere = useMemo(() => responsesDue([applicant], all).filter((i) => outcomes || i.kind === 'record'), [applicant, all, outcomes]);
+  // what is owed here: the first reply to their officer, viewings to record, outcomes to send back
+  const owedHere = useMemo(() => responsesDue([applicant], all), [applicant, all]);
   const owedLate = owedHere.some((i) => i.overdue);
   // folded away, the header still says where things stand: "going for 1 · West Green Road: Viewing today, 4pm"
   const summary = [
@@ -133,7 +133,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
       <CardHeader title="Progress" sub={summary} help="progress" open={fold.open} onToggle={fold.toggle}
         badge={{ count: owedHere.length + (stuck !== null ? 1 : 0), late: owedLate, what: owedLate ? 'to do, one late' : 'to do' }}>
         {stuck !== null && <StuckChip days={stuck} />}
-        {ready && (
+        {loaded && (
           <Button className="min-h-0 px-3 py-1.5 text-[13px]" onClick={() => setAdding((v) => !v)}>
             <Icon name="plus" size={14} />{adding ? 'Cancel' : 'Add a property'}
           </Button>
@@ -151,10 +151,6 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
 
         <OfficerReply applicant={applicant} />
 
-        {!ready && (
-          <UpdateNote title="Tracking each property needs a one-off database update." file="0009_progress.sql" />
-        )}
-
         {stuck !== null && (
           <p className="keel-note m-0 text-[13px]">
             Nothing has moved for {stuck} days at {STAGE_NAME[applicant.stage]}.
@@ -164,7 +160,7 @@ export function ProgressCard({ applicant }: { applicant: Applicant }) {
 
         {adding && <AddDeal applicant={applicant} tracked={mine} onDone={() => setAdding(false)} />}
 
-        {ready && live.length === 0 && !adding && (
+        {loaded && live.length === 0 && !adding && (
           <p className="m-0 text-[13px] text-[var(--quiet)]">
             They are not going for any home yet. Sending one on WhatsApp puts it here, or use Add a property to line one up without sending it.
           </p>
@@ -342,7 +338,6 @@ function MoveInChecklist({ deal }: { deal: Deal }) {
   const { done, total } = checklistProgress(deal, items);
   const [open, setOpen] = useState(deal.status === 'accepted' && done < total);
   if (total === 0) return null;
-  const ready = deal.checklist !== undefined;
   const complete = done === total;
 
   return (
@@ -359,12 +354,11 @@ function MoveInChecklist({ deal }: { deal: Deal }) {
       </div>
       {open && (
         <div className="mt-1.5 flex flex-col gap-1 pl-[22px]">
-          {!ready && <UpdateNote title="Ticking these off needs a one-off database update." file="0015_move_in_checklist.sql" />}
           {items.map((item) => {
             const on = deal.checklist?.[item];
             return (
               <label key={item} className="flex items-start gap-2 py-1">
-                <input type="checkbox" checked={!!on} disabled={!ready}
+                <input type="checkbox" checked={!!on}
                   onChange={(e) => tick.mutate({ deal, item, done: e.target.checked }, { onError: (err) => toast((err as Error).message, 'danger') })}
                   className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--action)]" />
                 <span className={`min-w-0 flex-1 ${on ? 'text-[var(--quiet)]' : 'text-[var(--text)]'}`}>{item}</span>
@@ -439,7 +433,6 @@ const STEP_IDEAS = ['Call', 'Chase documents', 'Send more properties', 'Book a v
 
 /** What to do next for a client, and when. It shows in Next steps due on Home on the day. */
 export function NextStepRow({ applicant }: { applicant: Applicant }) {
-  const { ready } = useDeals();
   const setStep = useSetNextStep();
   const { toast } = useToast();
   const [text, setText] = useState(applicant.next_step ?? '');
@@ -456,14 +449,10 @@ export function NextStepRow({ applicant }: { applicant: Applicant }) {
       <Icon name="calendar" size={18} className={overdue ? 'text-[var(--late)]' : 'text-[var(--quiet)]'} />
       <div className="flex min-w-[220px] flex-1 flex-wrap items-center gap-2 text-[15px] text-[var(--text)]">
         <span className="whitespace-nowrap">Next step</span>
-        {ready ? (
-          <>
-            <input value={text} onChange={(e) => setText(e.target.value)} onBlur={saveText} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-              list="keel-step-ideas" placeholder="Call" aria-label="Next step"
-              className="h-8 min-w-[160px] flex-1 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
-            <datalist id="keel-step-ideas">{STEP_IDEAS.map((s) => <option key={s} value={s} />)}</datalist>
-          </>
-        ) : null}
+        <input value={text} onChange={(e) => setText(e.target.value)} onBlur={saveText} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+          list="keel-step-ideas" placeholder="Call" aria-label="Next step"
+          className="h-8 min-w-[160px] flex-1 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
+        <datalist id="keel-step-ideas">{STEP_IDEAS.map((s) => <option key={s} value={s} />)}</datalist>
         <strong className="whitespace-nowrap">{date ? dayLabel(date) : 'Not set'}</strong>
         {overdue && <span className="keel-late">Late</span>}
         <Help topic="nextCall" />

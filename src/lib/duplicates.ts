@@ -127,7 +127,4 @@ export function pairsOf(ids: string[]): string[] {
 export function rememberedHere(): Set<string> {
   try { return new Set((JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]).flatMap((g) => pairsOf(g.split('|')))); } catch { return new Set(); }
 }
-export function rememberHere(ids: string[]) {
-  try { localStorage.setItem(KEY, JSON.stringify([...(JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]), [...ids].sort().join('|')])); } catch { /* private window: it simply shows again */ }
-}
 export function forgetHere() { try { localStorage.removeItem(KEY); } catch { /* nothing kept */ } }

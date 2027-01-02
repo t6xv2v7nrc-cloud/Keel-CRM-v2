@@ -11,7 +11,7 @@ import { applyFilters, DEFAULT_FILTERS, filtersFromParams, filtersToParams, miss
 import { ageUnanswered, prepared } from '../src/features/bin/defaults';
 import { DEFAULT_SETTINGS, setActiveSettings } from '../src/lib/settings';
 import type { Applicant } from '../src/lib/types';
-import { todayIso } from '../src/lib/calls';
+import { todayIso } from '../src/lib/days';
 
 let failed = 0;
 const check = (label: string, ok: boolean, detail = '') => {

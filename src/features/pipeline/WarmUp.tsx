@@ -20,7 +20,7 @@ import type { useTriageInputs } from '../triage/useTriage';
 import { ASK_SUBJECT } from '../../lib/askInfo';
 import { BUCKET_LABEL } from '../../lib/buckets';
 import type { Placed } from '../../lib/buckets';
-import { todayIso } from '../../lib/calls';
+import { todayIso } from '../../lib/days';
 import { copyText } from '../../lib/clipboard';
 import { CHANNELS } from '../../lib/contacts';
 import type { Channel } from '../../lib/contacts';
@@ -32,7 +32,7 @@ import { shortAddress, wasSent } from '../../lib/progress';
 import { councilOf, effectiveTier } from '../../lib/search';
 import { activeSettings } from '../../lib/settings';
 import { tierLabel } from '../../lib/tiering';
-import type { Applicant, Call, Property } from '../../lib/types';
+import type { Applicant, Property } from '../../lib/types';
 import { caseworkAddress, mailtoLink } from '../../lib/viewings';
 import { closeCheck, DRAFTS, officerQuietEmail, officerTold, STANDINGS, stockFor, sureAbout, tryNote, tryWhat, warmUp, warmUpText } from '../../lib/warmUp';
 import type { DraftKind, Line, Stock, WarmStep, WarmUp as Warm } from '../../lib/warmUp';
@@ -46,7 +46,7 @@ export interface WarmUpProps {
   onBack: () => void;
   find: (id: string) => Applicant | undefined;
   placedOf: (id: string) => Placed | undefined;
-  lines: { rows: Line[]; calls: Call[]; isLoading: boolean };
+  lines: { rows: Line[]; isLoading: boolean };
   tx: ReturnType<typeof useTriageInputs>;
 }
 
@@ -93,7 +93,7 @@ function One({ a, placed, lines, tx, next, onNext }: { a: Applicant; placed: Pla
   const deals = useMemo(() => tx.deals.filter((d) => d.applicant_id === a.id), [tx.deals, a.id]);
   // the matching runs for the one person on screen
   const stock = useMemo(() => stockFor<Property>(a, tx.properties, tx.opts), [a, tx.properties, tx.opts]);
-  const w = useMemo(() => warmUp(a, { deals, lines: mine, calls: lines.calls, stock }), [a, deals, mine, lines.calls, stock]);
+  const w = useMemo(() => warmUp(a, { deals, lines: mine, stock }), [a, deals, mine, stock]);
   const [kind, setKind] = useState<DraftKind>(w.draft);
   const [sent, setSent] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);

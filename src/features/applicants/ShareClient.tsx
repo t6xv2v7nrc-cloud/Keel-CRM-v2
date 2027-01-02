@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Help, Icon, UpdateNote, useToast } from '../../components/ui';
+import { Button, Help, Icon, useToast } from '../../components/ui';
 import { useLogShare, usePeople, useUpdateTriage } from '../../lib/hooks';
 import { clientShareText } from '../../lib/shareClient';
 import { copyText } from '../../lib/clipboard';
@@ -16,7 +16,6 @@ export function ShareClient({ applicant, onClose }: { applicant: Applicant; onCl
   const { toast } = useToast();
   const [text, setText] = useState(() => clientShareText(applicant, myName));
   const first = applicant.full_name.split(' ')[0];
-  const columnMissing = applicant.share_with_landlords === undefined; // before 0010 the agreement cannot be recorded
   const agreed = applicant.share_with_landlords === true;
   const sent = (how: string) => log.mutate({ applicant, how }, { onSuccess: () => toast(`${first}'s details shared (${how})`, 'success') });
 
@@ -30,9 +29,7 @@ export function ShareClient({ applicant, onClose }: { applicant: Applicant; onCl
         </button>
       </div>
 
-      {columnMissing ? (
-        <UpdateNote title="Recording that a client agreed to share needs a one-off database update." file="0010_providers_requests.sql" />
-      ) : !agreed && (
+      {!agreed && (
         <div className="keel-note flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px]">
           <span className="min-w-0 flex-1 basis-[220px]">{first} has not agreed to their details going to landlords yet. Ask them first.</span>
           <Button busy={triage.isPending} className="min-h-0 px-3 py-1.5 text-[13px]" disabled={triage.isPending}

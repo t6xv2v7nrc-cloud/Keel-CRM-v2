@@ -16,7 +16,7 @@ import { lhaCheck, overLha, rateFor } from './lha';
 import type { LhaCheck } from './lha';
 import { LONDON_BOROUGHS, boroughFromDistrict, canonicalBorough, districtOf } from './london';
 import { money, shortDate } from './format';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 
 export const ACCOMMODATION_LABEL: Record<AccommodationType, string> = {
   self_contained: 'Self-contained', shared_kitchen: 'Shared kitchen', hmo_room: 'HMO room',

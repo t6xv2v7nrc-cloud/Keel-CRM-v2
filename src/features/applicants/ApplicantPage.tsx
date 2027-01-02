@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useNoteViewed } from '../../lib/securityHooks';
 import { Button, Card, CardHeader, Empty, Help, Ruled, WORD_LINK, Icon, PageSkeleton, useToast } from '../../components/ui';
-import { sentKey, useActivities, useApplicant, useApplicants, useCalls, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useSaveSettings, useSentOnWhatsApp, useSettings, useTasks } from '../../lib/hooks';
+import { sentKey, useActivities, useApplicant, useApplicants, useLocated, useMatchOptions, useNotDuplicates, usePeople, useProperties, useProspectContext, useProviders, useSaveSettings, useSentOnWhatsApp, useSettings, useTasks } from '../../lib/hooks';
 import { brief } from '../../lib/propertyMatch';
 import { backupsForApplicant, bestForClient, closeMatches, matchesForApplicant, ruledMatch } from '../../lib/matchRules';
 import { AskChip, FitBadge, GapsNote, IncomeTag, ProspectTag, ProspectWhy, RuleWarnings } from '../properties/MatchBits';
@@ -17,9 +17,9 @@ import { OfficerMatchesLink } from '../properties/ShareLinks';
 import { activeSettings } from '../../lib/settings';
 import { asSentences, timeAgo } from '../../lib/format';
 import { isActive, isIced } from '../../lib/search';
-import { callState, dayWord } from '../../lib/calls';
+import { dayWord } from '../../lib/days';
+import { stepState } from '../../lib/nextStep';
 import type { Activity, Applicant, Property } from '../../lib/types';
-import { CallsNeedUpdate } from '../calls/CallsPage';
 import { ClientDetails } from './ClientDetails';
 import { ClientFacts, ClientFirst, ClientHeader } from './ClientTop';
 import { ProfileCard } from './ProfileCard';
@@ -47,9 +47,10 @@ import { useTriage } from '../triage/useTriage';
 
 export function ApplicantPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: applicant, isLoading } = useApplicant(id);
+  const { data: applicant, isLoading, isError } = useApplicant(id);
   useNoteViewed(applicant?.id); // who opened whose record, for the activity log in Settings
   if (isLoading) return <PageSkeleton />;
+  if (isError && !applicant) return null; // it did not load, and Keel says so above the page (LoadProblem)
   if (!applicant) return <div className="grid min-h-[50vh] place-items-center text-[var(--quiet)]">Client not found.</div>;
   return <ClientPage key={applicant.id} applicant={applicant} />;
 }
@@ -58,7 +59,6 @@ function ClientPage({ applicant }: { applicant: Applicant }) {
   const { id } = applicant;
   const triage = useTriage(applicant);
   const { data: activities = [] } = useActivities('applicant', id);
-  const { calls, ready: callsReady } = useCalls();
   const { settings } = useSettings();
   const save = useSaveSettings();
   const { toast } = useToast();
@@ -72,7 +72,6 @@ function ClientPage({ applicant }: { applicant: Applicant }) {
     setTimeout(() => document.getElementById(`card-${key}`)?.scrollIntoView({ block: 'start' }), 80);
   }, [hash]);
 
-  const mine = calls.filter((c) => c.applicant_id === applicant.id);
   const cards = order ?? cardOrder(settings.clientPageOrder);
   const arrange = (next: ClientCard[]) => {
     setOrder(next);
@@ -83,12 +82,12 @@ function ClientPage({ applicant }: { applicant: Applicant }) {
 
   const card: Record<ClientCard, ReactNode> = {
     profile: <ProfileCard applicant={applicant} />,
-    notes: <NotesCard applicant={applicant} activities={activities} calls={mine} />,
+    notes: <NotesCard applicant={applicant} activities={activities} />,
     progress: <ProgressCard applicant={applicant} />,
     finances: <MoneyCard applicant={applicant} />,
     suitable: <SuitablePropertiesCard applicant={applicant} />,
     details: <ClientDetails applicant={applicant} />,
-    nextstep: <NextStepCard applicant={applicant} ready={callsReady} />,
+    nextstep: <NextStepCard applicant={applicant} />,
     timeline: <TimelineCard activities={activities} />,
   };
 
@@ -210,8 +209,8 @@ function LongText({ text, max = 220 }: { text: string; max?: number }) {
 
 function DuplicateNote({ applicant }: { applicant: Applicant }) {
   const { data: all = [] } = useApplicants();
-  const { pairs, ready } = useNotDuplicates();
-  const group = useMemo(() => (ready ? duplicateGroups(all, pairs).find((g) => g.clients.some((c) => c.id === applicant.id)) : undefined), [all, applicant.id, pairs, ready]);
+  const { pairs, loaded } = useNotDuplicates();
+  const group = useMemo(() => (loaded ? duplicateGroups(all, pairs).find((g) => g.clients.some((c) => c.id === applicant.id)) : undefined), [all, applicant.id, pairs, loaded]);
   if (!group) return null;
   const others = group.clients.filter((c) => c.id !== applicant.id);
   return (
@@ -229,12 +228,12 @@ function DuplicateNote({ applicant }: { applicant: Applicant }) {
   );
 }
 
-// ── Next step, and calls kept quietly underneath ───────────────────
+// ── Next step and tasks ────────────────────────────────────────────
 
-function NextStepCard({ applicant, ready }: { applicant: Applicant; ready: boolean }) {
+function NextStepCard({ applicant }: { applicant: Applicant }) {
   const fold = useFold(clientFold('nextstep'), false);
   const next = applicant.next_call_at;
-  const state = callState(applicant, undefined); // due today or before (never while on ice)
+  const state = stepState(applicant); // due today or before (never while on ice)
   const due = state.kind === 'due' ? state : null;
   const { tasks } = useTasks();
   const theirs = tasks.filter((t) => t.applicant_id === applicant.id && !t.done_at);
@@ -248,8 +247,7 @@ function NextStepCard({ applicant, ready }: { applicant: Applicant; ready: boole
         badge={{ count: n, late, what: late ? 'due, some of it late' : 'due today' }} />
       {fold.open && (
         <div className="flex flex-col gap-4 p-4 sm:p-5">
-          {!ready && <CallsNeedUpdate />}
-          {ready && <NextStepRow key={`${applicant.next_step ?? ''}|${applicant.next_call_at ?? ''}`} applicant={applicant} />}
+          <NextStepRow key={`${applicant.next_step ?? ''}|${applicant.next_call_at ?? ''}`} applicant={applicant} />
           <TasksFor about={{ applicant_id: applicant.id }} />
         </div>
       )}

@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { gapsOf } from '../../lib/prospects';
-import { useApplicants, useCalls, useContactLines, useDeals, useKeptEmails, useLastContacts, useLostLines, useMerges, useNotDuplicates, useOfficers, usePatchMySettings, usePeople, useSettings } from '../../lib/hooks';
-import { Button, Card, CountBadge, Help, Icon, Menu, PageHeader, PageSkeleton, PenRing, Ruled, Tabs, useLandOn, WORD_LINK } from '../../components/ui';
+import { useApplicants, useContactLines, useDeals, useKeptEmails, useLastContacts, useLostLines, useMerges, useNotDuplicates, useOfficers, usePatchMySettings, usePeople, useSettings } from '../../lib/hooks';
+import { Button, Card, CountBadge, HeadingOnly, Help, Icon, Menu, PageHeader, PageSkeleton, PenRing, Ruled, Tabs, useLandOn, WORD_LINK } from '../../components/ui';
 import { HousingOfficersBox } from './Officers';
 import { DuplicatesBox } from './Duplicates';
 import { EmailsToFixBox } from './EmailsToFix';
 import { emailsToFix } from '../../lib/emailsToFix';
-import { colourKey, colourName } from '../../lib/clientColours';
 import { AwaitingReply } from './AwaitingReply';
 import { iceToReview, lostCounts, lostReasons, LOST_GROUPS } from '../../lib/stageRules';
 import { OutreachPaste } from './Outreach';
-import { hasOutreach } from '../../lib/outreach';
 import { duplicateGroups } from '../../lib/duplicates';
-import { callState, lastCallMap, todayIso } from '../../lib/calls';
+import { stepState } from '../../lib/nextStep';
 import type { ApplicantStage } from '../../types/extraction';
 import type { Applicant, Deal } from '../../lib/types';
 import { coldDays, DEAL_STEPS, isLive, stuckDays } from '../../lib/progress';
@@ -44,7 +42,7 @@ const PROGRESS_LABEL: Record<PipelineFilters['progress'], string> = {
   any: 'Any', stuck: 'Stuck', cold: 'Gone cold', viewing: 'Viewing booked', offer: 'Offer made or accepted', nothing: 'No properties sent yet',
 };
 
-const CALLS_LABEL: Record<PipelineFilters['calls'], string> = {
+const STEP_LABEL: Record<PipelineFilters['calls'], string> = {
   any: 'Any', due: 'Next step due', never: 'Never contacted', scheduled: 'Next step booked',
 };
 
@@ -73,11 +71,10 @@ function sortToParams(s: { key: SortKey; dir: 1 | -1 }, p: URLSearchParams): URL
  *  search like "UC clients wanting North Finchley" survives refresh and can be
  *  bookmarked. Stage changes from the row dropdown log an activity. */
 export function PipelinePage() {
-  const { data: applicants = [], isLoading } = useApplicants();
-  const { calls } = useCalls();
-  const last = useMemo(() => lastCallMap(calls), [calls]);
-  const contacts = useLastContacts(); // notes, calls and WhatsApp sends
-  const { deals, ready: progressReady } = useDeals();
+  const clients = useApplicants();
+  const { data: applicants = [], isLoading } = clients;
+  const contacts = useLastContacts(); // notes and WhatsApp sends
+  const { deals, loaded: progressLoaded } = useDeals();
   const lines = useContactLines();
   // per client: days stuck (or null), and their furthest live deal
   const progressOf = useMemo(() => {
@@ -87,9 +84,9 @@ export function PipelinePage() {
     return (a: Applicant) => {
       const mine = byClient.get(a.id) ?? [];
       const lead = mine.filter(isLive).sort((x, y) => step(y) - step(x))[0] ?? null;
-      return { stuck: progressReady ? stuckDays(a, mine) : null, lead, any: mine.length > 0 };
+      return { stuck: progressLoaded ? stuckDays(a, mine) : null, lead, any: mine.length > 0 };
     };
-  }, [deals, progressReady]);
+  }, [deals, progressLoaded]);
   const people = usePeople();
   // Triage for everyone still being housed: hottest first, and a Hot or Warm chip on their row
   const tx = useTriageInputs();
@@ -109,9 +106,6 @@ export function PipelinePage() {
   }, [applicants, tx.properties, tx.deals, tx.opts, tx.ctx, tx.myName]); // eslint-disable-line react-hooks/exhaustive-deps
   const { settings, isLoading: settingsLoading } = useSettings();
   const saveMine = usePatchMySettings();
-  // this person's stars: pinned to the top
-  const starred = useMemo(() => new Set(settings.starredClients), [settings.starredClients]);
-
 
   // ── Filters + sort ──
   // React state is the source of truth (so rapid changes never overwrite each
@@ -141,7 +135,7 @@ export function PipelinePage() {
   const keptEmails = useKeptEmails();
   const badEmails = useMemo(() => emailsToFix(applicants, officerList, keptEmails), [applicants, officerList, keptEmails]);
   const notSame = useNotDuplicates();
-  const dupes = useMemo(() => (notSame.ready ? duplicateGroups(applicants, notSame.pairs) : []), [applicants, notSame.pairs, notSame.ready]);
+  const dupes = useMemo(() => (notSame.loaded ? duplicateGroups(applicants, notSame.pairs) : []), [applicants, notSame.pairs, notSame.loaded]);
   const { merges } = useMerges(people.isOwner); // the last 30 days, which the owner can still undo
   const written = useRef(params.toString());
   // the router makes a new setParams each time the address changes: kept here, so that going Back does not write the old one again
@@ -179,7 +173,7 @@ export function PipelinePage() {
 
   const update = (patch: Partial<PipelineFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const clearAll = () => setFilters(DEFAULT_FILTERS);
-  /** Buckets or Classic: kept for this person, and the search stays. Lost, housed and everyone are not in any bucket, so
+  /** Buckets or List: kept for this person, and the search stays. Lost, housed and everyone are not in any bucket, so
    *  going to Buckets from them starts at everyone still being housed. */
   const show = (v: PipelineView) => {
     setVisit(v);
@@ -208,14 +202,7 @@ export function PipelinePage() {
   const everyone = view === 'buckets' && filters.stage === 'active';
   // the search and every filter; `stage: false` leaves the stage out, for the charts about people who came and went
   const narrow = useMemo(() => {
-    const today = todayIso();
-    const byCalls = (a: Applicant) => {
-      if (filters.calls === 'any') return true;
-      const st = callState(a, last.get(a.id));
-      if (filters.calls === 'never') return !contacts.has(a.id);
-      if (filters.calls === 'scheduled') return st.kind === 'scheduled';
-      return st.kind === 'due' || (st.kind === 'first' && st.date <= today);
-    };
+    const byStep = (a: Applicant) => filters.calls === 'any' || (filters.calls === 'never' ? !contacts.has(a.id) : stepState(a).kind === filters.calls);
     const byOwner = (a: Applicant) => filters.owner === 'any' ? true
       : filters.owner === 'none' ? !a.assigned_to
       : a.assigned_to === (filters.owner === 'me' ? people.meId : filters.owner);
@@ -228,7 +215,6 @@ export function PipelinePage() {
       if (filters.progress === 'viewing') return pr.lead?.status === 'viewing';
       return pr.lead?.status === 'offered' || pr.lead?.status === 'accepted';
     };
-    const byStar = (a: Applicant) => !filters.starred || starred.has(a.id);
     const byLost = (a: Applicant) => filters.stage !== 'lost' || filters.lost === 'any' || lostWhy.get(a.id)?.group === filters.lost;
     const byMissing = (a: Applicant) => filters.missing === 'any' || gapsOf(a).length > 0;
     const byIce = (a: Applicant) => filters.stage !== 'iced' || filters.ice === 'any' || iceReview.has(a.id);
@@ -236,25 +222,20 @@ export function PipelinePage() {
     return (stage: boolean) => {
       const list = !stage ? applyFilters(applicants, { ...filters, stage: 'all' }, textOf)
         : everyone ? applyFilters(applicants, { ...filters, stage: 'all' }, textOf).filter(stillToHouse) : applyFilters(applicants, filters, textOf);
-      return list.filter(byCalls).filter(byOwner).filter(byProgress).filter(byStar).filter(byLost).filter(byIce).filter(byMissing);
+      return list.filter(byStep).filter(byOwner).filter(byProgress).filter(byLost).filter(byIce).filter(byMissing);
     };
-  }, [applicants, filters, textOf, last, contacts, people.meId, progressOf, starred, lostWhy, iceReview, everyone, deals]);
-  const scoped = useMemo(() => narrow(true), [narrow]);
-  // this person's colours, a filter of their own
-  const colours = settings.clientColours;
-  const inColour = useMemo(() => (l: Applicant[]) => (filters.colour === 'any' ? l : l.filter((a) => colourKey(colours[a.id]) === filters.colour)), [filters.colour, colours]);
-  const shown = useMemo(() => inColour(scoped), [inColour, scoped]);
+  }, [applicants, filters, textOf, contacts, people.meId, progressOf, lostWhy, iceReview, everyone, deals]);
+  const shown = useMemo(() => narrow(true), [narrow]);
   // everyone still being housed, each in one bucket; worked out once, whatever the search
   const tries = useMemo(() => triesOf(lines.rows), [lines.rows]);
-  const spoken = useMemo(() => realContacts(lines.rows, lines.calls), [lines.rows, lines.calls]);
+  const spoken = useMemo(() => realContacts(lines.rows), [lines.rows]);
   const buckets = useMemo(() => (view === 'buckets' ? bucketsOf(applicants, { deals, contactAt: (id) => spoken.get(id)?.at ?? null, tries, quietDays: settings.quietDays }) : null), [view, applicants, deals, spoken, tries, settings.quietDays]);
   const boat = useAllDone(buckets, applicants, deals);
   const placed = useMemo(() => (buckets ? shown.map((a) => buckets.of.get(a.id)).filter((p): p is Placed => !!p) : []), [buckets, shown]);
   const numbers = useMemo(() => {
-    const who = counting ? inColour(narrow(false)) : [];
+    const who = counting ? narrow(false) : [];
     return { weeks: counting ? inAndOut(who, applicants, deals, lostWhy) : [], warm: warmResults(who, tries, lostWhy) };
-  }, [counting, inColour, narrow, applicants, deals, lostWhy, tries]);
-  const starredCount = applicants.filter((a) => starred.has(a.id)).length;
+  }, [counting, narrow, applicants, deals, lostWhy, tries]);
 
   // the figures on the chips: every client in one group, and they add up to All (lib/counts.ts)
   const counts = useMemo(() => clientCounts(applicants), [applicants]);
@@ -281,8 +262,6 @@ export function PipelinePage() {
   type Pill = { label: string; remove: (f: PipelineFilters) => PipelineFilters };
   const pills: Pill[] = [];
   if (filters.q) pills.push({ label: `Search: ${filters.q}`, remove: (f) => ({ ...f, q: '' }) });
-  if (filters.starred) pills.push({ label: 'Starred only', remove: (f) => ({ ...f, starred: false }) });
-  if (filters.colour !== 'any') pills.push({ label: `Colour: ${colourName(filters.colour, settings.colourNames)}`, remove: (f) => ({ ...f, colour: 'any' }) });
   if (filters.stage !== 'active') pills.push({ label: stageWords(filters.stage), remove: (f) => ({ ...f, stage: 'active' }) });
   if (filters.tier !== 'any') pills.push({ label: tierLabel(Number(filters.tier)), remove: (f) => ({ ...f, tier: 'any' }) });
   if (filters.household !== 'any') pills.push({ label: filters.household === 'unknown' ? 'Client type not set' : HOUSEHOLD_LABEL[filters.household], remove: (f) => ({ ...f, household: 'any' }) });
@@ -293,7 +272,7 @@ export function PipelinePage() {
     label: filters.owner === 'me' ? 'Assigned to me' : filters.owner === 'none' ? 'Not assigned' : `Assigned to ${people.nameOf(filters.owner) ?? 'someone'}`,
     remove: (f) => ({ ...f, owner: 'any' }),
   });
-  if (filters.calls !== 'any') pills.push({ label: CALLS_LABEL[filters.calls], remove: (f) => ({ ...f, calls: 'any' }) });
+  if (filters.calls !== 'any') pills.push({ label: STEP_LABEL[filters.calls], remove: (f) => ({ ...f, calls: 'any' }) });
   if (filters.progress !== 'any') pills.push({ label: PROGRESS_LABEL[filters.progress], remove: (f) => ({ ...f, progress: 'any' }) });
   if (filters.officer !== 'any') pills.push({ label: filters.officer === 'yes' ? 'Has a housing officer' : 'No housing officer', remove: (f) => ({ ...f, officer: 'any' }) });
   if (filters.council !== 'any') pills.push({ label: filters.council === 'none' ? 'Council not given' : `${filters.council} council`, remove: (f) => ({ ...f, council: 'any' }) });
@@ -327,6 +306,7 @@ export function PipelinePage() {
   useLandOn('client-list', params.get('missing') === '1' || params.get('owner') === 'none', !isLoading);
   useLandOn('pipeline-box', box === 'duplicates' || box === 'emails', !isLoading);
   if (isLoading || settingsLoading) return <PageSkeleton />;
+  if (!clients.data) return <HeadingOnly title="Pipeline" />; // did not load, which is not the same as nobody
 
   // who is waiting for a reply, one line until it is opened
   const awaiting = <AwaitingReply applicants={applicants} contacts={contacts} />;
@@ -391,14 +371,14 @@ export function PipelinePage() {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
               <FilterSelect label="Tier" value={filters.tier} onChange={(v) => update({ tier: v as PipelineFilters['tier'] })}
                 options={[['any', 'Any'], ...tierNumbers().map((t): [string, string] => [String(t), tierLabel(t)])]} />
-              {people.ready && people.members.length > 0 && (
+              {people.members.length > 0 && (
                 <FilterSelect label="Assigned" value={filters.owner} onChange={(v) => update({ owner: v })}
                   options={[['any', 'Anyone'], ['me', 'Me'], ['none', 'Not assigned'],
                     ...people.members.filter((m) => m.id !== people.meId).map((m): [string, string] => [m.id, people.nameOf(m.id) ?? 'Someone'])]} />
               )}
               <FilterSelect label="Next step" value={filters.calls} onChange={(v) => update({ calls: v as PipelineFilters['calls'] })}
-                options={Object.entries(CALLS_LABEL) as Array<[string, string]>} />
-              {progressReady && (
+                options={Object.entries(STEP_LABEL) as Array<[string, string]>} />
+              {progressLoaded && (
                 <FilterSelect label="Progress" value={filters.progress} onChange={(v) => update({ progress: v as PipelineFilters['progress'] })}
                   options={Object.entries(PROGRESS_LABEL) as Array<[string, string]>} />
               )}
@@ -473,7 +453,7 @@ export function PipelinePage() {
   return (
     <div className="keel-wide flex flex-col gap-5">
       <PageHeader title="Pipeline" instead={instead} help={view === 'buckets' ? 'buckets' : 'pipeline'} tip={view === 'buckets' ? 'buckets' : 'pipeline'} sub={<>{countWords(counts)} <span className="ml-0.5 inline-flex align-middle"><Help topic="counts" /></span></>}>
-        <Tabs label="See the Pipeline as" value={view} options={[{ key: 'buckets', label: 'Buckets' }, { key: 'classic', label: 'Classic' }]} onPick={show} className="mr-auto sm:mr-3" />
+        <Tabs label="See the Pipeline as" value={view} options={[{ key: 'buckets', label: 'Buckets' }, { key: 'classic', label: 'List' }]} onPick={show} className="mr-auto sm:mr-3" />
         <Menu label="Tools" name="Pipeline" icon="cog" items={[
           { key: 'duplicates', label: 'Duplicates', icon: 'layers', onPick: () => setBox('duplicates'), on: box === 'duplicates',
             badge: { count: dupes.length, what: dupes.length === 1 ? 'person who may be here twice' : 'people who may be here twice' },
@@ -482,7 +462,7 @@ export function PipelinePage() {
             badge: { count: badEmails.length, what: badEmails.length === 1 ? 'address that would not arrive' : 'addresses that would not arrive' },
             sub: badEmails.length ? 'Addresses that would not arrive' : 'All look right' },
           { key: 'officers', label: 'Housing officers', icon: 'users', onPick: () => setBox('officers'), on: box === 'officers', sub: 'Who referred your clients, to copy' },
-          ...(applicants.some(hasOutreach) ? [{ key: 'outreach', label: 'Paste outreach results', icon: 'chat', onPick: () => setBox('outreach'), on: box === 'outreach', sub: 'Mark who replied on WhatsApp' }] : []),
+          { key: 'outreach', label: 'Paste outreach results', icon: 'chat', onPick: () => setBox('outreach'), on: box === 'outreach', sub: 'Mark who replied on WhatsApp' },
         ]} />
       </PageHeader>
 
@@ -496,15 +476,14 @@ export function PipelinePage() {
         <>
           {finder}
           <Ruled>{awaiting}</Ruled>
-        <Classic applicants={applicants} scoped={scoped} shown={shown} terms={terms} filters={filters} update={update} setFilters={setFilters} clearAll={clearAll} pills={pills}
-          scopeCount={scopeCount} scopeLabel={scopeLabel} elsewhere={elsewhere} starred={starred} starredCount={starredCount} sort={sort} setSort={setSort}
-          contacts={contacts} last={last} triaged={triaged} tx={tx} progressOf={progressOf} lostWhy={lostWhy} />
+        <Classic applicants={applicants} shown={shown} terms={terms} update={update} setFilters={setFilters} clearAll={clearAll} pills={pills}
+          scopeCount={scopeCount} scopeLabel={scopeLabel} elsewhere={elsewhere} sort={sort} setSort={setSort}
+          contacts={contacts} triaged={triaged} tx={tx} progressOf={progressOf} lostWhy={lostWhy} />
         </>
       ) : (
         <Buckets boat={boat} awaiting={awaiting} finder={finder} placed={placed} total={scopeCount} totalWords={everyone ? 'still being housed' : scopeLabel} searching={terms.length > 0} open={openBucket} onOpen={(b) => { setBucket(b); setPick(null); }}
           pick={bucket ? null : pick} onPick={(k) => { setPick(k); setBucket(null); }} numbers={numbers} onNumbers={setNumbersOpen} triaged={triaged}
           pills={pills} setFilters={setFilters} clearAll={clearAll} elsewhere={elsewhere} onElsewhere={() => update({ stage: 'all' })}
-          starredCount={filters.starred ? 0 : starredCount} onStarred={() => update({ starred: true })}
           warm={warm} onWarm={(id) => { setWarm(id); setBucket('cooled'); }} warmWith={{ find: (id) => applicants.find((a) => a.id === id), placedOf: (id) => buckets?.of.get(id), lines, tx }} />
       )}
     </div>

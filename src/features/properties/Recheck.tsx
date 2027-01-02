@@ -8,7 +8,7 @@ import type { RecheckGroup } from '../../lib/recheck';
 import { colourOf, NO_PROVIDER } from '../../lib/providerColours';
 import { providerNumber } from '../../lib/requests';
 import { activeSettings } from '../../lib/settings';
-import { addDays } from '../../lib/calls';
+import { addDays } from '../../lib/days';
 import { waLink } from '../../lib/whatsapp';
 import type { Property, Provider } from '../../lib/types';
 import { ProviderDot } from './ProviderTag';
@@ -71,7 +71,7 @@ function SupplierRow({ g, hex, first }: { g: RecheckGroup; hex: string; first: b
         </a>
         <Button className={small} onClick={async () => { const ok = await copyText(text); toast(ok ? 'Message copied' : 'Could not copy', ok ? 'success' : 'danger'); }}>Copy</Button>
         <Button className={small} aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Close' : 'They answered'}</Button>
-        {g.provider && tasks.ready && (asked
+        {g.provider && tasks.loaded && (asked
           ? <span className="text-[13px] text-[var(--quiet)]">Ask again: {dueWord(asked).toLowerCase()}</span>
           : <Button className={small} busy={tasks.save.isPending} disabled={tasks.save.isPending} onClick={askAgain} title="Adds a task to ask them again in 3 days">No answer</Button>)}
       </div>

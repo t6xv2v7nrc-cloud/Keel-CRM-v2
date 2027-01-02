@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { Button, Card, CardHeader, Icon, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
+import { Button, Card, CardHeader, Icon, useToast, WORD_LINK } from '../../components/ui';
 import type { AppSettings } from '../../lib/settings';
-import { areaSource, lhaLooksRounded, lhaSourceWords, lhaVerified, lookupPostcode, monthlyToWeekly, parseDistrict, parseGovLhaCsv, parseLhaCsv, rowsForDatabase } from '../../lib/lha';
+import { areaSource, lhaLooksRounded, lhaSourceWords, lhaVerified, lookupPostcode, monthlyToWeekly, parseDistrict, parseGovLhaCsv, rowsForDatabase } from '../../lib/lha';
 import type { GovLhaFile, LhaTable } from '../../lib/lha';
 import { canonicalBorough } from '../../lib/london';
 import { poundsAsGiven, shortDate } from '../../lib/format';
@@ -37,40 +37,30 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
   const checked = lhaVerified(table);
   const [district, setDistrict] = useState('');
   const [area, setArea] = useState('');
-  const file = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const { data: properties = [] } = useProperties();
   const toCheck = useMemo(() => areasToCheck(properties), [properties, lha.table, lha.postcodes, draft.lhaAreaOverrides]); // eslint-disable-line react-hooks/exhaustive-deps
   const unsure = toCheck.reduce((s, g) => s + g.homes.length, 0);
 
-  // corrections: postcodes in the database once 0018 is in (boroughs stay in Team settings), all in Team settings before
+  // corrections: postcodes in the database, boroughs in Team settings
   const inDb = new Set(lha.postcodes.map((r) => r.postcode_prefix));
   const settingsOnes = Object.entries(draft.lhaAreaOverrides ?? {})
-    .filter(([k]) => !lha.ready || !inDb.has(k))
+    .filter(([k]) => !inDb.has(k))
     .sort(([a], [b]) => a.localeCompare(b));
 
-  const loadOld = async (f: File) => {
-    try {
-      const t = parseLhaCsv(await f.text());
-      set('lhaRates', t);
-      toast(`Loaded ${t.year}: ${Object.keys(t.rates).length} areas. Save team settings to start using them.`, 'success');
-    } catch (e) {
-      toast((e as Error).message, 'danger');
-    }
-  };
   const addOverride = () => {
     const pc = postcodeKey(district);
     if (!area) return;
-    if (pc && lha.ready) {
+    if (pc) {
       setPostcode.mutate({ prefix: pc, brma: area }, {
         onSuccess: () => { toast(`Every ${pc} property now uses ${area}`, 'success'); setDistrict(''); setArea(''); },
         onError: (e) => toast((e as Error).message, 'danger'),
       });
       return;
     }
-    // before 0018, or a borough: kept in Team settings by its proper name
-    const key = pc ?? canonicalBorough(district) ?? district.trim();
+    // a borough: kept in Team settings by its proper name
+    const key = canonicalBorough(district) ?? district.trim();
     if (!key) return;
     set('lhaAreaOverrides', { ...draft.lhaAreaOverrides, [key]: area });
     setDistrict(''); setArea('');
@@ -101,39 +91,19 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
               Most of these rates are whole pounds, so they look rounded
               {table.rates['Outer West London'] ? <> (Outer West London 1 bed is {pounds(table.rates['Outer West London'][1])} here)</> : null}.
               Monthly rates worked out from gov.uk&apos;s weekly ones are to the penny: £230.14 a week is £997.27 a month.
-              {lha.ready && isOwner ? ' Load the gov.uk file with weekly figures below, and check a few against the gov.uk page.' : ''}
+              {isOwner ? ' Load the gov.uk file with weekly figures below, and check a few against the gov.uk page.' : ''}
             </span>
           </p>
         )}
         {!checked && (
           <p className="keel-note m-0 text-[14px]">
-            <span>These figures are not checked against gov.uk, so treat every LHA amount and gap as a guide.{' '}
-              {lha.ready ? 'Load the gov.uk CSV below to replace them.' : 'Once the update below is run, the gov.uk CSV can be loaded with its source.'}</span>
+            <span>These figures are not checked against gov.uk, so treat every LHA amount and gap as a guide. Load the gov.uk CSV below to replace them.</span>
           </p>
         )}
 
-        {!lha.ready && !lha.loading && (
-          <>
-            <UpdateNote title="LHA rates kept with their source need a one-off database update." file="0018_lha_rates.sql">
-              Until then Keel uses the rates above.
-            </UpdateNote>
-            <div className="flex flex-wrap items-center gap-3">
-              <input ref={file} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void loadOld(f); e.target.value = ''; }} />
-              <button type="button" onClick={() => file.current?.click()}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--edge)] px-3.5 text-[15px] font-semibold text-[var(--action)] hover:border-[var(--action)]">
-                <Icon name="plus" size={14} /> Load a CSV without its source
-              </button>
-              {draft.lhaRates && (
-                <button type="button" onClick={() => set('lhaRates', null)} className="text-[14px] text-[var(--action)] hover:underline">
-                  Use the built-in {LHA_YEAR} rates
-                </button>
-              )}
-            </div>
-          </>
-        )}
-        {lha.ready && (isOwner
+        {isOwner
           ? <GovImport />
-          : <p className="m-0 text-[14px] text-[var(--quiet)]">Only the owner can load new rates.</p>)}
+          : <p className="m-0 text-[14px] text-[var(--quiet)]">Only the owner can load new rates.</p>}
 
         {/* Postcode and area lookup */}
         <div className="flex flex-col gap-2">
@@ -156,7 +126,7 @@ export function LhaSettings({ draft, set }: { draft: AppSettings; set: <K extend
           <div className="text-[16px] font-semibold text-[var(--text)]">Area corrections</div>
           <p className="m-0 text-[14px] text-[var(--quiet)]">
             Keel estimates each property's area from its postcode. If you check one on LHA Direct and it is different, correct the whole district (NW11)
-            or sector (NW10 4) here, or one property from its card.{lha.ready ? ' Postcode corrections are saved straight away.' : ''}
+            or sector (NW10 4) here, or one property from its card. Postcode corrections are saved straight away.
           </p>
           {(lha.postcodes.length > 0 || settingsOnes.length > 0) && (
             <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] border-y border-[var(--line)] p-0">

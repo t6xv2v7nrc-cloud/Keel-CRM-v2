@@ -25,31 +25,28 @@ Read this before you change the Pipeline, a client's page, tiers, triage, deals,
   money, best few not sent, next step due).
 - The summary stays in the header and opening one is remembered per device, for every client.
 - Each person arranges the cards' order (Arrange, saved as their own setting).
-- The call log is gone from the client page: notes cover calls.
+- There is no call log: notes cover calls, and the phone links stay.
 - Share (under More) sends their details to a landlord or agent on WhatsApp, by email or copied, only once they
   agreed.
 - It is logged (activity kind "shared"), not counted as contact.
 - Notes: each client page has Notes and contact (how you were in touch, what was said, who, when).
 - The Pipeline shows last contact per client and sorts by Recently contacted.
 
-### Colours and stars
+### Rows
 
-- Colours (December 2026): each person gives their own clients colours of their choosing on the Pipeline (personal,
-  never shared, no migration), names them, and filters by them.
-- A strip down the right of a row says how hot the referral is, or how new (Shade).
-- Stars: each person stars their own clients (personal setting `starredClients`, saved by `useStarClient`, no
-  migration).
-- Starred ones sit at the top of their Pipeline under a Starred label (`starredFirst`), `?starred=1` shows only them,
-  and the star is by the name on the Pipeline row and the client page (features/pipeline/Star.tsx).
+- Initials are plain circles. Stars, client colours and the shaded strips were taken out on 1 January 2027 (only Ridwan uses
+  Keel, and never used them): do not bring them back unasked. Their old settings stay in people's rows, unread (`rowWith`),
+  and `?starred=` and `?colour=` are ignored.
 - Each row and the client page say when the referral was received (`receivedAt`: nominated_at, else created_at;
   `receivedWords`), and the Pipeline sorts by Recently received.
 - Rows carry no delete button (delete is on the client page).
 
-### Calls and contacts
+### Next steps, calls and contacts
 
-- Calls are kept quiet on request: not in the top bar, not on Home, not on the client page (the /calls page still
-  exists but nothing links to it).
-- Log a call as a note. Home shows next steps due instead. Do not make calls prominent again unasked.
+- A client's next step is `next_step` and `next_call_at` (nextStep.ts): due, booked for later, or none. Home counts the ones
+  due and links to `?calls=due`, which shows exactly those.
+- The Calls page and the call log were taken out on 1 January 2027. `/calls` goes to the Pipeline, and a saved start page of
+  Calls opens Home. Log a call as a note. Do not bring them back unasked.
 - Contacts was removed on request.
 - Do not bring it back unasked. Housing officers live on each client (officer_*) and, since Step 3, on the officer
   list (`officers`, the Councils page).
@@ -58,7 +55,7 @@ Read this before you change the Pipeline, a client's page, tiers, triage, deals,
 
 ### Settings, not constants
 
-- Rules that change behaviour (tiers, urgency, premium rent, call follow-ups) live in Settings (`lib/settings.ts`),
+- Rules that change behaviour (tiers, urgency, premium rent, first contact) live in Settings (`lib/settings.ts`),
   not constants.
 - Tiers are data (`tierLogic`: any number of tiers, conditions on client answers).
 - Never assume 3 tiers, use `tierNumbers()`/`tierLabel()`. The database works tiers out too (0029, `keel_tier_for`,
@@ -84,14 +81,14 @@ Read this before you change the Pipeline, a client's page, tiers, triage, deals,
 ### Pipeline (`src/features/pipeline/`)
 
 - `PipelinePage.tsx`: the buckets first, then the search, stages, filters and Tools both views share.
-- `Classic.tsx`, the list as it was.
+- `Classic.tsx`, the list. It is called List on screen; `classic` is still the saved value and what links say (`?view=classic`).
 - Duplicates, Emails to fix, Housing officers and the outreach paste box open from its Tools menu, one at a time.
 - Awaiting reply is one line that opens, under the buckets.
 
 ### The top of a client's page (`src/features/applicants/ClientTop.tsx`)
 
 - The top of a client's page: name, the next thing in its box, one filled button, and More: edit, share, ice, reject,
-  colour, arrange, delete.
+  arrange, delete.
 - Whatever is picked opens in the box, on ice and lost are said there too.
 
 ### Triage (`src/features/triage/`)
@@ -228,15 +225,6 @@ Read this before you change the Pipeline, a client's page, tiers, triage, deals,
 
 - Order of the client page's cards: personal setting `clientPageOrder`, Arrange panel.
 
-### `clientColours.ts`
-
-- December 2026: colours each person gives their own clients (personal settings `clientColours`, `colourNames`:
-  palette key or "#rrggbb"; nine in the palette, red (#e03b3b, Ridwan asked for it, kept apart from the brick delete
-  red) among them), shown as a bar down the Pipeline row and on the initials (tap them: features/pipeline/Colour.tsx,
-  also on the client page), the legend with counts filters `?colour=`.
-- `pipelineShading` how hot (triage) / how new / off, a solid strip down the right (`shadeFor`, `shadeColour`).
-- `scripts/test-colours.ts`.
-
 ### `triage.ts`
 
 - December 2026, "a ticking machine": every client still being housed read by `triageOf`: priority Hot / Warm / Cool /
@@ -285,7 +273,7 @@ Read this before you change the Pipeline, a client's page, tiers, triage, deals,
 
 ### `pipelineView.ts`, `buckets.ts`
 
-- 31 December 2026, his brief: the Pipeline opens as Buckets, with Classic (the list) one tap away.
+- 31 December 2026, his brief: the Pipeline opens as Buckets, with List (Classic until 1 January 2027) one tap away.
 - Personal setting `pipelineView`, ?view=.
 - `bucketsOf`: everyone still being housed in exactly one of six, first match wins (On ice, Do today, Close to a home,
   Cooled off, Missing info, Ready to match), adding up to Active plus On ice (`addsUp`).
@@ -293,7 +281,7 @@ Read this before you change the Pipeline, a client's page, tiers, triage, deals,
   hold anyone up, they are said on the card to check before a viewing.
 - Quiet is `quietOf` (last contact, their last message, last outreach, else received), never `coldDays`.
 - "Quiet for 34 days" and "No reply from us logged, 34 days" are different things, never mix them up.
-- Team setting `quietDays` (30). A link with filters opens Classic for that visit (`visitView`), so old links land on
+- Team setting `quietDays` (30). A link with filters opens List for that visit (`visitView`), so old links land on
   the same list.
 - ?bucket=, ?warm=, ?pick= open a bucket, a client in Warm up, the people behind part of a picture.
 - No kanban, no cream.

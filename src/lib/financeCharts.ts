@@ -5,7 +5,7 @@
 // counts whole, as the figures at the top of Finances do. Pure: no React, no Supabase; scripts/test-finances.ts checks it.
 
 import type { Receivable } from './types';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 import { monthName } from './format';
 import { awaitingSignUp, isOpen, overdueDays } from './money';
 import type { Potential } from './money';

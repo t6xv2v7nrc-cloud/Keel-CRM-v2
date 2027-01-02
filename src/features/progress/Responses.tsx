@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Button, Help, Icon, UpdateNote, useToast } from '../../components/ui';
-import { useDeals, useOfficerReply, useOfficers, useOutcomeSent, usePeople } from '../../lib/hooks';
+import { Button, Help, Icon, useToast } from '../../components/ui';
+import { useOfficerReply, useOfficers, useOutcomeSent, usePeople } from '../../lib/hooks';
 import { clockTime, shortDay } from '../../lib/format';
 import { shortAddress } from '../../lib/progress';
 import {
@@ -46,9 +46,6 @@ export function OfficerReply({ applicant }: { applicant: Applicant }) {
   const [replied, setReplied] = useState(() => (r?.repliedAt ? toLocalInput(r.repliedAt) : ''));
   if (!r) return null;
   if (!r.repliedAt && !r.waiting) return null; // an old nomination with nothing recorded: nothing to chase, and now would be the wrong time
-  if (!('officer_replied_at' in applicant)) {
-    return <UpdateNote title="Keeping track of replies to housing officers needs a one-off database update." file="0022_viewings.sql" />;
-  }
   const officer = officerOf(applicant);
   const hours = activeSettings().responses.replyHours;
   const save = (patch: { officer_replied_at?: string | null; nominated_at?: string | null }, done?: string) =>
@@ -112,11 +109,10 @@ export function OfficerReply({ applicant }: { applicant: Applicant }) {
 export function OutcomeBackRow({ applicant, deal, showAddress = false, compact = false }: { applicant: Applicant; deal: Deal; showAddress?: boolean; compact?: boolean }) {
   const { officers } = useOfficers();
   const { myName } = usePeople();
-  const { outcomes } = useDeals();
   const sent = useOutcomeSent();
   const { toast } = useToast();
   const o = outcomeBack(deal, applicant);
-  if (!o || !outcomes) return null;
+  if (!o) return null;
   const officer = officerOf(applicant);
   const mark = (how: 'email' | 'other') => sent.mutate({ deal, sent: true, how, officer }, {
     onSuccess: () => toast(`Recorded: ${officer} told how ${shortAddress(deal.address)} went`, 'success'),

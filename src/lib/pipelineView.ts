@@ -1,10 +1,10 @@
-// Which way the Pipeline opens (31 December 2026, his brief): Buckets (where everyone is) or Classic (the list), kept per
+// Which way the Pipeline opens (31 December 2026, his brief): Buckets (where everyone is) or List (saved as `classic`), kept per
 // person (`pipelineView`, one of their own settings) and in the address (?view=). Search, the stage and the filters belong
 // to both. Two things decide for a visit, without touching the setting:
 //
 //   a link that asks for a list   ?missing=1, ?owner=none, ?sort=triage and so on, from Home, Data health or a bookmark:
-//                                 Classic, so it lands on the very list it always did (`visitView`)
-//   people no longer being housed Lost, Housed and All are not in any bucket, so Classic shows them (`bucketsCanShow`)
+//                                 List, so it lands on the very list it always did (`visitView`)
+//   people no longer being housed Lost, Housed and All are not in any bucket, so List shows them (`bucketsCanShow`)
 //
 // Pure: scripts/test-pipeline-view.ts.
 

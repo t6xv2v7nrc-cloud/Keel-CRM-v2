@@ -6,6 +6,6 @@ import { useInbox } from '../bin/useInbox';
  *  carries on More. Not the hundreds of missing answers, which would keep More at 99+ for good. 0 until all three are read. */
 export function useKeelWrong(): number {
   const inbox = useInbox(), ticks = useMachineTicks(), lha = useLhaDatabase();
-  if (!inbox.data || !ticks.ready || lha.loading) return 0;
+  if (!inbox.data || !ticks.loaded || lha.loading) return 0;
   return keelFacts({ inbox: inbox.data, lastTick: ticks.last?.ran_at ?? null }).filter((f) => f.wrong).length;
 }

@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Card, CardHeader, Icon, PageHeader, Ruled, Tabs, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
+import { Button, Card, CardHeader, Icon, PageHeader, Ruled, Tabs, useToast, WORD_LINK } from '../../components/ui';
 import { ASSIGN_WORDS } from '../../lib/newClient';
 import type { AssignRule } from '../../lib/newClient';
 import {
-  useApplicants, useBulkShare, usePeople, useProviders, useReceivables, useSaveProfile, useSaveSettings, useSettings,
+  useApplicants, useBulkShare, usePeople, useReceivables, useSaveProfile, useSaveSettings, useSettings,
 } from '../../lib/hooks';
 import { invoiceNumber, missingDetails, nextInvoiceAtLeast } from '../../lib/invoice';
 import type { Applicant, DueFrom, DueRule } from '../../lib/types';
-import { DEFAULT_FEE_CHASE, DEFAULT_INVOICE_MESSAGE, DEFAULT_MOVE_IN_CHECKLIST, DEFAULT_SETTINGS, myPart, teamPart } from '../../lib/settings';
+import { DEFAULT_FEE_CHASE, DEFAULT_INVOICE_MESSAGE, DEFAULT_MOVE_IN_CHECKLIST, DEFAULT_SETTINGS, myPart, START_PAGES, teamPart } from '../../lib/settings';
 import type { AppSettings, InvoiceSettings, Target, Targets } from '../../lib/settings';
 import { URGENCY_LABEL } from '../../lib/tiering';
 import { TierLogicEditor } from './TierLogicEditor';
@@ -39,7 +39,7 @@ const TABS: Array<[Tab, string]> = [['me', 'My settings'], ['team', 'Team settin
 export function SettingsPage() {
   const [params, setParams] = useSearchParams();
   const tab: Tab = (['team', 'providers', 'people', 'security'] as const).find((t) => t === params.get('tab')) ?? 'me';
-  const { settings, ready, isLoading } = useSettings();
+  const { settings, loaded, isLoading } = useSettings();
   const people = usePeople();
   const save = useSaveSettings();
   const saveProfile = useSaveProfile();
@@ -57,7 +57,7 @@ export function SettingsPage() {
   }, [tab, isLoading]);
 
   const set = <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => setDraft((d) => ({ ...d, [k]: v }));
-  const nameDirty = people.ready && name.trim() !== (people.myName ?? '') && name.trim() !== '';
+  const nameDirty = people.loaded && name.trim() !== (people.myName ?? '') && name.trim() !== '';
   const myDirty = !same(myPart(draft), myPart(settings)) || nameDirty;
   const teamDirty = !same(teamPart(draft), teamPart(settings));
 
@@ -77,19 +77,15 @@ export function SettingsPage() {
     <div className="keel-wide keel-narrow flex flex-col gap-6">
       <PageHeader title="Settings" help="teamSettings" tip="settings" sub="Your own preferences, the rules you both work to, and who is on the team." />
 
-      {!ready && (
-        <UpdateNote file="0005_calls_settings.sql" title="Settings cannot be saved yet.">The standard rules apply until then.</UpdateNote>
-      )}
-
       <Tabs label="Which settings" value={tab} onPick={(k) => setParams(k === 'me' ? {} : { tab: k }, { replace: true })}
         options={TABS.map(([key, label]) => ({ key, label: (key === 'me' ? myDirty : key === 'team' && teamDirty)
           ? <>{label}<span className="text-[13px] font-normal text-[var(--quiet)]">not saved</span></> : label }))} />
 
       {tab === 'me' && (
-        <MySettingsTab draft={draft} set={set} name={name} setName={setName} teamReady={people.ready}
+        <MySettingsTab draft={draft} set={set} name={name} setName={setName} teamLoaded={people.loaded}
           email={people.members.find((m) => m.id === people.meId)?.email ?? null} />
       )}
-      {tab === 'team' && <TeamSettingsTab draft={draft} set={set} saved={settings} canEdit={people.canEditTeam} ownerName={people.ownerName} rolesReady={people.rolesReady} />}
+      {tab === 'team' && <TeamSettingsTab draft={draft} set={set} saved={settings} canEdit={people.canEditTeam} ownerName={people.ownerName} />}
       {tab === 'providers' && <ProvidersTab />}
       {tab === 'people' && <TeamTab />}
       {tab === 'security' && <SecurityTab />}
@@ -99,7 +95,7 @@ export function SettingsPage() {
           dirty={tab === 'me' ? myDirty : teamDirty}
           who={tab === 'me' ? 'only you' : 'everyone'}
           saving={save.isPending || saveProfile.isPending}
-          disabled={!ready}
+          disabled={!loaded}
           onUndo={() => { setDraft(settings); setName(people.myName ?? ''); }}
           onStandard={tab === 'team' ? () => setDraft({ ...draft, ...teamPart(DEFAULT_SETTINGS) }) : () => setDraft({ ...draft, ...myPart(DEFAULT_SETTINGS) })}
           standardLabel={tab === 'team' ? 'Use standard rules' : 'Use standard settings'}
@@ -114,13 +110,11 @@ export function SettingsPage() {
 
 // ── My settings ────────────────────────────────────────────────────
 
-const START_PAGES: Array<[AppSettings['startPage'], string]> = [
-  ['/', 'Home'], ['/calls', 'Calls'], ['/pipeline', 'Pipeline'], ['/bin', 'The Bin'], ['/properties', 'Properties'],
-];
+const START_LABEL: Record<AppSettings['startPage'], string> = { '/': 'Home', '/pipeline': 'Pipeline', '/bin': 'The Bin', '/properties': 'Properties' };
 
-function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
+function MySettingsTab({ draft, set, name, setName, teamLoaded, email }: {
   draft: AppSettings; set: <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => void;
-  name: string; setName: (v: string) => void; teamReady: boolean; email: string | null;
+  name: string; setName: (v: string) => void; teamLoaded: boolean; email: string | null;
 }) {
   return (
     <>
@@ -131,36 +125,20 @@ function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
       <Card id="you" fold="settings.you" startsFolded className="scroll-mt-[var(--land)]">
         <CardHeader title="You" sub="Your name and the page Keel opens on" help="mySettings" />
         <div className="flex flex-col gap-5 p-5">
-          <Row title="Your name" text={`Shown to your co-worker next to calls and changes you make${email ? ` (signed in as ${email})` : ''}.`}>
-            <input value={name} onChange={(e) => setName(e.target.value)} disabled={!teamReady} placeholder="Your first name" aria-label="Your name"
+          <Row title="Your name" text={`Shown to your co-worker next to what you change${email ? ` (signed in as ${email})` : ''}.`}>
+            <input value={name} onChange={(e) => setName(e.target.value)} disabled={!teamLoaded} placeholder="Your first name" aria-label="Your name"
               className="min-h-[44px] w-48 rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)] disabled:opacity-50" />
           </Row>
-          {!teamReady && <UpdateNote file="0006_team.sql" title={'Names, assigning clients and "who did what" need a one-off database update.'} />}
           <Row title="Start page" text="The page Keel opens on when you sign in.">
             <select value={draft.startPage} onChange={(e) => set('startPage', e.target.value as AppSettings['startPage'])} aria-label="Start page"
               className="min-h-[44px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
-              {START_PAGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {START_PAGES.map((v) => <option key={v} value={v}>{START_LABEL[v]}</option>)}
             </select>
           </Row>
         </div>
       </Card>
 
       <MovementCard movement={draft.movement} onPick={(v) => set('movement', v)} />
-
-      <Card fold="settings.yourcalls" startsFolded>
-        <CardHeader title="Your calls" sub="When to call someone again" help="logCall" />
-        <div className="flex flex-col gap-5 p-5">
-          <Row title="Calls page shows first" text="Everyone's clients, or only the ones assigned to you. You can switch on the Calls page at any time.">
-            <Tabs label="Calls page shows first" small value={draft.callsView} onPick={(v) => set('callsView', v)} options={[{ key: 'everyone', label: 'Everyone' }, { key: 'mine', label: 'Only mine' }]} />
-          </Row>
-          <Row title="Call again after no answer" text="Suggested follow-up when a call is not answered, goes to voicemail or is busy.">
-            <NumberField label="Days" value={draft.callAgainAfterNoAnswer} min={0} onChange={(v) => set('callAgainAfterNoAnswer', v)} />
-          </Row>
-          <Row title="Call again after a good call" text="Suggested follow-up when the client answers.">
-            <NumberField label="Days" value={draft.callAgainAfterAnswered} min={0} onChange={(v) => set('callAgainAfterAnswered', v)} />
-          </Row>
-        </div>
-      </Card>
 
       <Card fold="settings.yourmatches" startsFolded>
         <CardHeader title="Your property matches" sub="Which homes you see for a client" help="matchStrength" />
@@ -185,9 +163,9 @@ function MySettingsTab({ draft, set, name, setName, teamReady, email }: {
 
 // ── Team settings ──────────────────────────────────────────────────
 
-function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: {
+function TeamSettingsTab({ draft, set, saved, canEdit, ownerName }: {
   draft: AppSettings; set: <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => void; saved: AppSettings;
-  canEdit: boolean; ownerName: string | null; rolesReady: boolean;
+  canEdit: boolean; ownerName: string | null;
 }) {
   const { data: applicants = [] } = useApplicants();
   const active = useMemo(() => applicants.filter((a) => isActive(a)), [applicants]);
@@ -198,12 +176,11 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
       {canEdit ? (
         <WhoNote>
           These rules apply to everyone. Changing them updates tiers, urgent flags and matches for all of you straight away.
-          {rolesReady ? ' Only you, as the owner, can change them.' : ''}
+          Only you, as the owner, can change them.
         </WhoNote>
       ) : (
         <WhoNote>Only {ownerName ?? 'the owner'} can change team settings. You can see them here, and set your own preferences under My settings.</WhoNote>
       )}
-      {!rolesReady && <UpdateNote file="0007_owner.sql" title="To make team settings yours alone, run a one-off database update.">Until then anyone signed in can change them.</UpdateNote>}
 
       <Ruled title="Who comes first">
       <Card fold="settings.tiers" startsFolded>
@@ -366,12 +343,11 @@ function TeamSettingsTab({ draft, set, saved, canEdit, ownerName, rolesReady }: 
       <ChecklistSettings draft={draft} set={set} />
 
       <Card fold="settings.calls" startsFolded>
-        <CardHeader title="Calls" sub="How soon a new client is called" help="calls" />
+        <CardHeader title="New clients" sub="How soon someone should be in touch" help="firstContact" />
         <div className="flex flex-col gap-5 p-5">
-          <Row title="First call for new clients" text="A new client not called within this many days of arriving shows as late on the Calls page for both of you.">
+          <Row title="First contact" text="A new client nobody has been in touch with for more than this many days is listed in Needs a push, for everyone.">
             <NumberField label="Days" value={draft.firstCallWithinDays} min={0} onChange={(v) => set('firstCallWithinDays', v)} />
           </Row>
-          <p className="m-0 text-[14px] text-[var(--quiet)]">How long to wait before calling again is a personal setting, under My settings.</p>
         </div>
       </Card>
       </Ruled>
@@ -597,10 +573,8 @@ function InvoiceSettingsCard({ draft, set }: { draft: AppSettings; set: <K exten
 function SharingSettings({ draft, set, clients }: {
   draft: AppSettings; set: <K extends keyof AppSettings>(k: K, v: AppSettings[K]) => void; clients: Applicant[];
 }) {
-  const { ready } = useProviders();
   const bulk = useBulkShare();
   const { toast } = useToast();
-  if (!ready) return null;
   const on = clients.filter((a) => a.share_with_landlords).length;
   const formYes = clients.filter((a) => a.consent === true).length;
   const run = (mode: 'on' | 'off' | 'form') => {

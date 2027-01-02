@@ -9,7 +9,7 @@
 import { activeSettings } from './settings';
 import { boroughFromDistrict, boroughsIn, canonicalBorough, districtOf, LONDON_BOROUGHS } from './london';
 import { shortDate } from './format';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 
 export type OfficerStatus = 'active' | 'left' | 'on_leave' | 'opted_out' | 'bounced';
 export type RouteType = 'procurement_mailbox' | 'housing_officer' | 'landlord_scheme';

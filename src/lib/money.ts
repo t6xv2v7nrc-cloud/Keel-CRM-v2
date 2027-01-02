@@ -19,7 +19,7 @@ import type {
   Applicant, Deal, DealStatus, DueFrom, DueRule, FeeBasis, Property, Provider, ProviderRules, Receivable, ReceivableKind, ReceivableStatus,
 } from './types';
 import { activeSettings } from './settings';
-import { isoDay, todayIso } from './calls';
+import { isoDay, todayIso } from './days';
 import { money, moneyFee, monthName, shortDay } from './format';
 import { lhaCheck } from './lha';
 import { providerFor } from './requests';

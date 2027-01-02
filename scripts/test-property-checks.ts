@@ -1,6 +1,6 @@
 // Checks for a property's LHA gap, kind, papers and flags (Step 2). Run with: npx tsx scripts/test-property-checks.ts
 import { accommodationOf, checksFor, floorWords, inGreaterLondon, lhaLine, papersFor, sendBlockers } from '../src/lib/propertyChecks';
-import { changedFields, changeWords, hasCheckFields } from '../src/lib/propertyEdit';
+import { changedFields, changeWords } from '../src/lib/propertyEdit';
 import type { EditableProperty } from '../src/lib/propertyEdit';
 import { LHA_RATES } from '../src/data/lha-rates';
 import { DEFAULT_SETTINGS, setActiveSettings } from '../src/lib/settings';
@@ -102,9 +102,6 @@ const patch = changedFields(base, edited);
 check('only changed fields are saved; lists compare by what is in them', JSON.stringify(Object.keys(patch).sort()) === '["bills_included","gas_expiry","suitable_for"]', JSON.stringify(patch));
 check('same list in another order is no change', Object.keys(changedFields(P({ suitable_for: ['couples', 'uc_35_plus'] }), { ...base, suitable_for: ['uc_35_plus', 'couples'] })).length === 0);
 check('history in words', changeWords(base, patch) === 'Bills included none → Water; Suits UC 35 plus → UC 35 plus, Couples; Gas certificate 1 Mar 2027 → 1 Jun 2027', changeWords(base, patch));
-const old = { ...base } as Partial<Property>;
-for (const k of ['accommodation_type', 'gas_expiry', 'eicr_expiry'] as const) delete old[k];
-check('a property without the 0019 columns cannot take them; one only on this device can', !hasCheckFields(old) && hasCheckFields(old, true) && hasCheckFields(base));
 check('leaving the new fields out of an edit touches nothing', Object.keys(changedFields(base, { address_line: base.address_line, postcode: base.postcode, area: null, borough: base.borough,
   property_type: base.property_type, bedrooms: base.bedrooms, rent_pcm: base.rent_pcm, rent_text: null, bills: null, furnished: null, available_from: null, notes: null })).length === 0);
 

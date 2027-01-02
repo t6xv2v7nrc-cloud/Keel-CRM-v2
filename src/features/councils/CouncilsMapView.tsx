@@ -13,7 +13,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const CouncilMap = lazy(() => import('./CouncilMap'));
 /** The map of councils with Outlook behind it: how things stand with each, coloured on the map and listed beside it. */
 export function CouncilsMapView({ data }: { data: CouncilData }) {
-  const { councils, ready, others } = data;
+  const { councils, others } = data;
   const [lens, setLens] = useState<Lens>('activity');
   const [only, setOnly] = useState<CouncilState | null>(null);
   const [selected, setSelected] = useState<string | null>(() => new URLSearchParams(window.location.search).get('council'));
@@ -44,7 +44,7 @@ export function CouncilsMapView({ data }: { data: CouncilData }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <OutlookLine ready={ready} asOf={asOf} only="needs" />
+      <OutlookLine asOf={asOf} only="needs" />
 
       <div className="grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 scroll-mt-[var(--land)] flex-col gap-3" id="council-map">
@@ -108,7 +108,7 @@ export function CouncilsMapView({ data }: { data: CouncilData }) {
           Not on the map (no council of that name): {others.slice(0, 6).map((o) => `${o.domain} (${o.sent} sent, ${o.received} received)`).join(', ')}{others.length > 6 ? ` and ${others.length - 6} more` : ''}.
         </p>
       )}
-      <OutlookLine ready={ready} asOf={asOf} only="fine" />
+      <OutlookLine asOf={asOf} only="fine" />
     </div>
   );
 }

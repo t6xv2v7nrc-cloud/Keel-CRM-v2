@@ -7,7 +7,7 @@
 // with a partner counts Keel's share; one with no split recorded counts whole, so the figure says "up to" and by how much).
 
 import type { Receivable } from './types';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 import { money, moneyFee, shortDay } from './format';
 import { awaitingSignUp, firstRentLate, isOpen, KIND_LABEL, moneyStep, overdueDays } from './money';
 import type { MoneyStep } from './money';
@@ -35,7 +35,7 @@ export interface FinanceTask {
 /** What needs doing on Finances, most pressing first: late money (longest late first), invoices to raise, claims to
  *  submit, first rents to check, then sign-ups to finish. */
 export function financeTasks(
-  receivables: Receivable[], views: PlacementView[], partnerInvoices: (r: Receivable) => boolean, opts: { full?: boolean; today?: string } = {},
+  receivables: Receivable[], views: PlacementView[], partnerInvoices: (r: Receivable) => boolean, opts: { today?: string } = {},
 ): FinanceTask[] {
   const today = opts.today ?? todayIso();
   const out: FinanceTask[] = [];
@@ -50,17 +50,15 @@ export function financeTasks(
       if (rentLate !== null) out.push({ key: `first_rent:${r.id}`, kind: 'first_rent', late: true, days: rentLate, r, view: null, applicantId: r.applicant_id });
     }
   }
-  if (opts.full !== false) {
-    let older = 0;
-    for (const v of views) {
-      if (!placementToDo(v).length) continue;
-      const movedIn = v.deal.move_in_on ?? v.deal.updated_at;
-      if (dayNumber(today) - dayNumber(movedIn) <= RECENT_PLACEMENT_DAYS) {
-        out.push({ key: `sign_up:${v.deal.id}`, kind: 'sign_up_details', late: v.flags.some((f) => f.tone === 'red'), days: null, r: null, view: v, applicantId: v.deal.applicant_id });
-      } else older += 1;
-    }
-    if (older) out.push({ key: 'older_placements', kind: 'older_placements', late: false, days: null, r: null, view: null, count: older, applicantId: null });
+  let older = 0;
+  for (const v of views) {
+    if (!placementToDo(v).length) continue;
+    const movedIn = v.deal.move_in_on ?? v.deal.updated_at;
+    if (dayNumber(today) - dayNumber(movedIn) <= RECENT_PLACEMENT_DAYS) {
+      out.push({ key: `sign_up:${v.deal.id}`, kind: 'sign_up_details', late: v.flags.some((f) => f.tone === 'red'), days: null, r: null, view: v, applicantId: v.deal.applicant_id });
+    } else older += 1;
   }
+  if (older) out.push({ key: 'older_placements', kind: 'older_placements', late: false, days: null, r: null, view: null, count: older, applicantId: null });
   const rank: Record<FinanceTask['kind'], number> = { chase: 0, invoice: 1, claim: 2, first_rent: 3, sign_up_details: 4, older_placements: 5 };
   return out.sort((a, b) => Number(b.late) - Number(a.late) || (a.late && b.late ? (b.days ?? 0) - (a.days ?? 0) : 0) || rank[a.kind] - rank[b.kind]
     || (a.r?.due_on ?? '').localeCompare(b.r?.due_on ?? ''));

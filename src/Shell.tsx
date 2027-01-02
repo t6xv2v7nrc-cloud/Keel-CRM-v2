@@ -18,6 +18,7 @@ import { canonicalBorough } from './lib/london';
 import { setActiveSettings } from './lib/settings';
 import { setLhaFromDatabase, setPostcodeBrma } from './lib/lha';
 import { ThemeToggle } from './components/ThemeToggle';
+import { LoadProblem } from './components/LoadProblem';
 import { PageError } from './components/PageError';
 import { OutlookAutoSync } from './features/outlook/Outlook';
 import { Notifications } from './features/notifications/Notifications';
@@ -51,7 +52,6 @@ const SettingsPage = page(() => import('./features/settings/SettingsPage'), 'Set
 const DataHealthPage = page(() => import('./features/health/DataHealthPage'), 'DataHealthPage');
 const NumbersPage = page(() => import('./features/dashboard/NumbersPage'), 'NumbersPage');
 const InvoicePage = page(() => import('./features/money/InvoicePage'), 'InvoicePage');
-const CallsPage = page(() => import('./features/calls/CallsPage'), 'CallsPage');
 
 /** The Mailer is part of Councils: old links and bookmarks land on the same tab there, else on the Mailer itself. */
 function MailerLands() {
@@ -119,8 +119,6 @@ export default function Shell() {
           <Route path="/pipeline" element={<PipelinePage />} />
           <Route path="/applicants/:id" element={<ApplicantPage />} />
           <Route path="/properties" element={<PropertiesPage />} />
-          {/* Out of the top bar on request; still reachable from a client's Next step card and bookmarks */}
-          <Route path="/calls" element={<CallsPage />} />
           <Route path="/finances" element={<MoneyPage />} />
           <Route path="/councils" element={<CouncilsPage />} />
           <Route path="/mailer" element={<MailerLands />} />
@@ -129,6 +127,7 @@ export default function Shell() {
           <Route path="/whats-new" element={<WhatsNewPage />} />
           <Route path="/finances/invoice/:id" element={<InvoicePage />} />
           {/* The page's earlier addresses; old links and bookmarks still land */}
+          <Route path="/calls" element={<Navigate to="/pipeline" replace />} />
           <Route path="/receivables" element={<Navigate to="/finances" replace />} />
           <Route path="/money" element={<Navigate to="/finances" replace />} />
           <Route path="/settings" element={<SettingsPage />} />
@@ -182,6 +181,7 @@ export default function Shell() {
       )}
       {/* officers' emails come in from a connected Outlook while Keel is open */}
       <OutlookAutoSync />
+      <LoadProblem />
       <main className="flex-1" key={ratesKey}>
         {/* each page eases in as you arrive on it, or spreads out from its tab with the flow lines */}
         <Pages screens={screens} />

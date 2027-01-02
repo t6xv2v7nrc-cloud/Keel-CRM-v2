@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, CardHeader, Field, Icon, Ruled, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
+import { Button, Card, CardHeader, Field, Icon, Ruled, useToast, WORD_LINK } from '../../components/ui';
 import { useApplicants, usePeople, useSaveSettings, useSettings } from '../../lib/hooks';
 import { useAudit, useEraseClient, usePersonRecord, useSignUpsOpen } from '../../lib/securityHooks';
 import { auditLines, KEEP_CHOICES, lastTouched, pastKeeping, personPage, PROCESSOR_WORDS } from '../../lib/privacy';
@@ -97,7 +97,7 @@ function CodeCard({ codes, onChange }: { codes: Array<{ id: string; name: string
 
 function DevicesCard({ isOwner, iHaveCode }: { isOwner: boolean; iHaveCode: boolean }) {
   const { toast } = useToast();
-  const { settings, ready } = useSettings();
+  const { settings, loaded } = useSettings();
   const save = useSaveSettings();
   const [busy, setBusy] = useState(false);
   const change = (security: Partial<AppSettings['security']>, said: string) => save.mutate({ scope: 'team', value: { ...settings, security: { ...settings.security, ...security } } },
@@ -113,7 +113,7 @@ function DevicesCard({ isOwner, iHaveCode }: { isOwner: boolean; iHaveCode: bool
       <CardHeader title="Signing out" sub={`After ${signOutWords(settings.security.signOutHours)} with nobody there`} />
       <div className="flex flex-col gap-5 p-5">
         <Row title="Sign out after" text="When nobody has used Keel on a device for this long, it signs out and forgets what it kept there, your Outlook sign-in included.">
-          <select value={settings.security.signOutHours} disabled={!isOwner || !ready || save.isPending} aria-label="Sign out after"
+          <select value={settings.security.signOutHours} disabled={!isOwner || !loaded || save.isPending} aria-label="Sign out after"
             onChange={(e) => change({ signOutHours: Number(e.target.value) }, `Keel signs out after ${signOutWords(Number(e.target.value))} with nobody there`)} className={pick}>
             {SIGN_OUT_CHOICES.map(([h, w]) => <option key={h} value={h}>{w}</option>)}
           </select>
@@ -159,7 +159,7 @@ function LogCard() {
   const { data: applicants = [] } = useApplicants();
   const [who, setWho] = useState('people');
   const [limit, setLimit] = useState(150);
-  const { rows, ready, isLoading } = useAudit(true, who || null, limit);
+  const { rows, isLoading, error } = useAudit(true, who || null, limit);
   const names = useMemo(() => new Map(applicants.map((a) => [a.id, a.full_name])), [applicants]);
   const lines = useMemo(() => auditLines(rows, (id) => names.get(id) ?? null), [rows, names]);
   let day = '';
@@ -173,7 +173,7 @@ function LogCard() {
           <option value="">Everyone, and what Keel did by itself</option>
         </select>
       </CardHeader>
-      {!ready ? <div className="p-5"><UpdateNote file="0048_audit_log.sql" title="The log needs a one-off database update." /></div>
+      {error ? <p className="m-0 p-5 text-[15px] text-[var(--danger)]">Could not read the log: {error.message}</p>
         : isLoading ? <div className="flex flex-col gap-2 p-5">{[1, 2, 3].map((i) => <div key={i} className="keel-skeleton h-9 rounded-md" />)}</div>
           : lines.length === 0 ? <p className="m-0 p-5 text-[15px] text-[var(--quiet)]">Nothing yet. From now on every client opened, and everything changed or deleted, is noted here.</p> : (
             <>
@@ -303,7 +303,7 @@ function Erase({ client, onDone, onCancel }: { client: Applicant; onDone: () => 
 
 function KeepCard() {
   const { data: applicants = [] } = useApplicants();
-  const { settings, ready } = useSettings();
+  const { settings, loaded } = useSettings();
   const save = useSaveSettings();
   const { toast } = useToast();
   const [erasing, setErasing] = useState<string | null>(null);
@@ -315,7 +315,7 @@ function KeepCard() {
       <CardHeader title="How long details are kept" sub={KEEP_CHOICES.find(([m]) => m === months)?.[1] ?? `${months} months`} badge={{ count: past.length, what: 'clients kept longer than that' }} />
       <div className="flex flex-col gap-4 p-5">
         <Row title="Keep closed clients for" text="Lost clients with nothing happening for this long are listed here for you to delete. Keel never deletes anyone by itself.">
-          <select value={months} disabled={!ready || save.isPending} aria-label="Keep closed clients for" className={pick}
+          <select value={months} disabled={!loaded || save.isPending} aria-label="Keep closed clients for" className={pick}
             onChange={(e) => save.mutate({ scope: 'team', value: { ...settings, privacy: { ...settings.privacy, keepMonths: Number(e.target.value) } } }, { onSuccess: () => toast('Saved', 'success'), onError: (err) => toast((err as Error).message, 'danger') })}>
             {KEEP_CHOICES.map(([m, w]) => <option key={m} value={m}>{w}</option>)}
           </select>

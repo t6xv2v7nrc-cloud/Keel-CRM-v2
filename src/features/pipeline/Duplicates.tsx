@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, CardHeader, Empty, Icon, StageBadge, UpdateNote, useToast } from '../../components/ui';
-import { useMergeClients, useMergeReady, useMerges, useNotDuplicates, usePeople } from '../../lib/hooks';
+import { Button, Card, CardHeader, Empty, Icon, StageBadge, useToast } from '../../components/ui';
+import { useMergeClients, useMerges, useNotDuplicates, usePeople } from '../../lib/hooks';
 import type { ClientMerge } from '../../lib/hooks';
 import { fullDate, shortDate, timeAgo } from '../../lib/format';
 import { groupId } from '../../lib/duplicates';
@@ -14,7 +14,6 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Clients who look like the same person entered twice: fold them into one record, or say they are two people (kept for
  *  the whole team, 0052). Under them, the owner's merges of the last 30 days, each with Undo (0051). */
 export function DuplicatesBox({ groups, applicants, onClose }: { groups: DuplicateGroup[]; applicants: Applicant[]; onClose: () => void }) {
-  const ready = useMergeReady();
   const people = usePeople();
   const { merges } = useMerges(people.isOwner);
   const sure = groups.filter((g) => g.sure).length;
@@ -28,10 +27,9 @@ export function DuplicatesBox({ groups, applicants, onClose }: { groups: Duplica
         </button>
       </CardHeader>
       <div className="flex flex-col gap-3 p-4">
-        {!ready && <UpdateNote title="Merging needs a one-off database update." file="0014_merge_clients.sql" />}
         {groups.length === 0
           ? <Empty title="No duplicates">Nobody shares a phone, email or name with another client.</Empty>
-          : groups.map((g) => <GroupCard key={groupId(g)} g={g} ready={ready} canUndo={people.isOwner} />)}
+          : groups.map((g) => <GroupCard key={groupId(g)} g={g} canUndo={people.isOwner} />)}
         {merges.length > 0 && <MergedLately merges={merges} applicants={applicants} />}
       </div>
     </Card>
@@ -39,9 +37,9 @@ export function DuplicatesBox({ groups, applicants, onClose }: { groups: Duplica
 }
 
 /** One person twice, to merge or keep apart. `bare` leaves out its box, for a list that already has one (Data health). */
-export function GroupCard({ g, ready, canUndo, bare = false }: { g: DuplicateGroup; ready: boolean; canUndo: boolean; bare?: boolean }) {
+export function GroupCard({ g, canUndo, bare = false }: { g: DuplicateGroup; canUndo: boolean; bare?: boolean }) {
   const merge = useMergeClients();
-  const { say, shared } = useNotDuplicates();
+  const { say } = useNotDuplicates();
   const { toast } = useToast();
   const [keep, setKeep] = useState(g.keep.id);
   const kept = g.clients.find((c) => c.id === keep) ?? g.keep;
@@ -51,14 +49,14 @@ export function GroupCard({ g, ready, canUndo, bare = false }: { g: DuplicateGro
 
   const go = () => {
     const names = others.map((c) => c.full_name).join(' and ');
-    if (!window.confirm(`Merge ${names} into ${kept.full_name}?\n\nTheir calls, homes, fees, tasks and timeline move across, missing details are filled in, and notes are joined. The other record goes.\n\n${canUndo ? 'You can undo it here for 30 days.' : 'Only the owner can undo it, for 30 days.'}`)) return;
+    if (!window.confirm(`Merge ${names} into ${kept.full_name}?\n\nTheir homes, fees, tasks and timeline move across, missing details are filled in, and notes are joined. The other record goes.\n\n${canUndo ? 'You can undo it here for 30 days.' : 'Only the owner can undo it, for 30 days.'}`)) return;
     merge.mutate({ keep: kept.id, gone: others.map((c) => c.id) }, {
       onSuccess: (n) => toast(`Merged ${n} ${n === 1 ? 'record' : 'records'} into ${kept.full_name}`, 'success'),
       onError: (e) => toast((e as Error).message, 'danger'),
     });
   };
   const notSame = () => say.mutate(g.clients, {
-    onSuccess: () => toast(shared ? 'Kept as separate people, for everyone on the team' : 'Kept as separate people on this device', 'success'),
+    onSuccess: () => toast('Kept as separate people, for everyone on the team', 'success'),
     onError: (e) => toast((e as Error).message, 'danger'),
   });
 
@@ -88,7 +86,7 @@ export function GroupCard({ g, ready, canUndo, bare = false }: { g: DuplicateGro
         ))}
       </fieldset>
       <div className="flex flex-wrap items-center gap-2">
-        <Button busy={merge.isPending} className={small} disabled={!ready || busy} onClick={go}>
+        <Button busy={merge.isPending} className={small} disabled={busy} onClick={go}>
           {merge.isPending ? 'Merging…' : `Merge into ${first(kept.full_name)}`}
         </Button>
         <Button busy={say.isPending} className={small} disabled={busy} onClick={notSame}>Not the same person</Button>
@@ -105,7 +103,7 @@ function MergedLately({ merges, applicants }: { merges: ClientMerge[]; applicant
   const nameOf = (id: string) => applicants.find((a) => a.id === id)?.full_name ?? 'another client';
   const go = (m: ClientMerge) => {
     const gone = m.gone_name ?? 'the other record';
-    if (!window.confirm(`Undo this merge?\n\n${gone} gets their own record back, with the calls, homes, fees, tasks and timeline that moved. ${nameOf(m.kept_id)} goes back to how they were, except for anything changed since.`)) return;
+    if (!window.confirm(`Undo this merge?\n\n${gone} gets their own record back, with the homes, fees, tasks and timeline that moved. ${nameOf(m.kept_id)} goes back to how they were, except for anything changed since.`)) return;
     undo.mutate(m.id, { onSuccess: () => toast(`${gone} has their own record again`, 'success'), onError: (e) => toast((e as Error).message, 'danger') });
   };
   return (

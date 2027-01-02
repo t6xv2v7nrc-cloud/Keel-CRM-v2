@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { TasksFor } from '../tasks/Tasks';
 import type { ReactNode } from 'react';
-import { Button, EmailProblem, Icon, Ruled, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
+import { Button, EmailProblem, Icon, Ruled, useToast, WORD_LINK } from '../../components/ui';
 import { useApplyRentRule, usePeople, useProperties, useProviders, useRequests, useSaveProvider } from '../../lib/hooks';
 import type { ProviderDraft } from '../../lib/hooks';
 import { placeKey } from '../../lib/geo';
@@ -24,7 +24,7 @@ const showNumber = (given: string | null) => { const d = (given ?? '').replace(/
 
 /** Team settings: who supplies properties, how to reach them, and what they will take. */
 export function ProvidersTab() {
-  const { providers, ready } = useProviders();
+  const { providers, loaded } = useProviders();
   const { requests } = useRequests();
   const { data: properties = [] } = useProperties();
   const people = usePeople();
@@ -34,13 +34,7 @@ export function ProvidersTab() {
   useHelpFor('providers');
   const sorted = [...providers].sort((a, b) => Number(b.active) - Number(a.active) || a.tag.localeCompare(b.tag));
 
-  if (!ready) {
-    return (
-      <UpdateNote title="Providers need a one-off database update." file="0010_providers_requests.sql">
-        It adds your existing tags (BP, SR, ZUB and the rest) ready to fill in.
-      </UpdateNote>
-    );
-  }
+  if (!loaded) return null; // still loading, or it did not load and Keel says so above the page
 
   return (
     <div className="flex flex-col gap-6">
@@ -80,7 +74,7 @@ export function ProvidersTab() {
                 <div className="flex flex-wrap items-center gap-x-5">
                   {canEdit && <button type="button" className={WORD_LINK} onClick={() => setEditing(p.id)}>Edit</button>}
                   {canEdit && <RentRuleButton provider={p} />}
-                  {canEdit && !officeWords(p) && p.active && 'office_address' in p && <button type="button" onClick={() => setEditing(p.id)} className={WORD_LINK} title="Puts their office on the map">Add their office</button>}
+                  {canEdit && !officeWords(p) && p.active && <button type="button" onClick={() => setEditing(p.id)} className={WORD_LINK} title="Puts their office on the map">Add their office</button>}
                   <button type="button" className={WORD_LINK} onClick={() => setTasking(tasking === p.id ? null : p.id)}>Add a task</button>
                 </div>
                 <TasksFor about={{ provider_id: p.id }} add={{ on: tasking === p.id, done: () => setTasking(null) }} />

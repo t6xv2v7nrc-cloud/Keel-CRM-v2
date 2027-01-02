@@ -32,7 +32,8 @@ const OPEN_KEY = 'keel-bin-open';
 export function BinPage() {
   const { toast } = useToast();
   const qc = useQueryClient();
-  const { data: inbox = [] } = useInbox();
+  const { data } = useInbox();
+  const inbox = useMemo(() => data ?? [], [data]); // data stays undefined until it is read, so a Bin that did not load is never called empty
   const createItem = useCreateInboxItem();
   const updateItem = useUpdateInboxItem();
 
@@ -388,7 +389,7 @@ export function BinPage() {
       )}
 
       {/* Nothing waiting */}
-      {n === 0 && !working && stage === 'idle' && (
+      {n === 0 && !working && stage === 'idle' && data && (
         <Empty boat title={inbox.length ? 'All checked' : 'Nothing here yet'} action={<>
           {canReadClipboard && <Button variant="primary" onClick={pasteFromClipboard}><Icon name="inbox" size={16} />Paste a screenshot</Button>}
           <Button variant={canReadClipboard ? 'secondary' : 'primary'} onClick={pick}><Icon name="plus" size={16} />Choose a picture</Button>

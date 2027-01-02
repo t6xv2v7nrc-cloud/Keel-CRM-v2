@@ -104,6 +104,9 @@ export const DEFAULT_TARGETS: Targets = { week: { placements: 0, fees: 0 }, mont
 /** The month's goal on Weekly numbers: a range of placements and how many of them should carry a council incentive. */
 export interface MonthlyGoal { placementsMin: number; placementsMax: number; withIncentive: number }
 
+export const START_PAGES = ['/', '/pipeline', '/bin', '/properties'] as const;
+export type StartPage = (typeof START_PAGES)[number];
+
 export interface AppSettings {
   tierLogic: TierLogic;
   /** Co-workers may set a client's tier by hand (the owner always can). */
@@ -131,10 +134,7 @@ export interface AppSettings {
   showOverLha: boolean;
   /** Show properties outside Greater London to clients sent by London housing officers, with an amber warning. */
   showOutsideLondon: boolean;
-  /** Days until the next call, suggested after each outcome. */
-  callAgainAfterNoAnswer: number;
-  callAgainAfterAnswered: number;
-  /** A new client not called within this many days shows as overdue. */
+  /** A new client nobody has been in touch with for this many days is in Needs a push (workQueue.ts). */
   firstCallWithinDays: number;
   /** A client counts as stuck after this many days at a stage with nothing moving (0 = never). */
   stuckAfterDays: { lead: number; referred: number; viewing: number; offer: number };
@@ -199,20 +199,10 @@ export interface AppSettings {
   /** Wording when sending an invoice on WhatsApp. */
   invoiceMessage: string;
   /** Page to open after signing in. */
-  startPage: '/' | '/calls' | '/pipeline' | '/bin' | '/properties';
-  /** Which clients the Calls page shows first. */
-  callsView: 'everyone' | 'mine';
+  startPage: StartPage;
   /** The order of the cards on a client's page, for this person (names from CLIENT_CARDS); empty means the standard order. */
   clientPageOrder: string[];
-  /** Clients this person starred: pinned to the top of their Pipeline (ids). */
-  starredClients: string[];
-  /** Colours this person gave their clients on the Pipeline: client id to a palette key ("gold") or "#rrggbb". */
-  clientColours: Record<string, string>;
-  /** What this person calls each colour ("Ready to sign"), by palette key or "#rrggbb". */
-  colourNames: Record<string, string>;
-  /** The strip down the side of each Pipeline row: how hot the referral is, how new it is, or none. */
-  pipelineShading: 'heat' | 'age' | 'off';
-  /** How the Pipeline opens for this person: the buckets, or the list as it always was (pipelineView.ts). */
+  /** How the Pipeline opens for this person: the buckets, or the list, saved as 'classic' (pipelineView.ts). */
   pipelineView: 'buckets' | 'classic';
   /** How much moves for this person: the lines between tabs and the drawings, only the small ones, or nothing (moments.ts). */
   movement: Movement;
@@ -480,8 +470,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showPossibleMatches: true,
   showOverLha: false,
   showOutsideLondon: false,
-  callAgainAfterNoAnswer: 2,
-  callAgainAfterAnswered: 7,
   firstCallWithinDays: 1,
   stuckAfterDays: { lead: 3, referred: 7, viewing: 7, offer: 10 },
   coldAfterDays: 30,
@@ -516,15 +504,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   invoice: DEFAULT_INVOICE,
   invoiceMessage: DEFAULT_INVOICE_MESSAGE,
   startPage: '/',
-  callsView: 'everyone',
   clientPageOrder: [],
-  starredClients: [],
-  clientColours: {},
   jobTitle: '',
   mailPartners: [],
   noDepositProviders: [],
-  colourNames: {},
-  pipelineShading: 'heat',
   pipelineView: 'buckets',
   movement: 'full',
   targets: DEFAULT_TARGETS,
@@ -541,7 +524,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 /** Settings each person sets for themselves; everything else is shared by the team. */
-const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'callAgainAfterNoAnswer', 'callAgainAfterAnswered', 'startPage', 'callsView', 'clientPageOrder', 'starredClients', 'clientColours', 'colourNames', 'pipelineShading', 'pipelineView', 'movement', 'jobTitle', 'mailPartners'] as const;
+const PERSONAL_KEYS = ['showPossibleMatches', 'showOverLha', 'showOutsideLondon', 'startPage', 'clientPageOrder', 'pipelineView', 'movement', 'jobTitle', 'mailPartners'] as const;
 type PersonalKey = (typeof PERSONAL_KEYS)[number];
 export type MySettings = Pick<AppSettings, PersonalKey>;
 export type TeamSettings = Omit<AppSettings, PersonalKey>;
@@ -560,8 +543,16 @@ export function mergeSettings(team: unknown, mine: unknown): AppSettings {
   // tier rules saved before the rule builder
   if (isObject(team) && !('tierLogic' in team) && isObject(team.tiers)) base.tierLogic = fromOldRules(team.tiers as unknown as OldTierRules);
   const own = isObject(mine) ? Object.fromEntries(Object.entries(mine).filter(([k]) => isPersonal(k))) : {};
-  return withDefaults(base, own);
+  const all = withDefaults(base, own);
+  // a start page Keel no longer has (Calls, until January 2027) opens Home
+  return (START_PAGES as readonly string[]).includes(all.startPage) ? all : { ...all, startPage: '/' };
 }
+
+/** A settings row as it is saved: what Keel uses now over what was there, so a setting Keel has stopped using is left alone,
+ *  never cleared out of somebody's row. */
+export const rowWith = (saved: unknown, next: object): Record<string, unknown> => ({
+  ...(isObject(saved) ? Object.fromEntries(Object.entries(saved).filter(([k]) => !(k in DEFAULT_SETTINGS))) : {}), ...next,
+});
 
 let active: AppSettings = DEFAULT_SETTINGS;
 /** The settings in force right now (defaults until the saved ones load). */

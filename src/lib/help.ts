@@ -49,7 +49,7 @@ export const HELP = {
       'Quiet for 34 days means you have been in touch and it has gone quiet. No reply from us logged means Keel has nothing from you at all, though you may have spoken on WhatsApp.',
       'The fuller the drawing, the more people are in that bucket beside the others. Show as figures gives the same as a table, with how many of each tier.',
       'On the dots, one is one client. The number is their tier, a red ring means something is late, and a bigger one was sent by a housing officer. Group them by bucket, tier, council or LHA area. A client\'s LHA area is the first one they asked for, or their council\'s.',
-      'Classic is the list as it was. Keel remembers which you like, and links to a filtered list still open Classic.',
+      'List is everyone in one list. Keel remembers which you like, and links to a filtered list still open the list.',
     ],
   },
   warmUp: {
@@ -74,9 +74,8 @@ export const HELP = {
     title: 'Pipeline',
     body: [
       'Every client in one list. Search by name, phone, area or anything in their notes. Put words in quotes to match a phrase, like "north finchley".',
-      'Filters add up: UC plus Tier 1 plus "Due a call now" shows only clients who are all three. Assigned lets you see just your own clients.',
+      'Filters add up: UC plus Tier 1 plus "Next step due" shows only clients who are all three. Assigned lets you see just your own clients.',
       'Click a column heading to sort. Your search is kept in the web address, so you can bookmark it or send it to each other.',
-      'Star a client (the star by their name, here or on their page) to pin them to the top of your Pipeline. Stars are your own: your co-worker keeps theirs. Tap "starred" above the list to see only them.',
       'Each client shows when their referral or enquiry was received: the officer\'s nomination if it was dated, else when they got in touch. Sort by Recently received for the newest first.',
     ],
   },
@@ -89,15 +88,7 @@ export const HELP = {
       'Figures shows every chart as a table.',
     ],
   },
-  pipelineColours: {
-    title: 'Colours and shading',
-    body: [
-      'Tap a client\'s initials to give them a colour of your choosing (blue, sky, teal, green, gold, orange, red, pink or purple), or pick your own colour. Say what each colour means to you in the same box (Gold could be "Ready to sign"). Only you see your colours; your co-worker keeps their own.',
-      'The colours you use sit above the list with how many clients have each. Tap one to see only those clients, and again to see everyone.',
-      'Shade (next to Sort by) puts a strip down the right of each row. How hot: the darker the strip, the hotter they are. How new: dark for referrals from the last few days, paler over a month, and grey once old. It is your own choice, and No shading turns it off.',
-    ],
-  },
-  pipelineCalls: {
+  pipelineSteps: {
     title: 'Next step column',
     body: ['When the client\'s next step is due, and when they were last contacted and how (a note, a call or a property sent on WhatsApp). Sort by Recently contacted to see who you have been in touch with lately, or filter Next step by Never contacted.'],
   },
@@ -118,20 +109,11 @@ export const HELP = {
       'Which answers count as urgent (for example homeless tonight) is set in Team settings.',
     ],
   },
-  calls: {
-    title: 'Calls',
+  firstContact: {
+    title: 'First contact',
     body: [
-      'The calls list: follow-ups due today or earlier, plus new clients nobody has called yet. It is out of the top bar; open it from Calls list on a client\'s Next step card.',
-      'Logging a call records the outcome and books the next call, so the client leaves the list until then.',
-      'Use Mine to see only clients assigned to you, or Unassigned to pick up new ones. Each call shows who made it.',
-    ],
-  },
-  logCall: {
-    title: 'Logging a call',
-    body: [
-      'Choose who called whom, tap the outcome, add a note and pick when to call again.',
-      'The follow-up is suggested for you: after no answer and after a good call. Set your own gaps in My settings.',
-      'The call goes on the client\'s timeline with your name, so your co-worker can see it.',
+      'How many days a new client can wait before someone should have been in touch. After that they are in Needs a push, on Home, as Never contacted.',
+      'A note that says how you spoke, or a home sent on WhatsApp, counts as being in touch.',
     ],
   },
   nextCall: {
@@ -139,14 +121,14 @@ export const HELP = {
     body: [
       'What to do next for this client and when: Call, Chase documents, Book a viewing. Leave it blank to mean a call.',
       'On the day, it appears in To do on Home for both of you, with the step written next to their name.',
-      'Keel sets it for you as things move: logging a call sets the follow-up, booking a viewing sets the viewing day, an offer sets a chase two days later. It only replaces your own step if its date is sooner.',
+      'Keel sets it for you as things move: booking a viewing sets the viewing day, an offer sets a chase two days later. It only replaces your own step if its date is sooner.',
     ],
   },
   assign: {
     title: 'Assigned to',
     body: [
       'Who is looking after this client. It does not hide the client from anyone.',
-      'It lets each of you filter to your own clients with Mine on the Calls page and Assigned on the Pipeline.',
+      'It lets each of you filter to your own clients with Assigned on the Pipeline.',
     ],
   },
   suitable: {
@@ -312,7 +294,7 @@ export const HELP = {
     title: 'Notes and contact',
     body: [
       'Keep a note each time you are in touch: pick how (a call, WhatsApp, a text, an email, in person, or just a note), write what was said, and save it. Each note is dated and signed with your name, and both of you see it here and on the timeline.',
-      'The latest contact shows at the top, so you know what you last spoke to them about. Calls logged on the Calls page and properties sent on WhatsApp count as contact too. The Pipeline shows when each client was last contacted and can be sorted by it.',
+      'The latest contact shows at the top, so you know what you last spoke to them about. Properties sent on WhatsApp count as contact too. The Pipeline shows when each client was last contacted and can be sorted by it.',
     ],
   },
   timeline: {
@@ -603,7 +585,7 @@ export const HELP = {
     title: 'Possible duplicates',
     body: [
       'Clients who look like the same person entered twice: the same phone number (07700 900123 and +44 7700 900123 count as the same), the same email, the same name in any order, or a similar name with the same date of birth. A shared phone or email is very likely one person; a name is only a question, as two people can have the same one.',
-      'Merge keeps the record you pick (Keel suggests the one furthest along) and moves everything from the other onto it: calls, homes and their progress, fees and incentives, requests to providers, tasks and the timeline. Details the kept record is missing are filled in, notes are joined, and the other record goes.',
+      'Merge keeps the record you pick (Keel suggests the one furthest along) and moves everything from the other onto it: homes and their progress, fees and incentives, requests to providers, tasks and the timeline. Details the kept record is missing are filled in, notes are joined, and the other record goes.',
       'A phone number or email on more than three clients is taken to be shared (a support worker\'s, or an office line) and is left out.',
       'The owner can undo a merge for 30 days, from the list at the foot of this card: both records go back as they were, except anything changed since. After that the copy is cleared, and it goes straight away if the client is erased.',
       'Not the same person keeps the pair apart for everyone on the team, on every device, and goes on both timelines.',

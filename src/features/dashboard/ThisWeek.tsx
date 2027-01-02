@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, CardHeader, Icon } from '../../components/ui';
 import { useDeals } from '../../lib/hooks';
-import { dayLabel, isoDay } from '../../lib/calls';
+import { dayLabel, isoDay } from '../../lib/days';
 import { clockTime } from '../../lib/format';
 import { viewingsBetween } from '../../lib/progress';
 import type { Applicant, Deal } from '../../lib/types';
@@ -13,7 +13,7 @@ const time = clockTime;
 
 /** Home: the week's viewings, with a one-tap reminder, and how the last 30 days went. */
 export function ThisWeek({ applicants }: { applicants: Applicant[] }) {
-  const { deals, ready } = useDeals();
+  const { deals, loaded } = useDeals();
   const byId = useMemo(() => new Map(applicants.map((a) => [a.id, a])), [applicants]);
 
   const viewings = useMemo(() => {
@@ -40,7 +40,7 @@ export function ThisWeek({ applicants }: { applicants: Applicant[] }) {
     };
   }, [deals]);
 
-  if (!ready) return null;
+  if (!loaded) return null;
   const todays = viewings[0]?.[0] === isoDay(new Date()) ? viewings[0][1].length : 0;
 
   return (

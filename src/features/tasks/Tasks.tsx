@@ -5,8 +5,8 @@ import { Button, Card, CardHeader, Icon, useToast } from '../../components/ui';
 import { useApplicants, usePeople, useProperties, useProviders, useTasks } from '../../lib/hooks';
 import { about, aboutWords, dueWord, isDone, isDue, isLate, isMine, sortTasks } from '../../lib/tasks';
 import type { Task, TaskAbout } from '../../lib/tasks';
-import { dayWord, todayIso } from '../../lib/calls';
-import type { CallState } from '../../lib/calls';
+import { dayWord, todayIso } from '../../lib/days';
+import type { StepDue } from '../../lib/nextStep';
 import { timeAgo } from '../../lib/format';
 import type { Applicant } from '../../lib/types';
 
@@ -82,18 +82,18 @@ function TaskRow({ task: t, showAbout }: { task: Task; showAbout?: boolean }) {
   );
 }
 
-/** The tasks about one client, property, council or provider, with a quiet way to add one. Nothing before 0053. */
+/** The tasks about one client, property, council or provider, with a quiet way to add one. */
 export function TasksFor({ about: what, className = '', add }: {
   about: TaskAbout; className?: string;
   /** adding is asked for from somewhere else (a More menu): no Add a task here, and nothing at all while there are none */
   add?: { on: boolean; done: () => void };
 }) {
-  const { tasks, ready } = useTasks();
+  const { tasks, loaded } = useTasks();
   const [own, setOwn] = useState(false);
   const adding = add ? add.on : own;
   const stop = () => { setOwn(false); add?.done(); };
   const [showDone, setShowDone] = useState(false);
-  if (!ready) return null;
+  if (!loaded) return null;
   const mine = sortTasks(tasks.filter((t) => about(t, what)));
   const open = mine.filter((t) => !isDone(t)), done = mine.filter(isDone);
   return (
@@ -112,8 +112,8 @@ export function TasksFor({ about: what, className = '', add }: {
 
 const FEW = 8;
 /** Home: what to do today, tasks and clients' next steps in one list, late ones first; what is coming waits below. */
-export function ToDoCard({ steps }: { steps: Array<{ a: Applicant; state: CallState }> }) {
-  const { tasks, ready } = useTasks();
+export function ToDoCard({ steps }: { steps: StepDue[] }) {
+  const { tasks, loaded } = useTasks();
   const people = usePeople();
   const [adding, setAdding] = useState(false);
   const [everyone, setEveryone] = useState(false);
@@ -123,18 +123,18 @@ export function ToDoCard({ steps }: { steps: Array<{ a: Applicant; state: CallSt
   const seen = useMemo(() => tasks.filter((t) => !isDone(t) && (everyone || isMine(t, people.meId))), [tasks, everyone, people.meId]);
   const rows = useMemo(() => [
     ...seen.filter((t) => isDue(t, today)).map((t) => ({ key: t.id, date: t.due_on, task: t, step: null })),
-    ...steps.filter((s) => s.state.kind === 'due').map((s) => ({ key: s.a.id, date: (s.state as { date: string }).date, task: null, step: s })),
+    ...steps.map((s) => ({ key: s.a.id, date: s.date, task: null, step: s })),
   ].sort((x, y) => x.date.localeCompare(y.date)), [seen, steps, today]);
   const later = sortTasks(seen.filter((t) => !isDue(t, today)));
   const others = tasks.some((t) => !isDone(t) && !isMine(t, people.meId));
   const late = rows.filter((r) => r.date < today).length;
-  if (!ready && !rows.length) return null;
+  if (!loaded && !rows.length) return null;
   const shown = all ? rows : rows.slice(0, FEW);
   return (
     <Card fold="home.v2.nextsteps" startsFolded>
       <CardHeader title="To do" help="tasks" late={late ? `${late} late` : undefined} sub={late ? undefined : rows.length ? 'today' : later.length ? `Nothing today, ${later.length} coming` : 'Nothing today'}
         badge={{ count: rows.length, late: late > 0, what: late ? `to do, ${late} late` : 'to do today' }}>
-        {ready && <Button className={small} onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Icon name="plus" size={14} />Task</Button>}
+        {loaded && <Button className={small} onClick={() => setAdding((v) => !v)} aria-expanded={adding}><Icon name="plus" size={14} />Task</Button>}
       </CardHeader>
       <div className="flex flex-col gap-1 pb-4 pt-1">
         {adding && <TaskForm onDone={() => setAdding(false)} />}

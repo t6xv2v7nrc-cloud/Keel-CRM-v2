@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, DoFirst, Icon, MAIN_BUTTON, PageHeader, PageSkeleton, PenRule, Ruled, WORD_LINK } from '../../components/ui';
+import { Button, DoFirst, HeadingOnly, Icon, MAIN_BUTTON, PageHeader, PageSkeleton, PenRule, Ruled, WORD_LINK } from '../../components/ui';
 import { foundWords, HEALTH_GROUPS, HEALTH_LEVELS } from '../../lib/dataHealth';
 import type { HealthCheck, HealthGroup, HealthItem, HealthLevel, KeelFact } from '../../lib/dataHealth';
 import { grouped } from '../../lib/format';
@@ -26,7 +26,7 @@ const display = { fontFamily: 'var(--font-display)' };
 const levelOf = (checks: HealthCheck[], key: string | null) => checks.find((k) => k.key === key)?.level;
 
 export function DataHealthPage() {
-  const { loading, checks, score, facts, data } = useHealth();
+  const { loading, unread, checks, score, facts, data } = useHealth();
   const [params, setParams] = useSearchParams();
   const group = HEALTH_GROUPS.find((g) => g === params.get('group')) ?? null;
   const open = params.get('check');
@@ -43,7 +43,7 @@ export function DataHealthPage() {
 
   // what costs the score most first, in the order it had on opening the page: a line never moves while you are working on it
   const [order, setOrder] = useState<Map<string, number> | null>(null);
-  if (!loading && !order) setOrder(new Map([...checks].sort((a, b) => (score.cost.get(b.key) ?? 0) - (score.cost.get(a.key) ?? 0)).map((k, i) => [k.key, i])));
+  if (!loading && !unread && !order) setOrder(new Map([...checks].sort((a, b) => (score.cost.get(b.key) ?? 0) - (score.cost.get(a.key) ?? 0)).map((k, i) => [k.key, i])));
 
   // the levels somebody has opened; Costing you is always open, its first few lines on show
   const [levels, setLevels] = useState<ReadonlySet<HealthLevel | 'all'>>(new Set());
@@ -57,6 +57,7 @@ export function DataHealthPage() {
   const [held, setHeld] = useState<string | null>(null);
 
   if (loading) return <PageSkeleton />;
+  if (unread) return <HeadingOnly title="Data health" />; // no score from half the records
   const at = (k: HealthCheck) => order?.get(k.key) ?? 0;
   const shown = checks.filter((k) => !group || k.group === group).sort((a, b) => at(a) - at(b));
   const worst = HEALTH_LEVELS.map((l) => shown.find((k) => k.level === l.key && k.items.length)).find((k) => !!k);

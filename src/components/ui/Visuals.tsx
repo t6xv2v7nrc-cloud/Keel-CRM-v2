@@ -15,18 +15,17 @@ import { grouped } from '../../lib/format';
 const initialsOf = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '·';
 
-/** Initials in a soft disc; `accent` rings it black (e.g. Tier 1); `colour` (a hex) tints and rings it in a colour
- *  someone chose for the client. */
-export function Avatar({ name, size = 36, accent = false, colour = null }: { name: string; size?: number; accent?: boolean; colour?: string | null }) {
+/** Initials in a soft disc; `accent` rings it black (Tier 1). */
+export function Avatar({ name, size = 36, accent = false }: { name: string; size?: number; accent?: boolean }) {
   return (
     <span
       aria-hidden
       className="grid shrink-0 place-items-center rounded-full font-semibold"
       style={{
         width: size, height: size, fontSize: Math.round(size * 0.38),
-        background: colour ? `color-mix(in srgb, ${colour} 22%, var(--card))` : accent ? 'var(--soft)' : 'var(--track)',
-        color: colour ? 'var(--text)' : accent ? 'var(--text)' : 'var(--quiet)',
-        boxShadow: colour ? `inset 0 0 0 2px ${colour}` : accent ? 'inset 0 0 0 1.5px var(--text)' : 'inset 0 0 0 1px var(--line)',
+        background: accent ? 'var(--soft)' : 'var(--track)',
+        color: accent ? 'var(--text)' : 'var(--quiet)',
+        boxShadow: accent ? 'inset 0 0 0 1.5px var(--text)' : 'inset 0 0 0 1px var(--line)',
       }}
     >
       {initialsOf(name)}
@@ -85,6 +84,12 @@ export function CountUp({ value, format = grouped }: { value: number; format?: (
     return () => cancelAnimationFrame(raf);
   }, [value]);
   return <>{format(shown)}</>;
+}
+
+/** A page whose own list did not load: its name and no more, as what it would say (nobody waiting, none available) would not be
+ *  true. What is missing is said above it (LoadProblem.tsx). */
+export function HeadingOnly({ title }: { title: string }) {
+  return <div className="keel-wide"><PageHeader title={title} /></div>;
 }
 
 /** Where a page will be, while it loads: plain bars in the shape of a page, so nothing jumps when it arrives. */
@@ -174,34 +179,6 @@ export function Legend({ slices, onPick }: { slices: Slice[]; onPick?: (label: s
   );
 }
 
-export interface DayBar { label: string; sub?: string; value: number; highlight?: number; today?: boolean }
-
-/** Vertical bars, one per day. `highlight` is the part drawn in the accent
- *  (e.g. answered calls), the rest in grey. */
-export function DayBars({ bars, height = 120 }: { bars: DayBar[]; height?: number }) {
-  const max = Math.max(1, ...bars.map((b) => b.value));
-  return (
-    <div className="flex items-end gap-1.5" style={{ height: height + 34 }}>
-      {bars.map((b) => {
-        const h = (b.value / max) * height;
-        const hh = ((b.highlight ?? 0) / max) * height;
-        return (
-          <div key={b.label + (b.sub ?? '')} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${b.sub ?? b.label}: ${b.value}`}>
-            <span className="tabular-nums text-[11px] text-[var(--quiet)]">{b.value || ''}</span>
-            <div className="flex w-full max-w-[28px] flex-col justify-end border-b-2 border-[var(--track)]" style={{ height }}>
-              <div className="w-full overflow-hidden rounded-t">
-                <div className="w-full bg-[var(--chart)] opacity-50" style={{ height: Math.max(0, h - hh) }} />
-                <div className="w-full bg-[var(--chart)]" style={{ height: hh }} />
-              </div>
-            </div>
-            <span className={`text-[11px] ${b.today ? 'font-semibold text-[var(--text)]' : 'text-[var(--quiet)]'}`}>{b.label}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 /** Horizontal meter: a labelled bar, used for funnels and breakdowns. */
 export function Meter({ label, value, max, accent = false, onClick, right }: {
   label: ReactNode; value: number; max: number; accent?: boolean; onClick?: () => void; right?: ReactNode;
@@ -259,18 +236,3 @@ export function UrgentChip({ reason, showReason = false }: { reason?: string; sh
   );
 }
 
-// ── Database update note ───────────────────────────────────────────
-
-/** "This needs a one-off database update": what it is for, and the file to run in the Supabase SQL Editor. */
-export function UpdateNote({ file, title, children }: { file: string; title: ReactNode; children?: ReactNode }) {
-  return (
-    <div role="alert" className="keel-note flex gap-3 text-[15px]">
-      <Icon name="alert" size={20} className="mt-0.5 shrink-0" />
-      <div className="min-w-0">
-        <strong>{title}</strong> In Supabase, open the SQL Editor, paste in{' '}
-        <code className="break-all text-[13px]">supabase/migrations/{file}</code> and click Run. Then reload this page.
-        {children && <> {children}</>}
-      </div>
-    </div>
-  );
-}

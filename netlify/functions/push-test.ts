@@ -1,6 +1,6 @@
 // POST /api/push-test: a test notification to every device the person calling has turned notifications on for.
 
-import { admin, caller, json, NOT_READY, send } from './lib/push';
+import { admin, caller, json, send } from './lib/push';
 import type { Sub } from './lib/push';
 
 export default async (req: Request): Promise<Response> => {
@@ -10,7 +10,7 @@ export default async (req: Request): Promise<Response> => {
   const db = admin();
   if (!db) return json({ error: 'Push is not set up on the server (the Supabase service key is missing in Netlify)' }, 501);
   const { data, error } = await db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth').eq('user_id', who.id);
-  if (error) return json({ error: NOT_READY }, 503);
+  if (error) return json({ error: error.message }, 500);
   try {
     const sent = await send(db, (data ?? []) as Sub[], {
       title: 'Notifications are on', body: 'Keel will tell you here when something needs you.', url: '/', tag: 'keel-test', n: 0,

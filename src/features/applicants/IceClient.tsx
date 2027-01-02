@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Button, Help, Icon, UpdateNote, useToast } from '../../components/ui';
+import { Button, Help, Icon, useToast } from '../../components/ui';
 import { useSetIce } from '../../lib/hooks';
-import { addDays, todayIso } from '../../lib/calls';
+import { addDays, todayIso } from '../../lib/days';
 import { shortDate } from '../../lib/format';
 import type { Applicant } from '../../lib/types';
 
@@ -16,7 +16,6 @@ export function IcePanel({ applicant, onClose, plain = false }: { applicant: App
   const [until, setUntil] = useState<string>(addDays(30));
   const [reason, setReason] = useState('');
   const first = applicant.full_name.split(' ')[0];
-  const missing = applicant.iced_at === undefined; // before 0017
 
   const go = () => ice.mutate({ applicant, on: true, until: until || null, reason }, {
     onSuccess: () => { toast(until ? `${first} is on ice until ${shortDate(until)}` : `${first} is on ice`, 'success'); onClose(); },
@@ -32,7 +31,6 @@ export function IcePanel({ applicant, onClose, plain = false }: { applicant: App
           <Icon name="x" size={16} />
         </button>
       </div>
-      {missing && <UpdateNote title="Putting clients on ice needs a one-off database update." file="0017_on_ice.sql" />}
       <div className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium text-[var(--quiet)]">Bring them back</span>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -54,7 +52,7 @@ export function IcePanel({ applicant, onClose, plain = false }: { applicant: App
         {until ? ` On ${shortDate(until)} they come back with a next step to check in.` : ' They stay on ice until someone takes them off.'}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button busy={ice.isPending} variant="primary" disabled={ice.isPending || missing || (!!until && until <= todayIso())} onClick={go}>
+        <Button busy={ice.isPending} variant="primary" disabled={ice.isPending || (!!until && until <= todayIso())} onClick={go}>
           {ice.isPending ? 'Saving…' : `Put ${first} on ice`}
         </Button>
         <Button busy={ice.isPending} disabled={ice.isPending} onClick={onClose}>Cancel</Button>
