@@ -4,7 +4,9 @@
 .keel-pen-map path { stroke-linecap: round; stroke-linejoin: round; }
 .keel-pen-borough { fill: transparent; stroke: var(--text); stroke-width: 1; cursor: pointer; outline: none; }
 .keel-pen-again { fill: none; stroke: var(--text); stroke-width: 0.55; opacity: 0.5; pointer-events: none; }
+.keel-pen-borough.is-fixed { cursor: default; }
 .keel-pen-hatch { fill: none; pointer-events: none; }
+.keel-pen-out { fill: none; stroke: var(--text); stroke-width: 2.2; pointer-events: none; }
 .keel-pen-river { fill: none; stroke: var(--action); pointer-events: none; }
 .keel-pen-on { fill: none; stroke: var(--text); stroke-width: 2.8; pointer-events: none; }
 .keel-pen-ring { fill: none; stroke: var(--action); stroke-width: 2; pointer-events: none; }
@@ -19,7 +21,7 @@
 .keel-pen-label text { fill: var(--text); font: 600 12px var(--font-body); font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; }
 .keel-pen-label.is-on path { fill: var(--picked); stroke: var(--action); stroke-width: 2; }
 @media (hover: hover) {
-  .keel-pen-borough:hover { stroke-width: 2; } /* never a wash: it would pale the shading */
+  .keel-pen-borough:not(.is-fixed):hover { stroke-width: 2; } /* never a wash: it would pale the shading */
   .keel-pen-label:hover path { fill: var(--picked); }
 }
 .keel-pen-borough:focus-visible { stroke: var(--focus-ring); stroke-width: 3; }

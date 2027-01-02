@@ -5,7 +5,7 @@ import { bucketsOf } from '../src/lib/buckets';
 import { propertyCounts } from '../src/lib/counts';
 import { clientAreas } from '../src/lib/geo';
 import { LONDON_BOROUGHS } from '../src/lib/london';
-import { boroughUnder, FRAME, labelBox, penBoroughs, shading, thames, wobble } from '../src/lib/penDrawing';
+import { boroughUnder, crossed, FRAME, labelBox, patch, penBoroughs, shading, thames, wobble } from '../src/lib/penDrawing';
 import { ANYWHERE, canOffer, clientPlaces, clientsAt, clientsIn, clientSize, gapWord, homePlace, homesAt, homesIn, homeSize, homesWords, isOutside, levelOf, linesUnder, lookingNow, MAP_VIEWS, mapSums, NOT_LONDON, NOWHERE, OUTSIDE, sentence,
   shownValue, SIZES, spoken, tableFor, topFive, valueAt, wantedPlace, wantsPlace, wantsWords } from '../src/lib/penMap';
 import type { SizePick } from '../src/lib/penMap';
@@ -142,6 +142,11 @@ check('a tap just outside London means the nearest borough, and one far off mean
 check('no label runs off the edge, however many homes', OUTSIDE.every((o) => { const b = labelBox(o, `${o} +128`); return b.x - b.w / 2 >= FRAME.x && b.x + b.w / 2 <= FRAME.x + FRAME.w; }));
 const boxes = OUTSIDE.map((o) => ({ o, ...labelBox(o, `${o} 28`) }));
 check('and no two labels touch', boxes.every((a, i) => boxes.slice(i + 1).every((b) => Math.abs(a.x - b.x) > (a.w + b.w) / 2 || Math.abs(a.y - b.y) > 22)));
+
+// the Mailer's small map (mailer/LondonMap.tsx): who gets it is told apart by the strokes, never by the colour alone
+const lean = (d: string) => { const n = d.match(/-?\d+\.\d/g)!.map(Number); return Math.sign((n[4] - n[0]) * (n[5] - n[1])); };
+check('two kinds lean opposite ways, on the map and in its key', drawn.every((b) => lean(shading(b, 2)[0].d) === -lean(shading(b, 2, -1)[0].d)) && lean(patch(22, 16, 2)) === -lean(patch(22, 16, 2, -1)));
+check('a council left out is crossed through its middle, not over half of London', drawn.every((b) => { const n = crossed(b).match(/-?\d+\.\d/g)!.map(Number); const xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2); return Math.max(...xs) - Math.min(...xs) < 34.1 && Math.max(...ys) - Math.min(...ys) < 34.1 && Math.min(...xs) < b.x && Math.max(...xs) > b.x && Math.min(...ys) < b.y && Math.max(...ys) > b.y; }));
 
 console.log(failed ? `\n${failed} failed` : '\nAll passed');
 process.exit(failed ? 1 : 0);

@@ -24,6 +24,8 @@ postcode or a council's name.
 - The view (Homes, Clients, Gaps) is kept on the device (`keel-map-view`).
 - Ask providers for homes opens `AskForHomes.tsx`: one provider, a WhatsApp a person sends, nothing about a client in it, its
   wording in Team settings (`requestTemplates.homes`), a line on the provider's timeline.
+- The Mailer's small map (`features/mailer/LondonMap.tsx`) is the same drawing, his ask of 2 January 2027, without the views,
+  sizes or labels: docs/councils-and-mailer.md.
 - Nothing in these files may import Leaflet or PropertyMap.tsx: `scripts/test-put-away.ts` checks.
 
 ## The street map (`MapView.tsx`, `PropertyMap.tsx`)
@@ -102,4 +104,4 @@ postcode or a council's name.
 - 106 councils at their real main offices, src/data/councils.ts, and London borough outlines,
   src/data/london-boroughs.ts (ONS).
 - An email, officer or property to its council.
-- `drawnBoroughs` for the drawn map and the Mailer's small one.
+- `drawnBoroughs` for the drawn map, on Properties and in the Mailer.

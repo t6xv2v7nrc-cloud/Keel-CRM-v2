@@ -1,44 +1,48 @@
 import { useMemo } from 'react';
-import { drawnBoroughs } from '../../lib/boroughShapes';
+import { penBoroughs, cross, patch } from '../../lib/penDrawing';
+import { LondonDrawing } from '../map/LondonDrawing';
+import type { Drawn } from '../map/LondonDrawing';
 
 export type Reach = 'gets' | 'off' | 'nobody' | 'none';
-export const REACH: Record<Reach, { colour: string; opacity: number; words: string }> = {
-  gets: { colour: 'var(--chart-in)', opacity: 0.85, words: 'Gets it' },
-  off: { colour: 'var(--chart-due)', opacity: 0.35, words: 'Left out by you' },
-  nobody: { colour: 'var(--text)', opacity: 0.55, words: 'Homes there, nobody to send to' },
-  none: { colour: 'var(--chart-none)', opacity: 0.35, words: 'Not on the list' },
+/** What each is called, and how it is drawn. Never told apart by colour alone: the strokes lean the other way, or it is crossed out. */
+const REACH: Record<Reach, { words: string; drawn: Pick<Drawn, 'level' | 'ink' | 'way' | 'out'> }> = {
+  gets: { words: 'Gets it', drawn: { level: 2, ink: 'good' } },
+  off: { words: 'Left out by you', drawn: { level: 0, ink: 'text', out: true } },
+  nobody: { words: 'Homes there, nobody to send to', drawn: { level: 2, ink: 'text', way: -1 } },
+  none: { words: 'Not on the list', drawn: { level: 0, ink: 'text' } },
 };
+const ORDER: Reach[] = ['gets', 'off', 'nobody', 'none'];
 
-/** A small map of London: which councils this email reaches, with how many of its homes are in each. Tap a council to
- *  leave it out or put it back. */
+/** London drawn in pen (the map on Properties, smaller): which councils this email reaches, with how many of its homes are in
+ *  each. Tap a council to leave it out or put it back. Only the one right under the finger, as a tap changes who gets the
+ *  email. It is simply there: nothing draws itself here. */
 export function LondonMap({ reach, homes, onToggle }: { reach: (borough: string) => Reach; homes: Map<string, number>; onToggle: (borough: string) => void }) {
-  const { width, height, boroughs } = useMemo(() => drawnBoroughs(), []);
-  const states = boroughs.map((b) => ({ ...b, state: reach(b.name), n: homes.get(b.name) ?? 0 }));
-  const used = (['gets', 'off', 'nobody', 'none'] as Reach[]).filter((r) => states.some((s) => s.state === r));
+  const names = useMemo(() => penBoroughs().map((b) => b.name), []);
+  const states = names.map((name) => ({ name, state: reach(name), n: homes.get(name) ?? 0 }));
+  const places = new Map(states.map(({ name, state, n }): [string, Drawn] => [name, {
+    ...REACH[state].drawn, shown: n ? String(n) : null, on: state === 'gets', fixed: state === 'nobody' || state === 'none',
+    words: `${name}: ${REACH[state].words.toLowerCase()}${n ? `, ${n} ${n === 1 ? 'home' : 'homes'} in this email` : ''}`,
+  }]));
+  const get = states.filter((s) => s.state === 'gets').length;
   return (
     <div className="flex flex-col gap-2">
-      <svg viewBox={`-2 -2 ${width + 4} ${height + 4}`} className="block w-full" role="group" aria-label={`London: ${states.filter((s) => s.state === 'gets').length} councils get this email`}>
-        {states.map((b) => {
-          const can = b.state === 'gets' || b.state === 'off';
-          const words = `${b.name}: ${REACH[b.state].words.toLowerCase()}${b.n ? `, ${b.n} ${b.n === 1 ? 'home' : 'homes'} in this email` : ''}`;
-          return (
-            <path key={b.name} d={b.d} fill={REACH[b.state].colour} fillOpacity={REACH[b.state].opacity} fillRule="evenodd" stroke="var(--card)" strokeWidth={1.5} strokeLinejoin="round"
-              className={can ? 'cursor-pointer outline-none hover:brightness-110 focus-visible:stroke-[var(--text)] focus-visible:[stroke-width:3]' : ''}
-              {...(can ? { role: 'button', tabIndex: 0, 'aria-pressed': b.state === 'gets', 'aria-label': words, onClick: () => onToggle(b.name),
-                onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle(b.name); } } } : {})}>
-              <title>{words}</title>
-            </path>
-          );
-        })}
-        {states.filter((b) => b.n > 0).map((b) => (
-          <text key={b.name} x={b.cx} y={b.cy} textAnchor="middle" dominantBaseline="central" className="pointer-events-none select-none tabular-nums" fontSize={13} fontWeight={700}
-            fill="var(--text)" stroke="var(--card)" strokeWidth={3} paintOrder="stroke">{b.n}</text>
-        ))}
-      </svg>
+      <LondonDrawing places={places} onPick={(b) => { if (b) onToggle(b); }} exact says={`London: ${get} ${get === 1 ? 'council gets' : 'councils get'} this email`} />
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] text-[var(--quiet)]">
-        {used.map((r) => <span key={r} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded" style={{ background: REACH[r].colour, opacity: REACH[r].opacity }} />{REACH[r].words}</span>)}
+        {ORDER.filter((r) => states.some((s) => s.state === r)).map((r) => <span key={r} className="inline-flex items-center gap-1.5"><Patch reach={r} />{REACH[r].words}</span>)}
         {states.some((b) => b.n > 0) && <span>Numbers are homes in this email</span>}
       </div>
     </div>
+  );
+}
+
+/** A little square of the same pen, for the key. */
+function Patch({ reach }: { reach: Reach }) {
+  const { level, ink, way, out } = REACH[reach].drawn;
+  return (
+    <svg aria-hidden viewBox="0 0 22 16" className="h-4 w-[22px] shrink-0 overflow-hidden">
+      {level > 0 && <path d={patch(22, 16, level as 2, way)} fill="none" stroke={`var(--${ink})`} strokeWidth={1.1} />}
+      <path d="M1 1.4L21 0.9L21.2 15.2L0.9 14.8Z" fill="none" stroke="var(--text)" strokeWidth={1.2} strokeLinejoin="round" />
+      {out && <path d={cross(11, 8, 6, 4.5)} fill="none" stroke="var(--text)" strokeWidth={2} strokeLinecap="round" />}
+    </svg>
   );
 }

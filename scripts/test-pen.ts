@@ -53,7 +53,7 @@ check('the lines are only between the tabs, and behind money in', inked === 'src
 const waiting = files.filter((f) => /<FlowLines\b/.test(text(f))).join();
 check('and round what is loading, nowhere else', waiting === 'src/components/ui/Visuals.tsx,src/features/auth/AuthGate.tsx', waiting);
 const london = files.filter((f) => /<LondonDrawing\b/.test(text(f))).join();
-check('London is drawn on the map only', london === 'src/features/map/PenMap.tsx', london);
+check('London is drawn on Properties and in the Mailer only', london === 'src/features/mailer/LondonMap.tsx,src/features/map/PenMap.tsx', london);
 
 // ── one "?" a page ────────────────────────────────────────────────
 const ASK = ['src/components/ui/Help.tsx', 'src/components/ui/Visuals.tsx', 'src/features/requests/RequestSheet.tsx'];
