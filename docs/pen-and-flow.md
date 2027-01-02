@@ -31,7 +31,7 @@ contrast scores; words need 4.5 to 1):
   title is indented. An editor opens with a 2px line down its side, never a grey panel. Tabs are words (`Tabs`, pen
   line under the one chosen), a choice in a sentence is `WordSelect`.
 - Pen shading (lib/pen.ts, ui/Pen.tsx) in five places only: the Pipeline's buckets (`Tubs`), the sign-in pages, the
-  loading screen, empty pages (`Empty boat`) and the map of London (penDrawing.ts, docs/maps.md). It draws once, then
+  loading screen, empty pages (`Empty boat`) and the map of London (penDrawing.ts, docs/maps.md: on Properties, and small in the Mailer, where it is simply there). It draws once, then
   stops, and is still with Reduce motion. Lists, forms and client pages stay clean. The pen also draws in three more
   places and no others: the lines between the tabs, the six moments of moments.ts (`Drawing`: on a pop-up, over
   the screen for Money in, the boat on the empty Do today bucket), and the same lines on a loading screen.

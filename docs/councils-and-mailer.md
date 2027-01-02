@@ -91,6 +91,10 @@ from Outlook.
   (councils on LondonMap.tsx, or a partner agent, kept in `mailPartners`), Your words; the real email beside it,
   EmailPreview.tsx, computer or phone), MailerCards.tsx (council mailboxes found in Outlook to add, LHA area to
   confirm, Held back with the type set in one go, Past mailers: who wrote back, no answer, not delivered).
+- LondonMap.tsx is London drawn in pen (`LondonDrawing`, docs/maps.md). Green strokes get the email, crossed out is left out
+  by hand, black strokes leaning the other way have homes in it but nobody to send to, bare paper is not on the list: told
+  apart by the strokes, never by colour alone. The number is homes in this email. A tap changes who gets it, so only the
+  council right under the finger counts (`exact`), never the nearest.
 
 ### `business.ts`
 

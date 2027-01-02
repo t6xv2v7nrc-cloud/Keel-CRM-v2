@@ -75,10 +75,12 @@ export function thames(): Array<{ d: string; width: number; opacity: number }> {
 /** The space between strokes at each level: closer for more. */
 const SPACE = [0, 6.4, 4.3, 3, 2.3] as const;
 export type Level = 1 | 2 | 3 | 4;
+/** Which way the strokes lean: the usual one, or the other, to tell two kinds apart without their colour. */
+export type Way = 1 | -1;
 const shaded = new Map<string, string>();
 
 /** Slanted strokes right across a borough, there and back without lifting far, to be cut to its outline. */
-function strokes(b: PenBorough, level: Level, slant: 1 | -1): string {
+function strokes(b: Pick<PenBorough, 'i' | 'box'>, level: Level, slant: Way): string {
   const key = `${b.i}/${level}/${slant}`;
   const made = shaded.get(key);
   if (made) return made;
@@ -98,9 +100,21 @@ function strokes(b: PenBorough, level: Level, slant: 1 | -1): string {
   return s;
 }
 /** A borough's shading: one way for the first three levels, crossed for the most. */
-export function shading(b: PenBorough, level: Level): Array<{ d: string; width: number; opacity: number }> {
-  const one = { d: strokes(b, level, 1), width: level > 2 ? 1.05 : 0.9, opacity: 0.8 };
-  return level === 4 ? [one, { d: strokes(b, 2, -1), width: 0.9, opacity: 0.7 }] : [one];
+export function shading(b: PenBorough, level: Level, way: Way = 1): Array<{ d: string; width: number; opacity: number }> {
+  const one = { d: strokes(b, level, way), width: level > 2 ? 1.05 : 0.9, opacity: 0.8 };
+  return level === 4 ? [one, { d: strokes(b, 2, way === 1 ? -1 : 1), width: 0.9, opacity: 0.7 }] : [one];
+}
+/** A little patch of the same strokes, for a key: as wide and high as it is asked for. */
+export const patch = (w: number, h: number, level: Level, way: Way = 1): string => strokes({ i: -1 - w - h * 100, box: [0, 0, w, h] }, level, way);
+/** Crossed out: two quick strokes over a borough, as big as it has room for. */
+export function crossed(b: Pick<PenBorough, 'x' | 'y' | 'box'>): string {
+  const half = (from: number, to: number) => Math.max(8, Math.min(17, (to - from) * 0.36));
+  return cross(b.x, b.y, half(b.box[0], b.box[2]), half(b.box[1], b.box[3]));
+}
+/** The same two strokes anywhere: round a point, so wide and so high either side. */
+export function cross(x: number, y: number, w: number, h: number): string {
+  const p = (dx: number, dy: number) => `${(x + dx * w).toFixed(1)} ${(y + dy * h).toFixed(1)}`;
+  return `M${p(-1, -0.92)}Q${p(0.12, -0.1)} ${p(1, 1)}M${p(0.94, -1)}Q${p(-0.1, 0.08)} ${p(-1, 0.94)}`;
 }
 
 // ── The labels round the edge, and the ring ─────────────────────────
