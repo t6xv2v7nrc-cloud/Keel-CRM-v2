@@ -214,6 +214,10 @@ const NOT_THERE = /\b(?:except(?:\s+for)?|apart\s+from|but\s+not|anywhere\s+but)
 /** A text without the places it rules out. */
 export const placesSaid = (text: string | null | undefined) => (text ?? '').replace(NOT_THERE, ' ').trim();
 
+const ANYWHERE = /\b(anywhere|any\s+area|anywhere\s+in\s+london|flexible\s+on\s+area|open\s+to\s+(?:any|all|other)\s+areas?)\b/i;
+/** They would live anywhere: in their own words, or a council box that says only that. Matching and the map both ask this. */
+export const saysAnywhere = (text: string, box: string | null) => ANYWHERE.test(text) || /^any\s*where\W*$/i.test(box ?? '');
+
 /** The council box, when it holds more than their council: people list everywhere they would live in it ("Harrow, Ealing,
  *  Greenford", "Dulwich, Camberwell", "north London", "SE6 or surrounding areas"). Null for one council on its own,
  *  however it is written: that is who they are registered with, not where they want to be. */

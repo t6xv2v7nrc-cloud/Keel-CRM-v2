@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { FlowLines } from './FlowLines';
 import { Icon } from './Icon';
 import { PageHelp } from './Help';
 import { PenBoat, PenUnderline } from './Pen';
@@ -92,7 +93,8 @@ export function HeadingOnly({ title }: { title: string }) {
   return <div className="keel-wide"><PageHeader title={title} /></div>;
 }
 
-/** Where a page will be, while it loads: plain bars in the shape of a page, so nothing jumps when it arrives. */
+/** Where a page will be, while it loads: plain bars in the shape of a page, so nothing jumps when it arrives, with the flow
+ *  lines drawn once round them. */
 export function PageSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="keel-wide flex flex-col gap-6" aria-busy="true" aria-label="Loading">
@@ -100,9 +102,10 @@ export function PageSkeleton({ rows = 5 }: { rows?: number }) {
         <div className="keel-skeleton h-8 w-40" />
         <span className="text-[15px] text-[var(--quiet)]">Loading</span>
       </div>
-      <div className="flex flex-col">
+      <div className="relative flex min-h-[calc(100dvh-var(--dock)-300px)] flex-col">
+        <div aria-hidden className="absolute -inset-x-4 inset-y-0 overflow-hidden sm:-inset-x-6"><FlowLines className="-right-[44%] top-0 w-[560px] max-w-none sm:-right-[6%] sm:w-[620px]" /></div>
         {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="flex flex-col gap-2.5 border-t border-[var(--line)] py-4" style={{ opacity: 1 - i * 0.16 }}>
+          <div key={i} className="relative flex flex-col gap-2.5 border-t border-[var(--line)] py-4" style={{ opacity: 1 - i * 0.16 }}>
             <div className="keel-skeleton h-4 w-2/5" /><div className="keel-skeleton h-3.5 w-3/5" />
           </div>
         ))}

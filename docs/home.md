@@ -21,8 +21,8 @@ Data health, the help words or What's new.
   to a line.
 - The Pipeline and Properties each have one search bar with a Filters button (a count of filters in use; the rest in a
   panel with Clear and Done), and the Pipeline has its stages as buttons with counts.
-- Properties always opens on the list, with search, Filters and a Map button and nothing else (the map is not fetched
-  until it is tapped): status, a Type row (pick one or more, Any type clears, counts within the status shown), order
+- Properties always opens on the list, with search, Filters and a Map button and nothing else (Map is the drawing
+  of London, and the street map is not fetched until it is tapped, docs/maps.md): status, a Type row (pick one or more, Any type clears, counts within the status shown), order
   and cards are inside Filters, what is on shows as chips that take it off, pasting stays a button and the rest is
   under Tools, and its two check cards are one line (ThingsToCheck.tsx) that opens.
 

@@ -1,5 +1,5 @@
-// The outlines of the London boroughs, ready to draw: as map points for the Councils map, or as an SVG drawing for the
-// small London map in the Mailer. Worked out once, the first time either is shown.
+// The outlines of the London boroughs, ready to draw: as map points for the Councils map and the street map, or as an SVG
+// drawing for the pen map on Properties (penDrawing.ts) and the small London map in the Mailer. Worked out once, the first time either is shown.
 
 import { LONDON_TOPOLOGY } from '../data/london-boroughs';
 
@@ -48,10 +48,11 @@ export function insideBorough(name: string, [lat, lng]: LatLng): boolean {
 }
 
 export interface DrawnBorough { name: string; d: string; cx: number; cy: number }
-let drawn: { width: number; height: number; boroughs: DrawnBorough[] } | null = null;
+interface Drawn { width: number; height: number; boroughs: DrawnBorough[]; /** where any point on the map lands in the drawing */ at: (p: LatLng) => [number, number] }
+let drawn: Drawn | null = null;
 
 /** The boroughs as SVG paths in a box 400 wide, with the middle of each. */
-export function drawnBoroughs(): { width: number; height: number; boroughs: DrawnBorough[] } {
+export function drawnBoroughs(): Drawn {
   if (drawn) return drawn;
   const all = boroughShapes();
   const pts = all.flatMap((s) => s.polygons.flatMap((p) => p[0]));
@@ -73,6 +74,6 @@ export function drawnBoroughs(): { width: number; height: number; boroughs: Draw
     }
     return { name: s.name, d, cx: cx / (3 * a), cy: cy / (3 * a) };
   });
-  drawn = { width, height, boroughs };
+  drawn = { width, height, boroughs, at };
   return drawn;
 }

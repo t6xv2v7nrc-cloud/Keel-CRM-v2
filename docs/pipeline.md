@@ -283,6 +283,8 @@ Read this before you change the Pipeline, a client's page, tiers, triage, deals,
 - "Quiet for 34 days" and "No reply from us logged, 34 days" are different things, never mix them up.
 - Team setting `quietDays` (30). A link with filters opens List for that visit (`visitView`), so old links land on
   the same list.
+- ?wants=Lewisham&size=2 is who the map of London counts there (docs/maps.md): penMap.ts works it out, never a filter of
+  its own. ?wants=anywhere and ?wants=outside are the lines under the map.
 - ?bucket=, ?warm=, ?pick= open a bucket, a client in Warm up, the people behind part of a picture.
 - No kanban, no cream.
 - A tier is its number (tierMark.ts).

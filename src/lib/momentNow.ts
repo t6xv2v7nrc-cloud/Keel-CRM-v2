@@ -1,12 +1,13 @@
 // What is playing on this screen right now: how much moves for this person, which drawing has the floor (never two), and the
 // money that has just come in. The rules are in moments.ts.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { keepMovement } from './loadingLines';
 import { howItPlays, together, wins } from './moments';
 import type { Moment, Movement, Plays } from './moments';
 
 let movement: Movement | null = null;
-/** Shell says what the person's own setting is, once it has loaded. */
-export const setMovement = (m: Movement | null) => { movement = m; };
+/** Shell says what the person's own setting is, once it has loaded. It is kept on the device for the next loading screen. */
+export const setMovement = (m: Movement | null) => { if (m && m !== movement) keepMovement(m); movement = m; };
 /** Reduce Motion on the phone or computer, which always wins. */
 export const isStill = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 export const playsNow = (what: Plays) => howItPlays(what, movement, isStill());

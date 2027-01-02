@@ -209,10 +209,12 @@ export interface PipelineFilters {
   ice: 'any' | 'review'; // under On ice: no return date for longer than the review time; applied by the Pipeline
   atStage: 'any' | '7' | '14' | '30' | '60'; // days at this stage, or more
   missing: 'any' | '1'; // answers matching needs are missing; applied by the Pipeline
+  wants: string; // 'any', or a place on the map of London (penMap.ts): the people its number counts; applied by the Pipeline
+  wantsSize: 'any' | '1' | '2' | '3'; // with that, the size of home they need
 }
 
 export const DEFAULT_FILTERS: PipelineFilters = {
-  q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', age: 'any', lost: 'any', ice: 'any', atStage: 'any', missing: 'any',
+  q: '', stage: 'active', tier: 'any', household: 'any', work: 'any', councilReg: 'any', urgency: 'any', benefits: [], calls: 'any', owner: 'any', progress: 'any', officer: 'any', council: 'any', age: 'any', lost: 'any', ice: 'any', atStage: 'any', missing: 'any', wants: 'any', wantsSize: 'any',
 };
 
 /** Is a client in a stage chip's list? The same rule as the chip's figure (clientCounts), so the two always agree. */
@@ -276,6 +278,8 @@ export function filtersFromParams(p: URLSearchParams): PipelineFilters {
     ice: oneOf(p.get('ice'), ['any', 'review'] as const, 'any'),
     atStage: oneOf(p.get('days'), ['any', '7', '14', '30', '60'] as const, 'any'),
     missing: oneOf(p.get('missing'), ['any', '1'] as const, 'any'),
+    wants: p.get('wants') || 'any',
+    wantsSize: p.get('wants') ? oneOf(p.get('size'), ['any', '1', '2', '3'] as const, 'any') : 'any',
   };
 }
 
@@ -300,6 +304,8 @@ export function filtersToParams(f: PipelineFilters, base = new URLSearchParams()
   set('ice', f.ice, 'any');
   set('days', f.atStage, 'any');
   set('missing', f.missing, 'any');
+  set('wants', f.wants, 'any');
+  set('size', f.wants === 'any' ? 'any' : f.wantsSize, 'any');
   return p;
 }
 

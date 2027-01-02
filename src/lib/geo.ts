@@ -6,9 +6,10 @@
 // so a postcode is looked up once.
 
 import { POSTCODE_PLACES } from '../data/postcode-places';
+import { councilNamed, countyOfDistrict } from './councilPlaces';
 import {
-  areasIn, boroughOfArea, boroughsIn, boroughsOfRegion, canonicalBorough, CENTRAL_DISTRICTS, districtOf, districtsIn, districtsOfBorough, POSTCODE_RE,
-  placesInCouncilBox, placesSaid, regionsIn, titleCase,
+  areasIn, boroughFromDistrict, boroughOfArea, boroughsIn, boroughsOfRegion, canonicalBorough, CENTRAL_DISTRICTS, districtOf, districtsIn, districtsOfArea, districtsOfBorough,
+  POSTCODE_RE, placesInCouncilBox, placesSaid, regionsIn, saysAnywhere, titleCase,
 } from './london';
 import type { Applicant } from './types';
 
@@ -118,41 +119,6 @@ export function minutesToAnchor(a: Pick<Applicant, 'anchor' | 'anchor_postcode'>
   return from && to ? travelMins(kmBetween(from, to)) : null;
 }
 
-// ── Where a council is (housing officers on the map) ───────────────
-
-/** The key a council's place is remembered under ("council:Harrow"); read it with `pointOf`. */
-export const councilKey = (council: string) => `council:${council}`;
-
-/** The middle of some points: plain averaging is close enough across one council. */
-export function middleOf(points: LatLng[]): LatLng | null {
-  if (!points.length) return null;
-  return [points.reduce((s, p) => s + p[0], 0) / points.length, points.reduce((s, p) => s + p[1], 0) / points.length];
-}
-
-/** Place councils: the middle of their postcode districts, else their name looked up on postcodes.io's list of
- *  places (towns and cities first). Only council names and districts are sent, never an officer or a client. */
-export async function locateCouncils(councils: Array<{ council: string; districts: string[]; query: string }>): Promise<void> {
-  const todo = councils.filter((c) => !known.has(councilKey(c.council)));
-  if (!todo.length) return;
-  await locate(todo.flatMap((c) => c.districts));
-  const byName = todo.filter((c) => !c.districts.length);
-  for (const c of todo) {
-    if (c.districts.length) known.set(councilKey(c.council), middleOf(c.districts.map((d) => known.get(d) ?? null).filter((x): x is LatLng => !!x)));
-  }
-  for (let i = 0; i < byName.length; i += 4) {
-    await Promise.all(byName.slice(i, i + 4).map(async (c) => {
-      const r = await fetch(`${API}/places?q=${encodeURIComponent(c.query)}&limit=10`);
-      if (!r.ok) { if (r.status === 404) known.set(councilKey(c.council), null); else throw new Error(`postcodes.io ${r.status}`); return; }
-      const j = await r.json() as { result: Array<{ name_1: string; local_type: string; latitude: number | null; longitude: number | null }> | null };
-      const hits = (j.result ?? []).filter((x) => x.latitude != null && x.longitude != null);
-      const named = hits.filter((x) => x.name_1.toLowerCase() === c.query.toLowerCase());
-      const best = named.find((x) => /^(City|Town)$/.test(x.local_type)) ?? named[0] ?? hits.find((x) => /^(City|Town)$/.test(x.local_type)) ?? null;
-      known.set(councilKey(c.council), best ? [best.latitude!, best.longitude!] : null);
-    }));
-  }
-  remember();
-}
-
 // ── A client's areas ───────────────────────────────────────────────
 
 export interface ClientAreas {
@@ -162,6 +128,12 @@ export interface ClientAreas {
   exact: string[];
   /** every district in a borough or region they named (a looser fit) */
   broad: string[];
+  /** the same places as boroughs, each once, for the drawn map: London's, and any council outside it */
+  boroughs: string[];
+  /** counties outside London they named by a postcode ("WD24" is Hertfordshire) */
+  counties: string[];
+  /** how we know: they named somewhere; they said anywhere; they named nowhere, so it is their council; or nothing at all */
+  said: 'named' | 'anywhere' | 'council' | 'nothing';
 }
 
 /** Districts for a place name: "golders green" → NW11; "finchley" → N2, N3, N12. */
@@ -173,32 +145,48 @@ function districtsOfPlace(place: string): string[] {
   return entries.filter(([, names]) => names.some((n) => n.includes(p))).map(([d]) => d);
 }
 
-/** Where a client wants to live, as postcode districts to shade on the map. */
+/** Where a client wants to live: as postcode districts to shade on a street map, and as boroughs to count on the drawn one.
+ *  The same places matching goes by (propertyMatch.ts `clientNeeds`), the postcode area they want among them. */
 export function clientAreas(a: Applicant): ClientAreas {
-  const text = [a.notes, a.requirements, placesInCouncilBox(a.council || a.referring_borough)].filter(Boolean).join(' \n ');
-  const exact = new Set<string>(districtsIn(text));
+  const box = placesInCouncilBox(a.council || a.referring_borough);
+  const own = [a.notes, a.requirements, a.postcode_area].filter(Boolean).join(' \n ');
+  const text = box ? `${own} \n ${box}` : own;
+  // a postcode area on its own ("HA") is every district in it
+  const codes = (a.postcode_area ?? '').split(/[\s,;/]+/).map((x) => x.toUpperCase()).filter((x) => districtsOfArea(x).length);
+  const exact = new Set<string>([...districtsIn(text), ...codes.flatMap(districtsOfArea)]);
   const broad = new Set<string>();
-  const names: string[] = [...districtsIn(text)];
+  const boroughs = new Set<string>();
+  const counties = new Set<string>();
+  const names: string[] = [...districtsIn(text), ...codes];
+  for (const d of exact) {
+    const b = boroughFromDistrict(d), county = b ? null : countyOfDistrict(d);
+    if (b) boroughs.add(b); else if (county) counties.add(county);
+  }
   for (const area of areasIn(text)) {
     names.push(titleCase(area));
+    const b = boroughOfArea(area);
+    if (b) boroughs.add(b);
     const ds = districtsOfPlace(area);
     if (ds.length) ds.forEach((d) => exact.add(d));
-    else { const b = boroughOfArea(area); if (b) districtsOfBorough(b).forEach((d) => broad.add(d)); }
+    else if (b) districtsOfBorough(b).forEach((d) => broad.add(d));
   }
-  for (const b of boroughsIn(text)) { names.push(b); districtsOfBorough(b).forEach((d) => broad.add(d)); }
+  for (const b of boroughsIn(text)) { names.push(b); boroughs.add(b); districtsOfBorough(b).forEach((d) => broad.add(d)); }
   for (const r of regionsIn(text)) {
     names.push(titleCase(r));
+    boroughsOfRegion(r).forEach((b) => boroughs.add(b));
     if (r === 'central london') CENTRAL_DISTRICTS.forEach((d) => exact.add(d));
     else boroughsOfRegion(r).forEach((b) => districtsOfBorough(b).forEach((d) => broad.add(d)));
   }
   for (const d of exact) broad.delete(d);
 
-  if (exact.size === 0 && broad.size === 0) {
-    const council = canonicalBorough(placesSaid(a.council || a.referring_borough));
-    if (council) return { label: `No area given. Their council: ${council}`, exact: [], broad: districtsOfBorough(council) };
-    return { label: 'No area given', exact: [], broad: [] };
+  if (names.length === 0) {
+    if (saysAnywhere(own, box)) return { label: 'Open to any area', exact: [], broad: [], boroughs: [], counties: [], said: 'anywhere' };
+    const council = placesSaid(a.council || a.referring_borough);
+    const borough = canonicalBorough(council) ?? councilNamed(council)?.name ?? null;
+    if (borough) return { label: `No area given. Their council: ${borough}`, exact: [], broad: districtsOfBorough(borough), boroughs: [borough], counties: [], said: 'council' };
+    return { label: 'No area given', exact: [], broad: [], boroughs: [], counties: [], said: 'nothing' };
   }
   const uniq = [...new Map(names.map((n) => [n.toLowerCase(), n])).values()];
   const list = uniq.length > 1 ? `${uniq.slice(0, -1).join(', ')} or ${uniq[uniq.length - 1]}` : uniq[0];
-  return { label: `Wants ${list}`, exact: [...exact], broad: [...broad] };
+  return { label: `Wants ${list}`, exact: [...exact], broad: [...broad], boroughs: [...boroughs], counties: [...counties], said: 'named' };
 }

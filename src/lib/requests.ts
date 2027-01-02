@@ -39,6 +39,13 @@ export const REQUEST_PLACEHOLDERS: ReadonlyArray<[string, string]> = [
   ['{old_time}', 'the viewing time before it moved or was cancelled'],
   ['{new_time}', 'the new viewing time'],
 ];
+/** And asking a provider for homes, which is about a place, not a home or a client. */
+export const HOMES_PLACEHOLDERS: ReadonlyArray<[string, string]> = [
+  ['{provider_first_name}', 'the contact at the provider'],
+  ['{homes_wanted}', 'homes, studios or 1 beds, 2 bed homes'],
+  ['{borough}', 'where, e.g. Croydon'],
+  ['{my_name}', 'whoever sends it'],
+];
 
 // ── Providers ──────────────────────────────────────────────────────
 
@@ -244,6 +251,16 @@ export function requestMessage(i: MessageInput): string {
     }
   }
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** What to ask a provider for, by size: "2 bed homes" (penMap.ts has the sizes). */
+export const HOMES_WANTED: Readonly<Record<'any' | '1' | '2' | '3', string>> = { any: 'homes', 1: 'studios or 1 beds', 2: '2 bed homes', 3: 'homes with 3 beds or more' };
+
+/** Asking a provider for homes somewhere Keel is short: no client is in it, not even a first name. */
+export function askForHomes(i: { provider: Pick<Provider, 'name' | 'contact_first_name'>; size: keyof typeof HOMES_WANTED; where: string; myName: string | null; template?: string }): string {
+  return fill(i.template ?? activeSettings().requestTemplates.homes, {
+    provider_first_name: i.provider.contact_first_name?.trim() || i.provider.name, homes_wanted: HOMES_WANTED[i.size], borough: i.where, my_name: i.myName ?? '',
+  }).trim();
 }
 
 // ── Following up ───────────────────────────────────────────────────

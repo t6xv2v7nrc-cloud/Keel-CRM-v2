@@ -493,16 +493,14 @@ export const HELP = {
   map: {
     title: 'Map',
     body: [
-      'The map opens on London, each borough with how many homes it has, in the colour of the provider with the most there: darker means more, grey means two are level. The bar under a number shows each one\'s share. Tap a borough and it fills the map, with its homes listed, cheapest first, and pinned. Tap one for its card; tap the next borough to move on, or Back to London. A borough with none names the nearest that have some. As a list shows the same homes on the Properties list.',
-      'Outside London, and closer in, homes near each other are one circle with how many there are: tap it to zoom in. From about a borough across, each home on its own shows its rent. The button at the top says how many of the homes shown are outside London; tap it to see them all, and again to come back.',
-      'Each provider has its own colour: a home on its own is in it, and a circle of several is ringed with each one\'s share. The key along the foot says whose is whose; tap one to see only their homes, and again for everyone\'s. Colours are chosen in Settings, Providers.',
-      'The small white signs with a building are the providers\' offices, edged in their colour. Tap one for the address, directions and a message to them. A sign with a 2 is two offices close together: tap it to zoom in. An office shows once its full postcode is filled in under Settings, Providers; turn them off in Filters.',
-      'Tap a home for its address, type, rent, LHA and provider, with directions and a way to its full card. Homes at one address stay one circle, and a tap lists them. The one you picked turns black, or white in dark mode.',
-      'What to show, the type, borough, LHA and provider are behind Filters, which counts how many are on.',
-      'Full screen (the square button) gives the map the whole screen, for a phone; Near me (the target button) shows where you are, handy between viewings. Your location stays on your device.',
-      'Homes for one client, in Filters: type their name to see only the homes that suit them, with the places they asked for shaded (darker) and the wider borough or region (lighter). "Somewhere central" counts as central London.',
-      'Housing officers, in Filters, show as squares, one per council, with how many officers work there: dark when at least one can be emailed under the mailing list rules, light when none can. Where there is no room beside the homes, zoom in and they appear. Click a square for its officers, how each stands, the clients they referred and how to reach them. A council sits at the middle of its postcode districts; one outside London is found by its name. Officers named only on clients show as not on the officer list.',
-      'Postcodes are placed using postcodes.io, a free public lookup; only property postcodes, postcode districts and council names are sent, never anything about a client or an officer. The map is from OpenStreetMap.',
+      'The map is a drawing of London. Homes shows where your homes are, Clients where clients want to live, and Gaps where you are short. The closer the pen strokes, the more there are: 1 to 2, 3 to 4, 5 to 6, and crossed for 7 or more. A borough with no number has none.',
+      'Homes counts what you can offer now: available, and not marked not ready. Under offer does not count. Homes outside London are in the labels round the edge.',
+      'Clients counts everyone in Ready to match or Do today who is not already going for a home. It goes by the areas they asked for. Someone who named three boroughs is in all three, so the numbers never add up to a total. Someone who named nowhere counts in their council. Anyone happy to live anywhere in London is in a line under the map.',
+      'Gaps is homes less clients: red and a minus for short, green and a plus for spare. Pick a size first, so 2 beds are compared with people who need 2 beds. It is a guide to where to ask for homes, not a promise that each home suits each client.',
+      'Tap a borough or a label for its numbers by size. See the homes and See the clients open exactly the ones counted. Ask providers for homes opens a WhatsApp to a provider for you to send: no client is in it, and the wording is in Team settings.',
+      'Homes for one client, in Filters: type their name to shade where they asked to live and count only the homes that suit them.',
+      'Street map is for real streets: each home with its rent, directions, Near me and full screen. A circle is how many homes are close together: tap it to zoom in. The small dots are the providers\' colours, chosen in Settings, Providers. The key along the foot shows only one\'s homes on a tap. The square signs with a building are providers\' offices.',
+      'Postcodes are placed using postcodes.io, a free public lookup. Only postcodes and postcode districts are sent, never anything about a client. The street map is from OpenStreetMap, and your location stays on your device.',
     ],
   },
   money: {
@@ -618,7 +616,7 @@ export const HELP = {
     title: 'Providers',
     body: [
       'Who supplies your properties, by the tag on their stock lists (BP, SR, ZUB...). Properties from a list with that tag belong to them.',
-      'Each has a colour, for their homes on the map and the dot by their name. Keel gave everyone one to start with; pick another under Edit. Fill in their office address and postcode and the office shows on the Properties map.',
+      'Each has a colour, for the dot by their name and on their homes on the street map. Keel gave everyone one to start with; pick another under Edit. Fill in their office address and postcode and the office shows on the street map (Properties, Map, Street map).',
       'Rules are what they will take: benefits (any of those ticked), household, the councils they take clients from, a maximum rent and furnished or not. Requests warn you when a client does not fit.',
       'Switching a provider off keeps their history but stops new requests, and withdraws their available properties so they stop matching and cannot be sent (ones under offer or let are left alone). A list of theirs pasted while they are off comes in withdrawn. Switching them back on brings back the properties that switching off withdrew, but not ones you withdrew by hand. Only the owner can change providers.',
       'A property belongs to the provider whose tag is on its list. To change it, pick the provider on the property card, or tick several properties and use Set provider. The Provider filter on Properties shows who supplies what.',

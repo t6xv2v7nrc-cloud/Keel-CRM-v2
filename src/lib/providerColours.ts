@@ -5,8 +5,7 @@
 //   colourOf      a provider's colour
 //   nextColour    the first colour nobody has, for a new provider
 //   lookOf        who a home is from: their key, tag, name and colour (grey when nobody is set)
-//   ringOf        a circle of homes from several providers: its ring, split between them
-//   barOf         the same as a small bar, under a borough's number
+//   sharesOf      how many homes are from each
 //   officesOf     the offices to put on the map
 //
 // Pure: no React, no Supabase. The colours are in the same order as supabase/migrations/0055, which fills them in once.
@@ -73,50 +72,6 @@ export function sharesOf(looks: Look[]): Share[] {
   const by = new Map<string, Share>();
   for (const l of looks) { const s = by.get(l.key); if (s) s.n += 1; else by.set(l.key, { ...l, n: 1 }); }
   return [...by.values()].sort((a, b) => Number(a.key === 'none') - Number(b.key === 'none') || b.n - a.n || a.tag.localeCompare(b.tag));
-}
-
-/** Sizes for each share that add up to `whole`, none smaller than `least`, so one home in fifty can still be seen. */
-export function slices(shares: Array<{ n: number }>, whole: number, least: number): number[] {
-  const total = shares.reduce((s, x) => s + x.n, 0);
-  const floor = Math.min(least, whole / shares.length);
-  const small = shares.map((x) => (x.n / total) * whole < floor);
-  const left = whole - small.filter(Boolean).length * floor;
-  const big = shares.reduce((s, x, i) => s + (small[i] ? 0 : x.n), 0);
-  const out = shares.map((x, i) => (small[i] ? floor : (x.n / big) * left));
-  // taking room for the small ones can make the next smallest too small: share evenly out from the biggest
-  for (let i = out.length - 1; i >= 0; i--) {
-    const short = floor - out[i];
-    if (short <= 0) continue;
-    const most = out.indexOf(Math.max(...out));
-    out[i] += short; out[most] -= short;
-  }
-  return out;
-}
-
-/** Always the same way round, so the same provider starts in the same place in every circle. */
-const place = (hex: string) => { const i = PROVIDER_COLOURS.findIndex((c) => c.hex === hex); return i < 0 ? 99 : i; };
-const steady = <T extends { hex: string }>(shares: T[]) => [...shares].sort((a, b) => place(a.hex) - place(b.hex));
-
-const GAP = 7; // degrees of white between two colours in a ring
-/** A ring's colours round a circle, as CSS: each provider's share, a sliver of white between. */
-export function ringOf(shares: Array<{ hex: string; n: number }>): string {
-  if (shares.length === 1) return shares[0].hex;
-  const list = steady(shares), sizes = slices(list, 360, 26);
-  let at = 0;
-  const stops = list.flatMap((s, i) => {
-    const from = at, to = at + sizes[i];
-    at = to;
-    return [`${s.hex} ${from.toFixed(1)}deg ${(to - GAP).toFixed(1)}deg`, `#FFFFFF ${(to - GAP).toFixed(1)}deg ${to.toFixed(1)}deg`];
-  });
-  return `conic-gradient(${stops.join(', ')})`;
-}
-
-/** The same shares as a bar `w` pixels wide, as CSS. */
-export function barOf(shares: Array<{ hex: string; n: number }>, w: number): string {
-  if (shares.length === 1) return shares[0].hex;
-  const list = steady(shares), sizes = slices(list, w, 3);
-  let at = 0;
-  return `linear-gradient(90deg, ${list.map((s, i) => { const from = at; at += sizes[i]; return `${s.hex} ${from.toFixed(1)}px ${at.toFixed(1)}px`; }).join(', ')})`;
 }
 
 // ── Offices ────────────────────────────────────────────────────────
