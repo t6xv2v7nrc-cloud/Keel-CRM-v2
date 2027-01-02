@@ -8,7 +8,7 @@ import { questionsOf } from '../../lib/binProcess';
 import type { QuestionKey } from '../../lib/binProcess';
 import { rateOf } from '../../lib/clientProfile';
 import { clientNeeds } from '../../lib/propertyMatch';
-import { todayIso } from '../../lib/calls';
+import { todayIso } from '../../lib/days';
 import type { Applicant } from '../../lib/types';
 
 /** The answers these questions give: the same names on a Bin card and on a client. */

@@ -62,7 +62,7 @@ import { councilByName, councilOfProperty } from './councilPlaces';
 import type { Council } from '../data/councils';
 import { activeSettings } from './settings';
 import { money } from './format';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 import { buildingOf, sameBuilding, turnedDown } from './buildings';
 import { floorWords } from './propertyChecks';
 import { shortAddress, isLive } from './progress';

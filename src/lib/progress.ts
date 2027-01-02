@@ -12,7 +12,7 @@ import type { ApplicantStage } from '../types/extraction';
 import type { Applicant, Deal, DealStatus } from './types';
 import { activeSettings } from './settings';
 import { isActive, isIced } from './search';
-import { addDays, dayLabel, isoDay } from './calls';
+import { addDays, dayLabel, isoDay } from './days';
 import { clockTime, longDay, shortDay } from './format';
 
 export const DEAL_STEPS: ReadonlyArray<{ key: Exclude<DealStatus, 'fell_through' | 'added'>; label: string }> = [

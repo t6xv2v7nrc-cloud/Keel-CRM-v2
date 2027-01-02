@@ -13,7 +13,7 @@ import { isLikelyMatch, isSureMatch } from '../../lib/binDuplicates';
 import type { BinTwin } from '../../lib/binDuplicates';
 import type { CardState } from './defaults';
 import { URGENCY_LABEL } from '../../lib/tiering';
-import { isoDay, todayIso } from '../../lib/calls';
+import { isoDay, todayIso } from '../../lib/days';
 import { clockTime, shortDate, shortDay, timeAgo } from '../../lib/format';
 import { binWait } from '../../lib/viewings';
 import { receivedWords } from '../../lib/search';

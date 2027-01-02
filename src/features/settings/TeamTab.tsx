@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Avatar, Button, Card, CardHeader, Field, Icon, Ruled, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
+import { Avatar, Button, Card, CardHeader, Field, Icon, Ruled, useToast, WORD_LINK } from '../../components/ui';
 import { useApplicants, useHandOver, usePeople } from '../../lib/hooks';
 import { useAccounts, useAssignMany, useInvite, useSetAccess } from '../../lib/securityHooks';
 import type { Account } from '../../lib/securityHooks';
@@ -19,7 +19,7 @@ const pick = 'min-h-[44px] max-w-full rounded-md border border-[var(--edge)] bg-
 export function TeamTab() {
   const people = usePeople();
   const { data: applicants = [] } = useApplicants();
-  const { accounts, ready, isLoading, error } = useAccounts(people.isOwner);
+  const { accounts, isLoading, error } = useAccounts(people.isOwner);
   const active = useMemo(() => applicants.filter((a) => isActive(a)), [applicants]);
   const clientsOf = (id: string) => active.filter((a) => a.assigned_to === id).length;
 
@@ -30,9 +30,6 @@ export function TeamTab() {
 
   return (
     <>
-      {!people.ready && <UpdateNote file="0006_team.sql" title="The team list, names and assigning clients need a one-off database update." />}
-      {!ready && <UpdateNote file="0047_members_only.sql" title="Letting people in and out needs a one-off database update." />}
-
       <Ruled>
       <Card id="people" fold="settings.signin" className="scroll-mt-[var(--land)]">
         <CardHeader title="On the team" sub={`${team.length} ${team.length === 1 ? 'person' : 'people'}`} help="team" />
@@ -40,7 +37,7 @@ export function TeamTab() {
           <p className="m-0 py-5 text-[15px] text-[var(--danger)]">Could not read the team: {error.message}</p>
         ) : (
           <ul className="m-0 list-none p-0">
-            {team.map((m) => <Person key={m.user_id} account={m} name={people.members.some((p) => p.id === m.user_id) ? people.nameOf(m.user_id) ?? m.email ?? 'Someone' : m.email ?? 'Someone'} known={people.members.some((p) => p.id === m.user_id)} isMe={m.user_id === people.meId} meId={people.meId} canChange={people.isOwner && ready} clients={clientsOf(m.user_id)} />)}
+            {team.map((m) => <Person key={m.user_id} account={m} name={people.members.some((p) => p.id === m.user_id) ? people.nameOf(m.user_id) ?? m.email ?? 'Someone' : m.email ?? 'Someone'} known={people.members.some((p) => p.id === m.user_id)} isMe={m.user_id === people.meId} meId={people.meId} canChange={people.isOwner} clients={clientsOf(m.user_id)} />)}
           </ul>
         )}
       </Card>
@@ -54,7 +51,7 @@ export function TeamTab() {
         </Card>
       )}
 
-      {people.isOwner && ready && <InviteCard ownerName={people.myName} />}
+      {people.isOwner && <InviteCard ownerName={people.myName} />}
       <Unassigned clients={active.filter((a) => !a.assigned_to)} />
       </Ruled>
     </>
@@ -170,7 +167,7 @@ function Unassigned({ clients }: { clients: ReturnType<typeof useApplicants>['da
   const [to, setTo] = useState('');
   const n = clients?.length ?? 0;
   const who = to || people.meId || '';
-  if (!people.ready || !who) return null;
+  if (!who) return null;
   const name = people.nameOf(who) ?? 'you';
   const go = () => {
     if (!clients?.length || !window.confirm(`Give all ${n} to ${who === people.meId ? 'yourself' : name}? Each client's timeline says so. You can change any of them on their page.`)) return;

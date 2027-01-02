@@ -18,8 +18,7 @@ export function admin(): SupabaseClient | null {
 }
 
 /** The signed-in person calling, from their Supabase token, or null: signed in, on the team, past their sign-in code
- *  when they have one, and trusted with clients (not on homes only, 0050). The database says (0047); a database without
- *  it says nothing and being signed in is enough. */
+ *  when they have one, and trusted with clients (not on homes only, 0050). The database says (0047). */
 export async function caller(req: Request): Promise<{ id: string; access: string | null } | null> {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (!token || !SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
@@ -27,19 +26,15 @@ export async function caller(req: Request): Promise<{ id: string; access: string
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user) return null;
   const door = await supabase.rpc('keel_door');
-  if (door.error) return door.error.code === 'PGRST202' ? { id: data.user.id, access: null } : null;
+  if (door.error) return null;
   const said = door.data as { allowed?: boolean; access?: string | null } | null;
   return said?.allowed && said.access !== 'limited' ? { id: data.user.id, access: said.access ?? null } : null;
 }
 
-export const NOT_READY = 'Push needs a one-off database update: run 0027_push.sql in the Supabase SQL Editor.';
-const missing = (e: { code?: string; message?: string } | null) => !!e && (e.code === '42P01' || e.code === 'PGRST205' || /does not exist|schema cache/i.test(e.message ?? ''));
-
-/** Keel's push keys, made the first time they are needed. Throws NOT_READY before 0027 is run. */
+/** Keel's push keys, made the first time they are needed.  */
 export async function keys(db: SupabaseClient): Promise<{ publicKey: string; privateKey: string }> {
   const read = async () => db.from('push_keys').select('public_key, private_key').eq('id', 1).maybeSingle();
   let { data, error } = await read();
-  if (missing(error)) throw new Error(NOT_READY);
   if (error) throw error;
   if (!data) {
     const made = webpush.generateVAPIDKeys();

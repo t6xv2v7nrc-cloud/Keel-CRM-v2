@@ -5,7 +5,7 @@
 
 import type { Applicant, Deal, Provider, ProviderRequest, Receivable } from './types';
 import { activeSettings } from './settings';
-import { isoDay } from './calls';
+import { isoDay } from './days';
 import { clockTime, longDay, money } from './format';
 import { checklistProgress, coldDays, shortAddress, stuckDays } from './progress';
 import { isActive } from './search';

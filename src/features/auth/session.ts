@@ -35,7 +35,7 @@ export async function leaveKeel(why: 'asked' | 'away') {
 /** The hours, when the last sign-out was Keel's own doing (said once on the sign-in page). */
 export const signedOutAfter = (): number | null => { try { return Number(sessionStorage.getItem(WHY)) || null; } catch { return null; } };
 
-/** What the signed-in person may do: null before 0047 is run (everyone is a member then). */
+/** What the signed-in person may do: null when Keel could not ask (the database still decides what they see). */
 export const AccessContext = createContext<Door | null>(null);
 export const useAccess = () => {
   const d = useContext(AccessContext);

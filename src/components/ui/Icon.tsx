@@ -10,14 +10,11 @@ const PATHS = {
   phone: <path d="M5 3.5h3.5l2 5-2.5 1.6a11 11 0 0 0 5.9 5.9l1.6-2.5 5 2v3.5a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3 5.5a2 2 0 0 1 2-2z" />,
   phoneOut: <><path d="M5 3.5h3.5l2 5-2.5 1.6a11 11 0 0 0 5.9 5.9l1.6-2.5 5 2v3.5a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3 5.5a2 2 0 0 1 2-2z" /><path d="M15 3h6v6M21 3l-6.5 6.5" /></>,
   phoneIn: <><path d="M5 3.5h3.5l2 5-2.5 1.6a11 11 0 0 0 5.9 5.9l1.6-2.5 5 2v3.5a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3 5.5a2 2 0 0 1 2-2z" /><path d="M21 3l-6.5 6.5M14.5 4v5.5H20" /></>,
-  phoneMissed: <><path d="M5 3.5h3.5l2 5-2.5 1.6a11 11 0 0 0 5.9 5.9l1.6-2.5 5 2v3.5a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3 5.5a2 2 0 0 1 2-2z" /><path d="M15 3l6 6M21 3l-6 6" /></>,
-  voicemail: <><circle cx="6.5" cy="12" r="3.5" /><circle cx="17.5" cy="12" r="3.5" /><path d="M6.5 15.5h11" /></>,
   building: <><path d="M4 21V6.5L12 3l8 3.5V21" /><path d="M2.5 21h19" /><path d="M9.5 21v-4.5h5V21" /><path d="M8.5 8.5h.01M12 8.5h.01M15.5 8.5h.01M8.5 12.5h.01M12 12.5h.01M15.5 12.5h.01" strokeWidth="2.4" /></>,
   sliders: <><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" /></>,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
-  star: <path d="M12 3.6l2.55 5.2 5.75.84-4.15 4.05.98 5.7L12 16.7l-5.13 2.69.98-5.7L3.7 9.64l5.75-.84z" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
   clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
   calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
@@ -61,19 +58,16 @@ const PATHS = {
   route: <path d="M3.5 11.2l17-7.7-7.7 17-2-7.3z" />,
   cog: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" /></>,
   bolt: <path d="M13 2.5L4.5 13.5H12l-1 8 8.5-11H12z" />,
-  palette: <><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7h2a3.9 3.9 0 0 0 4-3.9C20.5 7 16.7 3.5 12 3.5z" /><circle cx="7.5" cy="11.5" r="1.1" /><circle cx="10" cy="7.6" r="1.1" /><circle cx="14.5" cy="7.6" r="1.1" /></>,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 18, strokeWidth = 1.8, className = '', title, filled = false }: {
+export function Icon({ name, size = 18, strokeWidth = 1.8, className = '', title }: {
   name: IconName; size?: number; strokeWidth?: number; className?: string; title?: string;
-  /** filled in (a starred star) rather than drawn as an outline */
-  filled?: boolean;
 }) {
   return (
     <svg
-      viewBox="0 0 24 24" width={size} height={size} fill={filled ? 'currentColor' : 'none'} stroke="currentColor"
+      viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor"
       strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"
       className={`shrink-0 ${className}`} aria-hidden={title ? undefined : true} role={title ? 'img' : undefined}
     >

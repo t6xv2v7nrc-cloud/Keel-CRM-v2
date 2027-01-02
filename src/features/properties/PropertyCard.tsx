@@ -81,7 +81,7 @@ export function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, ope
     .map(([st, c]) => `${c} ${st}`), ...(over ? [`${over} over their LHA`] : [])]
     .join(', ');
   const loadBackups = useCallback(() => heldBack(p), [heldBack, p]);
-  const { providers, ready: providersReady } = useProviders();
+  const { providers } = useProviders();
   const from = providerFor(p, providers) ? lookOf(p, providers) : null;
   const facts = [
     p.property_type,
@@ -93,13 +93,12 @@ export function PropertyCard({ p, scored, heldBack, ctx, deals, names, sent, ope
   // the chevron stays with the last word, never on a line of its own
   const cut = p.address_line.lastIndexOf(' '), start = p.address_line.slice(0, Math.max(0, cut)), last = p.address_line.slice(cut + 1);
   const held = !!p.not_ready_at;
-  // holding one back needs 0025 (a property only on this device can always hold it)
-  const canMark = isAvailable(p) && !held && (isLocalProperty(p.id) || 'not_ready_at' in p);
+  const canMark = isAvailable(p) && !held;
   const open = () => { if (folded) onFold(); };
   const items: MenuItem[] = [
-    ...(providersReady ? [{ key: 'ask', label: 'Ask the provider', icon: 'send', sub: 'Is it free, a viewing, or client details',
+    { key: 'ask', label: 'Ask the provider', icon: 'send', sub: 'Is it free, a viewing, or client details',
       badge: openRequests ? { count: openRequests, what: openRequests === 1 ? 'request waiting for a reply' : 'requests waiting for a reply' } : undefined,
-      onPick: () => openRequest({ property: p }) }] : []),
+      onPick: () => openRequest({ property: p }) },
     { key: 'edit', label: 'Edit details', icon: 'pencil', sub: 'Rent, type, photos, papers and who it suits', onPick: () => { open(); setEditing('details'); } },
     ...(!isLocalProperty(p.id) ? [{ key: 'task', label: 'Add a task', icon: 'plus', onPick: () => { open(); setTasking(true); } }] : []),
     ...(canMark ? [{ key: 'hold', label: 'Mark not ready', icon: 'alert', sub: 'Hold it back until you say', onPick: () => { open(); setHolding(true); } }] : []),
@@ -208,10 +207,10 @@ function FoldedSummary({ p, matches, deals, top }: { p: Property; matches: Ruled
 
 /** Who supplies this home: picked from the providers, or worked out from the list's tag. */
 function ProviderPicker({ property }: { property: Property }) {
-  const { providers, ready } = useProviders();
+  const { providers } = useProviders();
   const setProvider = useSetPropertyProvider();
   const { toast } = useToast();
-  if (!ready || providers.length === 0) return property.source_tag ? <span>From {property.source_tag}</span> : null;
+  if (providers.length === 0) return property.source_tag ? <span>From {property.source_tag}</span> : null;
   const who = providerFor(property, providers);
   const byTagOnly = who && !property.provider_id;
   return (

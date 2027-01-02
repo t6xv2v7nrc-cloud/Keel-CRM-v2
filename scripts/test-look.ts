@@ -40,7 +40,6 @@ none('no glow and no gradient behind anything', /--glow|(?:linear|radial|conic)-
 none('no cream by name, and no gold: that is the logo\'s alone', /--gold\b|--gold-|--brass|--note-(?:bg|fg|border)|--wash-|keel-flat/);
 const OWN_COLOURS: Record<string, string> = {
   'src/lib/mailerFormat.ts': 'emails keep their own look',
-  'src/lib/clientColours.ts': 'colours each person picks for their own clients',
   'src/lib/providerColours.ts': 'a colour per provider on the map',
 };
 const creamy = (hex: string) => {
@@ -97,8 +96,8 @@ for (const [file, name] of WORDS) {
   check(`${name} is words, not a pill`, body.length > 0 && !/bg-\[|background|keel-flag/.test(body), from < 0 ? `      ${name} is not in ${file}` : '');
 }
 
-// 10. Words: no full stop on a heading or a button, no em dash. A database note's title is the first sentence of the note
-const stops = all.filter((l) => !isNote(l.text) && !/UpdateNote/.test(l.text)
+// 10. Words: no full stop on a heading or a button, no em dash.
+const stops = all.filter((l) => !isNote(l.text)
   && (/<(?:CardHeader|PageHeader|Empty|Section|Panel)\b[^>]*\btitle="[^"]*\."/.test(l.text) || /<h[1-4][^>]*>[^<{]*\.<\/h/.test(l.text) || /<Button[^>]*>[^<{]*[a-z]\.<\/Button>/.test(l.text)));
 check('no full stop on a heading or a button', stops.length === 0, shown(stops));
 const dash = all.filter((l) => l.text.includes('\u2014') && !isNote(l.text) && !/\[[^\]]*\u2014[^\]]*\]/.test(l.text) && !/\/\/[^'"`]*\u2014/.test(l.text));

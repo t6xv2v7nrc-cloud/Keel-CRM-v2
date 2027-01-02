@@ -31,7 +31,7 @@ import { csvCell, fromHousingOfficer } from './money';
 import { officersFrom } from './officers';
 import { areNeighbours, boroughFromDistrict, canonicalBorough, districtOf, LONDON_BOROUGHS } from './london';
 import { money, shortDate } from './format';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 
 export const DIGEST_MIN = 5;
 export const DIGEST_MAX = 8;

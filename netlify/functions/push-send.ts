@@ -9,7 +9,7 @@ import { admin } from './lib/push';
 import { send } from './lib/push';
 import type { Sub } from './lib/push';
 import { noticesFor, pushPlan } from '../../src/lib/notifications';
-import { callQueue } from '../../src/lib/calls';
+import { stepsDue } from '../../src/lib/nextStep';
 import { mergeSettings, setActiveSettings } from '../../src/lib/settings';
 import { taskPushes } from '../../src/lib/tasks';
 import type { Task } from '../../src/lib/tasks';
@@ -26,11 +26,12 @@ const rows = async <T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promi
 export default async (): Promise<Response> => {
   const db = admin();
   if (!db) return new Response('Push is not set up (no Supabase service key)');
-  // only the devices of people who may see clients: someone let go, or on homes only, is told nothing (0047, 0050; before it, everyone who signed in is the team)
+  // only the devices of people who may see clients: someone let go, or on homes only, is told nothing (0047, 0050)
   const members = await db.from('team_members').select('user_id').eq('active', true).in('access', ['member', 'viewer']);
   const owners = await rows<{ id: string }>(db.from('profiles').select('id').eq('role', 'owner'));
-  const onTeam = members.error ? null : new Set([...((members.data ?? []) as Array<{ user_id: string }>).map((m) => m.user_id), ...owners.map((o) => o.id)]);
-  const subs = (await rows<Sub>(db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth'))).filter((s) => !onTeam || onTeam.has(s.user_id));
+  if (members.error) return new Response(`Could not read the team: ${members.error.message}`, { status: 500 });
+  const onTeam = new Set([...((members.data ?? []) as Array<{ user_id: string }>).map((m) => m.user_id), ...owners.map((o) => o.id)]);
+  const subs = (await rows<Sub>(db.from('push_subscriptions').select('id, user_id, endpoint, p256dh, auth'))).filter((s) => onTeam.has(s.user_id));
   if (!subs.length) return new Response('No devices to send to');
 
   const team = await db.from('settings').select('value').eq('key', 'app').maybeSingle();
@@ -50,12 +51,12 @@ export default async (): Promise<Response> => {
   // each client's triage as machine-tick kept it (0045): a client who turned hot is pushed once
   const triage = await rows<{ applicant_id: string; priority: string; next_kind: string | null; next_words: string | null; changed_at: string }>(
     db.from('client_triage').select('applicant_id, priority, next_kind, next_words, changed_at').eq('priority', 'hot'));
-  const stepsDue = callQueue(applicants, new Map()).filter((q) => q.state.kind === 'due').length;
-  const notices = noticesFor({ applicants, deals, inbox, receivables, officerEmails, emails, stepsDue, triage, now });
+  const steps = stepsDue(applicants).length;
+  const notices = noticesFor({ applicants, deals, inbox, receivables, officerEmails, emails, stepsDue: steps, triage, now });
 
   // what went before; the very first run only notes what is already there, so nobody gets a flood of old news
   const log = await db.from('push_log').select('key').order('sent_at', { ascending: false }).limit(2000);
-  if (log.error) return new Response('Push needs 0027_push.sql');
+  if (log.error) return new Response(`Could not read what has been sent: ${log.error.message}`, { status: 500 });
   const sent = new Set((log.data ?? []).map((r) => r.key as string));
   if (!sent.size) {
     await db.from('push_log').upsert(notices.map((n) => ({ key: n.id })), { onConflict: 'key', ignoreDuplicates: true });
@@ -66,7 +67,7 @@ export default async (): Promise<Response> => {
   const today = now.toDateString();
   const morning = {
     viewingsToday: deals.filter((d) => d.status === 'viewing' && d.viewing_at && new Date(d.viewing_at).toDateString() === today).length,
-    stepsDue,
+    stepsDue: steps,
     repliesOwed: notices.filter((n) => n.kind === 'reply').length,
     overdue: receivables.filter((r) => isOpen(r) && !awaitingSignUp(r) && (overdueDays(r) ?? 0) > 0).length,
   };

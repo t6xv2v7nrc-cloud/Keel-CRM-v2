@@ -1,21 +1,18 @@
-import { Fragment, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { usePeople, useProviders, useRequests, useSettings } from '../../lib/hooks';
+import { usePeople, useProviders, useRequests } from '../../lib/hooks';
 import { CHANNEL_LABEL } from '../../lib/contacts';
 import type { LastContact } from '../../lib/contacts';
 import { NeedsBadge } from '../applicants/AskInfo';
-import { Card, Help, IceBadge, Icon, FreshWord, UrgentChip, useShowMore } from '../../components/ui';
-import { StarButton } from './Star';
-import { ColourAvatar, ColourLegend, ShadeSelect } from './Colour';
-import { colourHex, coloursInUse, shadeColour, shadeFor, shadingOf } from '../../lib/clientColours';
+import { Avatar, Card, Help, IceBadge, Icon, FreshWord, UrgentChip, useShowMore } from '../../components/ui';
 import { useStageChange } from '../applicants/StageAsk';
 import { stageAgeWords } from '../../lib/stageRules';
 import type { lostReasons } from '../../lib/stageRules';
 import { OutreachChip } from './Outreach';
 import { outreachOf } from '../../lib/outreach';
 import { activeSettings } from '../../lib/settings';
-import { callState, dayLabel, dayWord, todayIso } from '../../lib/calls';
-import type { CallState, lastCallMap } from '../../lib/calls';
+import { dayLabel, dayWord, todayIso } from '../../lib/days';
+import { stepState } from '../../lib/nextStep';
 import { readNotes } from '../../lib/readNotes';
 import type { ApplicantStage } from '../../types/extraction';
 import type { Applicant, Deal, ProviderRequest } from '../../lib/types';
@@ -24,8 +21,8 @@ import { DealChip, StuckChip } from '../progress/Progress';
 import { clockTime, money, shortDate, timeAgo } from '../../lib/format';
 import { URGENCY_LABEL } from '../../lib/tiering';
 import {
-  areaOf, benefitsOf, councilOf, effectiveTier, hasOfficer, householdOf, isFresh, isIced, isUrgent, officerName, officerOrg, previewText, receivedAt, receivedWords, referralAgeDays,
-  sortApplicants, starredFirst,
+  areaOf, benefitsOf, councilOf, effectiveTier, hasOfficer, householdOf, isFresh, isIced, isUrgent, officerName, officerOrg, previewText, receivedAt, receivedWords,
+  sortApplicants,
 } from '../../lib/search';
 import type { PipelineFilters, SortKey } from '../../lib/search';
 import { PriorityChip } from '../triage/Triage';
@@ -41,12 +38,9 @@ const TYPE_SHORT: Record<string, string> = { single: 'Single', couple: 'Couple',
 /** What the page hands over: the clients the search and filters leave, and what it already knows about them. */
 export interface ClassicProps {
   applicants: Applicant[];
-  /** after the search and every filter but the colour, which the legend needs the counts of */
-  scoped: Applicant[];
-  /** scoped, with the colour filter */
+  /** those the search and filters leave */
   shown: Applicant[];
   terms: string[];
-  filters: PipelineFilters;
   update: (patch: Partial<PipelineFilters>) => void;
   setFilters: (f: (now: PipelineFilters) => PipelineFilters) => void;
   clearAll: () => void;
@@ -55,22 +49,19 @@ export interface ClassicProps {
   scopeLabel: string;
   /** how many more the search finds at other stages */
   elsewhere: number;
-  starred: Set<string>;
-  starredCount: number;
   sort: { key: SortKey; dir: 1 | -1 };
   setSort: (s: { key: SortKey; dir: 1 | -1 } | ((now: { key: SortKey; dir: 1 | -1 }) => { key: SortKey; dir: 1 | -1 })) => void;
   contacts: Map<string, LastContact>;
-  last: ReturnType<typeof lastCallMap>;
   triaged: Map<string, Triage>;
   tx: ReturnType<typeof useTriageInputs>;
   progressOf: (a: Applicant) => { stuck: number | null; lead: Deal | null; any: boolean };
   lostWhy: ReturnType<typeof lostReasons>;
 }
 
-/** The Pipeline as a list, one row a client: exactly as it was before the buckets (moved here 31 December 2026). */
+/** The Pipeline as a list, one row a client: "List" on screen, 'classic' where it is saved. */
 export function Classic({
-  applicants, scoped, shown, terms, filters, update, setFilters, clearAll, pills, scopeCount, scopeLabel, elsewhere, starred, starredCount, sort, setSort,
-  contacts, last, triaged, tx, progressOf, lostWhy,
+  applicants, shown, terms, update, setFilters, clearAll, pills, scopeCount, scopeLabel, elsewhere, sort, setSort,
+  contacts, triaged, tx, progressOf, lostWhy,
 }: ClassicProps) {
   const { requests } = useRequests();
   const { providers } = useProviders();
@@ -112,23 +103,16 @@ export function Classic({
     };
   }, [applicants]);
   const stageChange = useStageChange();
-  const { settings } = useSettings();
-  // this person's colours, and how the rows are shaded
-  const colours = settings.clientColours;
-  const shading = shadingOf(settings.pipelineShading);
 
   const { key: sortKey, dir } = sort;
   const toggleSort = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
 
-  // the colours in use among them (before the colour filter, so every colour stays tappable)
-  const inUse = useMemo(() => coloursInUse(colours, scoped.map((a) => a.id), settings.colourNames), [scoped, colours, settings.colourNames]);
-  const rows = useMemo(() => starredFirst(sortApplicants(shown,
-    sortKey, dir, (a) => contacts.get(a.id)?.at ?? null, (a) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; }), starred),
-  [shown, sortKey, dir, contacts, starred, triaged]);
-  const starredShown = rows.filter((a) => starred.has(a.id)).length;
+  const rows = useMemo(() => sortApplicants(shown,
+    sortKey, dir, (a) => contacts.get(a.id)?.at ?? null, (a) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; }),
+  [shown, sortKey, dir, contacts, triaged]);
   // the first rows straight away, the rest as you scroll: a long list still opens quickly
-  const more = useShowMore(rows.length, 40, 60);
+  const { limit, more, ref, showAll } = useShowMore(rows.length, 40, 60);
 
   return (
     <>
@@ -137,11 +121,6 @@ export function Classic({
         <span className="text-[var(--quiet)]">
           Showing <strong className="text-[var(--text)]">{rows.length}</strong> of {scopeCount} {scopeLabel}
         </span>
-        {starredCount > 0 && !filters.starred && (
-          <button type="button" onClick={() => update({ starred: true })} className="inline-flex items-center gap-1 text-[var(--action)] hover:underline">
-            <Icon name="star" size={13} filled className="text-[var(--action)]" />{starredCount} starred
-          </button>
-        )}
         {elsewhere > 0 && (
           <button type="button" onClick={() => update({ stage: 'all' })} className="text-[var(--action)] hover:underline">
             {elsewhere} more in other stages
@@ -161,7 +140,6 @@ export function Classic({
           <button onClick={clearAll} className="text-[var(--action)] hover:underline">Clear all</button>
         )}
         <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-2">
-        <ShadeSelect />
         <label className="inline-flex items-center gap-1.5 text-[var(--quiet)]">
           Sort by
           <select value={sortKey} onChange={(e) => setSort({ key: e.target.value as SortKey, dir: 1 })} aria-label="Sort by"
@@ -177,32 +155,26 @@ export function Classic({
         </span>
       </div>
 
-      <ColourLegend colours={inUse} active={filters.colour} onPick={(colour) => update({ colour })} />
-
       <Card className="overflow-hidden">
         {/* Column names on wide screens; the blocks stack on narrower ones, so there is never any sideways scrolling */}
         <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] gap-x-5 bg-[var(--soft)] px-5 py-2 text-[13px] text-[var(--quiet)] xl:grid">
           <SortLabel k="name" sortKey={sortKey} dir={dir} onSort={toggleSort}>Client</SortLabel>
           <SortLabel k="area" sortKey={sortKey} dir={dir} onSort={toggleSort}>Looking for</SortLabel>
           <span className="inline-flex items-center gap-1.5">
-            <SortLabel k="officer" sortKey={sortKey} dir={dir} onSort={toggleSort}>Housing officer</SortLabel> and next step <Help topic="pipelineCalls" />
+            <SortLabel k="officer" sortKey={sortKey} dir={dir} onSort={toggleSort}>Housing officer</SortLabel> and next step <Help topic="pipelineSteps" />
           </span>
           <SortLabel k="stage" sortKey={sortKey} dir={dir} onSort={toggleSort}>Stage</SortLabel>
         </div>
         <ul className="m-0 list-none p-0">
-          {rows.slice(0, more.limit).map((a, i) => {
+          {rows.slice(0, limit).map((a) => {
             const preview = terms.length ? previewText(a, terms) : '';
             const household = householdOf(a);
             const benefits = benefitsOf(a);
             const pr = progressOf(a);
             const req = openRequestOf.get(a.id);
             const needs = [household ? TYPE_SHORT[household] : null, a.budget_pcm ? `${money(a.budget_pcm)} budget` : null].filter(Boolean).join(', ');
-            // a label above the starred clients, and above everyone else once they end
-            const label = starredShown > 0 && starredShown < rows.length && (i === 0 || i === starredShown)
-              ? (i === 0 ? `Starred (${starredShown})` : 'Everyone else') : null;
             const outreach = outreachOf(a, activeSettings().outreach.noReplyDays);
             const found = fromNotes(a);
-            // their colour as a bar down the left; how hot or how new as a solid strip down the right
             const t = triaged.get(a.id);
             // the tier and the two most pressing of these are pills; what is left over is said in words under the name
             const flags = [isUrgent(a) && 'urgent', t?.priority === 'hot' && 'hot', isIced(a) && 'ice', isFresh(a) && 'new'].filter(Boolean) as Array<'urgent' | 'hot' | 'ice' | 'new'>;
@@ -210,23 +182,11 @@ export function Classic({
             const chips = pr.stuck !== null || (pr.lead && pr.lead.status !== 'sent') || req || found > 0 || a.assigned_to || inWords.length > 0
               || (outreach && outreach.status !== 'sent' && outreach.status !== 'replied');
             const line = lineOf(a);
-            const hex = colourHex(colours[a.id]);
-            const shade = shadeColour(shadeFor(shading, shading === 'age'
-              ? { ageDays: referralAgeDays(a), staleDays: settings.staleReferralDays }
-              : { priority: t?.priority ?? null, score: t?.score ?? null, late: t?.late }));
             return (
-              <Fragment key={a.id}>
-                {label && (
-                  <li className="flex items-center gap-1.5 border-t border-[var(--line)] bg-[var(--soft)] px-5 py-1.5 text-[12px] font-semibold text-[var(--quiet)] first:border-t-0 xl:first:border-t">
-                    {i === 0 && <Icon name="star" size={12} filled className="text-[var(--quiet)]" />}{label}
-                  </li>
-                )}
-              <li style={{ boxShadow: [hex && `inset 4px 0 0 ${hex}`, shade && `inset -4px 0 0 ${shade}`].filter(Boolean).join(', ') || undefined }}
-                className="grid gap-x-5 gap-y-2.5 border-t border-[var(--line)] px-4 py-3.5 first:border-t-0 hover:bg-[var(--soft)] sm:px-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] xl:first:border-t">
-                {/* Who: the star sits at the end on a phone (top right of the card), before the name on a wide screen */}
+              <li key={a.id} className="grid gap-x-5 gap-y-2.5 border-t border-[var(--line)] px-4 py-3.5 first:border-t-0 hover:bg-[var(--soft)] sm:px-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)_150px] xl:first:border-t">
+                {/* Who */}
                 <div className="flex min-w-0 items-start gap-3">
-                  <StarButton applicant={a} className="order-last -mr-1 -mt-1 xl:order-first xl:-ml-2 xl:mr-0" />
-                  <ColourAvatar applicant={a} size={34} accent={effectiveTier(a) === 1} />
+                  <Avatar name={a.full_name} size={34} accent={effectiveTier(a) === 1} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <Link to={`/applicants/${a.id}`} className="text-left text-[15px] font-semibold text-[var(--text)] hover:underline">
@@ -301,7 +261,7 @@ export function Classic({
                   ) : (
                     <div className="text-[13px] text-[var(--quiet)]">No housing officer</div>
                   )}
-                  <CallCell state={callState(a, last.get(a.id))} contact={contacts.get(a.id) ?? null} />
+                  <StepCell applicant={a} contact={contacts.get(a.id) ?? null} />
                 </div>
 
                 {/* Stage */}
@@ -321,18 +281,17 @@ export function Classic({
                   </div>
                 </div>
               </li>
-              </Fragment>
             );
           })}
-          {more.more && (
-            <li ref={more.ref} className="border-t border-[var(--line)] px-5 py-4 text-center text-[13px] text-[var(--quiet)]">
-              Showing {more.limit} of {rows.length}.{' '}
-              <button type="button" onClick={more.showAll} className="font-medium text-[var(--action)] hover:underline">Show all {rows.length}</button>
+          {more && (
+            <li ref={ref} className="border-t border-[var(--line)] px-5 py-4 text-center text-[13px] text-[var(--quiet)]">
+              Showing {limit} of {rows.length}.{' '}
+              <button type="button" onClick={showAll} className="font-medium text-[var(--action)] hover:underline">Show all {rows.length}</button>
             </li>
           )}
           {rows.length === 0 && (
             <li className="px-5 py-10 text-center text-[var(--quiet)]">
-              {filters.starred && starredCount === 0 ? 'No starred clients yet. Tap the star on any client to pin them here.' : 'No clients match this search.'}{' '}
+              No clients match this search.{' '}
               {pills.length > 0 && <button onClick={clearAll} className="text-[var(--action)] hover:underline">Clear all filters</button>}
             </li>
           )}
@@ -371,15 +330,15 @@ function Highlight({ text, terms }: { text: string; terms: string[] }) {
   );
 }
 
-/** When the next step is due, and the last call if there was one, for a pipeline row. Quiet on purpose: new clients show nothing. */
-function CallCell({ state, contact }: { state: CallState; contact: LastContact | null }) {
+/** When the next step is due, and when they were last in touch, for a pipeline row. Quiet on purpose: new clients show nothing. */
+function StepCell({ applicant, contact }: { applicant: Applicant; contact: LastContact | null }) {
   const today = todayIso();
-  const next = state.kind === 'due' || state.kind === 'scheduled' ? state.date : null;
-  const dueNow = state.kind === 'due' || (state.kind === 'first' && state.date <= today);
+  const step = stepState(applicant);
+  const next = step.kind === 'none' ? null : step.date;
   return (
     <div className="flex min-w-[130px] flex-col gap-0.5 text-[13px]">
       {next ? (
-        <span className={`inline-flex items-center gap-1 ${next < today ? 'keel-late' : dueNow ? 'font-semibold text-[var(--text)]' : 'text-[var(--text)]'}`}>
+        <span className={`inline-flex items-center gap-1 ${next < today ? 'keel-late' : step.kind === 'due' ? 'font-semibold text-[var(--text)]' : 'text-[var(--text)]'}`}>
           <Icon name="calendar" size={13} /> {next < today ? `Late, ${dayWord(next)}` : dayLabel(next)}
         </span>
       ) : null}

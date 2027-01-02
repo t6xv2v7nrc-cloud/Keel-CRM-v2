@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, Icon, Ruled, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
+import { Button, Icon, Ruled, useToast, WORD_LINK } from '../../components/ui';
 import { copyText } from '../../lib/clipboard';
 import { isEmail } from '../../lib/email';
 import { money, shortDate } from '../../lib/format';
-import { todayIso } from '../../lib/calls';
+import { todayIso } from '../../lib/days';
 import { boroughOf, focusRank } from '../../lib/councils';
 import type { CouncilScheme } from '../../lib/councils';
 import { useCouncilSchemes, useSaveScheme, useSettings } from '../../lib/hooks';
@@ -13,7 +13,7 @@ const box = 'h-10 w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(
 
 /** Procurement and landlord schemes: register once per council. Focus boroughs first, then the wish-list, each shown even before it is set up. */
 export function SchemesView() {
-  const { schemes, ready } = useCouncilSchemes();
+  const { schemes, loaded } = useCouncilSchemes();
   const { settings } = useSettings();
   const [adding, setAdding] = useState<string | null>(null);
   const groups = useMemo(() => {
@@ -25,7 +25,7 @@ export function SchemesView() {
   }, [schemes, settings.focusBoroughs, settings.wishlistBoroughs]);
   const registered = schemes.filter((s) => s.registered).length;
 
-  if (!ready) return <UpdateNote title="Council schemes need a one-off database update." file="0020_council_contacts.sql" />;
+  if (!loaded) return null; // still loading, or it did not load and Keel says so above the page
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">

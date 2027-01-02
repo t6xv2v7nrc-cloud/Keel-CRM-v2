@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Button, Help, UpdateNote, useToast } from '../../components/ui';
+import { Button, Help, useToast } from '../../components/ui';
 import { useUpdateProperty } from '../../lib/hooks';
-import { isLocalProperty } from '../../lib/localProperties';
 import { ACCOMMODATION_LABEL, accommodationOf, BILLS, BILLS_LABEL, SUITS, SUITS_LABEL } from '../../lib/propertyChecks';
 import { BOROUGHS } from '../../lib/london';
 import { normalisePostcode } from '../../lib/format';
-import { bedsOfType, BILLS_STATUS_LABEL, hasCheckFields, hasPhotoLinks, rentFrom, rentWords, TAKES_LABEL, TYPE_OPTIONS } from '../../lib/propertyEdit';
+import { bedsOfType, BILLS_STATUS_LABEL, rentFrom, rentWords, TAKES_LABEL, TYPE_OPTIONS } from '../../lib/propertyEdit';
 import type { EditableProperty } from '../../lib/propertyEdit';
 import type { AccommodationType, Property } from '../../lib/types';
 
@@ -49,18 +48,12 @@ export function EditProperty({ p, onDone, at = 'details' }: { p: Property; onDon
   });
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const rent = rentFrom(f.rent);
-  // letting details and safety papers: only once 0019 is run (a property only on this device can always hold them)
-  const canCheck = hasCheckFields(p, isLocalProperty(p.id));
   const [c, setC] = useState<CheckForm>(() => checkForm(p));
   const setCheck = <K extends keyof CheckForm>(k: K, v: CheckForm[K]) => setC((x) => ({ ...x, [k]: v }));
   const toggle = (k: 'bills_included' | 'suitable_for', v: string) => setC((x) => ({ ...x, [k]: x[k].includes(v) ? x[k].filter((y) => y !== v) : [...x[k], v] }));
   const guess = accommodationOf({ property_type: f.property_type || null, notes: f.notes || null });
-  // photo links for alerts: only once 0024 is run
-  const canLink = hasPhotoLinks(p, isLocalProperty(p.id));
   const [links, setLinks] = useState<string[]>(() => [0, 1, 2].map((i) => p.photo_urls?.[i] ?? ''));
   const linksOk = links.every((l) => !l.trim() || /^https?:\/\/\S+$/.test(l.trim()));
-  // what matching reads (0031 to 0036): each only once its column is there
-  const has = { media: 'has_media' in p, women: 'female_only' in p, rules: 'landlord_criteria' in p, bills: 'bills_status' in p };
   const [m, setM] = useState(() => ({
     has_media: yesNo(p.has_media), media_url: p.media_url ?? '', female_only: yesNo(p.female_only), bills_status: p.bills_status ?? '',
     min_age: p.landlord_criteria?.min_age == null ? '' : String(p.landlord_criteria.min_age),
@@ -90,18 +83,16 @@ export function EditProperty({ p, onDone, at = 'details' }: { p: Property; onDon
       furnished: f.furnished || null,
       available_from: f.available_from || null,
       notes: f.notes.trim() || null,
-      ...(canCheck ? {
-        accommodation_type: c.accommodation_type || null, bills_included: c.bills_included, floor: whole(c.floor), lift: fromYesNo(c.lift),
-        suitable_for: c.suitable_for, gas_expiry: c.no_gas ? null : c.gas_expiry || null, no_gas: c.no_gas, eicr_expiry: c.eicr_expiry || null,
-        epc_rating: c.epc_rating || null, epc_sap: whole(c.epc_sap), licence_needed: fromYesNo(c.licence_needed), licence_no: c.licence_no.trim() || null,
-        licence_expiry: c.licence_expiry || null, alarms_checked: c.alarms_checked || null, photo_count: whole(c.photo_count),
-        prs_landlord_id: c.prs_landlord_id.trim() || null, prs_property_id: c.prs_property_id.trim() || null,
-      } : {}),
-      ...(canLink ? { photo_urls: links.map((l) => l.trim()).filter(Boolean) } : {}),
-      ...(has.media ? { has_media: fromYesNo(m.has_media), media_url: m.media_url.trim() || null } : {}),
-      ...(has.women ? { female_only: fromYesNo(m.female_only) } : {}),
-      ...(has.rules ? { landlord_criteria: criteria() } : {}),
-      ...(has.bills ? { bills_status: (m.bills_status || null) as Property['bills_status'] } : {}),
+      accommodation_type: c.accommodation_type || null, bills_included: c.bills_included, floor: whole(c.floor), lift: fromYesNo(c.lift),
+      suitable_for: c.suitable_for, gas_expiry: c.no_gas ? null : c.gas_expiry || null, no_gas: c.no_gas, eicr_expiry: c.eicr_expiry || null,
+      epc_rating: c.epc_rating || null, epc_sap: whole(c.epc_sap), licence_needed: fromYesNo(c.licence_needed), licence_no: c.licence_no.trim() || null,
+      licence_expiry: c.licence_expiry || null, alarms_checked: c.alarms_checked || null, photo_count: whole(c.photo_count),
+      prs_landlord_id: c.prs_landlord_id.trim() || null, prs_property_id: c.prs_property_id.trim() || null,
+      photo_urls: links.map((l) => l.trim()).filter(Boolean),
+      has_media: fromYesNo(m.has_media), media_url: m.media_url.trim() || null,
+      female_only: fromYesNo(m.female_only),
+      landlord_criteria: criteria(),
+      bills_status: (m.bills_status || null) as Property['bills_status'],
     };
     update.mutate({ p, next }, {
       onSuccess: (n) => { toast(n ? `Saved ${p.address_line.split(',')[0]}` : 'Nothing changed', 'success'); onDone(); },
@@ -156,147 +147,123 @@ export function EditProperty({ p, onDone, at = 'details' }: { p: Property; onDon
 
       <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
         <div className="flex items-center gap-2 text-[16px] font-semibold text-[var(--text)]">Letting details and safety papers <Help topic="propertyChecks" /></div>
-        {!canCheck ? (
-          <UpdateNote title="Letting details and safety papers need a one-off database update." file="0019_property_checks.sql" />
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Labelled label="Kind of place" hint={!c.accommodation_type && guess ? `Looks like ${ACCOMMODATION_LABEL[guess.type].toLowerCase()} from its type` : undefined}>
-              <select value={c.accommodation_type} onChange={(e) => setCheck('accommodation_type', e.target.value as AccommodationType | '')} className={box} aria-label="Kind of place">
-                <option value="">Not set</option>
-                {(Object.keys(ACCOMMODATION_LABEL) as AccommodationType[]).map((t) => <option key={t} value={t}>{ACCOMMODATION_LABEL[t]}</option>)}
-              </select>
-            </Labelled>
-            <Labelled label="Photos ready to send" hint="Optional: the supplier has the photos">
-              <input type="number" min={0} inputMode="numeric" value={c.photo_count} onChange={(e) => setCheck('photo_count', e.target.value)} className={box} aria-label="Photos ready to send" />
-            </Labelled>
-            {canLink && (
-              <Labelled label="Photo links for alerts (up to 3)" wide hint={linksOk ? 'A shared album or photo link each, starting https://' : 'Each link must start https://'}>
-                <div className="flex flex-col gap-2">
-                  {links.map((l, i) => (
-                    <input key={i} type="url" value={l} placeholder="https://" aria-label={`Photo link ${i + 1}`} className={box}
-                      onChange={(e) => setLinks((x) => x.map((y, j) => (j === i ? e.target.value : y)))} />
-                  ))}
-                </div>
-              </Labelled>
-            )}
-            <Group label="Suits" wide>
-              {SUITS.map((s) => (
-                <button key={s} type="button" aria-pressed={c.suitable_for.includes(s)} className={chip(c.suitable_for.includes(s))} onClick={() => toggle('suitable_for', s)}>{SUITS_LABEL[s]}</button>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Labelled label="Kind of place" hint={!c.accommodation_type && guess ? `Looks like ${ACCOMMODATION_LABEL[guess.type].toLowerCase()} from its type` : undefined}>
+            <select value={c.accommodation_type} onChange={(e) => setCheck('accommodation_type', e.target.value as AccommodationType | '')} className={box} aria-label="Kind of place">
+              <option value="">Not set</option>
+              {(Object.keys(ACCOMMODATION_LABEL) as AccommodationType[]).map((t) => <option key={t} value={t}>{ACCOMMODATION_LABEL[t]}</option>)}
+            </select>
+          </Labelled>
+          <Labelled label="Photos ready to send" hint="Optional: the supplier has the photos">
+            <input type="number" min={0} inputMode="numeric" value={c.photo_count} onChange={(e) => setCheck('photo_count', e.target.value)} className={box} aria-label="Photos ready to send" />
+          </Labelled>
+          <Labelled label="Photo links for alerts (up to 3)" wide hint={linksOk ? 'A shared album or photo link each, starting https://' : 'Each link must start https://'}>
+            <div className="flex flex-col gap-2">
+              {links.map((l, i) => (
+                <input key={i} type="url" value={l} placeholder="https://" aria-label={`Photo link ${i + 1}`} className={box}
+                  onChange={(e) => setLinks((x) => x.map((y, j) => (j === i ? e.target.value : y)))} />
               ))}
-            </Group>
-            <Group label="Bills included in the rent" wide>
-              {BILLS.map((b) => (
-                <button key={b} type="button" aria-pressed={c.bills_included.includes(b)} className={chip(c.bills_included.includes(b))} onClick={() => toggle('bills_included', b)}>{BILLS_LABEL[b]}</button>
-              ))}
-            </Group>
-            <Labelled label="Floor">
-              <select value={c.floor} onChange={(e) => setCheck('floor', e.target.value)} className={box} aria-label="Floor">
-                <option value="">Not said</option>
-                <option value="-1">Basement</option>
-                <option value="0">Ground floor</option>
-                {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => <option key={n} value={String(n)}>Floor {n}</option>)}
-              </select>
-            </Labelled>
-            <Labelled label="Lift">
-              <select value={c.lift} onChange={(e) => setCheck('lift', e.target.value)} className={box} aria-label="Lift">
-                <option value="">Not said</option><option value="yes">Yes</option><option value="no">No</option>
-              </select>
-            </Labelled>
-            <Group label="Gas safety certificate runs out">
-              <input type="date" value={c.gas_expiry} disabled={c.no_gas} onChange={(e) => setCheck('gas_expiry', e.target.value)} className={`${box} disabled:opacity-50`} aria-label="Gas safety certificate runs out" />
-              <label className="flex items-center gap-2 text-[13px] text-[var(--text)]">
-                <input type="checkbox" checked={c.no_gas} onChange={(e) => setCheck('no_gas', e.target.checked)} className="h-4 w-4 accent-[var(--action)]" /> No gas supply
-              </label>
-            </Group>
-            <Labelled label="Electrical report (EICR) runs out">
-              <input type="date" value={c.eicr_expiry} onChange={(e) => setCheck('eicr_expiry', e.target.value)} className={box} aria-label="Electrical report runs out" />
-            </Labelled>
-            <Labelled label="EPC rating">
-              <select value={c.epc_rating} onChange={(e) => setCheck('epc_rating', e.target.value)} className={box} aria-label="EPC rating">
-                <option value="">Not set</option>
-                {['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((r) => <option key={r} value={r}>{r}</option>)}
-              </select>
-            </Labelled>
-            <Labelled label="EPC SAP score">
-              <input type="number" min={1} max={150} inputMode="numeric" value={c.epc_sap} onChange={(e) => setCheck('epc_sap', e.target.value)} placeholder="e.g. 68" className={box} aria-label="EPC SAP score" />
-            </Labelled>
-            <Labelled label="Licence needed" hint={c.accommodation_type === 'hmo_room' || (!c.accommodation_type && guess?.type === 'hmo_room') ? 'HMO rooms always need one' : 'HMO or selective licensing'}>
-              <select value={c.licence_needed} onChange={(e) => setCheck('licence_needed', e.target.value)} className={box} aria-label="Licence needed">
-                <option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option>
-              </select>
-            </Labelled>
-            <Labelled label="Licence number">
-              <input value={c.licence_no} onChange={(e) => setCheck('licence_no', e.target.value)} className={box} aria-label="Licence number" />
-            </Labelled>
-            <Labelled label="Licence runs out">
-              <input type="date" value={c.licence_expiry} onChange={(e) => setCheck('licence_expiry', e.target.value)} className={box} aria-label="Licence runs out" />
-            </Labelled>
-            <Labelled label="Smoke and CO alarms last checked" hint="Counts for a year">
-              <input type="date" value={c.alarms_checked} onChange={(e) => setCheck('alarms_checked', e.target.value)} className={box} aria-label="Alarms last checked" />
-            </Labelled>
-            <Labelled label="PRS database landlord ID" hint="Needed on adverts once the database starts">
-              <input value={c.prs_landlord_id} onChange={(e) => setCheck('prs_landlord_id', e.target.value)} className={`${box}`} aria-label="PRS database landlord ID" />
-            </Labelled>
-            <Labelled label="PRS database property ID">
-              <input value={c.prs_property_id} onChange={(e) => setCheck('prs_property_id', e.target.value)} className={`${box}`} aria-label="PRS database property ID" />
-            </Labelled>
-          </div>
-        )}
+            </div>
+          </Labelled>
+          <Group label="Suits" wide>
+            {SUITS.map((s) => (
+              <button key={s} type="button" aria-pressed={c.suitable_for.includes(s)} className={chip(c.suitable_for.includes(s))} onClick={() => toggle('suitable_for', s)}>{SUITS_LABEL[s]}</button>
+            ))}
+          </Group>
+          <Group label="Bills included in the rent" wide>
+            {BILLS.map((b) => (
+              <button key={b} type="button" aria-pressed={c.bills_included.includes(b)} className={chip(c.bills_included.includes(b))} onClick={() => toggle('bills_included', b)}>{BILLS_LABEL[b]}</button>
+            ))}
+          </Group>
+          <Labelled label="Floor">
+            <select value={c.floor} onChange={(e) => setCheck('floor', e.target.value)} className={box} aria-label="Floor">
+              <option value="">Not said</option>
+              <option value="-1">Basement</option>
+              <option value="0">Ground floor</option>
+              {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => <option key={n} value={String(n)}>Floor {n}</option>)}
+            </select>
+          </Labelled>
+          <Labelled label="Lift">
+            <select value={c.lift} onChange={(e) => setCheck('lift', e.target.value)} className={box} aria-label="Lift">
+              <option value="">Not said</option><option value="yes">Yes</option><option value="no">No</option>
+            </select>
+          </Labelled>
+          <Group label="Gas safety certificate runs out">
+            <input type="date" value={c.gas_expiry} disabled={c.no_gas} onChange={(e) => setCheck('gas_expiry', e.target.value)} className={`${box} disabled:opacity-50`} aria-label="Gas safety certificate runs out" />
+            <label className="flex items-center gap-2 text-[13px] text-[var(--text)]">
+              <input type="checkbox" checked={c.no_gas} onChange={(e) => setCheck('no_gas', e.target.checked)} className="h-4 w-4 accent-[var(--action)]" /> No gas supply
+            </label>
+          </Group>
+          <Labelled label="Electrical report (EICR) runs out">
+            <input type="date" value={c.eicr_expiry} onChange={(e) => setCheck('eicr_expiry', e.target.value)} className={box} aria-label="Electrical report runs out" />
+          </Labelled>
+          <Labelled label="EPC rating">
+            <select value={c.epc_rating} onChange={(e) => setCheck('epc_rating', e.target.value)} className={box} aria-label="EPC rating">
+              <option value="">Not set</option>
+              {['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </Labelled>
+          <Labelled label="EPC SAP score">
+            <input type="number" min={1} max={150} inputMode="numeric" value={c.epc_sap} onChange={(e) => setCheck('epc_sap', e.target.value)} placeholder="e.g. 68" className={box} aria-label="EPC SAP score" />
+          </Labelled>
+          <Labelled label="Licence needed" hint={c.accommodation_type === 'hmo_room' || (!c.accommodation_type && guess?.type === 'hmo_room') ? 'HMO rooms always need one' : 'HMO or selective licensing'}>
+            <select value={c.licence_needed} onChange={(e) => setCheck('licence_needed', e.target.value)} className={box} aria-label="Licence needed">
+              <option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option>
+            </select>
+          </Labelled>
+          <Labelled label="Licence number">
+            <input value={c.licence_no} onChange={(e) => setCheck('licence_no', e.target.value)} className={box} aria-label="Licence number" />
+          </Labelled>
+          <Labelled label="Licence runs out">
+            <input type="date" value={c.licence_expiry} onChange={(e) => setCheck('licence_expiry', e.target.value)} className={box} aria-label="Licence runs out" />
+          </Labelled>
+          <Labelled label="Smoke and CO alarms last checked" hint="Counts for a year">
+            <input type="date" value={c.alarms_checked} onChange={(e) => setCheck('alarms_checked', e.target.value)} className={box} aria-label="Alarms last checked" />
+          </Labelled>
+          <Labelled label="PRS database landlord ID" hint="Needed on adverts once the database starts">
+            <input value={c.prs_landlord_id} onChange={(e) => setCheck('prs_landlord_id', e.target.value)} className={`${box}`} aria-label="PRS database landlord ID" />
+          </Labelled>
+          <Labelled label="PRS database property ID">
+            <input value={c.prs_property_id} onChange={(e) => setCheck('prs_property_id', e.target.value)} className={`${box}`} aria-label="PRS database property ID" />
+          </Labelled>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-3">
         <div className="flex items-center gap-2 text-[15px] font-semibold text-[var(--text)]">Who it suits and what comes with it <Help topic="propertyMatchDetails" /></div>
-        {!has.media && !has.women && !has.rules && !has.bills ? (
-          <UpdateNote title="Photos or video, women only, the landlord's rules and bills need one-off database updates." file="0032_media.sql">
-            Run 0031 to 0036 in order.
-          </UpdateNote>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {has.bills && (
-              <Labelled label="Bills" hint={f.bills.trim() ? `Note: ${f.bills.trim()}` : 'The detail goes in the Bills note above'}>
-                <select value={m.bills_status} onChange={(e) => setMatch('bills_status', e.target.value)} className={box} aria-label="Bills included or not">
-                  <option value="">Not said</option>
-                  {Object.entries(BILLS_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </Labelled>
-            )}
-            {has.women && (
-              <Labelled label="Women only">
-                <select value={m.female_only} onChange={(e) => setMatch('female_only', e.target.value)} className={box} aria-label="Women only">
-                  <option value="">No</option><option value="yes">Yes, women only</option>
-                </select>
-              </Labelled>
-            )}
-            {has.media && (
-              <>
-                <Labelled label="Photos or video in hand" hint="Places with photos go first on a client's list">
-                  <select value={m.has_media} onChange={(e) => setMatch('has_media', e.target.value)} className={box} aria-label="Photos or video in hand">
-                    <option value="">Not said</option><option value="yes">Yes</option><option value="no">No, still to get</option>
-                  </select>
-                </Labelled>
-                <Labelled label="Photos or video link" hint={mediaOk ? 'Goes in the WhatsApp message to a client' : 'The link must start https://'}>
-                  <input type="url" value={m.media_url} onChange={(e) => setMatch('media_url', e.target.value)} placeholder="https://" className={box} aria-label="Photos or video link" />
-                </Labelled>
-              </>
-            )}
-            {has.rules && (
-              <>
-                <Labelled label="Landlord takes ages from">
-                  <input type="number" min={16} max={99} inputMode="numeric" value={m.min_age} onChange={(e) => setMatch('min_age', e.target.value)} placeholder="Any" className={box} aria-label="Youngest age the landlord takes" />
-                </Labelled>
-                <Labelled label="Up to">
-                  <input type="number" min={16} max={99} inputMode="numeric" value={m.max_age} onChange={(e) => setMatch('max_age', e.target.value)} placeholder="Any" className={box} aria-label="Oldest age the landlord takes" />
-                </Labelled>
-                <Group label="Landlord takes (none ticked: anyone)" wide>
-                  {Object.entries(TAKES_LABEL).map(([k, v]) => {
-                    const on = m.takes.includes(k);
-                    return <button key={k} type="button" aria-pressed={on} className={chip(on)} onClick={() => setMatch('takes', on ? m.takes.filter((x) => x !== k) : [...m.takes, k])}>{v}</button>;
-                  })}
-                </Group>
-              </>
-            )}
-          </div>
-        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Labelled label="Bills" hint={f.bills.trim() ? `Note: ${f.bills.trim()}` : 'The detail goes in the Bills note above'}>
+            <select value={m.bills_status} onChange={(e) => setMatch('bills_status', e.target.value)} className={box} aria-label="Bills included or not">
+              <option value="">Not said</option>
+              {Object.entries(BILLS_STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </Labelled>
+          <Labelled label="Women only">
+            <select value={m.female_only} onChange={(e) => setMatch('female_only', e.target.value)} className={box} aria-label="Women only">
+              <option value="">No</option><option value="yes">Yes, women only</option>
+            </select>
+          </Labelled>
+          <Labelled label="Photos or video in hand" hint="Places with photos go first on a client's list">
+            <select value={m.has_media} onChange={(e) => setMatch('has_media', e.target.value)} className={box} aria-label="Photos or video in hand">
+              <option value="">Not said</option><option value="yes">Yes</option><option value="no">No, still to get</option>
+            </select>
+          </Labelled>
+          <Labelled label="Photos or video link" hint={mediaOk ? 'Goes in the WhatsApp message to a client' : 'The link must start https://'}>
+            <input type="url" value={m.media_url} onChange={(e) => setMatch('media_url', e.target.value)} placeholder="https://" className={box} aria-label="Photos or video link" />
+          </Labelled>
+          <Labelled label="Landlord takes ages from">
+            <input type="number" min={16} max={99} inputMode="numeric" value={m.min_age} onChange={(e) => setMatch('min_age', e.target.value)} placeholder="Any" className={box} aria-label="Youngest age the landlord takes" />
+          </Labelled>
+          <Labelled label="Up to">
+            <input type="number" min={16} max={99} inputMode="numeric" value={m.max_age} onChange={(e) => setMatch('max_age', e.target.value)} placeholder="Any" className={box} aria-label="Oldest age the landlord takes" />
+          </Labelled>
+          <Group label="Landlord takes (none ticked: anyone)" wide>
+            {Object.entries(TAKES_LABEL).map(([k, v]) => {
+              const on = m.takes.includes(k);
+              return <button key={k} type="button" aria-pressed={on} className={chip(on)} onClick={() => setMatch('takes', on ? m.takes.filter((x) => x !== k) : [...m.takes, k])}>{v}</button>;
+            })}
+          </Group>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

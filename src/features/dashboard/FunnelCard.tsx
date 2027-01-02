@@ -4,7 +4,7 @@ import { Card, CardHeader } from '../../components/ui';
 import { useApplicants, useDeals, useLostLines, usePeople } from '../../lib/hooks';
 import { countWords } from '../../lib/counts';
 import { funnelOf } from '../../lib/funnel';
-import { isoDay } from '../../lib/calls';
+import { isoDay } from '../../lib/days';
 import { councilOf } from '../../lib/search';
 import { lostCounts, lostReasons } from '../../lib/stageRules';
 

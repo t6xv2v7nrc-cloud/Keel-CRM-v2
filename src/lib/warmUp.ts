@@ -16,7 +16,7 @@
 //
 // Pure: no React, no Supabase.
 
-import type { Activity, Applicant, Call, Deal } from './types';
+import type { Activity, Applicant, Deal } from './types';
 import { lastContacts, readNote } from './contacts';
 import type { Channel, LastContact } from './contacts';
 import { quietOf } from './buckets';
@@ -36,7 +36,7 @@ import { questionsFor } from './askInfo';
 import type { AskQuestion } from './askInfo';
 import { activeSettings } from './settings';
 import { signature } from './business';
-import { addDays, isoDay } from './calls';
+import { addDays, isoDay } from './days';
 import { shortDate, shortDay } from './format';
 
 // ── Tries ───────────────────────────────────────────────────────────
@@ -69,9 +69,9 @@ export function triesOf(lines: Line[]): Map<string, Try[]> {
 /** Homes sent in a warm-up leave a WhatsApp line each, as any send does: part of that try, not a conversation. */
 const partOfTry = (l: Line, tries: Map<string, Try[]>) => l.kind === 'whatsapp' && (tries.get(l.entity_id) ?? []).some((t) => Math.abs(Date.parse(t.at) - Date.parse(l.created_at)) < 5 * 60_000);
 /** Keel's newest real contact with each client: every contact but the warm-up tries. */
-export function realContacts(lines: Line[], calls: Array<Pick<Call, 'applicant_id' | 'created_at' | 'notes'>> = []): Map<string, LastContact> {
+export function realContacts(lines: Line[]): Map<string, LastContact> {
   const tries = triesOf(lines);
-  return lastContacts(lines.filter((l) => !readTry(l) && !partOfTry(l, tries)), calls);
+  return lastContacts(lines.filter((l) => !readTry(l) && !partOfTry(l, tries)));
 }
 
 /** The tries that count now: since they last spoke to us, or we to them. An old spell's are over. */
@@ -122,7 +122,6 @@ export interface WarmUpInput {
   deals: Deal[];
   /** this client's lines: contacts and notes */
   lines: Line[];
-  calls?: Array<Pick<Call, 'applicant_id' | 'created_at' | 'notes'>>;
   stock: Stock;
   now?: Date;
 }
@@ -158,7 +157,7 @@ export function warmUp(a: Applicant, x: WarmUpInput): WarmUp {
   const need = Math.max(1, rules.tries);
   const lines = x.lines.filter((l) => l.entity_type === 'applicant' && l.entity_id === a.id);
   const all = triesOf(lines).get(a.id) ?? [];
-  const contact = realContacts(lines, (x.calls ?? []).filter((c) => c.applicant_id === a.id)).get(a.id) ?? null;
+  const contact = realContacts(lines).get(a.id) ?? null;
   const quiet = quietOf(a, contact?.at ?? null, now, all);
   const tries = triesNow(all, quiet);
   const days = daysOf(tries);

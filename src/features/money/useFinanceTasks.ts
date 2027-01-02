@@ -18,11 +18,11 @@ export function useKeelParts() {
 
 /** What Finances has to do, for its Do next list and for the count on More: one list, so the two always agree. */
 export function useFinanceTasks(): FinanceTask[] {
-  const { receivables, ready } = useReceivables();
+  const { receivables, loaded } = useReceivables();
   const { deals } = useDeals();
   const { providers } = useProviders();
-  const { placements, full } = usePlacements();
+  const { placements, loaded: placementsLoaded } = usePlacements();
   const { partnerInvoices } = useKeelParts();
-  return useMemo(() => (ready ? financeTasks(receivables, placementsFrom(deals, placements, receivables, providers), partnerInvoices, { full }) : []),
-    [ready, receivables, deals, placements, providers, partnerInvoices, full]);
+  return useMemo(() => (loaded ? financeTasks(receivables, placementsLoaded ? placementsFrom(deals, placements, receivables, providers) : [], partnerInvoices) : []),
+    [loaded, placementsLoaded, receivables, deals, placements, providers, partnerInvoices]);
 }

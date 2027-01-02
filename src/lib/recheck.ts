@@ -4,7 +4,7 @@
 import type { Property, Provider } from './types';
 import { staleAvailability } from './matchRules';
 import { providerFor } from './requests';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 import { money } from './format';
 import { activeSettings } from './settings';
 

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, CardHeader, Icon, MAIN_BUTTON, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
+import { Button, Card, CardHeader, Icon, MAIN_BUTTON, useToast, WORD_LINK } from '../../components/ui';
 import { useFold } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
 import {
   useDeals, useDeleteReceivable, usePeople, usePlacements, useProperties, useProviders, useReceivables, useSaveReceivable,
 } from '../../lib/hooks';
-import { todayIso } from '../../lib/calls';
+import { todayIso } from '../../lib/days';
 import { money, moneyExact, moneyFee, shortDate } from '../../lib/format';
 import { BOROUGHS } from '../../lib/london';
 import {
@@ -27,19 +27,6 @@ import type { Applicant, DueFrom, FeeBasis, Provider, Receivable, ReceivableStat
 
 const input = 'h-10 w-full rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]';
 const small = 'min-h-0 px-3 py-1.5 text-[13px]';
-
-export function MoneyNeedsUpdate() {
-  return <UpdateNote title="Finances need a one-off database update." file="0012_money.sql" />;
-}
-
-/** Shown once 0012 is in but 0013 is not: everything works, but fees are kept without how they were worked out, and there are no invoices. */
-export function FinancesNeedsUpdate() {
-  return (
-    <UpdateNote title="One more database update for invoices and first-rent dates." file="0013_finances.sql">
-      Until then, fees worked out from the rent save as plain amounts, and invoices cannot be raised.
-    </UpdateNote>
-  );
-}
 
 /** "Late by 5 days" in red, "Waiting for first rent", or the due date. */
 function DueWords({ r }: { r: Receivable }) {
@@ -401,7 +388,7 @@ const movedInLately = (on: string | null | undefined) => {
 
 /** The client's letting fee and incentive, once a property is accepted or they have moved in; before that, the fee they could bring in. */
 export function MoneyCard({ applicant }: { applicant: Applicant }) {
-  const { receivables, ready } = useReceivables();
+  const { receivables, loaded } = useReceivables();
   const { deals } = useDeals();
   const { data: properties = [] } = useProperties();
   const { providers } = useProviders();
@@ -411,9 +398,9 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
     [deals, receivables, properties, providers, applicant.id]);
   const { placed, base, provider, rentPcm } = placementOf(applicant.id, deals, properties, providers);
   const fold = useFold(clientFold('finances'), false);
-  const { placements, full: placementsFull } = usePlacements();
+  const { placements, loaded: placementsLoaded } = usePlacements();
   const views = placementsFrom(deals.filter((d) => d.applicant_id === applicant.id), placements, receivables, providers);
-  if (!ready || (mine.length === 0 && !placed && !potential)) return null;
+  if (!loaded || (mine.length === 0 && !placed && !potential)) return null;
   const officer = fromHousingOfficer(applicant);
   const addIncentive = () => setAdding(incentiveFor({ ...base, council: councilOf(applicant), fromOfficer: officer }));
   // referred by a housing officer and placed, with no incentive yet: one usually comes with the referral
@@ -441,7 +428,7 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
       {fold.open && <div className="flex flex-col gap-2 px-4 py-3 sm:px-5">
         {adding && <ReceivableForm initial={adding} council={councilOf(applicant)} onDone={() => setAdding(null)} />}
         {views.map((v) => (
-          <PlacementPanel key={v.deal.id} view={v} full={placementsFull} providers={providers} council={councilOf(applicant)}
+          <PlacementPanel key={v.deal.id} view={v} loaded={placementsLoaded} providers={providers} council={councilOf(applicant)}
             defaultProviderId={v.deal.id === placed?.id ? provider?.id ?? null : null} defaultRoute={officer ? 'officer' : null}
             onAddIncentive={adding ? undefined : addIncentive}
             startOpen={movedInLately(v.deal.move_in_on)} />
@@ -477,13 +464,13 @@ export function MoneyCard({ applicant }: { applicant: Applicant }) {
 
 /** Home: what is owed, what is late and what could come in, with the most pressing few. */
 export function MoneyOwedSummary({ applicants }: { applicants: Applicant[] }) {
-  const { receivables, ready } = useReceivables();
+  const { receivables } = useReceivables();
   const { providers } = useProviders();
   const { deals } = useDeals();
   const { data: properties = [] } = useProperties();
   const pt = useMemo(() => potentialTotals(potentials(deals, receivables, properties, providers)), [deals, receivables, properties, providers]);
   const list = owed(receivables).filter((r) => !awaitingSignUp(r));
-  if (!ready || list.length === 0) return null;
+  if (list.length === 0) return null;
   const t = totals(receivables);
   const byId = new Map(applicants.map((a) => [a.id, a]));
   return (

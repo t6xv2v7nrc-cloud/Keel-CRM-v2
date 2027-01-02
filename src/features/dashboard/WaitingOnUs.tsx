@@ -16,12 +16,10 @@ const firstOf = (name: string) => name.split(/\s+/)[0];
 
 /** Home: what Keel owes people now. First replies to officers' nominations, viewings to record, outcomes to send back. */
 export function WaitingOnUs({ applicants }: { applicants: Applicant[] }) {
-  const { deals, ready, outcomes } = useDeals();
+  const { deals, loaded } = useDeals();
   const [all, setAll] = useState(false);
-  const items = useMemo(() => responsesDue(applicants, deals), [applicants, deals]);
-  // before 0022 nothing can be recorded, so only viewings to record are listed
-  const shown = (outcomes ? items : items.filter((i) => i.kind === 'record'));
-  if (!ready || shown.length === 0) return null;
+  const shown = useMemo(() => responsesDue(applicants, deals), [applicants, deals]);
+  if (!loaded || shown.length === 0) return null;
   const overdue = shown.filter((i) => i.overdue).length;
   const list = all ? shown : shown.slice(0, 6);
 

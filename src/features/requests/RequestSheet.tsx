@@ -11,7 +11,7 @@ import {
 } from '../../lib/requests';
 import { isActive } from '../../lib/search';
 import { timeAgo } from '../../lib/format';
-import { addDays } from '../../lib/calls';
+import { addDays } from '../../lib/days';
 import { waLink } from '../../lib/whatsapp';
 import type { Applicant, Property, Provider, ProviderRequest, RequestType } from '../../lib/types';
 
@@ -37,8 +37,6 @@ export function RequestSheetHost() {
 
 /** "Request" button for a property card or a client's suitable property. */
 export function RequestButton({ property, client, compact = false }: { property: Property; client?: Pick<Applicant, 'id' | 'full_name'>; compact?: boolean }) {
-  const { ready } = useProviders();
-  if (!ready) return null;
   const title = client ? `Request for ${firstNameOf(client)}: availability, a viewing or their details` : 'Ask the provider: availability, a viewing or client details';
   return (
     <button type="button" onClick={() => openRequest({ property, clientIds: client ? [client.id] : undefined })} title={title} aria-label={title}
@@ -66,7 +64,7 @@ const STRENGTH_WORD: Record<Strength, string> = { strong: 'Strong', good: 'Good'
 const slotAt = (days: number, hour: number) => `${addDays(days)}T${String(hour).padStart(2, '0')}:00`;
 
 function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onClose: () => void }) {
-  const { providers, ready } = useProviders();
+  const { providers } = useProviders();
   const { requests } = useRequests();
   const { data: applicants = [] } = useApplicants();
   const { deals } = useDeals();
@@ -113,8 +111,7 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
   const message = provider ? requestMessage({ type, provider, property, clients, slots: liveSlots, myName }) : '';
   const open = requests.filter((r) => r.status === 'sent' && (r.property_id === property.id || r.property_address === property.address_line));
 
-  const blocked = !ready ? 'Providers need a one-off database update first.'
-    : !provider ? 'No provider for this property yet.'
+  const blocked = !provider ? 'No provider for this property yet.'
     : !provider.active ? `${provider.tag} is switched off in Team settings.`
     : !provider.whatsapp ? `${provider.tag} has no WhatsApp number. Add it in Team settings, Providers.`
     : type !== 'availability' && clients.length === 0 ? 'Pick at least one client.'
@@ -154,8 +151,7 @@ function RequestSheet({ property, clientIds = [], onClose }: OpenDetail & { onCl
         </div>
 
         <div className="flex flex-col gap-5 overflow-y-auto px-5 py-4">
-          {!ready && <Note>Requests need a one-off database update: run <code>supabase/migrations/0010_providers_requests.sql</code> in the Supabase SQL Editor.</Note>}
-          {ready && !provider && (
+          {!provider && (
             <Note>
               No provider for this property{property.source_tag ? ` (its list is tagged ${property.source_tag})` : ''}.{' '}
               <Link to="/settings?tab=providers" onClick={onClose} className="underline">Add one in Team settings, Providers</Link>.

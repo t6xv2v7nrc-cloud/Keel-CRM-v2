@@ -21,7 +21,7 @@ import { domainOf, nameFromAddress } from './outlookMail';
 import { mailboxKind } from './officerPaste';
 import { hasOfficer, isHoused, receivedAt } from './search';
 import { shortDate } from './format';
-import { isoDay } from './calls';
+import { isoDay } from './days';
 
 export type CouncilState = 'waiting' | 'talking' | 'no_reply' | 'quiet' | 'none';
 export const STATE_WORDS: Record<CouncilState, string> = {

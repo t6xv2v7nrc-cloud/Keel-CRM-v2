@@ -6,22 +6,19 @@ import type { AuditRow, PersonRecord } from './privacy';
 import type { Access } from './security';
 import type { Applicant } from './types';
 
-/** The function or table is not in the database yet. */
-const notYet = (e: { code?: string; message?: string }) => ['PGRST202', 'PGRST205', '42P01', '42883'].includes(e.code ?? '') || /schema cache|does not exist/i.test(e.message ?? '');
-
 export interface Account { user_id: string; email: string | null; created_at: string; last_sign_in_at: string | null; access: Access | 'owner' | null; active: boolean; has_code: boolean }
 
 /** Every account that exists, for the owner to let in or shut out. */
 export function useAccounts(on: boolean) {
   const q = useQuery({
     queryKey: ['accounts'], enabled: on,
-    queryFn: async (): Promise<{ accounts: Account[]; ready: boolean }> => {
+    queryFn: async (): Promise<Account[]> => {
       const { data, error } = await supabase.rpc('keel_accounts');
-      if (error) { if (notYet(error)) return { accounts: [], ready: false }; throw error; }
-      return { accounts: (data ?? []) as Account[], ready: true };
+      if (error) throw error;
+      return (data ?? []) as Account[];
     },
   });
-  return { accounts: q.data?.accounts ?? [], ready: q.data?.ready ?? true, isLoading: on && q.isLoading, error: q.error as Error | null };
+  return { accounts: q.data ?? [], isLoading: on && q.isLoading, error: q.error as Error | null };
 }
 
 export function useSetAccess() {
@@ -70,17 +67,17 @@ export function useAudit(on: boolean, who: string | null, limit: number) {
   const q = useQuery({
     // Show earlier asks for more of the same: the lines already there stay until the longer list is in
     queryKey: ['audit', who, limit], enabled: on, placeholderData: (before, asked) => (asked?.queryKey[1] === who ? before : undefined),
-    queryFn: async (): Promise<{ rows: AuditRow[]; ready: boolean }> => {
+    queryFn: async (): Promise<AuditRow[]> => {
       let ask = supabase.from('audit_log').select('*').order('id', { ascending: false }).limit(limit);
       if (who === 'people') ask = ask.not('actor', 'is', null);
       else if (who === 'serious') ask = ask.in('action', ['deleted', 'erased', 'exported']);
       else if (who) ask = ask.eq('actor', who);
       const { data, error } = await ask;
-      if (error) { if (notYet(error)) return { rows: [], ready: false }; throw error; }
-      return { rows: (data ?? []) as AuditRow[], ready: true };
+      if (error) throw error;
+      return (data ?? []) as AuditRow[];
     },
   });
-  return { rows: q.data?.rows ?? [], ready: q.data?.ready ?? true, isLoading: on && q.isLoading };
+  return { rows: q.data ?? [], isLoading: on && q.isLoading, error: q.error as Error | null };
 }
 
 /** Notes that a client's page was opened, once in a while. Never in the way: no answer is needed. */
@@ -97,7 +94,7 @@ export function usePersonRecord() {
   return useMutation({
     mutationFn: async (clientId: string): Promise<PersonRecord> => {
       const { data, error } = await supabase.rpc('keel_person_record', { p_client: clientId });
-      if (error) throw notYet(error) ? new Error('Run 0049_privacy.sql in the Supabase SQL Editor first.') : error;
+      if (error) throw error;
       return data as PersonRecord;
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['audit'] }),
@@ -110,7 +107,7 @@ export function useEraseClient() {
   return useMutation({
     mutationFn: async ({ client, why }: { client: Applicant; why: string }): Promise<{ keptMoney: boolean; picturesLeft: boolean }> => {
       const { data, error } = await supabase.rpc('keel_erase_client', { p_client: client.id, p_why: why });
-      if (error) throw notYet(error) ? new Error('Run 0049_privacy.sql in the Supabase SQL Editor first.') : error;
+      if (error) throw error;
       const out = data as { kept_money: boolean; images: string[] };
       let picturesLeft = false;
       if (out.images.length) {

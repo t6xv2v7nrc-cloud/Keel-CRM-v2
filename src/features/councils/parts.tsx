@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, CardHeader, Icon, MAIN_BUTTON, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
+import { Button, Card, CardHeader, Icon, MAIN_BUTTON, useToast, WORD_LINK } from '../../components/ui';
 import { openCard } from '../../lib/collapse';
 import { clockTime, shortDate } from '../../lib/format';
 import { contactGaps, STATE_WORDS, agoWords, WINDOW_DAYS } from '../../lib/councilActivity';
@@ -51,14 +51,13 @@ export function WeekBars({ c, width = 74, height = 30, label = false }: { c: Cou
 
 /** Whether Outlook is feeding the map, and what to do when it is not. `only`: what needs someone goes at the top of the page,
  *  and the line that says all is well at its foot. */
-export function OutlookLine({ ready, asOf, only }: { ready: boolean; asOf: string | null; only: 'needs' | 'fine' }) {
+export function OutlookLine({ asOf, only }: { asOf: string | null; only: 'needs' | 'fine' }) {
   const { configured, account, checking, connect } = useOutlook();
   const sync = useCouncilMailSync();
   const { toast } = useToast();
   const state = useOutlookState();
-  const needs = !ready || !account || !!(state && !state.ok);
+  const needs = !account || !!(state && !state.ok);
   if (needs !== (only === 'needs')) return null;
-  if (!ready) return <UpdateNote title="Council activity from Outlook needs a one-off database update." file="0046_council_emails.sql">Until then the map shows what Keel already holds: clients, officers, homes and emails brought into the Bin.</UpdateNote>;
   const strip = 'flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px]';
   const since = !asOf ? null : asOf === 'never' ? ' No council emails have been read yet, so who wrote last is not known.' : ` Until then, who wrote last is as it was on ${shortDate(asOf)}.`;
   if (!account) {

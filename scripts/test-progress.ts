@@ -1,9 +1,8 @@
 // Checks for client progress: stage from deals, next steps, stuck. Run with: npx tsx scripts/test-progress.ts
 import { checklistProgress, coldDays, lastMoved, needsChecklist, nextMove, shouldAdvance, stageFromDeals, stepAfter, stuckDays, takesOver, viewingsBetween, viewingShort } from '../src/lib/progress';
-import { queueLabel } from '../src/lib/calls';
 import { isActive, isHoused } from '../src/lib/search';
 import { DEFAULT_SETTINGS, setActiveSettings } from '../src/lib/settings';
-import { addDays, todayIso } from '../src/lib/calls';
+import { addDays, todayIso } from '../src/lib/days';
 import type { Applicant, Deal, DealStatus } from '../src/lib/types';
 
 let failed = 0;
@@ -46,8 +45,6 @@ check('an offer sets a chase two days later', stepAfter('offered', 'Broadfield C
 check('an automatic step replaces a later one', takesOver({ next_call_at: addDays(5), next_step: 'Chase documents' }, { on: addDays(2) }, 'Broadfield Close'));
 check('but not a sooner one', !takesOver({ next_call_at: addDays(1), next_step: 'Chase documents' }, { on: addDays(2) }, 'Broadfield Close'));
 check('unless it is about the same property', takesOver({ next_call_at: addDays(1), next_step: 'Book a viewing at Broadfield Close' }, { on: addDays(2) }, 'Broadfield Close, London NW2 6NR'));
-check('the queue shows the step', queueLabel({ kind: 'due', date: todayIso(), overdue: false }, 'Chase documents') === 'Due today: Chase documents');
-check('a scheduled step reads naturally', queueLabel({ kind: 'scheduled', date: addDays(1) }, 'Chase documents') === 'Chase documents, tomorrow');
 check('viewing times read "Today, 2pm"', viewingShort(new Date(new Date().setHours(14, 0, 0, 0)).toISOString()) === 'Today, 2pm');
 
 // Stuck

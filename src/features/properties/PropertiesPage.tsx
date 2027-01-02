@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card, CountBadge, Help, Icon, Menu, PageHeader, PageSkeleton, useLandOn, useShowMore, useToast, WORD_LINK } from '../../components/ui';
+import { Button, Card, CountBadge, HeadingOnly, Help, Icon, Menu, PageHeader, PageSkeleton, useLandOn, useShowMore, useToast, WORD_LINK } from '../../components/ui';
 import {
-  NeedsDatabaseUpdate, PROPERTY_STATUS_LABEL, useAddProperties, useApplicants, useDeleteProperties, useProperties,
+  PROPERTY_STATUS_LABEL, useAddProperties, useApplicants, useDeleteProperties, useProperties,
   useDeals, useLocated, useMatchOptions, useProspectContext, useProviders, useRequests, useSentOnWhatsApp, useSetPropertyProvider, useSetPropertyStatus,
 } from '../../lib/hooks';
 import { anchorKey, placeKey } from '../../lib/geo';
@@ -49,7 +49,8 @@ const toSaved = (p: Property): SavedProperty => ({
 
 /** Properties (§8.4): paste a stock list, see every property matched to clients. */
 export function PropertiesPage() {
-  const { data: properties = [], isLoading } = useProperties();
+  const homes = useProperties();
+  const { data: properties = [], isLoading } = homes;
   const { data: applicants = [] } = useApplicants();
   const setStatus = useSetPropertyStatus();
   const del = useDeleteProperties();
@@ -68,7 +69,6 @@ export function PropertiesPage() {
     return (p: Property) => [...(m.get(p.id) ?? []), ...(m.get(`addr:${p.address_line}`) ?? [])];
   }, [deals]);
   const { toast } = useToast();
-  const [needsUpdate, setNeedsUpdate] = useState(false);
 
   // Lists saved before syncing existed live only in this browser: move them to the account once.
   const deviceOnly = properties.filter((p) => isLocalProperty(p.id));
@@ -76,11 +76,9 @@ export function PropertiesPage() {
     try {
       await add.mutateAsync({ rows: ps.map(toSaved), source: '' });
       localProperties.remove(ps.map((p) => p.id));
-      setNeedsUpdate(false);
       toast(`Moved ${plural(ps.length, 'property', 'properties')} from this device to your account. They now show on your phone too.`, 'success');
     } catch (e) {
-      if (e instanceof NeedsDatabaseUpdate) setNeedsUpdate(true);
-      else toast(`Could not move saved properties to your account: ${(e as Error).message}`, 'danger');
+      toast(`Could not move saved properties to your account: ${(e as Error).message}`, 'danger');
     }
   };
   const moveTried = useRef(false);
@@ -106,7 +104,7 @@ export function PropertiesPage() {
   const [providerFilter, setProviderFilter] = useState<string>('any'); // 'any', 'none' or a provider id
   const [types, setTypes] = useState<Set<PropertyTypeKey>>(new Set()); // none picked: every type
   const toggleType = (k: PropertyTypeKey) => setTypes((t) => { const n = new Set(t); if (n.has(k)) n.delete(k); else n.add(k); return n; });
-  const { providers, ready: providersReady } = useProviders();
+  const { providers } = useProviders();
   const setProvider = useSetPropertyProvider();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // Always the list first: the map is a tap away, and not fetched until then
@@ -226,6 +224,7 @@ export function PropertiesPage() {
 
   useLandOn('property-list', fix !== null, !isLoading);
   if (isLoading) return <PageSkeleton />;
+  if (!homes.data) return <HeadingOnly title="Properties" />; // did not load, which is not the same as none
 
   const showPaste = pasteOpen || properties.length === 0;
   const card = (p: Property) => (
@@ -320,14 +319,6 @@ export function PropertiesPage() {
         {!onMap && actions}
       </PageHeader>
 
-      {needsUpdate && (
-        <div role="alert" className="keel-note text-[15px]">
-          <strong>Lists cannot sync to your phone yet.</strong> The database needs a one-off update: in Supabase, open the SQL Editor,
-          paste in <code className="text-[13px]">supabase/migrations/0004_properties_import.sql</code> and click Run. Then reload this page.
-          {deviceOnly.length > 0 && <> Your {plural(deviceOnly.length, 'property', 'properties')} saved on this device will move across then.</>}
-        </div>
-      )}
-
       {listsOpen && (
         <SavedLists properties={properties} onClose={() => setListsOpen(false)}
           onMove={(ps) => void moveToAccount(ps)} moving={add.isPending} />
@@ -339,13 +330,12 @@ export function PropertiesPage() {
           applicants={applicants}
           canClose={properties.length > 0}
           onClose={() => setPasteOpen(false)}
-          onNeedsUpdate={() => setNeedsUpdate(true)}
-          onAdded={(added, where) => {
+          onAdded={(added) => {
             setJustAdded(new Set(added.map((p) => p.id)));
             setPasteOpen(false);
             setStatusFilter('available');
             const found = added.reduce((s, p) => s + matchesForProperty(p, applicants).length, 0);
-            toast(`Saved ${plural(added.length, 'property', 'properties')} ${where === 'account' ? 'to your account, so they show on your phone too' : 'on this device only'}. ${plural(found, 'client match', 'client matches')}`, 'success');
+            toast(`Saved ${plural(added.length, 'property', 'properties')} to your account, so they show on your phone too. ${plural(found, 'client match', 'client matches')}`, 'success');
           }}
         />
       )}
@@ -393,7 +383,7 @@ export function PropertiesPage() {
                     <option value="unknown">LHA not worked out</option>
                   </select>
                 </label>
-                {providersReady && providers.length > 0 && (
+                {providers.length > 0 && (
                   <label className="flex min-w-0 flex-col gap-1">
                     <span className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--quiet)]">Provider <Help topic="providers" /></span>
                     <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)}
@@ -441,23 +431,21 @@ export function PropertiesPage() {
           {selectedRows.length > 0 && (
             <div className="sticky top-[var(--land)] z-10 flex flex-wrap items-center gap-2.5 border border-[var(--text)] bg-[var(--card)] px-4 py-2.5">
               <span className="text-[15px] font-semibold text-[var(--text)]">{selectedRows.length} ticked</span>
-              {providersReady && (
-                <select value="" aria-label="Set the provider for the selected properties"
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (!v) return;
-                    const pr = v === 'none' ? null : providers.find((x) => x.id === v) ?? null;
-                    setProvider.mutate({ properties: selectedRows, provider: pr }, {
-                      onSuccess: () => toast(`${selectedRows.length} ${selectedRows.length === 1 ? 'property' : 'properties'} now ${pr ? `from ${pr.tag}` : 'with no provider'}`, 'success'),
-                      onError: (err) => toast((err as Error).message, 'danger'),
-                    });
-                  }}
-                  className="h-11 min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
-                  <option value="">Set the provider…</option>
-                  {providers.filter((x) => x.active).map((pr) => <option key={pr.id} value={pr.id}>{pr.tag}{pr.name !== pr.tag ? `, ${pr.name}` : ''}</option>)}
-                  <option value="none">No provider</option>
-                </select>
-              )}
+              <select value="" aria-label="Set the provider for the selected properties"
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (!v) return;
+                  const pr = v === 'none' ? null : providers.find((x) => x.id === v) ?? null;
+                  setProvider.mutate({ properties: selectedRows, provider: pr }, {
+                    onSuccess: () => toast(`${selectedRows.length} ${selectedRows.length === 1 ? 'property' : 'properties'} now ${pr ? `from ${pr.tag}` : 'with no provider'}`, 'success'),
+                    onError: (err) => toast((err as Error).message, 'danger'),
+                  });
+                }}
+                className="h-11 min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
+                <option value="">Set the provider…</option>
+                {providers.filter((x) => x.active).map((pr) => <option key={pr.id} value={pr.id}>{pr.tag}{pr.name !== pr.tag ? `, ${pr.name}` : ''}</option>)}
+                <option value="none">No provider</option>
+              </select>
               <WhatsAppLink properties={selectedRows} label={`Share ${selectedRows.length === 1 ? 'it' : `all ${selectedRows.length}`} on WhatsApp`} />
               <Button onClick={bulkLet}>Mark as let</Button>
               <Button variant="danger" onClick={bulkDelete}><Icon name="trash" size={16} />Delete {selectedRows.length}</Button>
@@ -665,20 +653,18 @@ function SavedLists({ properties, onClose, onMove, moving }: {
 
 type Draft = ParsedProperty & { key: string; include: boolean; duplicate: boolean };
 
-function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeedsUpdate }: {
+function PasteImport({ existing, applicants, canClose, onClose, onAdded }: {
   existing: Property[];
   applicants: Applicant[];
   canClose: boolean;
   onClose: () => void;
-  onAdded: (added: Property[], where: 'account' | 'device') => void;
-  onNeedsUpdate: () => void;
+  onAdded: (added: Property[]) => void;
 }) {
   const { toast } = useToast();
   const add = useAddProperties();
-  const [blocked, setBlocked] = useState(false); // the database is not ready for lists yet
   const [text, setText] = useState('');
   const [source, setSource] = useState('');
-  const { providers, ready: providersReady } = useProviders();
+  const { providers } = useProviders();
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [shared, setShared] = useState<string[]>([]);
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -706,17 +692,9 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
     source_tag: source.trim() || null,
   }));
   const save = () => add.mutate({ rows: rows(), source: source.trim() }, {
-    onSuccess: (added) => { setText(''); setDrafts(null); onAdded(added, 'account'); },
-    onError: (e) => {
-      if (e instanceof NeedsDatabaseUpdate) { setBlocked(true); onNeedsUpdate(); }
-      else toast(`Could not save the list: ${(e as Error).message}`, 'danger');
-    },
+    onSuccess: (added) => { setText(''); setDrafts(null); onAdded(added); },
+    onError: (e) => toast(`Could not save the list: ${(e as Error).message}`, 'danger'),
   });
-  const saveOnDevice = () => {
-    const { added, saved } = localProperties.add(rows());
-    if (!saved) toast('This browser would not save the list, so it will be gone when you close the tab. Check you are not in a private window.', 'danger');
-    setText(''); setDrafts(null); onAdded(added, 'device');
-  };
 
   return (
     <Card className="flex flex-col gap-4 p-5">
@@ -747,7 +725,7 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
               <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="Their tag, e.g. ABC" list="keel-provider-tags"
                 className="min-h-[40px] w-[260px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-3 text-[15px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
               <datalist id="keel-provider-tags">{providers.filter((x) => x.active).map((pr) => <option key={pr.id} value={pr.tag}>{pr.name}</option>)}</datalist>
-              {source.trim() && providersReady && (
+              {source.trim() && providers.length > 0 && (
                 <span className="text-[12px] text-[var(--quiet)]">
                   {providerFor({ source_tag: source }, providers) ? `Properties will be from ${providerFor({ source_tag: source }, providers)!.tag} (${providerFor({ source_tag: source }, providers)!.name})` : 'No provider with this tag yet: add one in Settings, Providers'}
                 </span>
@@ -848,11 +826,9 @@ function PasteImport({ existing, applicants, canClose, onClose, onAdded, onNeeds
           {/* Stays on screen while scrolling a long list, so Save is always in reach */}
           <div className="sticky bottom-[var(--dock)] z-10 -mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 rounded-b-lg border-t border-[var(--line)] bg-[var(--card)] px-5 py-3">
             <span className="mr-auto text-[15px] text-[var(--text)]">
-              {blocked ? <span className="text-[var(--danger)]">Cannot sync yet: see the note at the top of the page.</span>
-                : <><strong>{chosen.length}</strong> of {plural(drafts.length, 'property', 'properties')} ticked</>}
+              <strong>{chosen.length}</strong> of {plural(drafts.length, 'property', 'properties')} ticked
             </span>
             <Button onClick={() => setDrafts(null)}>Back</Button>
-            {blocked && <Button onClick={saveOnDevice} disabled={chosen.length === 0}>Save on this device for now</Button>}
             <Button busy={add.isPending} variant="primary" onClick={save} disabled={chosen.length === 0 || add.isPending}>
               {add.isPending ? 'Saving…' : `Save ${plural(chosen.length, 'property', 'properties')}`}
             </Button>

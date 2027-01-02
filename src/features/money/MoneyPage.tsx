@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, DoFirst, Empty, Help, Icon, MAIN_BUTTON, Menu, PageHeader, PenRule, Ruled, Tabs, WordSelect, WORD_LINK } from '../../components/ui';
+import { Button, DoFirst, Empty, Help, Icon, MAIN_BUTTON, Menu, PageHeader, PageSkeleton, PenRule, Ruled, Tabs, WordSelect, WORD_LINK } from '../../components/ui';
 import type { CardBadge, IconName } from '../../components/ui';
 import { financesView } from '../../lib/places';
 import type { FinancesView } from '../../lib/places';
@@ -18,7 +18,7 @@ import type { FinanceTask, KeelMoney } from '../../lib/financesToDo';
 import type { KeelPart } from '../../lib/placements';
 import { councilOf, isActive } from '../../lib/search';
 import type { Applicant, Provider, Receivable, ReceivableKind } from '../../lib/types';
-import { FinancesNeedsUpdate, MoneyNeedsUpdate, MarkPaid, MoneyRow, ReceivableForm, StepAction, useMoneyActions } from './Money';
+import { MarkPaid, MoneyRow, ReceivableForm, StepAction, useMoneyActions } from './Money';
 import { useFinanceTasks, useKeelParts } from './useFinanceTasks';
 import { PotentialList } from './Potential';
 import { MoneyCalendar } from './Calendar';
@@ -46,12 +46,12 @@ export function MoneyPage() {
   const view = financesView(params.get('view'));
   const openDeal = params.get('deal');
   const setView = (v: View, extra: Record<string, string> = {}) => setParams(v === 'owed' && !Object.keys(extra).length ? {} : { view: v, ...extra });
-  const { receivables, ready, full } = useReceivables();
+  const { receivables, loaded, isLoading } = useReceivables();
   const { data: applicants = [] } = useApplicants();
   const { providers } = useProviders();
   const { deals } = useDeals();
   const { data: properties = [] } = useProperties();
-  const { placements, full: placementsFull } = usePlacements();
+  const { placements, loaded: placementsLoaded } = usePlacements();
   const { partOf, partnerInvoices } = useKeelParts();
   const [kind, setKind] = useState<'all' | ReceivableKind>('all');
   const [payer, setPayer] = useState('any');
@@ -68,7 +68,7 @@ export function MoneyPage() {
   const ghost = ghostTotal(receivables, pots);
   const keel = useMemo(() => keelMoney(receivables, partOf), [receivables, partOf]);
   const placed = useMemo(() => placementsFrom(deals, placements, receivables, providers), [deals, placements, receivables, providers]);
-  const splits = useMemo(() => (placementsFull ? splitsToRecord(placed) : { views: [], amount: 0 }), [placed, placementsFull]);
+  const splits = useMemo(() => (placementsLoaded ? splitsToRecord(placed) : { views: [], amount: 0 }), [placed, placementsLoaded]);
   const tasks = useFinanceTasks();
   // active clients with no viewing booked yet: they have no fee to count
   const noViewing = applicants.filter((a) => isActive(a) && !deals.some((d) => d.applicant_id === a.id && POTENTIAL_STEPS.includes(d.status))).length;
@@ -95,7 +95,7 @@ export function MoneyPage() {
   const addingFor = adding ? byId.get(adding.applicant_id) ?? null : null;
   // what is late or waiting on the pages put away, so the menu says so
   const lateTasks = tasks.filter((x) => x.late).length;
-  const toFinish = placementsFull ? placed.filter((v) => placementToDo(v).length > 0) : [];
+  const toFinish = placementsLoaded ? placed.filter((v) => placementToDo(v).length > 0) : [];
   const badges: Partial<Record<View, CardBadge>> = {
     // here it is on the page already, so it is only counted from the others
     owed: view === 'owed' ? undefined : { count: tasks.length, late: lateTasks > 0, what: lateTasks ? `to do, ${lateTasks} late` : 'to do' },
@@ -107,8 +107,8 @@ export function MoneyPage() {
   return (
     <div className="keel-wide flex flex-col gap-5">
       <PageHeader title="Finances" help="money" tip="finances" tight
-        sub={ready ? <>{money(t.owed)} owed{t.overdueCount > 0 && <>, <strong className="keel-late">{money(t.overdue)} late</strong></>}</> : undefined}>
-        {ready && (<>
+        sub={loaded ? <>{money(t.owed)} owed{t.overdueCount > 0 && <>, <strong className="keel-late">{money(t.overdue)} late</strong></>}</> : undefined}>
+        {loaded && (<>
           <Menu label={here.label} before={<span className={view === 'owed' ? '' : 'max-sm:hidden'}>View: </span>} name="Finances page" items={VIEWS.map((v) => ({ key: v.key, label: v.label, sub: v.blurb, icon: v.icon, on: view === v.key, badge: badges[v.key],
             // a sign-up to finish is one of the things to do too
             counted: v.key === 'placements', onPick: () => setView(v.key) }))} />
@@ -117,10 +117,8 @@ export function MoneyPage() {
         </>)}
       </PageHeader>
 
-      {!ready && <MoneyNeedsUpdate />}
-      {ready && !full && <FinancesNeedsUpdate />}
-
-      {ready && (
+      {isLoading && <PageSkeleton />}
+      {loaded && (
         <div className="keel-money">
           {view === 'owed' && (<>
             <ToDo tasks={tasks} byId={byId} providerOf={providerOf} partOf={partOf} partnerInvoices={partnerInvoices}
@@ -142,7 +140,7 @@ export function MoneyPage() {
               <PotentialList pots={pots} byId={byId} totals={pt} />
             </div>
           )}
-          {view === 'placements' && <div className="is-full"><PlacementsList views={placed} splits={splits} full={placementsFull} providers={providers} nameOf={(id) => byId.get(id)?.full_name ?? 'Client'}
+          {view === 'placements' && <div className="is-full"><PlacementsList views={placed} splits={splits} loaded={placementsLoaded} providers={providers} nameOf={(id) => byId.get(id)?.full_name ?? 'Client'}
             openDeal={openDeal} startFlagged={params.get('flagged') === '1'} startUnfinished={params.get('flagged') === 'signup'} startGuide={params.get('splits') === '1'}
             councilOf={(id) => { const c = byId.get(id); return c ? councilOf(c) : null; }}
             providerOf={(v) => { const x = placementOf(v.deal.applicant_id, deals, properties, providers); return x.placed?.id === v.deal.id ? x.provider?.id ?? null : null; }}
@@ -363,8 +361,8 @@ function AccountantExport({ receivables, nameOf }: { receivables: Receivable[]; 
 
 /** Every placement, newest move-in first: who invoices, the split in writing, Keel's share; the flagged ones are counted.
  *  `openDeal` (from Do next) opens that one's sign-up and scrolls to it. */
-function PlacementsList({ views, splits, full, providers, nameOf, councilOf, providerOf, officerClient, openDeal, startFlagged, startUnfinished, startGuide }: {
-  views: ReturnType<typeof placementsFrom>; splits: ReturnType<typeof splitsToRecord>; full: boolean; providers: Provider[]; nameOf: (id: string) => string; councilOf: (id: string) => string | null;
+function PlacementsList({ views, splits, loaded, providers, nameOf, councilOf, providerOf, officerClient, openDeal, startFlagged, startUnfinished, startGuide }: {
+  views: ReturnType<typeof placementsFrom>; splits: ReturnType<typeof splitsToRecord>; loaded: boolean; providers: Provider[]; nameOf: (id: string) => string; councilOf: (id: string) => string | null;
   providerOf: (v: ReturnType<typeof placementsFrom>[number]) => string | null; officerClient: (id: string) => boolean; openDeal: string | null; startFlagged: boolean; startUnfinished: boolean; startGuide: boolean;
 }) {
   const [onlyFlagged, setOnlyFlagged] = useState(startFlagged);
@@ -377,11 +375,11 @@ function PlacementsList({ views, splits, full, providers, nameOf, councilOf, pro
     return () => window.clearTimeout(t);
   }, [openDeal, views.length]);
   const red = views.filter((v) => v.flags.some((f) => f.tone === 'red'));
-  const unfinished = full ? views.filter((v) => placementToDo(v).length > 0) : [];
+  const unfinished = loaded ? views.filter((v) => placementToDo(v).length > 0) : [];
   const shown = justSignUps ? unfinished : onlyFlagged ? views.filter((v) => v.flags.some((f) => f.tone !== 'grey') || unfinished.includes(v)) : views;
   if (!views.length) return <Ruled title="Placements"><Empty title="No placements yet">When a client is marked as moved in on their Progress, their placement shows here.</Empty></Ruled>;
   const panel = (v: (typeof views)[number], open: boolean, onSaved?: () => void) => (
-    <PlacementPanel view={v} full={full} providers={providers} clientName={nameOf(v.deal.applicant_id)} council={councilOf(v.deal.applicant_id)}
+    <PlacementPanel view={v} loaded={loaded} providers={providers} clientName={nameOf(v.deal.applicant_id)} council={councilOf(v.deal.applicant_id)}
       defaultProviderId={providerOf(v)} defaultRoute={officerClient(v.deal.applicant_id) ? 'officer' : null} startOpen={open} onSaved={onSaved} />
   );
   // the guided list: one split at a time, the next opening once this one is saved or left for later

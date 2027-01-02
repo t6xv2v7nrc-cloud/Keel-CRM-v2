@@ -1,11 +1,8 @@
-// Property lists saved in this browser (localStorage) only. Lists normally go to
-// the account so they sync across devices; this is the fallback while the database
-// is not ready for them, and holds lists saved before syncing existed. The
-// Properties page moves anything here to the account as soon as it can.
+// Homes saved in this browser (localStorage) only, from before lists were saved to the account. Nothing new is kept here: the
+// Properties page moves anything found to the account as soon as it can.
 
 import { useSyncExternalStore } from 'react';
 import type { Property } from './types';
-import type { NewProperty } from './hooks';
 
 const KEY = 'keel.properties.v1';
 const listeners = new Set<() => void>();
@@ -45,16 +42,7 @@ export function useLocalProperties(): Property[] {
   return useSyncExternalStore(subscribe, read, () => []);
 }
 
-const newId = () => `local-${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
-
 export const localProperties = {
-  add(rows: NewProperty[]): { added: Property[]; saved: boolean } {
-    const now = new Date().toISOString();
-    const added: Property[] = rows.map((r) => ({
-      ...r, id: newId(), status: 'void', lha_rate_pcm: null, landlord_id: null, created_at: now, updated_at: now,
-    }));
-    return { added, saved: write([...added, ...read()]) };
-  },
   setStatus(ids: string[], status: Property['status']): boolean {
     const now = new Date().toISOString();
     return write(read().map((p) => (ids.includes(p.id) ? { ...p, status, updated_at: now } : p)));

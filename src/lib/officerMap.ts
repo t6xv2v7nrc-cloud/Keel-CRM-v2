@@ -11,7 +11,7 @@ import { officersFrom } from './officers';
 import { nominationsFrom } from './mailer';
 import { canonicalBorough, districtsOfBorough, LONDON_BOROUGHS } from './london';
 import { councilOf } from './search';
-import { todayIso } from './calls';
+import { todayIso } from './days';
 
 export interface MappedOfficer {
   key: string;

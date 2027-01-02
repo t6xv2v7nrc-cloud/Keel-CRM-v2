@@ -7,7 +7,7 @@ import { useMoveDeal, useSaveReceivable } from '../../lib/hooks';
 import { useKeepPlacement, useLinkPlacement } from '../../lib/healthHooks';
 import { openCard } from '../../lib/collapse';
 import { clientFold } from '../../lib/clientLayout';
-import { todayIso } from '../../lib/calls';
+import { todayIso } from '../../lib/days';
 import { money, shortDate } from '../../lib/format';
 import { fromHousingOfficer, incentiveFor, lettingFeeFor, placementOf } from '../../lib/money';
 import type { ReceivableDraft } from '../../lib/money';
@@ -32,7 +32,7 @@ export function PlacementFix({ a, view, h, open }: { a: Applicant; view: Placeme
   return (
     <div className="flex flex-col gap-3">
       {adding && <ReceivableForm initial={adding} council={councilOf(a)} onDone={() => setAdding(null)} />}
-      <PlacementPanel bare view={view} full={h.placementsFull} providers={h.providers} council={councilOf(a)} defaultRoute={officer ? 'officer' : null} startOpen onSaved={() => setFilling(false)}
+      <PlacementPanel bare view={view} loaded={h.placementsLoaded} providers={h.providers} council={councilOf(a)} defaultRoute={officer ? 'officer' : null} startOpen onSaved={() => setFilling(false)}
         onAddIncentive={adding ? undefined : () => setAdding(incentiveFor({ ...base, council: councilOf(a), fromOfficer: officer }))} />
     </div>
   );

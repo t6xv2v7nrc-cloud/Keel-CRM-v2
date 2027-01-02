@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Icon, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
+import { Button, Icon, useToast, WORD_LINK } from '../../components/ui';
 import { useSavePlacement } from '../../lib/hooks';
 import { money, shortDate } from '../../lib/format';
 import { shortAddress } from '../../lib/progress';
@@ -26,8 +26,8 @@ export function PlacementFlags({ flags }: { flags: PlacementFlag[] }) {
 /** One placement: who pays whom, the split, Keel's share, and the money as Finances holds it. Edit fills in the details.
  *  Until the sign-up details are all there it says what is missing, and on the client's page a recent move-in opens the
  *  sign-up step by itself (`startOpen`). */
-export function PlacementPanel({ view, full, providers, clientName, council, defaultProviderId = null, defaultRoute = null, onAddIncentive, startOpen = false, bare = false, onSaved }: {
-  view: PlacementView; full: boolean; providers: Provider[]; clientName?: string; council?: string | null;
+export function PlacementPanel({ view, loaded, providers, clientName, council, defaultProviderId = null, defaultRoute = null, onAddIncentive, startOpen = false, bare = false, onSaved }: {
+  view: PlacementView; /** the placements have been read: until then nothing is said to be missing */ loaded: boolean; providers: Provider[]; clientName?: string; council?: string | null;
   /** "Housing officer" for a client an officer referred */
   defaultRoute?: PlacementRoute | null;
   /** the property's provider, offered as the partner on a first save */
@@ -39,7 +39,7 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
   bare?: boolean;
   onSaved?: () => void;
 }) {
-  const toDo = full ? placementToDo(view) : [];
+  const toDo = loaded ? placementToDo(view) : [];
   // null until someone opens or closes it: until then a recent move-in with something missing opens by itself, once the
   // placements have loaded
   const [chosen, setChosen] = useState<boolean | null>(null);
@@ -59,7 +59,7 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
           {shortAddress(view.deal.address)}
         </span>
         {view.deal.move_in_on && <span className="text-[13px] text-[var(--quiet)]">moved in {shortDate(view.deal.move_in_on)}</span>}
-        {full && <Button className={`${small} ml-auto`} aria-expanded={editing} onClick={() => setEditing((v) => !v)}><Icon name="pencil" size={14} />{toDo.length ? 'Finish the sign-up' : 'Edit'}</Button>}
+        {loaded && <Button className={`${small} ml-auto`} aria-expanded={editing} onClick={() => setEditing((v) => !v)}><Icon name="pencil" size={14} />{toDo.length ? 'Finish the sign-up' : 'Edit'}</Button>}
       </div>
       <PlacementFlags flags={view.flags} />
       {toDo.length > 0 && !editing && (
@@ -82,7 +82,6 @@ export function PlacementPanel({ view, full, providers, clientName, council, def
         {lines.length ? lines.join('. ') : 'Nothing on Finances for this placement yet'}
         {view.keelIncome != null && <span className="text-[var(--text)]">. Keel's income {money(view.keelIncome)}</span>}
       </div>
-      {!full && <UpdateNote title="Who invoices and the split need a one-off database update." file="0021_placements.sql" />}
       {editing && <PlacementEditor view={view} providers={providers} council={council ?? null} defaultProviderId={defaultProviderId} defaultRoute={defaultRoute} onAddIncentive={onAddIncentive} onSaved={onSaved} onDone={() => setEditing(false)} />}
     </div>
   );

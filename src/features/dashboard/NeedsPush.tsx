@@ -13,7 +13,7 @@ const chip = (on: boolean) => `inline-flex min-h-[32px] items-center gap-1 round
 
 /** Home: every client who needs someone, once each, with all the reasons and the one thing to do (lib/workQueue.ts). */
 export function NeedsPush({ applicants }: { applicants: Applicant[] }) {
-  const { deals, ready } = useDeals();
+  const { deals, loaded } = useDeals();
   const contacts = useLastContacts();
   const people = usePeople();
   const markCold = useMarkCold();
@@ -27,7 +27,7 @@ export function NeedsPush({ applicants }: { applicants: Applicant[] }) {
   const pressing = pushRows(queue, 'all').filter((r) => r.pressing).length;
   const cold = theirs.filter((r) => r.reasons.some((x) => x.key === 'cold'));
   const owners = [...new Set(queue.map((r) => r.applicant.assigned_to ?? null))];
-  if (!ready) return null;
+  if (!loaded) return null;
 
   const closeCold = () => {
     const days = activeSettings().coldAfterDays;

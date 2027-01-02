@@ -4,14 +4,14 @@ import type { Property } from './types';
 import { money, shortDate } from './format';
 import { ACCOMMODATION_LABEL, BILLS_LABEL, SUITS_LABEL } from './propertyChecks';
 
-/** Letting details and safety papers (0019): only sent once the columns exist. */
+/** Letting details and safety papers (0019). */
 export const CHECK_FIELDS = [
   'accommodation_type', 'bills_included', 'floor', 'lift', 'suitable_for', 'gas_expiry', 'no_gas', 'eicr_expiry', 'epc_rating', 'epc_sap',
   'licence_needed', 'licence_no', 'licence_expiry', 'alarms_checked', 'photo_count', 'prs_landlord_id', 'prs_property_id',
 ] as const;
 type CheckField = typeof CHECK_FIELDS[number];
 
-/** What matching reads about a property (0031 to 0036): each only sent once its column exists. */
+/** What matching reads about a property (0031 to 0036). */
 export const MATCH_FIELDS = ['has_media', 'media_url', 'female_only', 'landlord_criteria', 'bills_status'] as const;
 type MatchField = typeof MATCH_FIELDS[number];
 
@@ -27,12 +27,6 @@ export const EDITABLE: ReadonlyArray<keyof EditableProperty> = [
   'address_line', 'postcode', 'area', 'borough', 'property_type', 'bedrooms', 'rent_pcm', 'rent_text', 'bills', 'furnished', 'available_from', 'notes',
   ...CHECK_FIELDS, 'photo_urls', ...MATCH_FIELDS,
 ];
-
-/** Whether a saved property has the 0024 photo links (a property only on this device can always hold them). */
-export const hasPhotoLinks = (p: Partial<Property>, local = false) => local || 'photo_urls' in p;
-
-/** Whether a saved property has the 0019 columns (a property only on this device can always hold them). */
-export const hasCheckFields = (p: Partial<Property>, local = false) => local || 'gas_expiry' in p;
 
 /** The usual property types, for picking from a list. */
 export const TYPE_OPTIONS = ['Room', 'En-suite Room', 'HMO Room', 'Studio', 'HMO Studio', 'En-suite Studio', 'Self-Contained Studio', '1-Bed Flat', '2-Bed Flat', '3-Bed Flat', '2-Bed House', '3-Bed House', '4-Bed House'];

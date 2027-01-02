@@ -42,8 +42,6 @@ export interface BucketsProps {
   clearAll: () => void;
   elsewhere: number;
   onElsewhere: () => void;
-  starredCount: number;
-  onStarred: () => void;
   /** the cooled off client being warmed up, and what that needs */
   warm: string | null;
   onWarm: (id: string | null) => void;
@@ -67,7 +65,7 @@ const NOBODY: Record<BucketKey, string> = {
 };
 const people = (n: number) => `${n} ${n === 1 ? 'client' : 'clients'}`;
 
-export function Buckets({ placed, total, totalWords, searching, open, onOpen, triaged, pills, setFilters, clearAll, elsewhere, onElsewhere, starredCount, onStarred, warm, onWarm, warmWith, pick, onPick, numbers, onNumbers, awaiting, finder, boat }: BucketsProps) {
+export function Buckets({ placed, total, totalWords, searching, open, onOpen, triaged, pills, setFilters, clearAll, elsewhere, onElsewhere, warm, onWarm, warmWith, pick, onPick, numbers, onNumbers, awaiting, finder, boat }: BucketsProps) {
   const [sort, setSort] = useState<BucketSort>('best');
   const heat = (a: Placed['applicant']) => { const t = triaged.get(a.id); return t ? heatOf(t) : null; };
   const held = useMemo(() => {
@@ -105,15 +103,10 @@ export function Buckets({ placed, total, totalWords, searching, open, onOpen, tr
 
   const first = startWith(held);
   const hidden = open ? 'max-sm:hidden' : ''; // on a phone an open bucket is a page of its own
-  const showing = narrowed || starredCount > 0 || elsewhere > 0;
+  const showing = narrowed || elsewhere > 0;
   const shown = showing && (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-[var(--quiet)]" aria-live="polite">
       {narrowed && <span>Showing <strong className="text-[var(--text)]">{placed.length}</strong> of {total} {totalWords}</span>}
-      {starredCount > 0 && (
-        <button type="button" onClick={onStarred} className="inline-flex min-h-[32px] items-center gap-1.5 font-semibold text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">
-          <Icon name="star" size={14} filled />{starredCount} starred
-        </button>
-      )}
       {elsewhere > 0 && <button type="button" onClick={onElsewhere} className="min-h-[32px] font-semibold text-[var(--action)] hover:underline pointer-coarse:min-h-[44px]">{elsewhere} more in other stages</button>}
       {pills.map((p) => (
         <button key={p.label} type="button" onClick={() => setFilters(p.remove)} aria-label={`Remove filter ${p.label}`}

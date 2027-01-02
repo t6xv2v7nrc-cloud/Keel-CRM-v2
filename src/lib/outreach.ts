@@ -21,9 +21,6 @@ export const OUTREACH_WORDS: Record<OutreachStatus, string> = {
 const DAY = 86_400_000;
 const ago = (iso: string, now: Date) => Math.floor((now.getTime() - Date.parse(iso)) / DAY);
 
-/** Whether 0043 is in, as far as this client's record shows. */
-export const hasOutreach = (a: Applicant) => 'outreach_status' in a;
-
 export interface OutreachState {
   /** what to show: Sent becomes No reply once noReplyDays pass with nothing back */
   status: OutreachStatus;

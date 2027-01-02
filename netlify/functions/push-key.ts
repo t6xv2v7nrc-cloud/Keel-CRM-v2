@@ -1,7 +1,7 @@
 // GET /api/push-key: Keel's public push key, for a device turning notifications on (Settings, My settings).
 // Only for people signed in to Keel. The key pair is made the first time and kept where only the server can read it.
 
-import { admin, caller, json, keys, NOT_READY } from './lib/push';
+import { admin, caller, json, keys } from './lib/push';
 
 export default async (req: Request): Promise<Response> => {
   if (req.method !== 'GET') return json({ error: 'Method not allowed' }, 405);
@@ -11,7 +11,6 @@ export default async (req: Request): Promise<Response> => {
   try {
     return json({ publicKey: (await keys(db)).publicKey });
   } catch (e) {
-    const message = (e as Error).message;
-    return json({ error: message }, message === NOT_READY ? 503 : 500);
+    return json({ error: (e as Error).message }, 500);
   }
 };

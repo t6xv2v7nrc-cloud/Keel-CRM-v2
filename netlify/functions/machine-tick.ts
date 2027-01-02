@@ -32,7 +32,7 @@ export default async (): Promise<Response> => {
   const db = admin();
   if (!db) return new Response('Not set up (no Supabase service key)');
   const kept = await db.from('client_triage').select('applicant_id, priority, score, next_kind, next_words, late, changed_at');
-  if (kept.error) return new Response('The machine needs 0045_triage.sql');
+  if (kept.error) return new Response(`Could not read the triage: ${kept.error.message}`);
   const before = new Map(((kept.data ?? []) as Kept[]).map((k) => [k.applicant_id, k]));
   const firstTick = before.size === 0;
 
@@ -135,7 +135,7 @@ export default async (): Promise<Response> => {
   await db.from('machine_ticks').insert({ checked, changed, hot, late, summary, details: { arrived, turnedHot } });
   // keep 60 days of ticks
   await db.from('machine_ticks').delete().lt('ran_at', new Date(now.getTime() - 60 * 86_400_000).toISOString());
-  // the log of who did what is kept two years (0048; nothing happens before it is run)
+  // the log of who did what is kept two years (0048)
   await db.rpc('keel_clear_old_merges'); // copies kept so a merge can be undone go after 30 days (0051)
   await db.from('audit_log').delete().lt('at', new Date(now.getTime() - 730 * 86_400_000).toISOString());
   return new Response(summary);

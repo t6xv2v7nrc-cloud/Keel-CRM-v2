@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Empty, Icon, Menu, PageHeader, Ruled, UpdateNote, useToast, WORD_LINK } from '../../components/ui';
+import { Button, Empty, Icon, Menu, PageHeader, Ruled, useToast, WORD_LINK } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import { copyText } from '../../lib/clipboard';
 import { isEmail } from '../../lib/email';
 import { shortDate } from '../../lib/format';
-import { todayIso } from '../../lib/calls';
+import { todayIso } from '../../lib/days';
 import { mailerReady, nominationsFrom, sendables } from '../../lib/mailer';
 import type { Sendable } from '../../lib/mailer';
 import { openCard } from '../../lib/collapse';
@@ -94,7 +94,7 @@ const HEALTH: Array<{ key: HealthKey; label: string; warn: boolean; hint: string
 ];
 
 function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: boolean }) {
-  const { officers, ready, sendStatus, loading } = useOfficers();
+  const { officers, loaded, loading } = useOfficers();
   const sends = useOfficerSends();
   const { data: applicants = [] } = useApplicants();
   const logSends = useLogOfficerSends();
@@ -139,8 +139,7 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
     });
   };
 
-  if (loading) return null;
-  if (!ready) return <Empty title="No officer list yet">The officers table is missing from the database.</Empty>;
+  if (!loaded) return null; // still loading, or it did not load and Keel says so above the page
   const paste = () => {
     openCard('councils.paste.v2');
     window.setTimeout(() => document.getElementById('paste-officers')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
@@ -149,9 +148,6 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
   const none = HEALTH.filter((t) => h[t.key].length === 0 && health !== t.key);
   return (
     <div className="flex flex-col gap-8">
-      {!sendStatus && <UpdateNote title="Send status (opted out, left, bounces) needs a one-off database update." file="0020_council_contacts.sql">
-        Until then nobody can be marked, and no mailing list can be copied from here.</UpdateNote>}
-
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email or council" aria-label="Search officers" className={`${box} min-h-[44px] flex-1 basis-[220px]`} />
@@ -187,12 +183,12 @@ function OfficersView({ sendable, canSend }: { sendable: Sendable[]; canSend: bo
             {list.left.length > 0 && <span className="text-[var(--quiet)]"> Left out: {summarise(list.left.map((l) => l.why))}.</span>}
             {twice.length > 0 && <span className="keel-due"> {twice.length} of them already had a bulk email or digest in the last 30 days: another would be their second.</span>}
           </p>
-          <Button disabled={!sendStatus || !list.to.length} onClick={copy}><Icon name="mail" size={16} />Copy the mailing list ({list.addresses.length})</Button>
-          <button type="button" aria-busy={logSends.isPending} disabled={!sendStatus || !list.to.length || logSends.isPending} onClick={record} className={`${WORD_LINK} disabled:opacity-50`}>Record a bulk email to them</button>
+          <Button disabled={!list.to.length} onClick={copy}><Icon name="mail" size={16} />Copy the mailing list ({list.addresses.length})</Button>
+          <button type="button" aria-busy={logSends.isPending} disabled={!list.to.length || logSends.isPending} onClick={record} className={`${WORD_LINK} disabled:opacity-50`}>Record a bulk email to them</button>
         </div>
         {shown.length === 0 ? <Empty title="Nobody matches that">Change the search or the council.</Empty> : (
           <ul className="m-0 flex list-none flex-col divide-y divide-[var(--line)] p-0">
-            {shown.map((o) => <OfficerRow key={String(o.id)} o={o} sends={sends} nominatedFromClients={fromClients(o)} canMark={sendStatus} />)}
+            {shown.map((o) => <OfficerRow key={String(o.id)} o={o} sends={sends} nominatedFromClients={fromClients(o)} />)}
           </ul>
         )}
       </Ruled>
@@ -213,7 +209,7 @@ function summarise(whys: string[]): string {
   return [...counts.entries()].map(([k, n]) => `${n} ${k.toLowerCase()}`).join(', ');
 }
 
-function OfficerRow({ o, sends, nominatedFromClients, canMark }: { o: OfficerRecord; sends: OfficerSend[]; nominatedFromClients: string | null; canMark: boolean }) {
+function OfficerRow({ o, sends, nominatedFromClients }: { o: OfficerRecord; sends: OfficerSend[]; nominatedFromClients: string | null }) {
   const setStatus = useSetOfficerStatus();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
@@ -256,14 +252,12 @@ function OfficerRow({ o, sends, nominatedFromClients, canMark }: { o: OfficerRec
             ].filter(Boolean).map((x, i) => <span key={i}>{i > 0 && ', '}{x}</span>)}
           </div>
         </div>
-        {canMark && (
-          <div className="flex flex-wrap items-center gap-x-5">
-            {status !== 'opted_out' && <button type="button" className={mark_} disabled={setStatus.isPending} onClick={() => mark('opted_out')}>Mark as opted out</button>}
-            {status !== 'left' && <button type="button" className={mark_} disabled={setStatus.isPending} onClick={() => mark('left')}>Mark as left</button>}
-            {status !== 'active' && <button type="button" className={mark_} disabled={setStatus.isPending} onClick={() => mark('active')}>Back to active</button>}
-            <button type="button" className={mark_} aria-expanded={editing} onClick={() => setEditing((v) => !v)}>{editing ? 'Close' : 'Edit'}</button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-x-5">
+          {status !== 'opted_out' && <button type="button" className={mark_} disabled={setStatus.isPending} onClick={() => mark('opted_out')}>Mark as opted out</button>}
+          {status !== 'left' && <button type="button" className={mark_} disabled={setStatus.isPending} onClick={() => mark('left')}>Mark as left</button>}
+          {status !== 'active' && <button type="button" className={mark_} disabled={setStatus.isPending} onClick={() => mark('active')}>Back to active</button>}
+          <button type="button" className={mark_} aria-expanded={editing} onClick={() => setEditing((v) => !v)}>{editing ? 'Close' : 'Edit'}</button>
+        </div>
       </div>
       {editing && <OfficerEditor officer={o} onDone={() => setEditing(false)} />}
     </li>

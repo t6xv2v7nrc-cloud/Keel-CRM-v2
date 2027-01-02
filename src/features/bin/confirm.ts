@@ -1,11 +1,10 @@
 import { supabase } from '../../lib/supabase';
 import { computeTier } from '../../lib/tiering';
 import { autoFill, fillWords } from '../../lib/autoFill';
-import { writeDropping } from '../../lib/columns';
 import type { Applicant } from '../../lib/types';
 import { STAGE_ORDER } from '../../lib/progress';
 import { shortDate } from '../../lib/format';
-import { isoDay, todayIso } from '../../lib/calls';
+import { isoDay, todayIso } from '../../lib/days';
 import { readWishes } from '../../lib/readWishes';
 import { cleanEmail, isEmail } from '../../lib/email';
 import { sourceOf, sourceWords } from '../../lib/newClient';
@@ -13,8 +12,8 @@ import type { SourceKey } from '../../lib/newClient';
 import type { Extraction, ApplicantStage } from '../../types/extraction';
 
 /**
- * A housing officer just sent Keel a client: note when on the officer list (last_nominated_client_at, 0020), or add
- * them to it, as sending a client counts as opting in. Best effort: a list without the 0020 columns is left alone.
+ * A housing officer just sent Keel a client: note when on the officer list (last_nominated_client_at), or add
+ * them to it, as sending a client counts as opting in. Best effort: the client is saved either way.
  */
 async function noteNomination(o: { name: string | null; email: string | null; phone: string | null; council: string | null }, at: string, client: string) {
   const email = cleanEmail(o.email);
@@ -119,7 +118,7 @@ export async function confirmInboxItem({
       adults: a.adults ?? filled.adults ?? 1, children: a.children ?? filled.children ?? 0,
     };
     const tier = a.tier ?? computeTier(answers);
-    const { data, error, dropped } = await writeDropping({
+    const { data, error } = await supabase.from('applicants').insert({
         created_at: createdAt,
         full_name: a.full_name,
         phone: a.phone ?? null,
@@ -165,14 +164,14 @@ export async function confirmInboxItem({
         housing_situation: a.housing_situation ?? null,
         consent: a.consent ?? null,
         tier,
-      }, (row) => supabase.from('applicants').insert(row).select('id, full_name').single());
+      }).select('id, full_name').single();
     if (error) throw error;
     const made = data as { id: string; full_name: string };
     outcome.applicantId = made.id;
     outcome.applicantName = made.full_name;
     logActivity(activities, 'applicant', made.id, 'created', `Created applicant ${made.full_name} at stage ${stage} (${sourceWords(from).toLowerCase()})`, inboxItemId);
-    if (assign && !dropped.includes('assigned_to')) logActivity(activities, 'applicant', made.id, 'updated', `Assigned to ${assign.name ?? 'a team member'} (the rule for new clients)`, inboxItemId);
-    const kept = fill.fills.filter((f) => !dropped.includes(f.field) && (f.field !== 'household_type' || !a.household_type)
+    if (assign) logActivity(activities, 'applicant', made.id, 'updated', `Assigned to ${assign.name ?? 'a team member'} (the rule for new clients)`, inboxItemId);
+    const kept = fill.fills.filter((f) => (f.field !== 'household_type' || !a.household_type)
       && (f.field !== 'adults' || a.adults == null) && (f.field !== 'children' || a.children == null) && (f.field !== 'age_band' || !a.age_band)
       && (f.field !== 'bedrooms_needed' || a.bedrooms_needed == null));
     if (kept.length) logActivity(activities, 'applicant', made.id, 'updated', `Filled in from their notes: ${fillWords(kept)}`, inboxItemId);
@@ -196,7 +195,7 @@ export async function confirmInboxItem({
     // a new message from them (or an officer about them): awaiting a reply from Keel (0037), dated from when it arrived
     const arrived = await firstContactAt(inboxItemId);
     const lastIn = (current as { last_inbound_at?: string | null } | null)?.last_inbound_at;
-    if (current && 'last_inbound_at' in current && (!lastIn || lastIn < arrived)) patch.last_inbound_at = arrived;
+    if (current && (!lastIn || lastIn < arrived)) patch.last_inbound_at = arrived;
     // and it answers Keel's WhatsApp (0043)
     const outreach = (current as { outreach_status?: string | null } | null)?.outreach_status;
     if (outreach === 'sent' || outreach === 'no_reply') patch.outreach_status = 'replied';
@@ -228,7 +227,7 @@ export async function confirmInboxItem({
     let filledWords: string | null = null;
     if (current && patch.notes) {
       const now = current as Applicant;
-      const fill = autoFill({ ...now, notes: patch.notes as string }, { ageBand: 'age_band' in now, bedrooms: 'bedrooms_needed' in now });
+      const fill = autoFill({ ...now, notes: patch.notes as string });
       if (fill.fills.length) {
         Object.assign(patch, fill.patch);
         if (!now.tier_locked) patch.tier = computeTier({ ...now, ...fill.patch });
@@ -237,7 +236,7 @@ export async function confirmInboxItem({
     }
 
     if (Object.keys(patch).length > 0) {
-      const { error } = await writeDropping(patch, (row) => supabase.from('applicants').update(row).eq('id', id));
+      const { error } = await supabase.from('applicants').update(patch).eq('id', id);
       if (error) throw error;
     }
     if (filledWords) logActivity(activities, 'applicant', id, 'updated', `Filled in from their notes: ${filledWords}`, inboxItemId);

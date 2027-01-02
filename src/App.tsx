@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { mayAskAgain } from './lib/loadProblem';
 import { supabase } from './lib/supabase';
 import { AuthGate, Opening } from './features/auth/AuthGate';
 import { useAccess } from './features/auth/session';
@@ -13,7 +14,7 @@ const HomesOnly = lazy(() => import('./features/auth/HomesOnly'));
 void supabase.auth.getSession().then(({ data }) => { if (data.session) void loadShell().catch(() => { /* asked for again below */ }); });
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+  defaultOptions: { queries: { staleTime: 30_000, retry: 1, retryOnMount: (q) => mayAskAgain(q.state.errorUpdatedAt) } },
 });
 // Whoever signs in on this device next must not be shown as the last person, or see what they had open
 supabase.auth.onAuthStateChange((event) => {

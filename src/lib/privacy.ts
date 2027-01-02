@@ -83,7 +83,6 @@ export interface PersonRecord {
   client: Record<string, unknown>;
   timeline: Array<Record<string, unknown>>; calls: Array<Record<string, unknown>>; homes: Array<Record<string, unknown>>;
   received: Array<Record<string, unknown>>; emails: Array<Record<string, unknown>>; requests: Array<Record<string, unknown>>;
-  /** since 0053 */
   tasks?: Array<Record<string, unknown>>;
 }
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

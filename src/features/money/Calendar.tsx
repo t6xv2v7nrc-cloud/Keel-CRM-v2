@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Card, CardHeader, Help, Icon, Ruled, WORD_LINK } from '../../components/ui';
-import { todayIso } from '../../lib/calls';
+import { todayIso } from '../../lib/days';
 import { moneyShort, monthName, shortDay } from '../../lib/format';
 import { awaitingFirstRent, calendarEntries, eventTitle, icsFile, moneyEvents, monthGrid, nextMonth } from '../../lib/money';
 import type { MoneyEvent } from '../../lib/money';

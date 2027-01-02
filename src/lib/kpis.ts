@@ -23,7 +23,7 @@ import type { ResponseRules, MonthlyGoal } from './settings';
 import { activeSettings } from './settings';
 import { periodOf } from './targets';
 import type { Period, TargetLine } from './targets';
-import { isoDay } from './calls';
+import { isoDay } from './days';
 import { wasSent } from './progress';
 import { shortDay } from './format';
 

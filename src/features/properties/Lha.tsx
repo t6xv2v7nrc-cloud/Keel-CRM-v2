@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Icon, useToast } from '../../components/ui';
-import { useLhaDatabase, usePeople, useSaveSettings, useSetLhaArea, useSetPostcodeBrma, useSettings } from '../../lib/hooks';
+import { usePeople, useSetLhaArea, useSetPostcodeBrma } from '../../lib/hooks';
 import { activeSettings } from '../../lib/settings';
 import {
   areaDoubt, areaSource, brmaGroups, districtFor, LHA_DIRECT_URL, lhaCheck, lhaSizeOf, lhaSourceWords, lhaTable, lhaVerified, lhaWords, lookupPostcode, overLha, rateFor, searchPlaces, sizeWords,
@@ -110,26 +110,16 @@ function AreaEditor({ property, district, current, onClose }: { property: Proper
   const [area, setArea] = useState(current ?? '');
   const [everywhere, setEverywhere] = useState(false);
   const setLha = useSetLhaArea();
-  const save = useSaveSettings();
   const setPostcode = useSetPostcodeBrma();
-  const lhaDb = useLhaDatabase();
-  const { settings } = useSettings();
   const people = usePeople();
   const { toast } = useToast();
-  const busy = setLha.isPending || save.isPending || setPostcode.isPending;
+  const busy = setLha.isPending || setPostcode.isPending;
 
   const apply = () => {
     if (!area) return;
-    if (everywhere && district && lhaDb.ready) {
-      // once 0018 is in, a district correction is kept in the database, checked by hand
-      setPostcode.mutate({ prefix: district, brma: area, note: `Checked for ${property.address_line}` }, {
-        onSuccess: () => { toast(`Every ${district} property now uses ${area}`, 'success'); onClose(); },
-        onError: (e) => toast((e as Error).message, 'danger'),
-      });
-      return;
-    }
     if (everywhere && district) {
-      save.mutate({ scope: 'team', value: { ...settings, lhaAreaOverrides: { ...settings.lhaAreaOverrides, [district]: area } } }, {
+      // a district correction is kept in the database, checked by hand
+      setPostcode.mutate({ prefix: district, brma: area, note: `Checked for ${property.address_line}` }, {
         onSuccess: () => { toast(`Every ${district} property now uses ${area}`, 'success'); onClose(); },
         onError: (e) => toast((e as Error).message, 'danger'),
       });
@@ -149,7 +139,7 @@ function AreaEditor({ property, district, current, onClose }: { property: Proper
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px]">
       <BrmaSelect value={area} onChange={setArea} placeholder="Choose the LHA area…"
         className="h-10 max-w-[240px] rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[14px] text-[var(--text)]" />
-      {district && (lhaDb.ready ? people.isOwner : people.canEditTeam) && (
+      {district && people.isOwner && (
         <label className="inline-flex min-h-[40px] items-center gap-2 text-[var(--text)]">
           <input type="checkbox" checked={everywhere} onChange={(e) => setEverywhere(e.target.checked)} className="h-5 w-5 accent-[var(--action)]" />
           Use for every {district} property

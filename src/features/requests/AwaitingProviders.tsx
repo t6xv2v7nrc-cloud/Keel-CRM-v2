@@ -6,7 +6,7 @@ import {
   fetchDeals, useAddDeals, useMoveDeal, usePeople, useProperties, useProviders, useRequests, useUpdateRequest,
 } from '../../lib/hooks';
 import { awaitingProviders, REQUEST_LABEL, requestMessage, slotWords } from '../../lib/requests';
-import { addDays } from '../../lib/calls';
+import { addDays } from '../../lib/days';
 import { timeAgo } from '../../lib/format';
 import { shortAddress } from '../../lib/progress';
 import { waLink } from '../../lib/whatsapp';
@@ -21,11 +21,11 @@ function toLocalInput(iso: string): string {
 
 /** Home: requests still waiting on a provider, the ones due a chase first. */
 export function AwaitingProviders({ applicants }: { applicants: Applicant[] }) {
-  const { requests, ready } = useRequests();
+  const { requests } = useRequests();
   const { providers } = useProviders();
   const [all, setAll] = useState(false);
   const list = awaitingProviders(requests);
-  if (!ready || list.length === 0) return null;
+  if (list.length === 0) return null;
   const due = list.filter((x) => x.overdue).length;
   const byId = new Map(applicants.map((a) => [a.id, a]));
   const shown = all ? list : list.slice(0, 6);
@@ -83,14 +83,14 @@ function AwaitingRow({ request, overdue, provider, clients }: { request: Provide
           for (const c of clients) {
             await addDeals.mutateAsync({ applicantId: c.id, properties: [{ id: property?.id, address_line: request.property_address }], status: 'interested', quiet: true });
           }
-          const { deals } = await qc.fetchQuery({ queryKey: ['deals'], queryFn: fetchDeals, staleTime: 0 });
+          const deals = await qc.fetchQuery({ queryKey: ['deals'], queryFn: fetchDeals, staleTime: 0 });
           for (const c of clients) {
             const deal = deals.find((d) => d.applicant_id === c.id && d.address === request.property_address);
             if (deal) await moveDeal.mutateAsync({ applicant: c, deal, to: 'viewing', viewingAt: when, allDeals: deals, property });
           }
           toast(`Viewing booked for ${names || 'the client'}: ${slotWords(when)}`, 'success', { draw: 'viewing' });
         } catch {
-          toast(`${tag} confirmed. Book the viewing on the client's page once progress tracking is set up (0009).`, 'success');
+          toast(`${tag} confirmed. Keel could not book the viewing: book it on the client's page.`, 'danger');
         }
       } else {
         await update.mutateAsync({ request, tag, status: 'confirmed', note: note.trim() || (request.type === 'availability' ? 'Still available' : 'Details received') });

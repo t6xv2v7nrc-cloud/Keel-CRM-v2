@@ -20,7 +20,8 @@ const map = lastContacts([
   row('b', 'whatsapp', 'Sent 12 Elm Road on WhatsApp', '2026-10-08T10:00:00Z'),
   row('c', 'progress', 'Viewing booked', '2026-10-09T10:00:00Z'),     // not contact
   { ...row('d', 'contact', 'Call: x', '2026-10-01T10:00:00Z'), entity_type: 'property' },
-], [{ applicant_id: 'b', created_at: '2026-10-09T09:00:00Z', notes: 'No answer' }]);
+  row('b', 'contact', 'Call: No answer', '2026-10-09T09:00:00Z'),
+]);
 check('a plain note does not count as contact', map.get('a')?.channel === 'text' && map.get('a')?.at === '2026-10-05T10:00:00Z');
 check('the newest wins: a call after a WhatsApp send', map.get('b')?.channel === 'call' && map.get('b')?.text === 'No answer');
 check('progress and other records are not contact', !map.has('c') && !map.has('d'));

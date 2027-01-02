@@ -16,7 +16,7 @@ import { shortDate } from './format';
 import type { Activity, Applicant, Deal, Property } from './types';
 
 /** Everything someone has said is right as it is (`okKey`). */
-export function useHealthOk(): { ok: ReadonlySet<string>; ready: boolean } {
+export function useHealthOk(): { ok: ReadonlySet<string>; loading: boolean } {
   const q = useQuery({
     queryKey: ['activities', 'health-ok'], staleTime: 60_000,
     queryFn: async () => {
@@ -29,7 +29,7 @@ export function useHealthOk(): { ok: ReadonlySet<string>; ready: boolean } {
       }
     },
   });
-  return { ok: useMemo(() => new Set(q.data ?? []), [q.data]), ready: !q.isPending };
+  return { ok: useMemo(() => new Set(q.data ?? []), [q.data]), loading: q.isLoading };
 }
 
 /** "That's right": a line on the record it is about. */

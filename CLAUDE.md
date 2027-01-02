@@ -63,16 +63,18 @@ When a rule changes, change it in its `docs/` file. Keep this file under 20 KB (
   Netlify functions).
 - British English in everything on screen, sentence case, plain words, no em dashes. Buttons say what they do ("Confirm and
   update [client]", not "Submit").
-- Every write that changes state adds an `activities` row (the timeline), and shows who did it (`calls.created_by`,
-  `activities.actor`, `usePeople().whoOf`): more than one person can use Keel. Never put a client's answers in the log.
+- Every write that changes state adds an `activities` row (the timeline), and shows who did it
+  (`activities.actor`, `usePeople().whoOf`): more than one person can use Keel. Never put a client's answers in the log.
 - Rules that change behaviour live in Settings (`src/lib/settings.ts`), not constants. Only the owner changes team settings.
 - New features get words in `src/lib/help.ts` (`<Help topic=... />`).
 - Stage moves go forward only by default; going back needs someone to choose it.
 - Dates: `shortDate`, `shortDay`, `longDay`, `weekdayName`, `fullDate`, `clockTime` in `src/lib/format.ts`, never
   `toLocaleDateString`. Numbers and money: `grouped`, `groupedUpToTwo`, `poundsRounded`, `poundsAsGiven`, `money`, never
   `toLocaleString`, which froze Keel on iPhones.
-- No kanban, no dragging, no endless lists. Contacts was taken out and calls are kept quiet: do not bring either forward
-  unasked. The page for fees is "Finances", never "Money".
+- No kanban, no dragging, no endless lists. Contacts, the Calls page, stars, client colours and row shading were taken out: do
+  not bring them back unasked. The page for fees is "Finances", never "Money".
+- The live database has every migration, and the app counts on it: run a new one before merging the code that needs it. A read
+  that fails is said out loud (`LoadProblem.tsx`), never shown as an empty page.
 - No new packages or component libraries without asking.
 
 ## How it looks, in short
@@ -97,7 +99,6 @@ The pen look (docs/pen-and-flow.md has all of it): white paper, navy in the dark
 - `applicants`: a client's page
 - `auth`: sign-in, and Homes only
 - `bin`: the Bin
-- `calls`: the calls page
 - `councils`: Councils
 - `dashboard`: Home and Weekly numbers
 - `flow`: lines between tabs, Money in
@@ -119,7 +120,7 @@ The pen look (docs/pen-and-flow.md has all of it): white paper, navy in the dark
 - `tasks`: tasks
 - `triage`: triage cards, progress bar
 
-`src/components/`: `PageError.tsx`, `Logo.tsx`, `ThemeToggle.tsx`, and the shared parts in `ui/` (buttons, cards, fields, tabs,
+`src/components/`: `PageError.tsx`, `LoadProblem.tsx`, `Logo.tsx`, `ThemeToggle.tsx`, and the shared parts in `ui/` (buttons, cards, fields, tabs,
 menus, toasts, badges, pen drawings). `src/data/`: LHA rates, councils, borough outlines, postcode places.
 
 `netlify/functions/`: `intake` (website form), `invite`, `read-screenshot`, `machine-tick` (triage every 15 minutes),
@@ -139,15 +140,12 @@ part of the build. `supabase/migrations/`: one file per database change.
 - `buckets`: the Pipeline's six buckets
 - `buildings`: homes in one building
 - `business`: Keel's own details and signature
-- `calls`: call-backs, and day sums others use
 - `claudeRead`: screenshots read by Claude
-- `clientColours`: a person's colours for clients
 - `clientLayout`: order of a client's cards
 - `clientProfile`: who they are, what they are paid
 - `clipboard`: copy
 - `closeReferral`: rejecting or losing a referral
 - `collapse`: cards folded on this device
-- `columns`: writing when the database is behind
 - `contacts`: notes and last contact
 - `councilActivity`: how each council stands
 - `councilMail`: who wrote to whom, never what
@@ -155,6 +153,7 @@ part of the build. `supabase/migrations/`: one file per database change.
 - `councils`: the officer list, `mailingList`
 - `counts`: active, on ice, housed, lost
 - `dataHealth`: the checks and the score
+- `days`: today, and days in words
 - `digest`: the Today summary
 - `drawings`: the pen drawings
 - `duplicates`: clients entered twice
@@ -179,6 +178,7 @@ part of the build. `supabase/migrations/`: one file per database change.
 - `invoice`: invoice wording and numbers
 - `kpis`: Weekly numbers
 - `lha`: areas, sizes, rent against LHA
+- `loadProblem`: what did not load, in words
 - `localProperties`: lists kept on this device
 - `london`: boroughs, districts, next door
 - `mailer`: what goes to whom
@@ -191,6 +191,7 @@ part of the build. `supabase/migrations/`: one file per database change.
 - `names`: names he chose
 - `newBadges`: red numbers for what is new
 - `newClient`: where from, who gets them
+- `nextStep`: next steps due, booked or none
 - `nextThing`: the next step in words
 - `notifications`: what the bell says
 - `ocr`: reading a picture on the device

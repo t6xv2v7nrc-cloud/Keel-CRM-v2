@@ -1,7 +1,7 @@
 // Checks for Pipeline filters: housing officer and council. Run with: npx tsx scripts/test-pipeline.ts
 import { AREA_NAMES, areasIn } from '../src/lib/london';
 import { grouped, groupedUpToTwo, poundsAsGiven, poundsRounded } from '../src/lib/format';
-import { applyFilters, councilOf, DEFAULT_FILTERS, filtersFromParams, filtersToParams, hasOfficer, officerName, officerOrg, receivedAt, receivedWords, sortApplicants, starredFirst } from '../src/lib/search';
+import { applyFilters, councilOf, DEFAULT_FILTERS, hasOfficer, officerName, officerOrg, receivedAt, receivedWords, sortApplicants } from '../src/lib/search';
 import type { Applicant } from '../src/lib/types';
 
 let failed = 0;
@@ -41,13 +41,6 @@ check('filter: council not given', f({ council: 'none' }) === 'Casey,Gemma,Paul'
 const sorted = sortApplicants(all, 'officer', 1).map((a) => a.full_name.split(' ')[0]);
 check('sort: those with an officer first, by where the officer works', sorted.join(',') === 'Sasha,Gemma,Casey,Paul,Anna', sorted.join(','));
 check('sort the other way: no officer first', sortApplicants(all, 'officer', -1)[0].full_name === 'Anna None');
-
-// stars: pinned to the top, each group in its own order; kept in the web address
-const pinned = starredFirst(sortApplicants(all, 'name', 1), new Set([sasha.id, green.id])).map((a) => a.full_name.split(' ')[0]);
-check('starred first, each group keeping its sort', pinned.join(',') === 'Gemma,Sasha,Anna,Casey,Paul', pinned.join(','));
-check('no stars: the list as it was', starredFirst(all, new Set()) === all);
-check('Starred only survives in the web address', filtersFromParams(filtersToParams({ ...DEFAULT_FILTERS, starred: true })).starred === true
-  && !filtersToParams(DEFAULT_FILTERS).has('starred'));
 
 // when the referral was received
 const now = new Date(2026, 9, 21, 15, 0); // Wednesday 21 October 2026, 3pm

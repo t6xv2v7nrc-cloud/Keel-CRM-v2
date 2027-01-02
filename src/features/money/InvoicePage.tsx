@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, Card, Empty, Help, Icon, useToast } from '../../components/ui';
+import { Button, Card, Empty, Help, Icon, PageSkeleton, useToast } from '../../components/ui';
 import {
   useApplicants, useClientNote, usePeople, useProviders, useRaiseInvoice, useReceivables, useSetBillTo, useSettings,
 } from '../../lib/hooks';
-import { todayIso } from '../../lib/calls';
+import { todayIso } from '../../lib/days';
 import { fullDate, moneyExact } from '../../lib/format';
 import { defaultBillTo, invoiceEmail, invoiceFor, invoiceMessage, missingDetails } from '../../lib/invoice';
 import { KIND_LABEL } from '../../lib/money';
 import { waLink } from '../../lib/whatsapp';
-import { FinancesNeedsUpdate, MoneyNeedsUpdate } from './Money';
 import { OutlookSendButton } from '../outlook/Outlook';
 import logo from '../../assets/brand/keel-lettings.webp';
 
@@ -19,7 +18,7 @@ const linkButton = 'inline-flex items-center gap-1.5 rounded-md border border-[v
 /** An invoice for one letting fee or incentive: raise it (it gets the next number), then print it, save it as a PDF, or send it. */
 export function InvoicePage() {
   const { id } = useParams();
-  const { receivables, ready, full } = useReceivables();
+  const { receivables, loaded, isLoading } = useReceivables();
   const { data: applicants = [] } = useApplicants();
   const { providers, isLoading: providersLoading } = useProviders();
   const { settings } = useSettings();
@@ -34,7 +33,7 @@ export function InvoicePage() {
   // what has been typed; until then, who it was last addressed to (or the provider's details)
   const [typed, setBillTo] = useState<string | null>(null);
 
-  if (!ready) return <div className="mx-auto max-w-[800px] p-4 sm:p-6"><MoneyNeedsUpdate /></div>;
+  if (!loaded) return isLoading ? <PageSkeleton /> : null; // it did not load: Keel says so above the page (LoadProblem)
   if (!r) {
     return (
       <div className="mx-auto max-w-[800px] p-4 sm:p-6">
@@ -68,7 +67,6 @@ export function InvoicePage() {
           <span className="text-[14px] text-[var(--quiet)]">{KIND_LABEL[r.kind]} from {r.payer}{client ? ` for ${client.full_name}` : ''}</span>
           <Help topic="invoices" />
         </div>
-        {!full && <FinancesNeedsUpdate />}
         {missing.length > 0 && (
           <div role="note" className="keel-note flex gap-3 rounded-lg border border-[var(--edge)] p-3 text-[14px]">
             <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
@@ -92,7 +90,7 @@ export function InvoicePage() {
           </label>
           <div className="flex flex-wrap items-center gap-2">
             {!raised ? (
-              <Button busy={raise.isPending} variant="primary" disabled={!full || r.amount == null || raise.isPending} onClick={onRaise}>
+              <Button busy={raise.isPending} variant="primary" disabled={r.amount == null || raise.isPending} onClick={onRaise}>
                 <Icon name="file" size={16} />{raise.isPending ? 'Raising…' : 'Raise invoice'}
               </Button>
             ) : (

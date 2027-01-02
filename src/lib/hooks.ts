@@ -3,19 +3,18 @@ import { geoVersion, locate } from './geo';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
 import { isLocalProperty, localProperties, useLocalProperties } from './localProperties';
-import { DEFAULT_SETTINGS, mergeSettings, myPart, teamPart } from './settings';
+import { DEFAULT_SETTINGS, mergeSettings, myPart, rowWith, teamPart } from './settings';
 import type { AppSettings, MySettings } from './settings';
-import { addDays, OUTCOME_LABEL, todayIso } from './calls';
+import { addDays, todayIso } from './days';
 import { DEAL_LABEL, isLive, shortAddress, shouldAdvance, stageFromDeals, stepAfter, takesOver, viewingWords } from './progress';
 import { computeTier } from './tiering';
 import { autoFill, fillWords } from './autoFill';
 import type { BackfillRow } from './autoFill';
-import { forgetHere, pairKey, pairsOf, rememberedHere, rememberHere } from './duplicates';
-import { writeDropping } from './columns';
+import { forgetHere, pairKey, pairsOf, rememberedHere } from './duplicates';
 import { asColour } from './providerColours';
 import { clockTime, moneyFee, shortDate } from './format';
 import type {
-  Activity, Applicant, Call, CallOutcome, Deal, DealStatus, OutreachStatus, Profile, Property, Provider, ProviderRequest, Receivable, RequestStatus, RequestType,
+  Activity, Applicant, Deal, DealStatus, OutreachStatus, Profile, Property, Provider, ProviderRequest, Receivable, RequestStatus, RequestType,
 } from './types';
 import { OUTREACH_WORDS } from './outreach';
 import { followUpFrom, PROVIDER_OFF, PROVIDER_ON, providerFor, providerNumber, REQUEST_LABEL, ruleRent, tagOf, withdrawnBySwitchOff } from './requests';
@@ -76,10 +75,12 @@ export function useApplicant(id: string | undefined) {
   return useQuery({
     queryKey: ['applicants', id],
     enabled: !!id,
-    queryFn: async (): Promise<Applicant> => {
-      const { data, error } = await supabase.from('applicants').select('*').eq('id', id).single();
+    /** null: there is nobody with that id (an old link), which is not the same as not being able to read them */
+    queryFn: async (): Promise<Applicant | null> => {
+      const { data, error } = await supabase.from('applicants').select('*').eq('id', id).maybeSingle();
+      if (error?.code === '22P02') return null; // not an id at all
       if (error) throw error;
-      return data as Applicant;
+      return data as Applicant | null;
     },
   });
 }
@@ -93,17 +94,15 @@ export function useUpdateTriage() {
     mutationFn: async ({ applicant, patch, note }: { applicant: Applicant; patch: Partial<Applicant>; note: string }): Promise<{ filled: string | null }> => {
       // new words in their notes or must-haves: fill in any empty answers they give (never one already answered, or set now)
       const fill = 'notes' in patch || 'requirements' in patch
-        ? autoFill({ ...applicant, ...patch }, { ageBand: 'age_band' in applicant, bedrooms: 'bedrooms_needed' in applicant })
+        ? autoFill({ ...applicant, ...patch })
         : { patch: {}, fills: [] };
       const fills = fill.fills.filter((f) => !(f.field in patch));
       const merged = { ...applicant, ...patch, ...Object.fromEntries(fills.map((f) => [f.field, f.to])) };
       const full: Partial<Applicant> = { ...patch, ...Object.fromEntries(fills.map((f) => [f.field, f.to])) };
       if (!('tier' in patch) && !merged.tier_locked) full.tier = computeTier(merged);
-      // before an update has been run (0005's lock flag, 0023's age band, 0028's bedrooms), that column is left out
-      const { error, dropped } = await writeDropping(full as Record<string, unknown>, (row) => supabase.from('applicants').update(row).eq('id', applicant.id));
+      const { error } = await supabase.from('applicants').update(full).eq('id', applicant.id);
       if (error) throw error;
-      const kept = fills.filter((f) => !dropped.includes(f.field));
-      const filled = kept.length ? fillWords(kept) : null;
+      const filled = fills.length ? fillWords(fills) : null;
       await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: applicant.id, kind: 'updated', body: filled ? `${note}. Filled in from their notes: ${filled}` : note });
       return { filled };
     },
@@ -116,7 +115,7 @@ export function useUpdateTriage() {
 }
 
 /** The one-off backfill (A9): write exactly the rows shown on Settings, each change on the client's timeline. A tier
- *  set by hand stays; otherwise the tier follows the filled-in answers. Columns the database lacks are left out. */
+ *  set by hand stays; otherwise the tier follows the filled-in answers. */
 export function useApplyBackfill() {
   const qc = useQueryClient();
   return useMutation({
@@ -129,10 +128,9 @@ export function useApplyBackfill() {
         if (!a) continue;
         const patch: Record<string, unknown> = Object.fromEntries(r.fills.map((f) => [f.field, f.to]));
         if (!a.tier_locked) patch.tier = computeTier({ ...a, ...patch });
-        const { error, dropped } = await writeDropping(patch, (row) => supabase.from('applicants').update(row).eq('id', a.id));
+        const { error } = await supabase.from('applicants').update(patch).eq('id', a.id);
         if (error) { failed.push(`${a.full_name}: ${error.message}`); continue; }
-        const kept = r.fills.filter((f) => !dropped.includes(f.field));
-        if (kept.length) await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: a.id, kind: 'updated', body: `Filled in from their notes (one-off): ${fillWords(kept)}` });
+        if (r.fills.length) await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: a.id, kind: 'updated', body: `Filled in from their notes (one-off): ${fillWords(r.fills)}` });
         done += 1;
       }
       return { done, failed };
@@ -144,8 +142,6 @@ export function useApplyBackfill() {
   });
 }
 
-const ICE_UPDATE =
-  'Putting a client on ice needs a one-off database update: run supabase/migrations/0017_on_ice.sql in the Supabase SQL Editor.';
 
 /**
  * Put a client on ice (paused until they are ready, or until a date), or take them off. On ice, their next step
@@ -162,7 +158,7 @@ export function useSetIce() {
             next_step: until ? `Back from ice: check in with ${first}` : null, next_call_at: until || null }
         : { iced_at: null, iced_until: null, iced_reason: null, next_step: `Back from ice: check in with ${first}`, next_call_at: todayIso() };
       const { error } = await supabase.from('applicants').update(patch).eq('id', applicant.id);
-      if (error) throw isMissingColumn(error) ? new Error(ICE_UPDATE) : error;
+      if (error) throw error;
       await supabase.from('activities').insert({
         entity_type: 'applicant', entity_id: applicant.id, kind: 'updated',
         body: on ? `Put on ice${until ? ` until ${shortDate(until)}` : ''}${why ? `: ${why}` : ''}` : 'Taken off ice',
@@ -257,9 +253,8 @@ export function useMarkCold() {
     mutationFn: async (clients: Array<{ id: string; stage: ApplicantStage; days: number }>) => {
       const now = new Date().toISOString();
       for (const ids of chunks(clients.map((c) => c.id))) {
-        let res = await supabase.from('applicants').update({ stage: 'lost', stage_changed_at: now }).in('id', ids);
-        if (res.error && isMissingColumn(res.error)) res = await supabase.from('applicants').update({ stage: 'lost' }).in('id', ids);
-        if (res.error) throw res.error;
+        const { error } = await supabase.from('applicants').update({ stage: 'lost', stage_changed_at: now }).in('id', ids);
+        if (error) throw error;
       }
       for (const part of chunks(clients, 200)) {
         await supabase.from('activities').insert(part.map((c) => ({
@@ -276,20 +271,6 @@ export function useMarkCold() {
 }
 
 // ── Duplicate clients (0014) ────────────────────────────────────────
-const MERGE_UPDATE = 'Merging needs a one-off database update: run supabase/migrations/0014_merge_clients.sql in the Supabase SQL Editor.';
-const noFunction = (e: { message?: string; code?: string }) => e.code === 'PGRST202' || /function|schema cache/i.test(e.message ?? '');
-const NOBODY = '00000000-0000-0000-0000-000000000000';
-
-/** Whether 0014 is in: merging a nobody into themselves does nothing, or fails if the function is missing. */
-export function useMergeReady() {
-  const q = useQuery({
-    queryKey: ['merge-ready'],
-    staleTime: 10 * 60_000,
-    queryFn: async () => !(await supabase.rpc('merge_applicants', { keep: NOBODY, gone: NOBODY })).error,
-  });
-  return q.data ?? false;
-}
-
 /** Fold duplicate records into the one kept, in the database in one step each (see 0014). */
 export function useMergeClients() {
   const qc = useQueryClient();
@@ -297,7 +278,7 @@ export function useMergeClients() {
     mutationFn: async ({ keep, gone }: { keep: string; gone: string[] }) => {
       for (const id of gone) {
         const { error } = await supabase.rpc('merge_applicants', { keep, gone: id });
-        if (error) throw noFunction(error) ? new Error(MERGE_UPDATE) : error;
+        if (error) throw error;
       }
       return gone.length;
     },
@@ -305,17 +286,17 @@ export function useMergeClients() {
   });
 }
 
-/** Pairs of clients someone has said are not the same person: for the whole team (0052), else what this browser
- *  remembers. What the browser remembered from before is carried across once. */
+/** Pairs of clients someone has said are not the same person, for the whole team (0052). What this browser remembered from
+ *  before then is carried across once. `loaded`: until they are known, nobody is asked about twice. */
 export function useNotDuplicates() {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['not-duplicates'],
     staleTime: 60_000,
-    queryFn: async (): Promise<string[] | null> => {
+    queryFn: async (): Promise<string[]> => {
       const read = async () => supabase.from('not_duplicates').select('applicant_id, other_id');
       let { data, error } = await read();
-      if (error) return null; // before 0052
+      if (error) throw error;
       const here = [...rememberedHere()];
       const known = new Set((data ?? []).map((r) => pairKey(r.applicant_id as string, r.other_id as string)));
       const carry = here.filter((p) => !known.has(p));
@@ -336,7 +317,6 @@ export function useNotDuplicates() {
   const say = useMutation({
     mutationFn: async (clients: Array<Pick<Applicant, 'id' | 'full_name'>>) => {
       const ids = clients.map((c) => c.id);
-      if (q.data === null) { rememberHere(ids); return; }
       const { error } = await supabase.from('not_duplicates')
         .upsert(pairsOf(ids).map((p) => { const [applicant_id, other_id] = p.split('|'); return { applicant_id, other_id }; }), { onConflict: 'applicant_id,other_id', ignoreDuplicates: true });
       if (error) throw error;
@@ -345,7 +325,7 @@ export function useNotDuplicates() {
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['not-duplicates'] }); void qc.invalidateQueries({ queryKey: ['activities'] }); },
   });
-  return { pairs, say, shared: Array.isArray(q.data), ready: !q.isPending };
+  return { pairs, say, loaded: !!q.data, isLoading: q.isLoading };
 }
 
 export interface ClientMerge { id: string; kept_id: string; gone_id: string; gone_name: string | null; merged_at: string; merged_by: string | null }
@@ -358,7 +338,8 @@ export function useMerges(isOwner: boolean) {
     queryFn: async (): Promise<ClientMerge[]> => {
       const { data, error } = await supabase.from('client_merges').select('id, kept_id, gone_id, gone_name, merged_at, merged_by')
         .is('undone_at', null).not('gone', 'is', null).gte('merged_at', new Date(Date.now() - 30 * 86_400_000).toISOString()).order('merged_at', { ascending: false });
-      return error ? [] : (data as ClientMerge[]);
+      if (error) throw error;
+      return data as ClientMerge[];
     },
   });
   const undo = useMutation({
@@ -386,34 +367,32 @@ export function useActivities(entityType: string, entityId: string | undefined) 
   });
 }
 
-/** Keel was in touch with a client just now (0037: last_contact_at): a contact note, a call, a WhatsApp send. Best
- *  effort, and quiet before 0037 is run; the timeline row is the record either way. */
+/** Keel was in touch with a client just now (0037: last_contact_at): a contact note, a call, a WhatsApp send. The
+ *  timeline row is the record either way. */
 export async function touchContact(applicantIds: string[], at = new Date().toISOString()) {
   for (const part of chunks([...new Set(applicantIds)])) {
     const { error } = await supabase.from('applicants').update({ last_contact_at: at }).in('id', part);
-    if (error && !isMissingColumn(error)) throw error;
+    if (error) throw error;
   }
 }
 
-/** A client got in touch just now (0037: last_inbound_at): a call Keel missed. Best effort, quiet before 0037.
+/** A client got in touch just now (0037: last_inbound_at): a call Keel missed.
  *  It answers Keel's WhatsApp too (0043). */
 export async function touchInbound(applicantId: string, at = new Date().toISOString()) {
   const { error } = await supabase.from('applicants').update({ last_inbound_at: at }).eq('id', applicantId);
-  if (error && !isMissingColumn(error)) throw error;
+  if (error) throw error;
   const r = await supabase.from('applicants').update({ outreach_status: 'replied' }).eq('id', applicantId).in('outreach_status', ['sent', 'no_reply']);
-  if (r.error && !isMissingColumn(r.error)) throw r.error;
+  if (r.error) throw r.error;
 }
 
-/** Keel messaged clients on WhatsApp just now (0043): their outreach reads Messaged until they answer. Best effort,
- *  quiet before 0043. */
+/** Keel messaged clients on WhatsApp just now (0043): their outreach reads Messaged until they answer. */
 async function touchOutreach(applicantIds: string[], at = new Date().toISOString()) {
   for (const part of chunks([...new Set(applicantIds)])) {
     const { error } = await supabase.from('applicants').update({ last_outreach_at: at, outreach_status: 'sent' }).in('id', part);
-    if (error && !isMissingColumn(error)) throw error;
+    if (error) throw error;
   }
 }
 
-const OUTREACH_UPDATE = 'Outreach needs a one-off database update: run supabase/migrations/0043_outreach.sql in the Supabase SQL Editor.';
 
 /** Mark what came of messaging clients on WhatsApp (0043): one client from their page, or many pasted on the Pipeline.
  *  Messaged also dates it now and counts as contact. Each goes on the client's timeline. */
@@ -425,7 +404,7 @@ export function useSetOutreach() {
       const patch = status === 'sent' ? { outreach_status: status, last_outreach_at: now } : { outreach_status: status };
       for (const part of chunks([...new Set(ids)])) {
         const { error } = await supabase.from('applicants').update(patch).in('id', part);
-        if (error) throw isMissingColumn(error) ? new Error(OUTREACH_UPDATE) : error;
+        if (error) throw error;
       }
       if (status === 'sent') await touchContact(ids, now);
       for (const part of chunks([...new Set(ids)], 200)) {
@@ -469,7 +448,7 @@ export function useLogShare() {
         entity_type: 'applicant', entity_id: applicant.id, kind: 'shared',
         body: `Shared ${applicant.full_name.split(' ')[0]}'s details with a landlord or agent (${how})`,
       });
-      // and on the log of who has seen or sent personal details (0048; nothing happens before it is run)
+      // and on the log of who has seen or sent personal details (0048)
       await supabase.rpc('keel_note', { p_action: 'shared', p_client: applicant.id, p_note: how }).then(() => {}, () => {});
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['activities'] }),
@@ -497,15 +476,15 @@ export function useAlreadyAnswered() {
 
 // ── Tasks (0053) ────────────────────────────────────────────────────
 
-/** Every task still open, and the ones done in the last 60 days. `ready` is false until 0053 is run. */
+/** Every task still open, and the ones done in the last 60 days. */
 export function useTasks() {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['tasks'], staleTime: 30_000,
-    queryFn: async (): Promise<Task[] | null> => {
+    queryFn: async (): Promise<Task[]> => {
       const since = new Date(Date.now() - 60 * 86_400_000).toISOString();
       const { data, error } = await supabase.from('tasks').select('*').or(`done_at.is.null,done_at.gte.${since}`).order('due_on').limit(2000);
-      if (error) { if (missingTable(error)) return null; throw error; }
+      if (error) throw error;
       return data as Task[];
     },
   });
@@ -543,7 +522,7 @@ export function useTasks() {
       await note(task, 'deleted');
     }, ...after,
   });
-  return { tasks: q.data ?? NO_TASKS, ready: Array.isArray(q.data), save, finish, remove };
+  return { tasks: q.data ?? NO_TASKS, loaded: !!q.data, save, finish, remove };
 }
 const NO_TASKS: Task[] = [];
 
@@ -560,15 +539,13 @@ const contactQuery = {
 type ContactRow = Pick<Activity, 'entity_type' | 'entity_id' | 'kind' | 'body' | 'created_at' | 'actor'>;
 const NO_CONTACTS: ContactRow[] = [];
 export function useLastContacts() {
-  const { calls } = useCalls();
   const rows = useQuery(contactQuery).data;
-  return useMemo(() => keptLastContacts(rows, calls), [rows, calls]);
+  return useMemo(() => keptLastContacts(rows), [rows]);
 }
-/** The same contacts line by line, with the calls: what a warm-up's tries are read from (warmUp.ts). */
-export function useContactLines(): { rows: ContactRow[]; calls: Call[]; isLoading: boolean } {
-  const { calls } = useCalls();
+/** The same contacts line by line: what a warm-up's tries are read from (warmUp.ts). */
+export function useContactLines(): { rows: ContactRow[]; isLoading: boolean } {
   const q = useQuery(contactQuery);
-  return { rows: q.data ?? NO_CONTACTS, calls, isLoading: q.isLoading };
+  return { rows: q.data ?? NO_CONTACTS, isLoading: q.isLoading };
 }
 
 /** Most recent activity across all entities — for the dashboard feed. */
@@ -665,15 +642,6 @@ export type NewProperty = Pick<Property,
 /** A property to save; status and save time are kept when moving a list from this device. */
 export type SavedProperty = NewProperty & Partial<Pick<Property, 'status' | 'created_at'>>;
 
-/** Thrown when the properties table is missing the list columns (0004 not run yet). */
-export class NeedsDatabaseUpdate extends Error {
-  constructor() {
-    super('Your database needs a one-off update before lists can sync. Run supabase/migrations/0004_properties_import.sql in the Supabase SQL Editor.');
-  }
-}
-const isMissingColumn = (e: { message?: string; code?: string }) =>
-  e.code === 'PGRST204' || /could not find the .+ column|schema cache/i.test(e.message ?? '');
-
 /** In chunks, so a long list of ids never makes the request URL too long. */
 const chunks = <T,>(xs: T[], size = 100) => Array.from({ length: Math.ceil(xs.length / size) }, (_, i) => xs.slice(i * size, (i + 1) * size));
 
@@ -682,9 +650,10 @@ export function useAddProperties() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ rows, source }: { rows: SavedProperty[]; source: string }): Promise<Property[]> => {
-      // a list from a provider that is switched off comes in withdrawn, like the rest of its properties (before 0010 nothing is off)
+      // a list from a provider that is switched off comes in withdrawn, like the rest of its properties
       const provRes = await supabase.from('providers').select('*');
-      const provs = (provRes.error ? [] : provRes.data ?? []) as Provider[];
+      if (provRes.error) throw provRes.error;
+      const provs = (provRes.data ?? []) as Provider[];
       const off = new Set(provs.filter((x) => x.active === false).map((x) => tagOf(x.tag)));
       const isOff = (r: Pick<SavedProperty, 'source_tag'>) => off.has(tagOf(r.source_tag)) && tagOf(r.source_tag) !== '';
       // a provider whose rent follows the LHA: each property's rent is the lower of their cap and its LHA (refinement 3)
@@ -695,7 +664,7 @@ export function useAddProperties() {
       }));
       // one insert, so the whole list shares a save time (that is how Saved lists groups it)
       const { data, error } = await supabase.from('properties').insert(toSave).select();
-      if (error) throw isMissingColumn(error) ? new NeedsDatabaseUpdate() : error;
+      if (error) throw error;
       const added = data as Property[];
       await supabase.from('activities').insert(added.map((p, i) => ({
         entity_type: 'property',
@@ -785,7 +754,6 @@ export function useUpdateProperty() {
   });
 }
 
-const READY_UPDATE = 'Marking a property not ready needs a one-off database update: run supabase/migrations/0025_ready_by_default.sql in the Supabase SQL Editor.';
 
 /** Hold a property back from sending (marked not ready, with why), or mark it ready again. Ready is the standard. */
 export function useSetPropertyReady() {
@@ -795,7 +763,7 @@ export function useSetPropertyReady() {
       const patch = ready ? { not_ready_at: null, not_ready_note: null } : { not_ready_at: new Date().toISOString(), not_ready_note: note?.trim() || null };
       if (isLocalProperty(p.id)) { if (!localProperties.update([p.id], patch)) throw new Error('This browser would not save the change'); return; }
       const { error } = await supabase.from('properties').update(patch).eq('id', p.id);
-      if (error) throw isMissingColumn(error) ? new Error(READY_UPDATE) : error;
+      if (error) throw error;
       await supabase.from('activities').insert({
         entity_type: 'property', entity_id: p.id, kind: 'updated',
         body: ready ? `${p.address_line}: marked ready to send` : `${p.address_line}: marked not ready${patch.not_ready_note ? `: ${patch.not_ready_note}` : ''}`,
@@ -831,7 +799,7 @@ export function useConfirmAvailable() {
       const patch = { availability_confirmed_at: new Date().toISOString() };
       if (isLocalProperty(p.id)) { if (!localProperties.update([p.id], patch)) throw new Error('This browser would not save the change'); return; }
       const { error } = await supabase.from('properties').update(patch).eq('id', p.id);
-      if (error) throw isMissingColumn(error) ? new Error('Confirming a property is still available needs a one-off database update: run supabase/migrations/0031_availability_confirmed.sql in the Supabase SQL Editor.') : error;
+      if (error) throw error;
       await supabase.from('activities').insert({ entity_type: 'property', entity_id: p.id, kind: 'updated', body: `${p.address_line}: confirmed still available` });
     },
     onSuccess: () => {
@@ -896,11 +864,7 @@ export function useSetLhaArea() {
       const ids = properties.filter((p) => !isLocalProperty(p.id)).map((p) => p.id);
       for (const part of chunks(ids)) {
         const { error } = await supabase.from('properties').update({ lha_area: area }).in('id', part);
-        if (error) {
-          throw /lha_area|schema cache/i.test(error.message)
-            ? new Error('Setting a property\'s LHA area needs a one-off database update: run supabase/migrations/0008_lha_area.sql in the Supabase SQL Editor.')
-            : error;
-        }
+        if (error) throw error;
       }
       if (ids.length) {
         await supabase.from('activities').insert(properties.filter((p) => !isLocalProperty(p.id)).map((p) => ({
@@ -931,53 +895,47 @@ export function useDeleteProperties() {
 }
 
 // ── Settings (team row + one row per person; see settings.ts) ───────
-const missingTable = (e: { message?: string; code?: string }) =>
-  e.code === '42P01' || e.code === 'PGRST205' || /could not find the table|does not exist|schema cache/i.test(e.message ?? '');
-
 const myKey = (userId: string) => `user:${userId}`;
 export const currentUserId = async () => (await supabase.auth.getSession()).data.session?.user.id ?? null;
 
-/** Team rules with the signed-in person's own settings on top. `ready` is
- *  false until the 0005 update has been run. */
+/** What is kept of the settings once read: what Keel uses, and the two rows as they are saved (settings.ts, rowWith). */
+interface ReadSettings { settings: AppSettings; saved: { team: unknown; mine: unknown } }
+const NOT_LOADED = 'Your settings have not loaded, so nothing was saved. Reload Keel and try again.';
+
+/** Team rules with the signed-in person's own settings on top. `loaded` is false until they have been read: the standard
+ *  rules are only standing in for them, and nothing may be saved over what is there. */
 export function useSettings() {
   const q = useQuery({
     queryKey: ['settings'],
     staleTime: 5 * 60_000,
-    queryFn: async (): Promise<{ settings: AppSettings; ready: boolean }> => {
+    queryFn: async (): Promise<ReadSettings> => {
       const uid = await currentUserId();
       const { data, error } = await supabase.from('settings').select('key, value').in('key', uid ? ['app', myKey(uid)] : ['app']);
-      if (error) {
-        if (missingTable(error)) return { settings: DEFAULT_SETTINGS, ready: false };
-        throw error;
-      }
+      if (error) throw error;
       const rows = (data ?? []) as Array<{ key: string; value: unknown }>;
       const team = rows.find((r) => r.key === 'app')?.value;
       const mine = uid ? rows.find((r) => r.key === myKey(uid))?.value : undefined;
-      return { settings: mergeSettings(team, mine), ready: true };
+      return { settings: mergeSettings(team, mine), saved: { team, mine } };
     },
   });
-  return { settings: q.data?.settings ?? DEFAULT_SETTINGS, ready: q.data?.ready ?? true, isLoading: q.isLoading };
+  return { settings: q.data?.settings ?? DEFAULT_SETTINGS, loaded: !!q.data, isLoading: q.isLoading };
 }
 
 // ── LHA rates and postcode areas kept in the database (0018) ─────────
 
 export interface PostcodeBrmaRow { postcode_prefix: string; brma: string; manual_override: boolean; note: string | null; updated_at: string }
-export const LHA_UPDATE = 'LHA rates with their source need a one-off database update: run 0018_lha_rates.sql in the Supabase SQL Editor.';
 
 /** The LHA rates in force today (lha_rates: the latest start date on or before today) and the postcode corrections
- *  (postcode_brma). `ready` is false until 0018 is run, and the built-in rates are used meanwhile. `later` is the
+ *  (postcode_brma). Until they are `loaded` the built-in rates stand in. `later` is the
  *  start date of rates already loaded for a later day. */
 export function useLhaDatabase() {
   const q = useQuery({
     queryKey: ['lha'],
     staleTime: 30 * 60_000,
-    queryFn: async (): Promise<{ ready: boolean; table: LhaTable | null; postcodes: PostcodeBrmaRow[]; later: string | null }> => {
+    queryFn: async (): Promise<{ table: LhaTable | null; postcodes: PostcodeBrmaRow[]; later: string | null }> => {
       const today = todayIso();
       const latest = await supabase.from('lha_rates').select('effective_from').lte('effective_from', today).order('effective_from', { ascending: false }).limit(1);
-      if (latest.error) {
-        if (missingTable(latest.error)) return { ready: false, table: null, postcodes: [], later: null };
-        throw latest.error;
-      }
+      if (latest.error) throw latest.error;
       const from = (latest.data as Array<{ effective_from: string }> | null)?.[0]?.effective_from ?? null;
       let table: LhaTable | null = null;
       if (from) {
@@ -988,16 +946,17 @@ export function useLhaDatabase() {
       }
       const next = await supabase.from('lha_rates').select('effective_from').gt('effective_from', today).order('effective_from', { ascending: true }).limit(1);
       const pc = await supabase.from('postcode_brma').select('postcode_prefix, brma, manual_override, note, updated_at').order('postcode_prefix');
+      if (next.error ?? pc.error) throw next.error ?? pc.error;
       return {
-        ready: true, table,
+        table,
         // only the ones checked by hand are corrections; the seeded estimates (0040, manual_override false) are the
         // same as Keel's own and stay estimates
-        postcodes: pc.error ? [] : ((pc.data ?? []) as PostcodeBrmaRow[]).filter((r) => r.manual_override !== false),
-        later: next.error ? null : (next.data as Array<{ effective_from: string }> | null)?.[0]?.effective_from ?? null,
+        postcodes: ((pc.data ?? []) as PostcodeBrmaRow[]).filter((r) => r.manual_override !== false),
+        later: (next.data as Array<{ effective_from: string }> | null)?.[0]?.effective_from ?? null,
       };
     },
   });
-  return { ready: q.data?.ready ?? false, loading: q.isLoading, table: q.data?.table ?? null, postcodes: q.data?.postcodes ?? [], later: q.data?.later ?? null };
+  return { loaded: !!q.data, loading: q.isLoading, table: q.data?.table ?? null, postcodes: q.data?.postcodes ?? [], later: q.data?.later ?? null };
 }
 
 /** Load a gov.uk rates file: one row per area and size, with where it came from and the day it applies from. Owner only. */
@@ -1010,7 +969,7 @@ export function useLoadLhaRates() {
       for (let i = 0; i < rows.length; i += 500) {
         const { data, error } = await supabase.from('lha_rates')
           .upsert(rows.slice(i, i + 500), { onConflict: 'brma,bedrooms,effective_from' }).select('id');
-        if (error) throw missingTable(error) ? new Error(LHA_UPDATE) : error;
+        if (error) throw error;
         firstId ??= (data as Array<{ id: string }> | null)?.[0]?.id ?? null;
       }
       const { source_url, effective_from } = rows[0];
@@ -1032,7 +991,7 @@ export function useSetPostcodeBrma() {
       const res = brma
         ? await supabase.from('postcode_brma').upsert({ postcode_prefix: key, brma, manual_override: true, note: note ?? null, updated_at: new Date().toISOString() })
         : await supabase.from('postcode_brma').delete().eq('postcode_prefix', key);
-      if (res.error) throw missingTable(res.error) ? new Error(LHA_UPDATE) : res.error;
+      if (res.error) throw res.error;
       const uid = await currentUserId();
       if (uid) {
         await supabase.from('activities').insert({ entity_type: 'lha_area', entity_id: uid, kind: 'updated',
@@ -1045,7 +1004,6 @@ export function useSetPostcodeBrma() {
 
 // ── Council contacts: officers (HELM's table) with send status, sends, schemes (0020) ──
 
-export const COUNCILS_UPDATE = 'Send status and council schemes need a one-off database update: run 0020_council_contacts.sql in the Supabase SQL Editor.';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** activities.entity_id is a uuid: an officer's own id when it is one, else the person doing it (the body names the officer). */
 export async function officerActivity(o: Pick<OfficerRecord, 'id'> | null, body: string, kind = 'updated') {
@@ -1094,23 +1052,20 @@ export function useKeepEmail() {
 }
 const who = (o: Pick<OfficerRecord, 'name' | 'email'>) => o.name?.trim() || o.email || 'an officer';
 
-/** The officer list. `ready` is false without the table; `sendStatus` is false until 0020 adds the send columns. */
+/** The officer list. */
 export function useOfficers() {
   const q = useQuery({
     queryKey: ['officers'],
-    queryFn: async (): Promise<{ officers: OfficerRecord[]; ready: boolean; sendStatus: boolean }> => {
+    queryFn: async (): Promise<OfficerRecord[]> => {
       const { data, error } = await supabase.from('officers').select('*').order('name');
-      if (error) {
-        if (missingTable(error)) return { officers: [], ready: false, sendStatus: false };
-        throw error;
-      }
-      const rows = (data ?? []) as OfficerRecord[];
-      const sendStatus = rows.length ? 'status' in rows[0] : !(await supabase.from('officers').select('status').limit(1)).error;
-      return { officers: rows, ready: true, sendStatus };
+      if (error) throw error;
+      return (data ?? []) as OfficerRecord[];
     },
   });
-  return { officers: q.data?.officers ?? [], ready: q.data?.ready ?? false, sendStatus: q.data?.sendStatus ?? false, loading: q.isLoading };
+  return { officers: q.data ?? NO_OFFICERS, loaded: !!q.data, loading: q.isLoading };
 }
+
+const NO_OFFICERS: OfficerRecord[] = [];
 
 /** Sends to officers in the last 60 days (enough to judge 30 days back and show the last one). */
 export function useOfficerSends() {
@@ -1119,7 +1074,7 @@ export function useOfficerSends() {
     queryFn: async (): Promise<OfficerSend[]> => {
       const from = new Date(Date.now() - 60 * 86_400_000).toISOString();
       const { data, error } = await supabase.from('officer_sends').select('*').gte('sent_at', from).order('sent_at', { ascending: false });
-      if (error) { if (missingTable(error)) return []; throw error; }
+      if (error) throw error;
       return (data ?? []) as OfficerSend[];
     },
   });
@@ -1133,7 +1088,7 @@ export function useSaveOfficer() {
     mutationFn: async ({ before, patch }: { before: OfficerRecord | null; patch: Partial<OfficerRecord> }) => {
       if (before) {
         const { error } = await supabase.from('officers').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', before.id);
-        if (error) throw isMissingColumn(error) ? new Error(COUNCILS_UPDATE) : error;
+        if (error) throw error;
         const changed = Object.keys(patch).filter((k) => (before as unknown as Record<string, unknown>)[k] !== (patch as Record<string, unknown>)[k]);
         if (changed.length) await officerActivity(before, `${who(before)}: changed ${changed.map((k) => k.replace(/_/g, ' ')).join(', ')}`);
         return;
@@ -1141,7 +1096,7 @@ export function useSaveOfficer() {
       let res = await supabase.from('officers').insert(patch).select('id').single();
       // HELM may have left the id without a default: make one
       if (res.error && /null value in column "id"/i.test(res.error.message ?? '')) res = await supabase.from('officers').insert({ ...patch, id: crypto.randomUUID() }).select('id').single();
-      if (res.error) throw isMissingColumn(res.error) ? new Error(COUNCILS_UPDATE) : res.error;
+      if (res.error) throw res.error;
       await officerActivity({ id: (res.data as { id: string }).id }, `Added ${who({ name: patch.name ?? null, email: patch.email ?? patch.send_to_mailbox ?? null })} to the officer list${patch.council ? ` (${patch.council})` : ''}`, 'created');
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['officers'] }); qc.invalidateQueries({ queryKey: ['activities'] }); },
@@ -1160,7 +1115,7 @@ export function useSetOfficerStatus() {
       if (status === 'active') patch.leave_until = null;
       if (status === 'bounced') { patch.bounce_count = (officer.bounce_count ?? 0) + 1; patch.last_bounce_at = now; }
       const { error } = await supabase.from('officers').update({ ...patch, updated_at: now }).eq('id', officer.id);
-      if (error) throw isMissingColumn(error) ? new Error(COUNCILS_UPDATE) : error;
+      if (error) throw error;
       const words = status === 'on_leave' && leaveUntil ? `on leave until ${shortDate(leaveUntil)}` : status === 'active' ? 'active again' : STATUS_WORDS[status].toLowerCase();
       await officerActivity(officer, `Marked ${who(officer)} as ${words}${note ? `: ${note}` : ''}`);
     },
@@ -1175,7 +1130,7 @@ export function useLogOfficerSends() {
     mutationFn: async ({ to, kind, note }: { to: Array<{ officer: OfficerRecord; address: string }>; kind: SendKind; note?: string | null }) => {
       if (!to.length) return;
       const { error } = await supabase.from('officer_sends').insert(to.map(({ officer, address }) => ({ officer_id: String(officer.id), kind, address, note: note ?? null })));
-      if (error) throw missingTable(error) ? new Error(COUNCILS_UPDATE) : error;
+      if (error) throw error;
       await supabase.from('officers').update({ last_sent_at: new Date().toISOString() }).in('id', to.map(({ officer }) => officer.id));
       await officerActivity(to.length === 1 ? to[0].officer : null,
         `${kind === 'alert' ? 'Property alert' : kind === 'digest' ? 'Borough list' : 'Bulk email'} recorded to ${to.length === 1 ? who(to[0].officer) : `${to.length} officers`}${note ? `: ${note}` : ''}`, 'sent');
@@ -1185,7 +1140,7 @@ export function useLogOfficerSends() {
 }
 
 /** A Mailer email went out (an alert or a digest): one row per officer it went to, with its subject and properties (0024),
- *  their last-sent date, a line on each property's history and one on the officer's. Before 0024 the new columns are left out. */
+ *  their last-sent date, a line on each property's history and one on the officer's. */
 const SEND_WORDS: Record<SendKind, { property: string; officer: string }> = {
   alert: { property: 'Alert', officer: 'Property alert' },
   digest: { property: 'In a borough list', officer: 'Borough list' },
@@ -1212,9 +1167,8 @@ export function useRecordMailerSend() {
         return;
       }
       const rows = to.map(({ officer, address }) => ({ officer_id: String(officer.id), kind, address, note: wa ? `WhatsApp: ${subject}` : subject, subject, property_ids: ids }));
-      let res = await supabase.from('officer_sends').insert(rows);
-      if (res.error && isMissingColumn(res.error)) res = await supabase.from('officer_sends').insert(rows.map(({ subject: _s, property_ids: _p, ...r }) => r));
-      if (res.error) throw missingTable(res.error) ? new Error(COUNCILS_UPDATE) : res.error;
+      const sent = await supabase.from('officer_sends').insert(rows);
+      if (sent.error) throw sent.error;
       await supabase.from('officers').update({ last_sent_at: new Date().toISOString() }).in('id', to.map(({ officer }) => officer.id));
       const n = new Set(to.map(({ address }) => address.toLowerCase())).size;
       const whom = to.length === 1 ? who(to[0].officer) : `${to.length} officers (${n} ${n === 1 ? 'address' : 'addresses'})`;
@@ -1249,18 +1203,20 @@ export function useLogOfficerMatches() {
   });
 }
 
-/** Each council's procurement or landlord scheme. `ready` is false until 0020. */
+/** Each council's procurement or landlord scheme. */
 export function useCouncilSchemes() {
   const q = useQuery({
     queryKey: ['council_schemes'],
-    queryFn: async (): Promise<{ schemes: CouncilScheme[]; ready: boolean }> => {
+    queryFn: async (): Promise<CouncilScheme[]> => {
       const { data, error } = await supabase.from('council_schemes').select('*').order('council');
-      if (error) { if (missingTable(error)) return { schemes: [], ready: false }; throw error; }
-      return { schemes: ((data ?? []) as CouncilScheme[]).map((r) => ({ ...r, max_incentive: r.max_incentive == null ? null : Number(r.max_incentive) })), ready: true };
+      if (error) throw error;
+      return ((data ?? []) as CouncilScheme[]).map((r) => ({ ...r, max_incentive: r.max_incentive == null ? null : Number(r.max_incentive) }));
     },
   });
-  return { schemes: q.data?.schemes ?? [], ready: q.data?.ready ?? false };
+  return { schemes: q.data ?? NO_SCHEMES, loaded: !!q.data };
 }
+
+const NO_SCHEMES: CouncilScheme[] = [];
 
 // ── Triage and the machine (0045) ─────────────────────────────────
 
@@ -1276,27 +1232,29 @@ export function useClientTriage() {
   const q = useQuery({
     queryKey: ['client_triage'],
     refetchInterval: 5 * 60_000,
-    queryFn: async (): Promise<{ rows: ClientTriageRow[]; ready: boolean }> => {
+    queryFn: async (): Promise<ClientTriageRow[]> => {
       const { data, error } = await supabase.from('client_triage').select('*');
-      if (error) { if (missingTable(error)) return { rows: [], ready: false }; throw error; }
-      return { rows: (data ?? []) as ClientTriageRow[], ready: true };
+      if (error) throw error;
+      return (data ?? []) as ClientTriageRow[];
     },
   });
-  return { rows: q.data?.rows ?? [], ready: q.data?.ready ?? false };
+  return { rows: q.data ?? NO_TRIAGE };
 }
 
-/** The machine's latest tick. */
+const NO_TRIAGE: ClientTriageRow[] = [];
+
+/** The machine's latest tick: null when it has never run. */
 export function useMachineTicks() {
   const q = useQuery({
     queryKey: ['machine_ticks'],
     refetchInterval: 5 * 60_000,
-    queryFn: async (): Promise<{ last: MachineTick | null; ready: boolean }> => {
+    queryFn: async (): Promise<MachineTick | null> => {
       const { data, error } = await supabase.from('machine_ticks').select('id, ran_at, checked, changed, hot, late, summary').order('ran_at', { ascending: false }).limit(1);
-      if (error) { if (missingTable(error)) return { last: null, ready: false }; throw error; }
-      return { last: ((data ?? []) as MachineTick[])[0] ?? null, ready: true };
+      if (error) throw error;
+      return ((data ?? []) as MachineTick[])[0] ?? null;
     },
   });
-  return { last: q.data?.last ?? null, ready: q.data?.ready ?? false };
+  return { last: q.data ?? null, loaded: q.data !== undefined };
 }
 
 /** What matching needs to say what Keel could expect per match: providers' fees, council schemes, incentives on Finances. */
@@ -1325,7 +1283,7 @@ export function useSaveScheme() {
       const res = before
         ? await supabase.from('council_schemes').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', before.id).select('id').single()
         : await supabase.from('council_schemes').insert(patch).select('id').single();
-      if (res.error) throw missingTable(res.error) ? new Error(COUNCILS_UPDATE) : res.error;
+      if (res.error) throw res.error;
       const id = (res.data as { id: string }).id;
       const council = patch.council ?? before?.council ?? 'a council';
       const body = !before ? `Added the ${patch.scheme_name ?? 'scheme'} for ${council}`
@@ -1340,22 +1298,20 @@ export function useSaveScheme() {
 
 // ── Placements: a client's moved-in deal, who invoices and the split (0021) ──
 
-export const PLACEMENTS_UPDATE = 'Who invoices and the split need a one-off database update: run 0021_placements.sql in the Supabase SQL Editor.';
 
-/** Every placement record. `full` is false until 0021 adds the deal, partner, invoicer and split columns. */
+/** Every placement record. */
 export function usePlacements() {
   const q = useQuery({
     queryKey: ['placements'],
-    queryFn: async (): Promise<{ placements: Placement[]; full: boolean }> => {
+    queryFn: async (): Promise<Placement[]> => {
       const { data, error } = await supabase.from('placements').select('*');
-      if (error) { if (missingTable(error)) return { placements: [], full: false }; throw error; }
-      const rows = ((data ?? []) as Placement[]).map((p) => ({ ...p, rent_pcm: p.rent_pcm == null ? null : Number(p.rent_pcm), keel_share_pct: p.keel_share_pct == null ? null : Number(p.keel_share_pct) }));
-      const full = rows.length ? 'deal_id' in rows[0] : !(await supabase.from('placements').select('deal_id').limit(1)).error;
-      return { placements: rows, full };
+      if (error) throw error;
+      return ((data ?? []) as Placement[]).map((p) => ({ ...p, rent_pcm: p.rent_pcm == null ? null : Number(p.rent_pcm), keel_share_pct: p.keel_share_pct == null ? null : Number(p.keel_share_pct) }));
     },
   });
-  return { placements: q.data?.placements ?? [], full: q.data?.full ?? false, isLoading: q.isLoading };
+  return { placements: q.data ?? NO_PLACEMENTS, loaded: !!q.data, isLoading: q.isLoading };
 }
+const NO_PLACEMENTS: Placement[] = [];
 
 const placementWords = (k: string, v: unknown): string => {
   if (k === 'route') return `route ${v ? ROUTE_WORDS[v as keyof typeof ROUTE_WORDS].toLowerCase() : 'not set'}`;
@@ -1382,7 +1338,7 @@ export function useSavePlacement() {
       const res = before
         ? await supabase.from('placements').update(patch).eq('id', before.id)
         : await supabase.from('placements').insert({ applicant_id: deal.applicant_id, property_id: deal.property_id, deal_id: deal.id, move_in_date: deal.move_in_on, ...patch });
-      if (res.error) throw isMissingColumn(res.error) ? new Error(PLACEMENTS_UPDATE) : res.error;
+      if (res.error) throw res.error;
       // a first save names only what was filled in; later ones name what changed
       const words = Object.entries(patch).filter(([k, v]) => (before ? JSON.stringify((before as unknown as Record<string, unknown>)[k] ?? null) !== JSON.stringify(v ?? null)
         : v != null && v !== false && v !== '' && !(Array.isArray(v) && v.length === 0)))
@@ -1393,49 +1349,22 @@ export function useSavePlacement() {
   });
 }
 
-/** Save either my own settings or the team's. */
-/** Star or unstar a client for this person (a personal setting, so each of you keeps your own): shown at once, then saved. */
-export function useStarClient() {
-  const qc = useQueryClient();
-  type Cached = { settings: AppSettings; ready: boolean };
-  return useMutation({
-    onMutate: ({ id, on }: { id: string; on: boolean }) => {
-      qc.setQueryData<Cached>(['settings'], (c) => {
-        const now = c ?? { settings: DEFAULT_SETTINGS, ready: true };
-        const list = now.settings.starredClients.filter((x) => x !== id);
-        return { ...now, settings: { ...now.settings, starredClients: on ? [id, ...list] : list } };
-      });
-    },
-    mutationFn: async () => {
-      const uid = await currentUserId();
-      if (!uid) throw new Error('Sign in again to star clients.');
-      // the list as it stands after every tap so far
-      const settings = qc.getQueryData<Cached>(['settings'])?.settings ?? DEFAULT_SETTINGS;
-      const { error } = await supabase.from('settings').upsert({ key: myKey(uid), value: myPart(settings), updated_at: new Date().toISOString() });
-      if (error) throw error;
-    },
-    onError: () => { qc.invalidateQueries({ queryKey: ['settings'] }); },
-  });
-}
-
-/** Change some of this person's own settings (a client's colour, a colour's name, the Pipeline's shading): shown at
+/** Change some of this person's own settings (which view the Pipeline opens in, the order of a client's cards): shown at
  *  once, then saved as their own row. Each change is worked out from the latest settings, so quick taps never undo
  *  each other. */
 export function usePatchMySettings() {
   const qc = useQueryClient();
-  type Cached = { settings: AppSettings; ready: boolean };
   return useMutation({
     onMutate: (patch: (s: AppSettings) => Partial<MySettings>) => {
-      qc.setQueryData<Cached>(['settings'], (c) => {
-        const now = c ?? { settings: DEFAULT_SETTINGS, ready: true };
-        return { ...now, settings: { ...now.settings, ...patch(now.settings) } };
-      });
+      // one not read yet is left alone: the save below says so, rather than write the standard rules over theirs
+      qc.setQueryData<ReadSettings>(['settings'], (now) => now && { ...now, settings: { ...now.settings, ...patch(now.settings) } });
     },
     mutationFn: async () => {
       const uid = await currentUserId();
       if (!uid) throw new Error('Sign in again to save your settings.');
-      const settings = qc.getQueryData<Cached>(['settings'])?.settings ?? DEFAULT_SETTINGS;
-      const { error } = await supabase.from('settings').upsert({ key: myKey(uid), value: myPart(settings), updated_at: new Date().toISOString() });
+      const now = qc.getQueryData<ReadSettings>(['settings']);
+      if (!now) throw new Error(NOT_LOADED);
+      const { error } = await supabase.from('settings').upsert({ key: myKey(uid), value: rowWith(now.saved.mine, myPart(now.settings)), updated_at: new Date().toISOString() });
       if (error) throw error;
     },
     onError: () => { qc.invalidateQueries({ queryKey: ['settings'] }); },
@@ -1448,9 +1377,11 @@ export function useSaveSettings() {
     mutationFn: async ({ scope, value }: { scope: 'me' | 'team'; value: AppSettings }) => {
       const uid = await currentUserId();
       if (scope === 'me' && !uid) throw new Error('Sign in again to save your settings.');
+      const now = qc.getQueryData<ReadSettings>(['settings']);
+      if (!now) throw new Error(NOT_LOADED);
       const row = scope === 'team'
-        ? { key: 'app', value: teamPart(value) }
-        : { key: myKey(uid!), value: myPart(value) };
+        ? { key: 'app', value: rowWith(now.saved.team, teamPart(value)) }
+        : { key: myKey(uid!), value: rowWith(now.saved.mine, myPart(value)) };
       const { error } = await supabase.from('settings').upsert({ ...row, updated_at: new Date().toISOString() });
       if (error) {
         if (error.code === '42501' || /row-level security/i.test(error.message)) {
@@ -1470,25 +1401,22 @@ export function useSaveSettings() {
 }
 
 // ── Team (profiles, who did what, assignment) ───────────────────────
-const TEAM_UPDATE =
-  'Working as a team needs a one-off database update: run supabase/migrations/0006_team.sql in the Supabase SQL Editor.';
 
-/** Everyone who can sign in. `ready` is false until the 0006 update has been run. */
+/** Everyone who can sign in. */
 function useTeam() {
   const q = useQuery({
     queryKey: ['team'],
     staleTime: 5 * 60_000,
-    queryFn: async (): Promise<{ members: Profile[]; ready: boolean }> => {
+    queryFn: async (): Promise<Profile[]> => {
       const { data, error } = await supabase.from('profiles').select('*').order('created_at');
-      if (error) {
-        if (missingTable(error)) return { members: [], ready: false };
-        throw error;
-      }
-      return { members: data as Profile[], ready: true };
+      if (error) throw error;
+      return data as Profile[];
     },
   });
-  return { members: q.data?.members ?? [], ready: q.data?.ready ?? true, isLoading: q.isLoading };
+  return { members: q.data ?? NO_MEMBERS, loaded: !!q.data };
 }
+
+const NO_MEMBERS: Profile[] = [];
 
 /** A friendly default name from an email address: "first.last@..." → "First". */
 const nameFromEmail = (email: string | null | undefined) => {
@@ -1498,7 +1426,7 @@ const nameFromEmail = (email: string | null | undefined) => {
 
 /** The signed-in person, the team, and a way to name anyone by id. */
 export function usePeople() {
-  const { members, ready } = useTeam();
+  const { members, loaded } = useTeam();
   // One look-up shared by every component that names people (rows in long lists use this too)
   const { data: session = null } = useQuery({
     queryKey: ['session-user'],
@@ -1516,18 +1444,15 @@ export function usePeople() {
       return m?.display_name || nameFromEmail(m?.email) || null;
     };
     const meProfile = session ? byId.get(session.id) : undefined;
-    // Roles arrive with the 0007 update; before that everyone may change team settings
-    const rolesReady = members.some((m) => m.role !== undefined);
     const owner = members.find((m) => m.role === 'owner') ?? null;
     const isOwner = !!meProfile && meProfile.role === 'owner';
     return {
-      rolesReady,
       owner,
       ownerName: owner ? nameOf(owner.id) : null,
       isOwner,
       /** May change team settings (tier logic, urgency, matching rules). */
-      canEditTeam: !rolesReady || isOwner,
-      ready,
+      canEditTeam: isOwner,
+      loaded,
       members,
       meId: session?.id ?? null,
       myName: meProfile?.display_name || (session ? nameFromEmail(session.email) : null),
@@ -1536,16 +1461,16 @@ export function usePeople() {
       /** "you" for the signed-in person, otherwise their name */
       whoOf: (id: string | null | undefined) => (id && id === session?.id ? 'you' : nameOf(id)),
     };
-  }, [members, ready, session]);
+  }, [members, loaded, session]);
 }
 
 /** Make sure the signed-in person has a profile, so the others see their name. */
 export function useEnsureProfile() {
   const qc = useQueryClient();
-  const { members, ready, isLoading } = useTeam();
+  const { members, loaded } = useTeam();
   const tried = useRef(false);
   useEffect(() => {
-    if (tried.current || isLoading || !ready) return;
+    if (tried.current || !loaded) return;
     tried.current = true;
     (async () => {
       const u = (await supabase.auth.getSession()).data.session?.user;
@@ -1553,7 +1478,7 @@ export function useEnsureProfile() {
       const { error } = await supabase.from('profiles').insert({ id: u.id, email: u.email, display_name: nameFromEmail(u.email) });
       if (!error) qc.invalidateQueries({ queryKey: ['team'] });
     })();
-  }, [members, ready, isLoading, qc]);
+  }, [members, loaded, qc]);
 }
 
 export function useSaveProfile() {
@@ -1564,7 +1489,7 @@ export function useSaveProfile() {
       if (!u) throw new Error('Sign in again to change your name.');
       const { error } = await supabase.from('profiles')
         .upsert({ id: u.id, email: u.email, display_name: displayName.trim() || nameFromEmail(u.email), updated_at: new Date().toISOString() });
-      if (error) throw missingTable(error) ? new Error(TEAM_UPDATE) : error;
+      if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['team'] }),
   });
@@ -1590,7 +1515,7 @@ export function useAssign() {
   return useMutation({
     mutationFn: async ({ applicant, userId, name }: { applicant: Applicant; userId: string | null; name: string | null }) => {
       const { error } = await supabase.from('applicants').update({ assigned_to: userId }).eq('id', applicant.id);
-      if (error) throw /assigned_to|schema cache/i.test(error.message) ? new Error(TEAM_UPDATE) : error;
+      if (error) throw error;
       await supabase.from('activities').insert({
         entity_type: 'applicant', entity_id: applicant.id, kind: 'updated',
         body: userId ? `Assigned to ${name ?? 'a team member'}` : 'No longer assigned',
@@ -1613,7 +1538,8 @@ export function useNewClientRule() {
     queryKey: ['team', 'may-change'], enabled: rule === 'fewest', staleTime: 5 * 60_000,
     queryFn: async (): Promise<string[]> => {
       const { data, error } = await supabase.from('team_members').select('user_id').eq('active', true).eq('access', 'member');
-      return error ? [] : (data as Array<{ user_id: string }>).map((m) => m.user_id);
+      if (error) throw error;
+      return (data as Array<{ user_id: string }>).map((m) => m.user_id);
     },
   });
   return useCallback((): { id: string; name: string | null } | null => {
@@ -1623,104 +1549,24 @@ export function useNewClientRule() {
   }, [rule, people, team.data, applicants]);
 }
 
-// ── Calls ───────────────────────────────────────────────────────────
-const CALLS_UPDATE =
-  'Call logging needs a one-off database update: run supabase/migrations/0005_calls_settings.sql in the Supabase SQL Editor.';
-
-/** Every call, newest first. `ready` is false until the 0005 update has been run. */
-export function useCalls() {
-  const q = useQuery({
-    queryKey: ['calls'],
-    queryFn: async (): Promise<{ calls: Call[]; ready: boolean }> => {
-      const { data, error } = await supabase.from('calls').select('*').order('created_at', { ascending: false }).limit(5000);
-      if (error) {
-        if (missingTable(error)) return { calls: [], ready: false };
-        throw error;
-      }
-      return { calls: data as Call[], ready: true };
-    },
-  });
-  return { calls: q.data?.calls ?? [], ready: q.data?.ready ?? true, isLoading: q.isLoading };
-}
-
-const callBody = (direction: Call['direction'], outcome: CallOutcome, notes: string, next: string | null) =>
-  [`${direction === 'incoming' ? 'Incoming' : 'Outgoing'} call: ${OUTCOME_LABEL[outcome]}`, notes.trim(),
-    next ? `Next call ${shortDate(next)}` : ''].filter(Boolean).join('. ');
-
-/** Log a call, set (or clear) when to call next, and record it on the timeline. */
-export function useLogCall() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ applicant, outcome, direction, notes, nextCallAt }: {
-      applicant: Applicant; outcome: CallOutcome; direction: Call['direction']; notes: string; nextCallAt: string | null;
-    }) => {
-      const { error } = await supabase.from('calls').insert({ applicant_id: applicant.id, outcome, direction, notes: notes.trim() || null });
-      if (error) throw missingTable(error) ? new Error(CALLS_UPDATE) : error;
-      await updateApplicant(applicant.id, { next_call_at: nextCallAt, next_step: null });
-      await supabase.from('activities').insert({
-        entity_type: 'applicant', entity_id: applicant.id, kind: 'call', body: callBody(direction, outcome, notes, nextCallAt),
-      });
-      // an answered call is a reply; a call of theirs that was missed is them getting in touch
-      if (outcome === 'answered' || direction === 'outgoing') await touchContact([applicant.id]);
-      else await touchInbound(applicant.id);
-    },
-    onSuccess: (_d, { applicant }) => {
-      qc.invalidateQueries({ queryKey: ['calls'] });
-      qc.invalidateQueries({ queryKey: ['applicants'] });
-      qc.invalidateQueries({ queryKey: ['activities'] });
-      qc.invalidateQueries({ queryKey: ['applicants', applicant.id] });
-    },
-  });
-}
-
-
 // ── Client progress (0009) ──────────────────────────────────────────
-const PROGRESS_UPDATE =
-  'Tracking properties for each client needs a one-off database update: run supabase/migrations/0009_progress.sql in the Supabase SQL Editor.';
-const PROGRESS_COLUMNS = ['next_step', 'stage_changed_at'];
-
-/** Update a client. Before the 0009 update the progress columns are left out, so the rest still saves. */
 async function updateApplicant(id: string, patch: Record<string, unknown>) {
   const { error } = await supabase.from('applicants').update(patch).eq('id', id);
-  if (!error) return;
-  if (!isMissingColumn(error)) throw error;
-  const rest = Object.fromEntries(Object.entries(patch).filter(([k]) => !PROGRESS_COLUMNS.includes(k)));
-  if (Object.keys(rest).length === 0) return;
-  const retry = await supabase.from('applicants').update(rest).eq('id', id);
-  if (retry.error) throw retry.error;
+  if (error) throw error;
 }
 
-/** Every deal (a client going for a property), most recently moved first. `ready` is false until 0009 is run;
- *  `outcomes` is false until 0022 is (how each viewing went, and when it went back to the officer). */
-export async function fetchDeals(): Promise<{ deals: Deal[]; ready: boolean; outcomes?: boolean }> {
+/** Every deal (a client going for a property), most recently moved first. */
+export async function fetchDeals(): Promise<Deal[]> {
   const { data, error } = await supabase.from('deals').select('*').order('updated_at', { ascending: false });
-  if (error) {
-    if (missingTable(error)) return { deals: [], ready: false, outcomes: false };
-    throw error;
-  }
-  const rows = data as Deal[];
-  const outcomes = rows.length ? 'viewing_outcome' in rows[0] : !(await supabase.from('deals').select('viewing_outcome').limit(1)).error;
-  return { deals: rows, ready: true, outcomes };
+  if (error) throw error;
+  return data as Deal[];
 }
 
 export function useDeals() {
   const q = useQuery({ queryKey: ['deals'], queryFn: fetchDeals });
-  return { deals: q.data?.deals ?? [], ready: q.data?.ready ?? true, outcomes: q.data?.outcomes ?? true, isLoading: q.isLoading };
+  return { deals: q.data ?? NO_DEALS, loaded: !!q.data, isLoading: q.isLoading };
 }
-
-const VIEWINGS_UPDATE =
-  'Viewing outcomes and replies to officers need a one-off database update: run supabase/migrations/0022_viewings.sql in the Supabase SQL Editor.';
-/** Columns added by 0022. Until it is run they are left out, so deals still move. */
-const OUTCOME_COLUMNS = ['viewing_outcome', 'reason_lost', 'outcome_at', 'outcome_sent_to_officer_at'];
-
-/** Change a deal. Before 0022 the outcome columns are dropped and it is tried again. */
-async function updateDeal(id: string, patch: Record<string, unknown>) {
-  const res = await supabase.from('deals').update(patch).eq('id', id);
-  if (!res.error || !isMissingColumn(res.error)) return res;
-  return supabase.from('deals').update(Object.fromEntries(Object.entries(patch).filter(([k]) => !OUTCOME_COLUMNS.includes(k)))).eq('id', id);
-}
-
-const NOT_SENT_UPDATE = 'Adding a home without sending it needs a one-off database update: run supabase/migrations/0054_not_sent_yet.sql in the Supabase SQL Editor.';
+const NO_DEALS: Deal[] = [];
 
 type DealProperty = { id?: string; address_line: string };
 const dealPropertyId = (p: DealProperty) => (p.id && !isLocalProperty(p.id) ? p.id : null);
@@ -1734,7 +1580,7 @@ export function useAddDeals() {
     }): Promise<Deal[]> => {
       const rows = properties.map((p) => ({ applicant_id: applicantId, property_id: dealPropertyId(p), address: p.address_line, status }));
       const { data, error } = await supabase.from('deals').upsert(rows, { onConflict: 'applicant_id,address', ignoreDuplicates: true }).select();
-      if (error) throw missingTable(error) ? new Error(PROGRESS_UPDATE) : status === 'added' && error.code === '23514' ? new Error(NOT_SENT_UPDATE) : error;
+      if (error) throw error;
       const added = (data ?? []) as Deal[];
       // one that was only added for them has now reached them
       if (status !== 'added') {
@@ -1778,8 +1624,8 @@ export function useMoveDeal() {
       if (to === 'moved_in') patch.move_in_on = moveInOn ?? todayIso();
       if (to === 'fell_through') { patch.fell_through_reason = reason ?? null; patch.reason_lost = reasonCode(reason); }
       Object.assign(patch, outcomeForMove(deal, to, { picked: outcome, reason }) ?? {});
-      const { error } = await updateDeal(deal.id, patch);
-      if (error) throw missingTable(error) ? new Error(PROGRESS_UPDATE) : error;
+      const { error } = await supabase.from('deals').update(patch).eq('id', deal.id);
+      if (error) throw error;
 
       const body = activityBody ?? (outcome === 'no_show' ? `${deal.address}: did not turn up to the viewing`
         : to === 'viewing' && patch.viewing_at ? `Viewing booked at ${deal.address}: ${viewingWords(patch.viewing_at)}`
@@ -1819,16 +1665,16 @@ export function useMoveDeal() {
         const others = allDeals.filter((d) => d.id !== deal.id && d.applicant_id !== applicant.id && isLive(d)
           && ((deal.property_id && d.property_id === deal.property_id) || d.address === deal.address));
         for (const o of others) {
-          await updateDeal(o.id, { status: 'fell_through', fell_through_reason: 'Let to someone else', reason_lost: 'property_issue', ...outcomeForMove(o, 'fell_through') });
+          await supabase.from('deals').update({ status: 'fell_through', fell_through_reason: 'Let to someone else', reason_lost: 'property_issue', ...outcomeForMove(o, 'fell_through') }).eq('id', o.id);
           await supabase.from('activities').insert({ entity_type: 'applicant', entity_id: o.applicant_id, kind: 'progress', body: `${o.address} fell through: Let to someone else` });
         }
         // and this client no longer needs their other properties (not a loss: they are housed)
         for (const o of theirs.filter((d) => d.id !== deal.id && isLive(d))) {
-          await updateDeal(o.id, { status: 'fell_through', fell_through_reason: MOVED_IN_ELSEWHERE });
+          await supabase.from('deals').update({ status: 'fell_through', fell_through_reason: MOVED_IN_ELSEWHERE }).eq('id', o.id);
         }
       }
 
-      // The letting fee is owed from now, so it goes on Receivables straight away (once; before 0012 this is skipped)
+      // The letting fee is owed from now, so it goes on Receivables straight away (once)
       let fee: string | null = null;
       if (to === 'moved_in') {
         const provs = await supabase.from('providers').select('*');
@@ -1846,7 +1692,7 @@ export function useMoveDeal() {
             }
           }
         }
-        // the placement: who invoices and the split are filled in on the client's Finances card (best effort before 0021)
+        // the placement: who invoices and the split are filled in on the client's Finances card
         const placed = await supabase.from('placements').select('id').eq('deal_id', deal.id).limit(1);
         if (!placed.error && (placed.data ?? []).length === 0) {
           const officer = Boolean(applicant.officer_name?.trim() || applicant.officer_email?.trim() || applicant.officer_phone?.trim());
@@ -1891,7 +1737,7 @@ export function useOutcomeSent() {
   return useMutation({
     mutationFn: async ({ deal, sent, how, officer }: { deal: Deal; sent: boolean; how?: 'email' | 'other'; officer?: string | null }) => {
       const { error } = await supabase.from('deals').update({ outcome_sent_to_officer_at: sent ? new Date().toISOString() : null }).eq('id', deal.id);
-      if (error) throw isMissingColumn(error) ? new Error(VIEWINGS_UPDATE) : error;
+      if (error) throw error;
       const who = officer?.trim() || 'the officer';
       await supabase.from('activities').insert({
         entity_type: 'applicant', entity_id: deal.applicant_id, kind: 'progress',
@@ -1911,7 +1757,7 @@ export function useOfficerReply() {
   return useMutation({
     mutationFn: async ({ applicant, patch, officer }: { applicant: Applicant; patch: { officer_replied_at?: string | null; nominated_at?: string | null }; officer?: string | null }) => {
       const { error } = await supabase.from('applicants').update(patch).eq('id', applicant.id);
-      if (error) throw isMissingColumn(error) ? new Error(VIEWINGS_UPDATE) : error;
+      if (error) throw error;
       const who = officer?.trim() || 'the officer';
       const lines = [
         'officer_replied_at' in patch ? (patch.officer_replied_at ? `First reply to ${who} recorded: ${shortDate(patch.officer_replied_at)}, ${clockTime(patch.officer_replied_at)}` : `First reply to ${who} cleared`) : null,
@@ -1943,8 +1789,6 @@ export function useRemoveDeal() {
   });
 }
 
-const CHECKLIST_UPDATE =
-  'The move-in checklist needs a one-off database update: run supabase/migrations/0015_move_in_checklist.sql in the Supabase SQL Editor.';
 
 /** Tick or untick one move-in check on a deal ("Gas safety certificate given"). */
 export function useTickMoveInCheck() {
@@ -1954,7 +1798,7 @@ export function useTickMoveInCheck() {
       const next = { ...(deal.checklist ?? {}) };
       if (done) next[item] = todayIso(); else delete next[item];
       const { error } = await supabase.from('deals').update({ checklist: next }).eq('id', deal.id);
-      if (error) throw isMissingColumn(error) ? new Error(CHECKLIST_UPDATE) : error;
+      if (error) throw error;
       await supabase.from('activities').insert({
         entity_type: 'applicant', entity_id: deal.applicant_id, kind: 'progress',
         body: `Move-in check ${done ? 'ticked' : 'unticked'} for ${shortAddress(deal.address)}: ${item}`,
@@ -1963,17 +1807,14 @@ export function useTickMoveInCheck() {
     onMutate: async ({ deal, item, done }) => {
       // tick straight away; the refetch afterwards confirms it
       await qc.cancelQueries({ queryKey: ['deals'] });
-      const before = qc.getQueryData<{ deals: Deal[]; ready: boolean }>(['deals']);
+      const before = qc.getQueryData<Deal[]>(['deals']);
       if (before) {
-        qc.setQueryData(['deals'], {
-          ...before,
-          deals: before.deals.map((d) => {
-            if (d.id !== deal.id) return d;
-            const checklist = { ...(d.checklist ?? {}) };
-            if (done) checklist[item] = todayIso(); else delete checklist[item];
-            return { ...d, checklist };
-          }),
-        });
+        qc.setQueryData(['deals'], before.map((d) => {
+          if (d.id !== deal.id) return d;
+          const checklist = { ...(d.checklist ?? {}) };
+          if (done) checklist[item] = todayIso(); else delete checklist[item];
+          return { ...d, checklist };
+        }));
       }
       return { before };
     },
@@ -2006,24 +1847,20 @@ export function useSetNextStep() {
 }
 
 // ── Providers and requests (0010) ───────────────────────────────────
-const PROVIDERS_UPDATE =
-  'Providers and requests need a one-off database update: run supabase/migrations/0010_providers_requests.sql in the Supabase SQL Editor.';
 
-/** Every provider, by tag. `ready` is false until 0010 is run. */
+/** Every provider, by tag. */
 export function useProviders() {
   const q = useQuery({
     queryKey: ['providers'],
-    queryFn: async (): Promise<{ providers: Provider[]; ready: boolean }> => {
+    queryFn: async (): Promise<Provider[]> => {
       const { data, error } = await supabase.from('providers').select('*').order('tag');
-      if (error) {
-        if (missingTable(error)) return { providers: [], ready: false };
-        throw error;
-      }
-      return { providers: (data as Provider[]).map((p) => ({ ...p, rules: p.rules ?? {} })), ready: true };
+      if (error) throw error;
+      return (data as Provider[]).map((p) => ({ ...p, rules: p.rules ?? {} }));
     },
   });
-  return { providers: q.data?.providers ?? [], ready: q.data?.ready ?? false, isLoading: q.isLoading };
+  return { providers: q.data ?? NO_PROVIDERS, loaded: !!q.data, isLoading: q.isLoading };
 }
+const NO_PROVIDERS: Provider[] = [];
 
 export type ProviderDraft = Omit<Provider, 'id' | 'created_at' | 'updated_at'> & { id?: string };
 
@@ -2046,18 +1883,17 @@ export function useSaveProvider() {
       const row = {
         name: p.name.trim(), contact_first_name: p.contact_first_name?.trim() || null, company: p.company?.trim() || null, tag, whatsapp,
         email: p.email?.trim() || null, rules: p.rules ?? {}, fee_terms: p.fee_terms?.trim() || null, notes: p.notes?.trim() || null, active: p.active,
-        // 0055: left out until it is run
         colour: asColour(p.colour), office_address: p.office_address?.trim() || null, office_postcode: p.office_postcode?.trim().toUpperCase() || null,
       };
       const before = p.id ? (await supabase.from('providers').select('active').eq('id', p.id).maybeSingle()).data as { active: boolean } | null : null;
       const id = p.id;
-      const res = await writeDropping(row, (r) => (id
-        ? supabase.from('providers').update(r).eq('id', id).select().single()
-        : supabase.from('providers').insert(r).select().single()));
+      const res = await (id
+        ? supabase.from('providers').update(row).eq('id', id).select().single()
+        : supabase.from('providers').insert(row).select().single());
       if (res.error) {
         if (res.error.code === '42501') throw new Error('Only the owner can change providers.');
         if (res.error.code === '23505') throw new Error(`The tag ${tag} is already used by another provider.`);
-        throw missingTable(res.error) ? new Error(PROVIDERS_UPDATE) : res.error;
+        throw res.error;
       }
       const saved = res.data as Provider;
       // properties from lists tagged with it now belong to it
@@ -2111,21 +1947,19 @@ export function useSaveProvider() {
   });
 }
 
-/** Every request to a provider, newest first. `ready` is false until 0010 is run. */
+/** Every request to a provider, newest first. */
 export function useRequests() {
   const q = useQuery({
     queryKey: ['requests'],
-    queryFn: async (): Promise<{ requests: ProviderRequest[]; ready: boolean }> => {
+    queryFn: async (): Promise<ProviderRequest[]> => {
       const { data, error } = await supabase.from('requests').select('*').order('sent_at', { ascending: false }).limit(1000);
-      if (error) {
-        if (missingTable(error)) return { requests: [], ready: false };
-        throw error;
-      }
-      return { requests: (data as ProviderRequest[]).map((r) => ({ ...r, slots: Array.isArray(r.slots) ? r.slots : [], client_ids: r.client_ids ?? [] })), ready: true };
+      if (error) throw error;
+      return (data as ProviderRequest[]).map((r) => ({ ...r, slots: Array.isArray(r.slots) ? r.slots : [], client_ids: r.client_ids ?? [] }));
     },
   });
-  return { requests: q.data?.requests ?? [], ready: q.data?.ready ?? false };
+  return { requests: q.data ?? NO_REQUESTS };
 }
+const NO_REQUESTS: ProviderRequest[] = [];
 
 /**
  * Log a request as it is opened in WhatsApp: on the request list (to chase in
@@ -2148,7 +1982,7 @@ export function useCreateRequest() {
         client_ids: clients.map((c) => c.id), type, message, slots, status: 'sent',
         sent_at: sent.toISOString(), follow_up_at: followUpFrom(sent).toISOString(), override_reason: overrideReason,
       });
-      if (error) throw missingTable(error) ? new Error(PROVIDERS_UPDATE) : error;
+      if (error) throw error;
       const what = `${REQUEST_LABEL[type].done} from ${provider.tag} for ${property.address_line}`;
       const override = (id: string) => {
         const theirs = [...(problemsOf[''] ?? []), ...(problemsOf[id] ?? [])];
@@ -2167,7 +2001,7 @@ export function useCreateRequest() {
         await supabase.from('deals').upsert(
           clients.map((c) => ({ applicant_id: c.id, property_id: inDb ? property.id : null, address: property.address_line, status: 'interested' })),
           { onConflict: 'applicant_id,address', ignoreDuplicates: true },
-        ); // before 0009 there is no deals table; the request still counts
+        );
       }
     },
     onSuccess: () => {
@@ -2218,7 +2052,7 @@ export function useSetPropertyProvider() {
       const inDb = properties.filter((p) => !isLocalProperty(p.id));
       for (const ids of chunks(inDb.map((p) => p.id))) {
         const { error } = await supabase.from('properties').update({ provider_id: provider?.id ?? null }).in('id', ids);
-        if (error) throw isMissingColumn(error) || missingTable(error) ? new Error(PROVIDERS_UPDATE) : error;
+        if (error) throw error;
       }
       if (inDb.length) {
         await supabase.from('activities').insert(inDb.map((p) => ({
@@ -2248,7 +2082,7 @@ export function useBulkShare() {
         const ids = changing.filter((a) => want(a) === value).map((a) => a.id);
         for (const part of chunks(ids)) {
           const { error } = await supabase.from('applicants').update({ share_with_landlords: value }).in('id', part);
-          if (error) throw isMissingColumn(error) ? new Error(PROVIDERS_UPDATE) : error;
+          if (error) throw error;
         }
       }
       const why = mode === 'form' ? ' to match their referral form' : ' for everyone';
@@ -2279,45 +2113,25 @@ export function useClientNote() {
 }
 
 // ── Finances: receivables (0012, 0013; "money" in file and kind names) ──
-const MONEY_UPDATE =
-  'Finances need a one-off database update: run supabase/migrations/0012_money.sql in the Supabase SQL Editor.';
-const FINANCES_UPDATE =
-  'Invoices need a one-off database update: run supabase/migrations/0013_finances.sql in the Supabase SQL Editor.';
-/** Columns added by 0013. Until it is run they are left out, so fees still save (without how they were worked out). */
-const FINANCE_COLUMNS = ['rent_pcm', 'fee_basis', 'fee_rate', 'due_after', 'first_rent_due_on', 'first_rent_paid_on', 'invoice_number', 'invoiced_on', 'bill_to'];
-
-/** Add (or, with an id, change) a receivable. Before 0013 the newer columns are dropped and it is tried again. */
-async function writeReceivable(row: Record<string, unknown>, id?: string) {
-  const run = (r: Record<string, unknown>) => (id ? supabase.from('receivables').update(r).eq('id', id) : supabase.from('receivables').insert(r));
-  const res = await run(row);
-  if (!res.error || !isMissingColumn(res.error)) return res;
-  return run(Object.fromEntries(Object.entries(row).filter(([k]) => !FINANCE_COLUMNS.includes(k))));
-}
+/** Add (or, with an id, change) a receivable. */
+const writeReceivable = async (row: Record<string, unknown>, id?: string) =>
+  (id ? supabase.from('receivables').update(row).eq('id', id) : supabase.from('receivables').insert(row));
 
 const numberOrNull = (v: unknown) => (v == null ? null : Number(v));
 
-/** Every letting fee and incentive, soonest due first. `ready` is false until 0012 is run;
- *  `full` is false until 0013 is (fees kept with how they were worked out, waiting for the first rent, invoices). */
+/** Every letting fee and incentive, soonest due first. */
 export function useReceivables() {
   const q = useQuery({
     queryKey: ['receivables'],
-    queryFn: async (): Promise<{ receivables: Receivable[]; ready: boolean; full: boolean }> => {
+    queryFn: async (): Promise<Receivable[]> => {
       const { data, error } = await supabase.from('receivables').select('*').order('due_on', { ascending: true, nullsFirst: false });
-      if (error) {
-        if (missingTable(error)) return { receivables: [], ready: false, full: false };
-        throw error;
-      }
-      const rows = data as Receivable[];
-      const full = rows.length ? 'due_after' in rows[0] : !(await supabase.from('receivables').select('invoice_number').limit(1)).error;
-      return {
-        receivables: rows.map((r) => ({ ...r, amount: numberOrNull(r.amount), rent_pcm: numberOrNull(r.rent_pcm), fee_rate: numberOrNull(r.fee_rate) })),
-        ready: true,
-        full,
-      };
+      if (error) throw error;
+      return (data as Receivable[]).map((r) => ({ ...r, amount: numberOrNull(r.amount), rent_pcm: numberOrNull(r.rent_pcm), fee_rate: numberOrNull(r.fee_rate) }));
     },
   });
-  return { receivables: q.data?.receivables ?? [], ready: q.data?.ready ?? false, full: q.data?.full ?? false, isLoading: q.isLoading };
+  return { receivables: q.data ?? NO_RECEIVABLES, loaded: !!q.data, isLoading: q.isLoading };
 }
+const NO_RECEIVABLES: Receivable[] = [];
 
 /** Add or change a letting fee or incentive, and note it on the client's timeline. */
 export function useSaveReceivable() {
@@ -2336,7 +2150,7 @@ export function useSaveReceivable() {
         bill_to: draft.bill_to?.trim() || null,
       };
       const res = await writeReceivable(row, draft.id);
-      if (res.error) throw missingTable(res.error) ? new Error(MONEY_UPDATE) : res.error;
+      if (res.error) throw res.error;
 
       const what = KIND_LABEL[row.kind].toLowerCase();
       const sum = row.amount != null ? ` of ${moneyFee(row.amount)}` : '';
@@ -2384,21 +2198,18 @@ export function useRaiseInvoice() {
       if (r.invoice_number) return r.invoice_number;
       // never a number already used with this prefix, even one typed in by hand (KL-INV-0102 means the next is 103 or more)
       const usedRes = await supabase.from('receivables').select('invoice_number').like('invoice_number', `${prefix.trim()}%`);
-      const used = ((usedRes.error ? [] : usedRes.data ?? []) as Array<{ invoice_number: string | null }>).map((x) => x.invoice_number);
+      if (usedRes.error) throw usedRes.error;
+      const used = ((usedRes.data ?? []) as Array<{ invoice_number: string | null }>).map((x) => x.invoice_number);
       const next = await supabase.rpc('next_invoice_no', { at_least: nextInvoiceAtLeast(prefix, startAt, used) });
-      if (next.error) throw new Error(/function|schema cache|does not exist/i.test(next.error.message) ? FINANCES_UPDATE : next.error.message);
+      if (next.error) throw new Error(next.error.message);
       const number = invoiceNumber(prefix, Number(next.data));
       // raising it moves it on: due to invoiced, to claim to claim submitted (refinement item 5)
       const moved = statusOnInvoice(r);
       const fields = { invoice_number: number, invoiced_on: todayIso(), bill_to: billTo.trim() || null };
       // only if nobody raised one for it in the meantime
-      let res = await supabase.from('receivables').update({ ...fields, ...(moved ?? {}) })
+      const res = await supabase.from('receivables').update({ ...fields, ...(moved ?? {}) })
         .eq('id', r.id).is('invoice_number', null).select('invoice_number');
-      // before 0042 the status Invoiced is refused: the number and date still go on
-      if (res.error && moved?.status === 'invoiced' && /check constraint|violates|23514/i.test(`${res.error.code} ${res.error.message}`)) {
-        res = await supabase.from('receivables').update(fields).eq('id', r.id).is('invoice_number', null).select('invoice_number');
-      }
-      if (res.error) throw isMissingColumn(res.error) ? new Error(FINANCES_UPDATE) : res.error;
+      if (res.error) throw res.error;
       if (!(res.data ?? []).length) {
         const theirs = await supabase.from('receivables').select('invoice_number').eq('id', r.id).single();
         return (theirs.data as { invoice_number: string | null } | null)?.invoice_number ?? number;
@@ -2423,7 +2234,7 @@ export function useSetBillTo() {
     mutationFn: async ({ r, billTo }: { r: Receivable; billTo: string }) => {
       const text = billTo.trim() || null;
       const { error } = await supabase.from('receivables').update({ bill_to: text }).eq('id', r.id);
-      if (error) throw isMissingColumn(error) ? new Error(FINANCES_UPDATE) : error;
+      if (error) throw error;
       await supabase.from('activities').insert({
         entity_type: 'applicant', entity_id: r.applicant_id, kind: 'money',
         body: `${r.invoice_number ? `Invoice ${r.invoice_number}` : 'Invoice'} now addressed to ${text ? text.split('\n')[0] : r.payer}`,
@@ -2438,7 +2249,6 @@ export function useSetBillTo() {
 
 // ── Outlook (outlook.ts reads and sends; outlookMail.ts sorts) ─────
 
-export const OUTLOOK_UPDATE = 'Bringing officer emails in needs a one-off database update: run 0026_outlook.sql in the Supabase SQL Editor.';
 
 /** Whether Outlook is set up for the team, who is connected on this device, and connecting or disconnecting. */
 export function useOutlook() {
@@ -2474,18 +2284,19 @@ export interface OutlookMessageRow {
   snippet: string | null; handled: 'pending' | 'reply' | 'bin' | 'ignored'; applicant_id: string | null; inbox_item_id: string | null;
 }
 
-/** Officer emails waiting to be filed, and whether the table exists yet (0026). */
+/** Officer emails waiting to be filed (0026). */
 export function useOutlookMessages() {
   const q = useQuery({
     queryKey: ['outlook_messages'],
-    queryFn: async (): Promise<{ pending: OutlookMessageRow[]; ready: boolean }> => {
+    queryFn: async (): Promise<OutlookMessageRow[]> => {
       const { data, error } = await supabase.from('outlook_messages').select('*').eq('handled', 'pending').order('received_at', { ascending: false }).limit(100);
-      if (error) { if (missingTable(error)) return { pending: [], ready: false }; throw error; }
-      return { pending: (data ?? []) as OutlookMessageRow[], ready: true };
+      if (error) throw error;
+      return (data ?? []) as OutlookMessageRow[];
     },
   });
-  return { pending: q.data?.pending ?? [], ready: q.data?.ready ?? true, loading: q.isLoading };
+  return { pending: q.data ?? NO_OUTLOOK, loading: q.isLoading };
 }
+const NO_OUTLOOK: OutlookMessageRow[] = [];
 
 export interface OutlookCheck { at: string; replies: number; bin: number; waiting: number; error: string | null }
 const checkKey = (email: string) => `keel.outlook.check.${email.toLowerCase()}`;
@@ -2533,7 +2344,7 @@ export function useOutlookSync() {
     if (!account) throw new OutlookNeedsSignIn();
     const applicants = applicantsQ.data ?? [];
     const probe = await supabase.from('outlook_messages').select('message_id').limit(1);
-    if (probe.error) throw missingTable(probe.error) ? new Error(OUTLOOK_UPDATE) : probe.error;
+    if (probe.error) throw probe.error;
     const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
     let since = weekAgo;
     try { since = localStorage.getItem(cursorKey(account.email)) ?? weekAgo; } catch { /* a week back */ }
@@ -2595,29 +2406,27 @@ export function useOutlookSync() {
 
 // ── Emails with councils, for the Councils map (0046; councilMail.ts sorts, councilActivity.ts reads) ──
 
-export const COUNCIL_MAIL_UPDATE = 'Showing council activity from Outlook needs a one-off database update: run 0046_council_emails.sql in the Supabase SQL Editor.';
 
-/** A year of emails with councils (who, when, subject). Before 0046, the officer emails already brought in stand in. */
+/** A year of emails with councils (who, when, subject). */
 export function useCouncilMail() {
   const q = useQuery({ queryKey: ['council_emails'], staleTime: 60_000, queryFn: () => readCouncilMail(365) });
-  return { mail: q.data?.mail ?? NO_MAIL, ready: q.data?.ready ?? true, loading: q.isLoading };
+  return { mail: q.data ?? NO_MAIL, loaded: !!q.data, loading: q.isLoading };
 }
 
 /** Only the last few weeks of it, for the count of councils waiting that More carries on every page: a small read, made
  *  once the page itself is up. */
 export function useRecentCouncilMail(days: number, enabled: boolean): CouncilMailRow[] {
   const q = useQuery({ queryKey: ['council_emails', 'recent', days], staleTime: 300_000, enabled, queryFn: () => readCouncilMail(days) });
-  return q.data?.mail ?? NO_MAIL;
+  return q.data ?? NO_MAIL;
 }
 
-async function readCouncilMail(days: number): Promise<{ mail: CouncilMailRow[]; ready: boolean }> {
+async function readCouncilMail(days: number): Promise<CouncilMailRow[]> {
   const from = new Date(Date.now() - days * 86_400_000).toISOString();
   const mail: CouncilMailRow[] = [];
-  let ready = true;
   for (let i = 0; i < 20; i++) {
     const { data, error } = await supabase.from('council_emails').select('message_id,address,direction,name,at,subject,kind,thread,link')
       .gte('at', from).order('at', { ascending: false }).order('message_id').order('address').range(i * 1000, i * 1000 + 999);
-    if (error) { if (missingTable(error)) { ready = false; break; } throw error; }
+    if (error) throw error;
     mail.push(...(data ?? []) as CouncilMailRow[]);
     if ((data ?? []).length < 1000) break;
   }
@@ -2627,7 +2436,7 @@ async function readCouncilMail(days: number): Promise<{ mail: CouncilMailRow[]; 
   for (const r of (data ?? []) as Array<{ message_id: string; from_address: string; from_name: string | null; subject: string | null; received_at: string }>) {
     if (!have.has(r.message_id)) mail.push({ message_id: r.message_id, address: r.from_address, direction: 'received', name: r.from_name, at: r.received_at, subject: r.subject, kind: 'email', thread: null, link: null });
   }
-  return { mail, ready };
+  return mail;
 }
 const NO_MAIL: CouncilMailRow[] = [];
 
@@ -2643,7 +2452,7 @@ export function useCouncilMailSync() {
   const check = async (): Promise<number> => {
     if (!account) throw new OutlookNeedsSignIn();
     const probe = await supabase.from('council_emails').select('message_id').limit(1);
-    if (probe.error) throw missingTable(probe.error) ? new Error(COUNCIL_MAIL_UPDATE) : probe.error;
+    if (probe.error) throw probe.error;
     const own = new Set([account.email.toLowerCase()]);
     const domains = officerDomainsOf(officers);
     const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString();
@@ -2693,7 +2502,7 @@ export function useAddCouncilMailboxes() {
       const rows = found.map(mailboxRow);
       let res = await supabase.from('officers').insert(rows);
       if (res.error && /null value in column "id"/i.test(res.error.message ?? '')) res = await supabase.from('officers').insert(rows.map((r) => ({ ...r, id: crypto.randomUUID() })));
-      if (res.error) throw isMissingColumn(res.error) ? new Error(COUNCILS_UPDATE) : res.error;
+      if (res.error) throw res.error;
       await officerActivity(null, `Added ${found.length} council ${found.length === 1 ? 'mailbox' : 'mailboxes'} from Outlook to the officer list: ${found.slice(0, 12).map((f) => f.address).join(', ')}${found.length > 12 ? ` and ${found.length - 12} more` : ''}`, 'created');
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['officers'] }); qc.invalidateQueries({ queryKey: ['activities'] }); },
@@ -2758,7 +2567,7 @@ export function useAddOutlookOfficers() {
       let res = await supabase.from('officers').insert(rows);
       // HELM may have left the id without a default: make them
       if (res.error && /null value in column "id"/i.test(res.error.message ?? '')) res = await supabase.from('officers').insert(rows.map((r) => ({ ...r, id: crypto.randomUUID() })));
-      if (res.error) throw isMissingColumn(res.error) ? new Error(COUNCILS_UPDATE) : res.error;
+      if (res.error) throw res.error;
       const names = found.map((f) => f.name ?? f.address);
       await officerActivity(null, `Added ${found.length} ${found.length === 1 ? 'officer' : 'officers'} from Outlook to the officer list: ${names.slice(0, 12).join(', ')}${names.length > 12 ? ` and ${names.length - 12} more` : ''}`, 'created');
     },
@@ -2779,12 +2588,12 @@ export function useAddPastedOfficers() {
         let res = await supabase.from('officers').insert(chunk);
         // HELM may have left the id without a default: make them
         if (res.error && /null value in column "id"/i.test(res.error.message ?? '')) res = await supabase.from('officers').insert(chunk.map((r) => ({ ...r, id: crypto.randomUUID() })));
-        if (res.error) throw isMissingColumn(res.error) ? new Error(COUNCILS_UPDATE) : res.error;
+        if (res.error) throw res.error;
       }
       for (const p of fill) {
         if (!p.existing || !Object.keys(p.fills).length) continue;
         const { error } = await supabase.from('officers').update({ ...p.fills, updated_at: at }).eq('id', p.existing.id);
-        if (error) throw isMissingColumn(error) ? new Error(COUNCILS_UPDATE) : error;
+        if (error) throw error;
         await officerActivity(p.existing, `${who(p.existing)}: filled in ${Object.keys(p.fills).map((k) => (k === 'title' ? 'job title' : k)).join(', ')} from a pasted list`);
       }
       if (add.length) {

@@ -40,7 +40,7 @@ function fixFor(check: HealthCheck, item: HealthItem, h: HealthData, open: boole
       case 'council': case 'council_officer': return <CouncilFix a={a} item={item} />;
       case 'ice': return <IceFix a={a} />;
       case 'unassigned': return <AssignFix a={a} />;
-      case 'duplicates': { const g = h.duplicates.get(a.id); return g ? <GroupCard bare g={g} ready={h.mergeReady} canUndo={h.isOwner} /> : null; }
+      case 'duplicates': { const g = h.duplicates.get(a.id); return g ? <GroupCard bare g={g} canUndo={h.isOwner} /> : null; }
       case 'placed_twice': return <TwoPlacementsFix a={a} h={h} />;
       case 'placed_loose': return <LooseFix a={a} item={item} h={h} />;
       case 'placed_none': { const v = h.placements.find((x) => x.deal.applicant_id === a.id); return v ? <PlacementFix a={a} view={v} h={h} open={open} /> : <MovedInFix a={a} h={h} />; }

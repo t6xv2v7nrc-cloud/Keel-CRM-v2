@@ -26,7 +26,7 @@ import { tierNumbers } from './tiering';
 import { activeSettings } from './settings';
 import { outcomeBack, replyState, toRecord } from './viewings';
 import { gapWords, holdsUp } from './clientProfile';
-import { isoDay } from './calls';
+import { isoDay } from './days';
 import { shortDate, shortDay } from './format';
 import { CLOSE_TO_A_HOME } from './names';
 

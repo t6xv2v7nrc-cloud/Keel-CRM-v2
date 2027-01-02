@@ -13,7 +13,7 @@ const FEW = 10;
  *  and it opens where it is, with its emails, contacts, homes and the next thing to do. The map is its own page, and is not
  *  fetched for this one. */
 export function WhoNeedsYou({ data }: { data: CouncilData }) {
-  const { councils, ready } = data;
+  const { councils } = data;
   const asOf = useAsOf(data);
   const [only, setOnly] = useState<CouncilState | null>(null);
   const [q, setQ] = useState('');
@@ -47,7 +47,7 @@ export function WhoNeedsYou({ data }: { data: CouncilData }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <OutlookLine ready={ready} asOf={asOf} only="needs" />
+      <OutlookLine asOf={asOf} only="needs" />
 
       {top && (
         <DoFirst ring={top.next?.kind === 'reply' ? `${waiting} waiting` : undefined} label={top.next?.kind === 'reply' ? undefined : 'Nobody is waiting for you. Next:'}
@@ -104,7 +104,7 @@ export function WhoNeedsYou({ data }: { data: CouncilData }) {
         <LatestCard councils={councils} onPick={pick} />
       </Ruled>
 
-      <OutlookLine ready={ready} asOf={asOf} only="fine" />
+      <OutlookLine asOf={asOf} only="fine" />
     </div>
   );
 }
