@@ -21,6 +21,9 @@ check('not for a page that is none of them', !flowsBetween(placeAt('/pipeline'),
 check('Full plays them, Small and Off do not', howItPlays('flow', 'full', false) === 'drawn' && !howItPlays('flow', 'small', false) && !howItPlays('flow', 'off', false));
 check('Reduce Motion always wins: the page changes straight away', !howItPlays('flow', 'full', true));
 check('and nothing plays before the person\'s own setting is known', !howItPlays('flow', null, false));
+const waits = src('src/lib/loadingLines.ts'), around = src('src/components/ui/FlowLines.tsx'), css0 = src('src/index.css');
+check('on a loading screen: once, never with Small, Off or Reduce Motion, and never in the way', /prefers-reduced-motion: reduce/.test(waits) && /m !== 'small' && m !== 'off'/.test(waits) && /pointer-events-none/.test(around) && /className="keel-stroke"/.test(around) && !/infinite|setInterval/.test(around) && !/\.keel-stroke \{[^}]*infinite/.test(css0));
+check('the setting is kept on the device for the next one', /keepMovement\(m\)/.test(src('src/lib/momentNow.ts')));
 const shell = src('src/Shell.tsx'), play = src('src/features/flow/flowPlay.ts'), pages = src('src/features/flow/Pages.tsx');
 check('only a tab in the dock, the top bar or More asks for them', (shell.match(/flowFrom\(/g) ?? []).length === 2 && (shell.match(/onGo=\{flowFrom\}/g) ?? []).length === 2);
 check('a tab opened with a key held does not', (shell.match(/!e\.metaKey && !e\.ctrlKey && !e\.shiftKey\) flowFrom/g) ?? []).length === 2);

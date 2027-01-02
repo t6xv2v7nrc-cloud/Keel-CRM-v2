@@ -9,6 +9,7 @@ import { Field } from '../../components/ui/Field';
 import { CodeField, CodeSetup } from '../security/CodeSetup';
 import { AccessContext, awayHere, leaveKeel, markActive, signedOutAfter } from './session';
 import { Logo } from '../../components/Logo';
+import { FlowLines } from '../../components/ui/FlowLines';
 import { PenBoat, PenScene } from '../../components/ui/Pen';
 
 /** Where the person at the door stands, from the database (0047). No answer, or a database without 0047, lets them
@@ -115,8 +116,9 @@ function WatchForAway() {
 
 export function Opening() {
   return (
-    <div className="grid min-h-dvh place-items-center" aria-busy="true">
-      <div className="flex w-[240px] flex-col items-center gap-5 pb-16">
+    <div className="relative grid min-h-dvh place-items-center overflow-hidden" aria-busy="true">
+      <FlowLines from={21} className="left-1/2 top-[calc(50%-32px)] w-[820px] max-w-none -translate-x-1/2 -translate-y-1/2" />
+      <div className="relative flex w-[240px] flex-col items-center gap-5 pb-16">
         <PenBoat name="opening" className="h-[170px]" />
         <span className="text-[16px] font-medium text-[var(--text)]">Opening Keel</span>
       </div>

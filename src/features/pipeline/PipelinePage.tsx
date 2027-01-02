@@ -24,6 +24,7 @@ import { clientCounts, countWords } from '../../lib/counts';
 import { BUCKET_LABEL, BUCKETS, bucketsOf, isBucket } from '../../lib/buckets';
 import type { BucketKey, Placed } from '../../lib/buckets';
 import { realContacts, triesOf } from '../../lib/warmUp';
+import { clientsIn, lookingNow, wantedPlace, wantsWords } from '../../lib/penMap';
 import { bucketsCanShow, viewOf, visitView, withView } from '../../lib/pipelineView';
 import { inAndOut, isPick, pickNeedsLost, warmResults } from '../../lib/pipelineCharts';
 import type { PipelineView } from '../../lib/pipelineView';
@@ -74,7 +75,7 @@ export function PipelinePage() {
   const clients = useApplicants();
   const { data: applicants = [], isLoading } = clients;
   const contacts = useLastContacts(); // notes and WhatsApp sends
-  const { deals, loaded: progressLoaded } = useDeals();
+  const { deals, loaded: progressLoaded, isLoading: dealsLoading } = useDeals();
   const lines = useContactLines();
   // per client: days stuck (or null), and their furthest live deal
   const progressOf = useMemo(() => {
@@ -200,6 +201,13 @@ export function PipelinePage() {
   const lostWhy = useMemo(() => (filters.stage === 'lost' || counting ? lostReasons(applicants, lostLines) : new Map<string, never>() as ReturnType<typeof lostReasons>), [applicants, lostLines, filters.stage, counting]);
   const iceReview = useMemo(() => new Set(iceToReview(applicants, settings.iceReviewDays).map((a) => a.id)), [applicants, settings.iceReviewDays]);
   const everyone = view === 'buckets' && filters.stage === 'active';
+  // everyone still being housed, each in one bucket; worked out once, whatever the search
+  const tries = useMemo(() => triesOf(lines.rows), [lines.rows]);
+  const spoken = useMemo(() => realContacts(lines.rows), [lines.rows]);
+  const held = useMemo(() => ({ deals, contactAt: (id: string) => spoken.get(id)?.at ?? null, tries, quietDays: settings.quietDays }), [deals, spoken, tries, settings.quietDays]);
+  // come from the map of London on Properties: exactly the people behind the number there
+  const wants = wantedPlace(filters.wants);
+  const wanting = useMemo(() => (wants ? new Set(clientsIn(lookingNow(applicants, held), wants, filters.wantsSize).map((a) => a.id)) : null), [wants, filters.wantsSize, applicants, held]);
   // the search and every filter; `stage: false` leaves the stage out, for the charts about people who came and went
   const narrow = useMemo(() => {
     const byStep = (a: Applicant) => filters.calls === 'any' || (filters.calls === 'never' ? !contacts.has(a.id) : stepState(a).kind === filters.calls);
@@ -217,19 +225,17 @@ export function PipelinePage() {
     };
     const byLost = (a: Applicant) => filters.stage !== 'lost' || filters.lost === 'any' || lostWhy.get(a.id)?.group === filters.lost;
     const byMissing = (a: Applicant) => filters.missing === 'any' || gapsOf(a).length > 0;
+    const byWants = (a: Applicant) => !wanting || wanting.has(a.id);
     const byIce = (a: Applicant) => filters.stage !== 'iced' || filters.ice === 'any' || iceReview.has(a.id);
     // the buckets hold everyone still being housed, on ice too
     return (stage: boolean) => {
       const list = !stage ? applyFilters(applicants, { ...filters, stage: 'all' }, textOf)
         : everyone ? applyFilters(applicants, { ...filters, stage: 'all' }, textOf).filter(stillToHouse) : applyFilters(applicants, filters, textOf);
-      return list.filter(byStep).filter(byOwner).filter(byProgress).filter(byLost).filter(byIce).filter(byMissing);
+      return list.filter(byStep).filter(byOwner).filter(byProgress).filter(byLost).filter(byIce).filter(byMissing).filter(byWants);
     };
-  }, [applicants, filters, textOf, contacts, people.meId, progressOf, lostWhy, iceReview, everyone, deals]);
+  }, [applicants, filters, textOf, contacts, people.meId, progressOf, lostWhy, iceReview, everyone, deals, wanting]);
   const shown = useMemo(() => narrow(true), [narrow]);
-  // everyone still being housed, each in one bucket; worked out once, whatever the search
-  const tries = useMemo(() => triesOf(lines.rows), [lines.rows]);
-  const spoken = useMemo(() => realContacts(lines.rows), [lines.rows]);
-  const buckets = useMemo(() => (view === 'buckets' ? bucketsOf(applicants, { deals, contactAt: (id) => spoken.get(id)?.at ?? null, tries, quietDays: settings.quietDays }) : null), [view, applicants, deals, spoken, tries, settings.quietDays]);
+  const buckets = useMemo(() => (view === 'buckets' ? bucketsOf(applicants, held) : null), [view, applicants, held]);
   const boat = useAllDone(buckets, applicants, deals);
   const placed = useMemo(() => (buckets ? shown.map((a) => buckets.of.get(a.id)).filter((p): p is Placed => !!p) : []), [buckets, shown]);
   const numbers = useMemo(() => {
@@ -280,6 +286,7 @@ export function PipelinePage() {
   if (filters.stage === 'iced' && filters.ice !== 'any') pills.push({ label: 'No return date', remove: (f) => ({ ...f, ice: 'any' }) });
   if (filters.atStage !== 'any') pills.push({ label: `${filters.atStage} days or more at their stage`, remove: (f) => ({ ...f, atStage: 'any' }) });
   if (filters.missing !== 'any') pills.push({ label: 'Something missing', remove: (f) => ({ ...f, missing: 'any' }) });
+  if (wants) pills.push({ label: wantsWords(wants, filters.wantsSize), remove: (f) => ({ ...f, wants: 'any', wantsSize: 'any' }) });
   if (filters.age === 'missing') pills.push({ label: 'Missing age', remove: (f) => ({ ...f, age: 'any' }) });
   for (const b of filters.benefits) {
     pills.push({ label: BENEFITS.find((x) => x.key === b)?.label ?? b, remove: (f) => ({ ...f, benefits: f.benefits.filter((x) => x !== b) }) });
@@ -303,9 +310,10 @@ export function PipelinePage() {
   const toggleBenefit = (key: BenefitKey) =>
     setFilters((f) => ({ ...f, benefits: f.benefits.includes(key) ? f.benefits.filter((b) => b !== key) : [...f.benefits, key] }));
 
-  useLandOn('client-list', params.get('missing') === '1' || params.get('owner') === 'none', !isLoading);
+  const counted = !wants || !(lines.isLoading || dealsLoading); // never a wrong number while the notes and deals are still coming
+  useLandOn('client-list', params.get('missing') === '1' || params.get('owner') === 'none' || !!wants, !isLoading && counted);
   useLandOn('pipeline-box', box === 'duplicates' || box === 'emails', !isLoading);
-  if (isLoading || settingsLoading) return <PageSkeleton />;
+  if (isLoading || settingsLoading || !counted) return <PageSkeleton />;
   if (!clients.data) return <HeadingOnly title="Pipeline" />; // did not load, which is not the same as nobody
 
   // who is waiting for a reply, one line until it is opened

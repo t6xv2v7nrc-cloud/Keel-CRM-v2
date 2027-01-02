@@ -32,15 +32,13 @@ check('the see-through slider is gone', !existsSync('src/lib/glass.ts') && !exis
 // 2. Glow: one flat page, gradients only where they are data
 none('no glow and no gradient behind anything', /--glow|(?:linear|radial|conic)-gradient|bg-gradient/, {
   'src/features/pipeline/Pictures.tsx': 'stripes mark a tidy-up of many clients in one go on the weekly bars',
-  'src/features/map/map.css': 'the ring round a circle of homes shows each provider\'s share',
-  'src/lib/providerColours.ts': 'the same shares, as a ring and as a bar',
 });
 
 // 3. Cream: no pale yellow, and no brown version of it in the dark
 none('no cream by name, and no gold: that is the logo\'s alone', /--gold\b|--gold-|--brass|--note-(?:bg|fg|border)|--wash-|keel-flat/);
 const OWN_COLOURS: Record<string, string> = {
   'src/lib/mailerFormat.ts': 'emails keep their own look',
-  'src/lib/providerColours.ts': 'a colour per provider on the map',
+  'src/lib/providerColours.ts': 'a colour per provider, for their dots',
 };
 const creamy = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

@@ -30,11 +30,15 @@ contrast scores; words need 4.5 to 1):
 - Lists, not boxes: `Ruled` is a heading over a pen line with rows under it. A fold card must sit in a `Ruled` or its
   title is indented. An editor opens with a 2px line down its side, never a grey panel. Tabs are words (`Tabs`, pen
   line under the one chosen), a choice in a sentence is `WordSelect`.
-- Pen shading (lib/pen.ts, ui/Pen.tsx) in four places only: the Pipeline's buckets (`Tubs`), the sign-in pages, the
-  loading screen and empty pages (`Empty boat`). It draws once, then stops, and is still with Reduce motion. Lists,
-  forms and client pages stay clean. Since his pen and flow brief (1 January 2027) the pen also draws in two more
-  places and no others: the lines between the tabs, and the six moments of moments.ts (`Drawing`: on a pop-up, over
-  the screen for Money in, the boat on the empty Do today bucket).
+- Pen shading (lib/pen.ts, ui/Pen.tsx) in five places only: the Pipeline's buckets (`Tubs`), the sign-in pages, the
+  loading screen, empty pages (`Empty boat`) and the map of London (penDrawing.ts, docs/maps.md). It draws once, then
+  stops, and is still with Reduce motion. Lists, forms and client pages stay clean. The pen also draws in three more
+  places and no others: the lines between the tabs, the six moments of moments.ts (`Drawing`: on a pop-up, over
+  the screen for Money in, the boat on the empty Do today bucket), and the same lines on a loading screen.
+- The lines on a loading screen (2 January 2027, his ask; ui/FlowLines.tsx, in `PageSkeleton` and Keel opening) are drawn
+  once round the plain bars. Nothing waits for them, a page that is quick never shows them, and one loading screen after
+  another carries on from where they were. loadingLines.ts keeps the person's Movement on the device, as the setting
+  itself is not there yet: none on Small or Off, or with Reduce Motion.
 - Warnings are words: `.keel-late` (red), `.keel-due` (black, bold), `.keel-note` (a sentence with a line down the
   margin), `.keel-flag` (a small tag), `.keel-mark`. `CountBadge` is a quiet number, red when late. `NewBadge` is the
   other one: a red circle with a white number (`--badge`), only on a tab and on Finances in More, and only for what is

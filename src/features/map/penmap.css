@@ -1,0 +1,35 @@
+/* The drawn map of London (PenMap.tsx, lib/penDrawing.ts). Everything is in the drawing's own units, 420 across, so it is the
+   same drawing on any screen. Lines are drawn once (.is-drawn) and then stay. */
+.keel-pen-map { display: block; width: 100%; height: auto; overflow: visible; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.keel-pen-map path { stroke-linecap: round; stroke-linejoin: round; }
+.keel-pen-borough { fill: transparent; stroke: var(--text); stroke-width: 1; cursor: pointer; outline: none; }
+.keel-pen-again { fill: none; stroke: var(--text); stroke-width: 0.55; opacity: 0.5; pointer-events: none; }
+.keel-pen-hatch { fill: none; pointer-events: none; }
+.keel-pen-river { fill: none; stroke: var(--action); pointer-events: none; }
+.keel-pen-on { fill: none; stroke: var(--text); stroke-width: 2.8; pointer-events: none; }
+.keel-pen-ring { fill: none; stroke: var(--action); stroke-width: 2; pointer-events: none; }
+/* a number keeps a little paper round it, so it reads over the shading */
+.keel-pen-number {
+  fill: var(--text); stroke: var(--page); stroke-width: 4px; paint-order: stroke; stroke-linejoin: round; pointer-events: none;
+  font: 700 13px var(--font-body); font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central;
+}
+.keel-pen-label { cursor: pointer; outline: none; }
+.keel-pen-label rect { fill: transparent; }
+.keel-pen-label path { fill: var(--page); stroke: var(--text); stroke-width: 1.1; }
+.keel-pen-label text { fill: var(--text); font: 600 12px var(--font-body); font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; }
+.keel-pen-label.is-on path { fill: var(--picked); stroke: var(--action); stroke-width: 2; }
+@media (hover: hover) {
+  .keel-pen-borough:hover { stroke-width: 2; } /* never a wash: it would pale the shading */
+  .keel-pen-label:hover path { fill: var(--picked); }
+}
+.keel-pen-borough:focus-visible { stroke: var(--focus-ring); stroke-width: 3; }
+.keel-pen-label:focus-visible path { stroke: var(--focus-ring); stroke-width: 2.6; }
+/* on a phone the drawing is smaller, so its words are a little bigger in it */
+@media (max-width: 480px) { .keel-pen-number { font-size: 14px; } .keel-pen-label text { font-size: 12.5px; } }
+
+/* drawn once: when it starts (--w) and how long it takes (--d) */
+@keyframes keel-pen-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.keel-pen-line { stroke-dasharray: 1 1; animation: keel-pen-line var(--d, 0.7s) var(--w, 0s) ease-out both; }
+
+/* the line under the view chosen slides to the next one */
+.keel-pen-tabs > svg { position: absolute; bottom: 0; left: 0; width: calc(100% / 3); height: 9px; overflow: visible; pointer-events: none; transition: transform 0.35s var(--ease-out); }

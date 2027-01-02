@@ -50,7 +50,7 @@ export const touches = (a: Box, b: Box) => Math.abs(a.x - b.x) < (a.w + b.w) / 2
 const tooClose = (a: Box, b: Box) => touches(a, b) || Math.hypot(a.x - b.x, a.y - b.y) < GAP;
 
 /** How wide a pill is drawn for its words: never narrower than on the screen, so the sums hold. */
-export const pillWidth = (label: string) => Math.max(ROUND, 26 + label.length * 8.6);
+export const pillWidth = (label: string) => Math.max(ROUND, 40 + label.length * 8.6);
 
 /** The pins to draw at a zoom. `rentOf` is the words on a home's own pill; `rentsFrom` the zoom they start at (a borough that
  *  has been picked shows its rents whatever its size). */
@@ -81,14 +81,17 @@ export function gather<T>(spots: Spot<T>[], zoom: number, rentOf: (home: T) => s
   }
 }
 
+// homes come apart once there is room for both their rents: as wide as a rent of four figures is drawn
+const A_RENT = () => '£1,000';
+
 /** Whether zooming in ever pulls a circle's homes apart. If not (one building, one postcode), a tap lists them. */
-export const comesApart = <T,>(pin: Pick<Pin<T>, 'spots'>) => pin.spots.length > 1 && gather(pin.spots, DEEPEST, () => '').length > 1;
+export const comesApart = <T,>(pin: Pick<Pin<T>, 'spots'>) => pin.spots.length > 1 && gather(pin.spots, DEEPEST, A_RENT).length > 1;
 
 /** The zoom a tap on a circle goes to: where its homes fill the map (`fits`), always further in, and far enough that they
  *  come apart. */
 export function zoomFor<T>(pin: Pick<Pin<T>, 'spots'>, now: number, fits: number): number {
   let z = Math.min(DEEPEST, Math.max(fits, now + 1));
-  while (z < DEEPEST && gather(pin.spots, z, () => '').length < 2) z = Math.min(DEEPEST, z + 0.5);
+  while (z < DEEPEST && gather(pin.spots, z, A_RENT).length < 2) z = Math.min(DEEPEST, z + 0.5);
   return z;
 }
 

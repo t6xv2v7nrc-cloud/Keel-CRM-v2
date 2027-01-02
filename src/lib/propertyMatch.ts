@@ -27,7 +27,7 @@ import { clientLhaSize, lhaCheck, rateFor, sizeWords } from './lha';
 import { readHouseholdText } from './readNotes';
 import {
   areNeighbours, areasIn, boroughFromDistrict, boroughOfArea, boroughsIn, canonicalBorough, CENTRAL_DISTRICTS, districtOf, districtsIn, districtsOfArea,
-  boroughsOfRegion, placesInCouncilBox, placesSaid, regionsIn, titleCase,
+  boroughsOfRegion, placesInCouncilBox, placesSaid, regionsIn, saysAnywhere, titleCase,
 } from './london';
 import { poundsRounded } from './format';
 
@@ -332,8 +332,7 @@ function readNeeds(a: Applicant): Needs {
     premiumOk: premiumReason(a),
     rentCap: ucOnlyCap(a),
     capFollowsLha: ucOnlyCap(a) !== null && activeSettings().ucOnlyCapFollowsLha,
-    flexible: /\b(anywhere|any\s+area|anywhere\s+in\s+london|flexible\s+on\s+area|open\s+to\s+(?:any|all|other)\s+areas?)\b/i.test(text)
-      || /^any\s*where\W*$/i.test(box ?? ''),
+    flexible: saysAnywhere(text, box),
     beds,
     household,
     children,

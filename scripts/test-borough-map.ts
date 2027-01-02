@@ -1,7 +1,7 @@
 // Checks for the boroughs on the Properties map: every borough with homes shows its number, inside it, never touching
 // another or a pin; a tap opens the borough that was meant; one borough has one name however it was typed. Made-up homes.
 // Run with: npx tsx scripts/test-borough-map.ts
-import { boroughAt, boroughNumbers, BOROUGHS_FROM, BOROUGHS_TO, boxOf, hasOutline, nearestWithHomes, shadeOf } from '../src/lib/boroughMap';
+import { boroughAt, boroughNumbers, BOROUGHS_FROM, BOROUGHS_TO, boxOf, hasOutline, nearestWithHomes } from '../src/lib/boroughMap';
 import type { BoroughNumber } from '../src/lib/boroughMap';
 import { boroughShapes, insideBorough } from '../src/lib/boroughShapes';
 import { boroughOf } from '../src/lib/councilPlaces';
@@ -23,9 +23,9 @@ check('every London borough has an outline, by the same name', all.length === 33
 
 // ── the numbers, with homes in every borough at once (busier than Keel will ever be) ──
 const bad = { gone: [] as string[], touch: [] as string[], out: [] as string[], names: [] as string[] };
-for (let z = BOROUGHS_FROM; z <= BOROUGHS_TO; z += 0.125) for (const [what, counts] of [['1 each', full(() => 1)], ['12 each', full(() => 12)], ['mixed', full((i) => 1 + (i * 7) % 23)]] as const) for (const bar of [false, true]) {
-  const list = boroughNumbers(counts, z, [], bar);
-  const at = `zoom ${z}, ${what}${bar ? ', with whose they are under each' : ''}`;
+for (let z = BOROUGHS_FROM; z <= BOROUGHS_TO; z += 0.125) for (const [what, counts] of [['1 each', full(() => 1)], ['12 each', full(() => 12)], ['mixed', full((i) => 1 + (i * 7) % 23)]] as const) {
+  const list = boroughNumbers(counts, z);
+  const at = `zoom ${z}, ${what}`;
   if (list.length !== 33) bad.gone.push(`${at}: ${all.filter((b) => !list.some((l) => l.name === b)).join(', ')}`);
   if (clashes(list).length) bad.touch.push(`${at}: ${clashes(list)[0]}`);
   for (const l of list) if (!insideBorough(l.name, l.pt)) bad.out.push(`${at}: ${l.name}`);
@@ -43,9 +43,9 @@ check('a borough with nothing shows no number', boroughNumbers(new Map([['Barnet
 // homes just outside London are pins of their own: the numbers keep clear of them
 const outside = [[51.668, -0.39], [51.475, 0.325], [51.51, -0.59], [51.7, -0.2], [51.39, 0.2]].map(([lat, lng], i) => ({ key: `T${i}`, pt: [lat, lng] as [number, number], homes: [1, 2, 3] }));
 let near = '';
-for (let z = BOROUGHS_FROM; z <= BOROUGHS_TO; z += 0.25) for (const bar of [false, true]) {
+for (let z = BOROUGHS_FROM; z <= BOROUGHS_TO; z += 0.25) {
   const pins = gather(outside, z, () => '');
-  const list = boroughNumbers(full(() => 12), z, pins, bar);
+  const list = boroughNumbers(full(() => 12), z, pins);
   if (list.length !== 33 || list.some((l) => pins.some((p) => overlap(l, p)))) near ||= `zoom ${z}, ${list.length}`;
 }
 check('and they keep clear of the pins outside London', !near, near);
@@ -77,9 +77,6 @@ check('every borough sits inside the map as it opens', boroughShapes().every((s)
 // ── none there: where next ──
 check('with none there, the nearest that have some', nearestWithHomes('Hackney', some).map((b) => b.name).join() === 'Islington,Lewisham,Barnet', nearestWithHomes('Hackney', some).map((b) => b.name).join());
 check('never itself, and never more than asked', nearestWithHomes('Barnet', some, 1).map((b) => b.name).join() !== 'Barnet' && nearestWithHomes('Barnet', full(() => 1), 4).length === 4);
-
-// ── shades ──
-check('no homes, no shade; the most, the darkest', shadeOf(0, 9) === 0 && shadeOf(9, 9) === 4 && shadeOf(1, 9) === 1 && shadeOf(5, 9) === 3 && shadeOf(0, 0) === 0);
 
 // ── one name for one borough ──
 const home = (borough: string | null, postcode: string | null = null, address_line = '1 Sample Road') => boroughOf({ borough, postcode, address_line, area: null });

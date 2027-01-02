@@ -33,7 +33,7 @@ const SHADED: Record<string, string> = {
   'src/features/pipeline/Tubs.tsx': 'the buckets',
 };
 const shaded = files.filter((f) => /<Pen(Picture|Scene|Boat)\b/.test(text(f)) && !(f in SHADED));
-check('pen shading only on the buckets, sign in, loading and empty pages', shaded.length === 0, shaded.join(', '));
+check('pen shading only on the buckets, sign in, loading and empty pages (and the map of London, test-pen-map.ts)', shaded.length === 0, shaded.join(', '));
 const pen = text('src/components/ui/Pen.tsx');
 check('it draws once, and not at all with Reduce motion', /DRAWN\.has\(name\)/.test(pen) && /prefers-reduced-motion: reduce/.test(pen) && !/setInterval/.test(pen));
 
@@ -49,6 +49,11 @@ const drawn = files.filter((f) => /<Drawing\b/.test(text(f)) && !(f in DRAWN));
 check('the pen moments are drawn only where his brief says: lists, forms and client pages stay clean', drawn.length === 0, drawn.join(', '));
 const inked = files.filter((f) => /linesOverAll|flowFrom|keel-flow/.test(text(f))).join();
 check('the lines are only between the tabs, and behind money in', inked === 'src/Shell.tsx,src/features/flow/MoneyInScreen.tsx', inked);
+
+const waiting = files.filter((f) => /<FlowLines\b/.test(text(f))).join();
+check('and round what is loading, nowhere else', waiting === 'src/components/ui/Visuals.tsx,src/features/auth/AuthGate.tsx', waiting);
+const london = files.filter((f) => /<LondonDrawing\b/.test(text(f))).join();
+check('London is drawn on the map only', london === 'src/features/map/PenMap.tsx', london);
 
 // ── one "?" a page ────────────────────────────────────────────────
 const ASK = ['src/components/ui/Help.tsx', 'src/components/ui/Visuals.tsx', 'src/features/requests/RequestSheet.tsx'];

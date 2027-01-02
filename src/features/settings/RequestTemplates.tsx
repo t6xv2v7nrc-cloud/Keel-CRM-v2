@@ -3,13 +3,13 @@ import { Card, CardHeader, Tabs } from '../../components/ui';
 import { usePeople } from '../../lib/hooks';
 import { DEFAULT_REQUEST_TEMPLATES } from '../../lib/settings';
 import type { AppSettings } from '../../lib/settings';
-import { REQUEST_PLACEHOLDERS, requestMessage } from '../../lib/requests';
+import { askForHomes, HOMES_PLACEHOLDERS, REQUEST_PLACEHOLDERS, requestMessage } from '../../lib/requests';
 import type { Applicant } from '../../lib/types';
 
 type Key = keyof AppSettings['requestTemplates'];
 const KINDS: Array<[Key, string]> = [
   ['availability', 'Check availability'], ['viewing', 'Book viewing'], ['details', 'Send client details'], ['chase', 'Chase'],
-  ['reschedule', 'Viewing moved'], ['cancel', 'Viewing cancelled'],
+  ['reschedule', 'Viewing moved'], ['cancel', 'Viewing cancelled'], ['homes', 'Ask for homes'],
 ];
 
 const sample = (p: Partial<Applicant>): Applicant => ({
@@ -29,7 +29,7 @@ export function RequestTemplates({ draft, set }: { draft: AppSettings; set: <K e
   const { myName } = usePeople();
   const value = draft.requestTemplates[kind];
   const slots = [new Date(Date.now() + 86_400_000).setHours(14, 0, 0, 0), new Date(Date.now() + 2 * 86_400_000).setHours(11, 0, 0, 0)].map((t) => new Date(t).toISOString());
-  const preview = requestMessage({
+  const preview = kind === 'homes' ? askForHomes({ template: value, provider: { name: '[Provider]', contact_first_name: '[Provider]' }, size: '2', where: 'Croydon', myName: myName ?? '[Your name]' }) : requestMessage({
     type: kind, template: value, provider: { name: '[Provider]', contact_first_name: '[Provider]' },
     property: { address_line: 'Broadfield Close, London NW2 6NR', rent_pcm: 1436, rent_text: null },
     clients: kind === 'reschedule' || kind === 'cancel' ? SAMPLE_CLIENTS.slice(0, 1) : SAMPLE_CLIENTS, slots, myName: myName ?? '[Your name]',
@@ -59,10 +59,11 @@ export function RequestTemplates({ draft, set }: { draft: AppSettings; set: <K e
               onChange={(e) => set('requestTemplates', { ...draft.requestTemplates, [kind]: e.target.value })}
               className="w-full rounded-md border border-[var(--edge)] bg-[var(--card)] p-3 text-[14px] text-[var(--text)] outline-none focus:border-[var(--action)]" />
             <p className="m-0 text-[13px] text-[var(--quiet)]">
-              A line with a client placeholder is written once per client. There is no placeholder for phone numbers, surnames or health: they never go to providers.
+              {kind === 'homes' ? 'Sent from the map on Properties, when a borough is short of homes. Nothing about a client goes in it.'
+                : 'A line with a client placeholder is written once per client. There is no placeholder for phone numbers, surnames or health: they never go to providers.'}
             </p>
             <ul className="m-0 grid list-none gap-0.5 p-0 text-[13px] text-[var(--quiet)]">
-              {REQUEST_PLACEHOLDERS.map(([k, v]) => <li key={k}><code className="text-[var(--text)]">{k}</code> {v}</li>)}
+              {(kind === 'homes' ? HOMES_PLACEHOLDERS : REQUEST_PLACEHOLDERS).map(([k, v]) => <li key={k}><code className="text-[var(--text)]">{k}</code> {v}</li>)}
             </ul>
             {value !== DEFAULT_REQUEST_TEMPLATES[kind] && (
               <button type="button" onClick={() => set('requestTemplates', { ...draft.requestTemplates, [kind]: DEFAULT_REQUEST_TEMPLATES[kind] })}
@@ -70,7 +71,7 @@ export function RequestTemplates({ draft, set }: { draft: AppSettings; set: <K e
             )}
           </div>
           <div className="flex flex-col gap-2">
-            <span className="text-[14px] font-medium text-[var(--quiet)]">How it looks{kind === 'reschedule' || kind === 'cancel' ? '' : ', with two clients'}</span>
+            <span className="text-[14px] font-medium text-[var(--quiet)]">How it looks{kind === 'reschedule' || kind === 'cancel' || kind === 'homes' ? '' : ', with two clients'}</span>
             <div className="whitespace-pre-wrap border-l-2 border-[var(--edge)] pl-4 text-[14px] leading-relaxed text-[var(--text)]">{preview}</div>
           </div>
         </div>

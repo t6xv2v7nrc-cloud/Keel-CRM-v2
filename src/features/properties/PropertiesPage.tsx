@@ -14,13 +14,16 @@ import { PROPERTY_TYPES, typeOf } from '../../lib/propertyMatch';
 import type { PropertyTypeKey, Strength } from '../../lib/propertyMatch';
 import { backupsForProperty, matchesForProperty, overTheirLha } from '../../lib/matchRules';
 import { prospectFor, ranked } from '../../lib/prospects';
-import { BOROUGHS } from '../../lib/london';
+import { BOROUGHS, LONDON_BOROUGHS } from '../../lib/london';
+import { canOffer, homePlace, homesIn, homeSize, homesWords, isOutside, isSize, ofSize, sizeLabel } from '../../lib/penMap';
+import type { SizePick } from '../../lib/penMap';
 import { boroughOf } from '../../lib/councilPlaces';
 import { activeSettings } from '../../lib/settings';
 import { lhaCheck, rentShown } from '../../lib/lha';
 import { LhaChip } from './Lha';
 import { WhatsAppLink } from './WhatsApp';
 import { clientNamed, MapFilters, MapView, useMapChoices } from '../map/MapView';
+import { PenMap } from '../map/PenMap';
 import { providerFor } from '../../lib/requests';
 import { grouped, shortDate } from '../../lib/format';
 import { bedsOfType, TYPE_OPTIONS } from '../../lib/propertyEdit';
@@ -36,6 +39,8 @@ const STRENGTH: Record<Strength, { label: string; fg: string }> = {
   strong: { label: 'Strong', fg: 'var(--good)' }, good: { label: 'Good', fg: 'var(--text)' }, possible: { label: 'Possible', fg: 'var(--quiet)' },
 };
 
+/** The list, London drawn in pen, or the street map that opens from it. */
+type View = 'list' | 'map' | 'street';
 const LHA_WORDS = { within: 'At or under LHA', over: 'Over LHA', unknown: 'LHA not worked out' } as const;
 const isAvailable = (p: Property) => p.status === 'void' || p.status === 'under_offer';
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -107,8 +112,17 @@ export function PropertiesPage() {
   const { providers } = useProviders();
   const setProvider = useSetPropertyProvider();
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  // Always the list first: the map is a tap away, and not fetched until then
-  const [view, setView] = useState<'list' | 'map'>('list');
+  // Always the list first, and the map a tap away. Only Back from the clients it opened lands on the map again: the address
+  // keeps the place and size it had open (?map=Lewisham&size=2)
+  const [asked] = useState(() => new URLSearchParams(window.location.search));
+  const onMapBefore = asked.has('map');
+  const [view, setView] = useState<View>(() => (onMapBefore ? 'map' : 'list'));
+  const [fresh, setFresh] = useState(false); // opened from the Map button, so the drawing draws itself
+  const [picked, setPicked] = useState<string | null | undefined>(() => asked.get('map') || undefined); // undefined: the borough in Filters
+  const [size, setSize] = useState<SizePick>(() => { const s = asked.get('size') ?? ''; return isSize(s) ? s : 'any'; });
+  // "See the homes" on the map: the list is then exactly the homes the number counted
+  const [listed, setListed] = useState<{ place: string; size: SizePick } | null>(null);
+  const [heldToo, setHeldToo] = useState(false); // under offer and not ready, on the street map
   // Cards open or folded to a line or two; the choice for all is remembered on this device, one card's for now
   const [foldAll, setFoldAllState] = useState(() => {
     try { return localStorage.getItem('keel-properties-folded') === '1'; } catch { return false; }
@@ -184,24 +198,55 @@ export function PropertiesPage() {
   }, [inStatus, only, toFix, types, q, justAdded, matches, lhaFilter, order, scored]); // eslint-disable-line react-hooks/exhaustive-deps
   // everything but the borough: the map counts each borough's homes from these
   const found = useMemo(() => (providerFilter === 'any' ? everyones : everyones.filter((p) => (providerFor(p, providers)?.id ?? 'none') === providerFilter)), [everyones, providerFilter, providers]);
-  const rows = useMemo(() => (borough === 'all' ? found : found.filter((p) => boroughsOf.get(p.id) === borough)), [found, borough, boroughsOf]);
+  const rows = useMemo(() => {
+    const here = borough === 'all' ? found : found.filter((p) => boroughsOf.get(p.id) === borough);
+    return listed ? homesIn(here, listed.place, listed.size) : here;
+  }, [found, borough, boroughsOf, listed]);
 
   // Search, Filters and Map, and nothing else above the list: what to show, the types, the order and the cards are all
   // behind Filters. The map takes the room, with the rest of the page under it (his briefs, 26 and 31 December 2026)
-  const onMap = view === 'map';
+  const onMap = view !== 'list';
   const choices = useMapChoices();
   const forClient = onMap ? clientNamed(applicants, choices.client) : null;
+  // on the map a London borough in Filters is the one that is open, with the rest of London round it; picking another on the map
+  // takes that filter off
+  const inLondon = LONDON_BOROUGHS.has(borough);
+  const place = picked === undefined ? (inLondon ? borough : null) : picked;
+  const setPlace = (p: string | null) => { setPicked(p); if (inLondon) setBorough('all'); };
+  const mapped = useMemo(() => (borough === 'all' || inLondon ? found : rows), [borough, inLondon, found, rows]);
+  const suited = useMemo(() => (forClient ? mapped.filter((p) => matches.get(p.id)?.some((m) => m.applicant.id === forClient.id)) : mapped), [forClient, mapped, matches]);
+  // the street map has the same homes as the drawing, and the ones under offer or not ready when asked. Outside London it is
+  // opened on one county, which has no outline to open there
+  const limits = useMemo(() => {
+    const here = (p: Property) => ofSize(homeSize(p), size) && (!isOutside(place) || homePlace(p) === place);
+    const offered = status === 'available' || status === 'void';
+    return { here, show: (p: Property) => here(p) && (!offered || heldToo || canOffer(p)) };
+  }, [size, place, status, heldToo]);
+  const street = useMemo(() => mapped.filter(limits.show), [mapped, limits]);
+  const heldOff = mapped.filter(limits.here).length - street.length;
+  // Back lands on the map again, on what was open
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    p.delete('map'); p.delete('size');
+    if (onMap) { p.set('map', place ?? ''); if (size !== 'any') p.set('size', size); }
+    const to = `${window.location.pathname}${p.toString() ? `?${p.toString()}` : ''}`;
+    if (window.location.pathname.startsWith('/properties') && to !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, '', to);
+  }, [onMap, place, size]);
+  const toList = () => { setView('list'); window.setTimeout(() => document.getElementById('property-list')?.scrollIntoView({ block: 'start' }), 60); };
   // what is on, in words: beside the list as chips that take it off, and counted on the Filters button
   const inUse: Array<{ key: string; label: string; off: () => void }> = [
     ...(status !== 'available' ? [{ key: 'status', label: status === 'all' ? 'Every status' : PROPERTY_STATUS_LABEL[status], off: () => setStatusFilter('available') }] : []),
     ...[...types].map((k) => ({ key: `type-${k}`, label: PROPERTY_TYPES.find((t) => t.key === k)!.label, off: () => toggleType(k) })),
+    ...(listed ? [{ key: 'listed', label: homesWords(listed.place, listed.size), off: () => setListed(null) }] : []),
     ...(borough !== 'all' ? [{ key: 'borough', label: borough, off: () => setBorough('all') }] : []),
     ...(lhaFilter !== 'any' ? [{ key: 'lha', label: LHA_WORDS[lhaFilter], off: () => setLhaFilter('any') }] : []),
     ...(providerFilter !== 'any' ? [{ key: 'provider', label: providers.find((x) => x.id === providerFilter)?.tag ?? 'No provider set', off: () => setProviderFilter('any') }] : []),
     ...(forClient ? [{ key: 'client', label: `Homes for ${forClient.full_name}`, off: () => choices.setClient('') }] : []),
   ];
   const activeFilters = inUse.length;
-  const clearFilters = () => { setBorough('all'); setLhaFilter('any'); setProviderFilter('any'); setStatusFilter('available'); setTypes(new Set()); choices.setClient(''); };
+  // over the map: the client has a line of their own there, and a London borough is the one that is open
+  const shownInUse = onMap ? inUse.filter((f) => f.key !== 'client' && !(f.key === 'borough' && inLondon)) : inUse;
+  const clearFilters = () => { setBorough('all'); setListed(null); setLhaFilter('any'); setProviderFilter('any'); setStatusFilter('available'); setTypes(new Set()); choices.setClient(''); };
   // the first cards straight away, the rest as you scroll
   const more = useShowMore(rows.length, 12, 20);
   const toggle = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -263,7 +308,7 @@ export function PropertiesPage() {
   </>);
   const checks = (
     <ThingsToCheck properties={properties} providers={providers} onShow={(reason, homes) => {
-      setFix(null); setView('list'); setStatusFilter('available'); setTypes(new Set()); setOnly({ label: reason, ids: new Set(homes.map((p) => p.id)) });
+      setFix(null); setView('list'); setListed(null); setStatusFilter('available'); setTypes(new Set()); setOnly({ label: reason, ids: new Set(homes.map((p) => p.id)) });
       window.setTimeout(() => document.getElementById('property-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
     }} />
   );
@@ -355,7 +400,7 @@ export function PropertiesPage() {
                 <Icon name="sliders" size={16} className="hidden sm:block" />Filters
                 <CountBadge badge={activeFilters ? { count: activeFilters, what: activeFilters === 1 ? 'filter on' : 'filters on' } : undefined} />
               </Button>
-              <Button onClick={() => { setView(onMap ? 'list' : 'map'); if (!onMap) setFiltersOpen(false); }} aria-label={onMap ? 'Back to the list' : 'Show the map'}>
+              <Button onClick={() => { setView(onMap ? 'list' : 'map'); setFresh(!onMap); if (!onMap) { setFiltersOpen(false); setListed(null); } }} aria-label={onMap ? 'Back to the list' : 'Show the map'}>
                 <Icon name={onMap ? 'list' : 'pin'} size={16} />{onMap ? 'List' : 'Map'}
               </Button>
             </div>
@@ -367,7 +412,7 @@ export function PropertiesPage() {
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 <label className="flex min-w-0 flex-col gap-1">
                   <span className="text-[13px] font-medium text-[var(--quiet)]">Borough</span>
-                  <select value={borough} onChange={(e) => setBorough(e.target.value)}
+                  <select value={borough} onChange={(e) => { setBorough(e.target.value); setPicked(undefined); setListed(null); }}
                     className="min-h-[40px] w-full min-w-0 rounded-md border border-[var(--edge)] bg-[var(--card)] px-2 text-[15px] text-[var(--text)]">
                     <option value="all">All boroughs</option>
                     {boroughs.map((b) => <option key={b} value={b}>{b}</option>)}
@@ -414,13 +459,13 @@ export function PropertiesPage() {
                   </label>
                 </>)}
                 </div>
-                {onMap && <MapFilters choices={choices} applicants={applicants} providers={providers} />}
+                {onMap && <MapFilters choices={choices} applicants={applicants} providers={providers} street={view === 'street'} />}
                 <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--line)] pt-3">
                   {activeFilters > 0 && (
                     <Button variant="ghost" className="min-h-0 px-3 py-1.5 text-[14px]"
                       onClick={clearFilters}>Clear filters</Button>
                   )}
-                  <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[14px]" onClick={() => { setFiltersOpen(false); toTop(); }}>{onMap ? `Show ${rows.length} on the map` : 'Done'}</Button>
+                  <Button variant="primary" className="min-h-0 px-3 py-1.5 text-[14px]" onClick={() => { setFiltersOpen(false); toTop(); }}>{view === 'map' ? `Show ${homesIn(suited, null, size).length} on the map` : view === 'street' ? `Show ${street.length} on the map` : 'Done'}</Button>
                 </div>
               </Card>
             )}
@@ -453,11 +498,11 @@ export function PropertiesPage() {
             </div>
           )}
 
-          <div id="property-list" className={`-mt-2 scroll-mt-[var(--land)] ${onMap && !fix && !only && !selectedRows.length ? '-mb-5' : ''}`} />
-          {!onMap && inUse.length > 0 && (
+          <div id="property-list" className={`-mt-2 scroll-mt-[var(--land)] ${onMap && !fix && !only && !selectedRows.length && !shownInUse.length ? '-mb-5' : ''}`} />
+          {shownInUse.length > 0 && (
             <div className="flex flex-wrap items-center gap-2" aria-live="polite">
-              <span className="text-[13px] text-[var(--quiet)]">{plural(rows.length, 'home', 'homes')}</span>
-              {inUse.map((f) => (
+              {!onMap && <span className="text-[13px] text-[var(--quiet)]">{plural(rows.length, 'home', 'homes')}</span>}
+              {shownInUse.map((f) => (
                 <button key={f.key} type="button" onClick={f.off} aria-label={`Remove filter ${f.label}`}
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--text)] bg-[var(--picked)] px-3 text-[13px] font-medium text-[var(--text)]">
                   {f.label} <Icon name="x" size={12} />
@@ -481,9 +526,34 @@ export function PropertiesPage() {
               </button>
             </div>
           )}
+          {view === 'map' && (
+            <PenMap homes={suited} client={forClient} onClient={() => choices.setClient('')} place={place} onPlace={setPlace} size={size} onSize={setSize} fresh={fresh}
+              filtered={shownInUse.length > 0 || !!q.trim() || !!fix || !!only} onHomes={(at) => { setListed({ place: at, size }); toList(); }}
+              onStreet={(at) => { setPlace(at); setFresh(false); setView('street'); toTop(); }} />
+          )}
+          {view === 'street' && (
+            <div className="flex flex-col gap-1">
+              {/* one line on any phone: the map under it fills what is left of the screen */}
+              <div className="-mt-1 flex items-center gap-x-4">
+                <button type="button" onClick={() => setView('map')} className={`${WORD_LINK} shrink-0`}><Icon name="chevronLeft" size={16} /><span className="sm:hidden">The drawing</span><span className="hidden sm:inline">Back to the drawing</span></button>
+                {(isOutside(place) || size !== 'any') && (
+                  <button type="button" onClick={() => { setSize('any'); if (isOutside(place)) setPlace(null); }} title="Show every home" className="inline-flex min-h-[36px] min-w-0 items-center gap-1.5 rounded border border-[var(--text)] bg-[var(--picked)] px-3 text-[13px] font-medium text-[var(--text)]">
+                    <span className="truncate">Only {[isOutside(place) ? place : null, size === 'any' ? null : sizeLabel(size).toLowerCase()].filter(Boolean).join(', ')}</span><Icon name="x" size={12} className="shrink-0" />
+                  </button>
+                )}
+              </div>
+              <MapView properties={street} everyone={everyones.filter(limits.show)} provider={providerFilter === 'any' ? null : providerFilter} onProvider={(k) => setProviderFilter(k ?? 'any')}
+                borough={isOutside(place) ? null : place} onBorough={setPlace} onList={() => { if (place) setListed({ place, size }); toList(); }}
+                matches={matches} applicants={applicants} providers={providers} choices={choices} renderCard={card} />
+              {(heldOff > 0 || (heldToo && (status === 'available' || status === 'void'))) && (
+                <p className="m-0 text-[14px] text-[var(--text)]">
+                  {heldOff > 0 ? `${heldOff} more ${heldOff === 1 ? 'is' : 'are'} under offer or not ready.` : 'Homes under offer and not ready are on the map too.'}{' '}
+                  <button type="button" onClick={() => setHeldToo((v) => !v)} className="min-h-[44px] font-semibold text-[var(--action)] hover:underline">{heldOff > 0 ? `Show ${heldOff === 1 ? 'it' : 'them'} too` : 'Only homes to offer'}</button>
+                </p>
+              )}
+            </div>
+          )}
           {onMap ? (<>
-            <MapView properties={found} everyone={everyones} provider={providerFilter === 'any' ? null : providerFilter} onProvider={(k) => setProviderFilter(k ?? 'any')} borough={borough === 'all' ? null : borough} onBorough={(b) => setBorough(b ?? 'all')}
-              onList={() => { setView('list'); window.setTimeout(() => document.getElementById('property-list')?.scrollIntoView({ block: 'start' }), 60); }} matches={matches} applicants={applicants} providers={providers} choices={choices} renderCard={card} />
             <div className="flex flex-wrap gap-2">{actions}</div>
             {checks}
           </>

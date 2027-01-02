@@ -137,6 +137,8 @@ export interface Placed {
   late: boolean;
   /** in Do today: what is owed first */
   owes: Owed['kind'] | 'message' | null;
+  /** already going for a home: in Close to a home, or in Do today and going back there once that is done */
+  going: boolean;
 }
 
 export interface BucketInput {
@@ -179,12 +181,12 @@ export function placeOf(a: Applicant, mine: Deal[], x: Omit<BucketInput, 'deals'
   if (group === 'housed' || group === 'lost') return null;
   const quietDays = Math.max(1, x.quietDays ?? activeSettings().quietDays);
   const quiet = quietOf(a, x.contactAt?.(a.id) ?? null, now, x.tries?.get(a.id));
-  const put = (bucket: BucketKey, why: string, late = false, owes: Placed['owes'] = null): Placed => ({ applicant: a, bucket, quiet, why, late, owes });
+  const play = inPlay(a, mine, quiet, now, quietDays);
+  const put = (bucket: BucketKey, why: string, late = false, owes: Placed['owes'] = null): Placed => ({ applicant: a, bucket, quiet, why, late, owes, going: !!play });
   if (group === 'iced') return put('ice', a.iced_until ? `On ice until ${shortDate(a.iced_until)}` : 'On ice, no return date');
   const owed = owedToday(a, mine, now);
   if (owed.length) return put('today', owed[0].words, owed[0].late, owed[0].kind);
   if (x.waiting?.has(a.id)) return put('today', 'Messaged us, no reply logged', true, 'message');
-  const play = inPlay(a, mine, quiet, now, quietDays);
   if (play) return put('play', play);
   // a next step booked for a day still to come: someone has a plan, so they have not cooled off
   if (quiet.days >= quietDays && !a.next_call_at) return put('cooled', quiet.words);

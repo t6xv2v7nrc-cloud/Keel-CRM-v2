@@ -71,8 +71,9 @@ check('the boxes under Tools open from their links', /BOXES = \['duplicates', 'e
 
 // ── opens light: neither map is fetched until it is asked for ──
 const properties = text.get('src/features/properties/PropertiesPage.tsx')!;
-check('Properties always starts on the list', properties.includes("useState<'list' | 'map'>('list')") && !properties.includes('keel-properties-view'));
+check('Properties always starts on the list', properties.includes("useState<View>(() => (onMapBefore ? 'map' : 'list'))") && !properties.includes('keel-properties-view'));
 check('its map is fetched on its own', /lazy\(/.test(text.get('src/features/map/MapView.tsx')!) && !/from '.*PropertyMap'/.test(properties));
+check('and nothing in the drawn map needs Leaflet', ['PenMap.tsx', 'LondonDrawing.tsx'].every((f) => !/leaflet|PropertyMap|from '\./i.test(text.get(`src/features/map/${f}`)!.replace(/from '\.\/(LondonDrawing|penmap\.css)'|import '\.\/penmap\.css'/g, '').replace(/from '\.\.\//g, '').replace(/^\/\/.*$/gm, '').replace(/Leaflet/g, ''))));
 check('who needs you first has no map in it', !/Map'|leaflet/i.test(text.get('src/features/councils/WhoNeedsYou.tsx')!) && !/from '.*CouncilMap'|leaflet/i.test(text.get('src/features/councils/parts.tsx')!));
 
 // ── the councils More counts are the ones the page lists ──

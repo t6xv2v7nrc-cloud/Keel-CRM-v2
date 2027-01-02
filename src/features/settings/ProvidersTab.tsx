@@ -54,7 +54,7 @@ export function ProvidersTab() {
             return (
               <li key={p.id} className="flex flex-col gap-1 border-b border-[var(--line)] py-4 text-[15px]">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  {/* their colour on the map, with their tag on it */}
+                  {/* the dot of their colour, with their tag */}
                   <span className="grid min-h-7 min-w-[52px] place-items-center rounded px-2 text-[13px] font-bold text-white" style={{ background: colourOf(p, providers) }}>{p.tag}</span>
                   <strong className="min-w-0 text-[17px] font-semibold text-[var(--text)]">{p.name}</strong>
                   {!p.active && <span className="font-semibold text-[var(--text)]">Switched off</span>}
@@ -74,7 +74,7 @@ export function ProvidersTab() {
                 <div className="flex flex-wrap items-center gap-x-5">
                   {canEdit && <button type="button" className={WORD_LINK} onClick={() => setEditing(p.id)}>Edit</button>}
                   {canEdit && <RentRuleButton provider={p} />}
-                  {canEdit && !officeWords(p) && p.active && <button type="button" onClick={() => setEditing(p.id)} className={WORD_LINK} title="Puts their office on the map">Add their office</button>}
+                  {canEdit && !officeWords(p) && p.active && <button type="button" onClick={() => setEditing(p.id)} className={WORD_LINK} title="Puts their office on the street map">Add their office</button>}
                   <button type="button" className={WORD_LINK} onClick={() => setTasking(tasking === p.id ? null : p.id)}>Add a task</button>
                 </div>
                 <TasksFor about={{ provider_id: p.id }} add={{ on: tasking === p.id, done: () => setTasking(null) }} />
@@ -185,8 +185,8 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
         <Field label="Email"><input value={d.email ?? ''} onChange={(e) => set('email', e.target.value)} type="email" className={input} /><EmailProblem value={d.email} onFix={(v) => set('email', v)} /></Field>
         <Field label="Office address"><input value={d.office_address ?? ''} onChange={(e) => set('office_address', e.target.value)} placeholder="Number, building and street" autoComplete="off" className={input} /></Field>
         <Field label="Office postcode">
-          <input value={d.office_postcode ?? ''} onChange={(e) => set('office_postcode', e.target.value)} placeholder="Puts the office on the map" autoComplete="off" className={`${input} uppercase placeholder:normal-case`} />
-          {office && !placeable && <span className="text-[14px] keel-due">Add the full postcode and their office shows on the map.</span>}
+          <input value={d.office_postcode ?? ''} onChange={(e) => set('office_postcode', e.target.value)} placeholder="Puts it on the street map" autoComplete="off" className={`${input} uppercase placeholder:normal-case`} />
+          {office && !placeable && <span className="text-[14px] keel-due">Add the full postcode and their office shows on the street map.</span>}
         </Field>
         <ColourPicker value={mine} providers={providers} id={isNew ? undefined : (initial as Provider).id} onPick={(hex) => set('colour', hex)} />
 
@@ -305,13 +305,13 @@ function ProviderForm({ initial, onDone }: { initial: ProviderDraft | Provider; 
   );
 }
 
-/** Their colour on the map and on every home of theirs. One already taken says whose it is. */
+/** Their colour: the dot by their name, and on every home of theirs on the street map. One already taken says whose it is. */
 function ColourPicker({ value, providers, id, onPick }: { value: string | null; providers: Provider[]; id?: string; onPick: (hex: string) => void }) {
   const theirs = PROVIDER_COLOURS.find((c) => c.hex === value);
   const clash = value ? whoHas(value, providers, id) : null;
   return (
     <div className="flex flex-col gap-1.5 sm:col-span-2" role="radiogroup" aria-label="Their colour">
-      <span className="text-[14px] font-medium text-[var(--quiet)]">Their colour on the map{theirs ? `: ${theirs.name.toLowerCase()}` : ''}</span>
+      <span className="text-[14px] font-medium text-[var(--quiet)]">Their dot&apos;s colour{theirs ? `: ${theirs.name.toLowerCase()}` : ''}</span>
       <div className="flex flex-wrap gap-1.5">
         {PROVIDER_COLOURS.map((c) => {
           const on = c.hex === value, other = whoHas(c.hex, providers, id);
@@ -323,7 +323,7 @@ function ColourPicker({ value, providers, id, onPick }: { value: string | null; 
           );
         })}
       </div>
-      {clash && <span className="text-[14px] keel-due">{clash.tag} has this colour too, so their homes will look the same on the map.</span>}
+      {clash && <span className="text-[14px] keel-due">{clash.tag} has this colour too, so their dots will look the same.</span>}
     </div>
   );
 }

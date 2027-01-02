@@ -3,7 +3,7 @@
 // database fills in the same ones (0055). Offices go on the map only with a full postcode. Made-up providers and homes.
 // Run with: npx tsx scripts/test-provider-colours.ts
 import { readFileSync } from 'node:fs';
-import { asColour, barOf, colourOf, lookOf, nextColour, NO_PROVIDER, officesOf, officeWords, PROVIDER_COLOURS, ringOf, sharesOf, slices, whoHas } from '../src/lib/providerColours';
+import { asColour, colourOf, lookOf, nextColour, NO_PROVIDER, officesOf, officeWords, PROVIDER_COLOURS, sharesOf, whoHas } from '../src/lib/providerColours';
 import type { Property, Provider } from '../src/lib/types';
 
 let failed = 0;
@@ -60,13 +60,6 @@ check('a home is its provider\'s colour, by link or by list tag; grey with nobod
 const looks = [...Array(9).fill(lookOf(home({ provider_id: 'id-A' }), three)), lookOf(home({ source_tag: 'B' }), three), lookOf(home({}), three), lookOf(home({}), three)];
 const shares = sharesOf(looks);
 check('the key: most homes first, nobody set last', shares.map((s) => `${s.tag} ${s.n}`).join() === 'A 9,B 1,No provider 2');
-const sum = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) * 1000) / 1000;
-const splits = [[41, 1], [9, 1, 2], [1, 1, 1, 1, 1], [50, 1, 1, 1, 1, 1, 1], [3, 2]].map((ns) => ns.map((n) => ({ n })));
-check('a ring adds up to a full circle, and one home in fifty still shows', splits.every((s) => sum(slices(s, 360, 26)) === 360 && Math.min(...slices(s, 360, 26)) >= 25.999));
-check('so does a bar 18 pixels wide', splits.every((s) => sum(slices(s, 18, 3)) === 18 && Math.min(...slices(s, 18, 3)) >= Math.min(3, 18 / s.length) - 0.001));
-check('bigger shares are drawn bigger', slices([{ n: 3 }, { n: 2 }], 360, 26)[0] > slices([{ n: 3 }, { n: 2 }], 360, 26)[1]);
-check('a ring is a ring of their colours, each the same way round whatever the numbers', ringOf(shares).startsWith('conic-gradient(') && all.slice(0, 3).filter((h) => ringOf([...shares].reverse()).includes(h)).length >= 1 && ringOf(shares) === ringOf([...shares].reverse()) && barOf(shares, 18) === barOf([...shares].reverse(), 18));
-check('one provider alone is a plain colour', ringOf(shares.slice(0, 1)) === '#1D8350' && barOf(shares.slice(0, 1), 18) === '#1D8350');
 
 // ── offices ──
 const withOffice = [

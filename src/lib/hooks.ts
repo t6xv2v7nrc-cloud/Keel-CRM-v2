@@ -1947,6 +1947,19 @@ export function useSaveProvider() {
   });
 }
 
+/** A provider was asked for homes somewhere on WhatsApp, from the map: kept on their own timeline. It is about no home and no
+ *  client, so it is not on the list of requests to chase. */
+export function useLogAsked() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ provider, what }: { provider: Provider; what: string }) => {
+      const { error } = await supabase.from('activities').insert({ entity_type: 'provider', entity_id: provider.id, kind: 'request', body: `Asked ${provider.tag} for ${what} on WhatsApp` });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['activities'] }); },
+  });
+}
+
 /** Every request to a provider, newest first. */
 export function useRequests() {
   const q = useQuery({

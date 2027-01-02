@@ -235,6 +235,8 @@ providers, or any message that sends a home. What a client is paid is in [lha.md
 
 - Providers' rules, request messages to providers, follow-ups.
 - Never phone, surname or health.
+- `askForHomes` asks a provider for homes somewhere Keel is short, from the map: no client in it at all. It is not on the
+  list of requests to chase, only on the provider's timeline.
 - `ruleRent`: with `rules.rent_follows_lha` a provider's rent is the lower of max_rent and the property's own LHA for
   its size and BRMA, applied on paste and by Set rents (`rentRuleChanges`, confirm first) on the provider card.
 

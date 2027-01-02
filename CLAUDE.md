@@ -105,7 +105,7 @@ The pen look (docs/pen-and-flow.md has all of it): white paper, navy in the dark
 - `guide`: Getting started, What's new, tips
 - `health`: Data health
 - `mailer`: the Mailer, a tab of Councils
-- `map`: the street map (Leaflet)
+- `map`: London drawn in pen, and the street map (Leaflet)
 - `money`: Finances and invoices
 - `more`: the counts on More
 - `notifications`: the bell, pop-ups, push
@@ -179,6 +179,7 @@ part of the build. `supabase/migrations/`: one file per database change.
 - `kpis`: Weekly numbers
 - `lha`: areas, sizes, rent against LHA
 - `loadProblem`: what did not load, in words
+- `loadingLines`: lines on loading screens
 - `localProperties`: lists kept on this device
 - `london`: boroughs, districts, next door
 - `mailer`: what goes to whom
@@ -195,7 +196,6 @@ part of the build. `supabase/migrations/`: one file per database change.
 - `nextThing`: the next step in words
 - `notifications`: what the bell says
 - `ocr`: reading a picture on the device
-- `officerMap`: officers on the map
 - `officerPaste`: pasted lists of officers
 - `officers`: officers named on clients
 - `outlook`, `outlookMail`: Outlook, sorting mail
@@ -203,6 +203,8 @@ part of the build. `supabase/migrations/`: one file per database change.
 - `parseEnquiry`: a pasted enquiry
 - `parseProperties`: a pasted list of homes
 - `pen`: wobbly lines and shading
+- `penDrawing`: London drawn in pen
+- `penMap`: **what the map counts**
 - `pipelineCharts`: the Pipeline's pictures
 - `pipelineView`: buckets or list
 - `placements`: a moved-in deal's record

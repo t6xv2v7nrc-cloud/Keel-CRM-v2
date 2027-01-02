@@ -168,7 +168,7 @@ export interface AppSettings {
   /** Wording for a viewing reminder ({first name}, {address}, {when}, {my name}). */
   whatsappReminder: string;
   /** Wording for requests to providers, per type, plus a short chase. See lib/requests.ts for the placeholders. */
-  requestTemplates: { availability: string; viewing: string; details: string; chase: string; reschedule: string; cancel: string };
+  requestTemplates: { availability: string; viewing: string; details: string; chase: string; reschedule: string; cancel: string; homes: string };
   /** What a housed client is asked to forward to friends ({first name}, {keel contact}, {website}, {my name}). */
   whatsappRecommend: string;
   /** To a client Keel cannot help, on WhatsApp or by email (closeReferral.ts `clientRejectText`) */
@@ -313,6 +313,11 @@ export const DEFAULT_REQUEST_TEMPLATES = {
   cancel: [
     'Salam {provider_first_name}, sorry, we need to cancel the viewing at {property_address} on {old_time}.',
     'Client: {client_first_name}',
+    'Thanks, {my_name}, Keel Lettings',
+  ].join('\n'),
+  homes: [
+    'Salam {provider_first_name}, do you have any {homes_wanted} in {borough} at the moment?',
+    'If you have, or one is coming up, please send me the address, size and rent.',
     'Thanks, {my_name}, Keel Lettings',
   ].join('\n'),
 };
